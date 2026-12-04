@@ -65,7 +65,7 @@ export async function authConfig() {
   catch (e) { return { ready: false, googleClientId: null, error: e.message }; }
 }
 
-function deviceName() {
+export function deviceName() {
   const ua = navigator.userAgent || "";
   const standalone = matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone;
   const what = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "Browser";

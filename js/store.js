@@ -5,7 +5,7 @@
  * Device-only settings (theme, push credentials, fired reminders, session chrome)
  * live in a separate store and are never part of the budget export.
  */
-import { SCHEMA_VERSION, deepClone, randomDeviceId, b64url } from "./util.js?v=154";
+import { SCHEMA_VERSION, deepClone, randomDeviceId, b64url, uid } from "./util.js?v=154";
 import { emptyApp, normalizeBudget } from "./mutate.js?v=154";
 import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js?v=154";
 
@@ -102,7 +102,7 @@ function rec(kind, id, budgetId, body, prev) {
   };
 }
 
-export function explode(state) {
+export function explode(state, prevMap = memoryRecords) {
   const out = new Map();
   const put = (r) => out.set(r.id, r);
   put(rec("app", "app", null, {
@@ -110,8 +110,8 @@ export function explode(state) {
     setupComplete: !!state.setupComplete,
     activeBudgetId: state.activeBudgetId || null,
     activeUserId: state.activeUserId || null,
-  }, memoryRecords.get("app")));
-  for (const u of state.users || []) put(rec("user", "user:" + u.userId, null, u, memoryRecords.get("user:" + u.userId)));
+  }, prevMap.get("app")));
+  for (const u of state.users || []) put(rec("user", "user:" + u.userId, null, u, prevMap.get("user:" + u.userId)));
   for (const b of state.budgets || []) {
     const header = {
       id: b.id, name: b.name, createdAt: b.createdAt, archived: !!b.archived, ownerId: b.ownerId || null,
@@ -122,32 +122,32 @@ export function explode(state) {
       bankLinks: b.bankLinks || {},
       pendingDuplicates: b.pendingDuplicates || [],
     };
-    put(rec("budget", "budget:" + b.id, b.id, header, memoryRecords.get("budget:" + b.id)));
-    for (const a of b.accounts || []) put(rec("account", "account:" + a.id, b.id, a, memoryRecords.get("account:" + a.id)));
-    for (const c of b.creditCards || []) put(rec("creditCard", "card:" + c.id, b.id, c, memoryRecords.get("card:" + c.id)));
-    for (const g of b.categoryGroups || []) put(rec("categoryGroup", "group:" + g.id, b.id, g, memoryRecords.get("group:" + g.id)));
-    for (const c of b.categories || []) put(rec("category", "category:" + c.id, b.id, c, memoryRecords.get("category:" + c.id)));
-    for (const tx of b.transactions || []) put(rec("transaction", "tx:" + tx.id, b.id, tx, memoryRecords.get("tx:" + tx.id)));
-    for (const p of b.payees || []) put(rec("payee", "payee:" + p.id, b.id, p, memoryRecords.get("payee:" + p.id)));
+    put(rec("budget", "budget:" + b.id, b.id, header, prevMap.get("budget:" + b.id)));
+    for (const a of b.accounts || []) put(rec("account", "account:" + a.id, b.id, a, prevMap.get("account:" + a.id)));
+    for (const c of b.creditCards || []) put(rec("creditCard", "card:" + c.id, b.id, c, prevMap.get("card:" + c.id)));
+    for (const g of b.categoryGroups || []) put(rec("categoryGroup", "group:" + g.id, b.id, g, prevMap.get("group:" + g.id)));
+    for (const c of b.categories || []) put(rec("category", "category:" + c.id, b.id, c, prevMap.get("category:" + c.id)));
+    for (const tx of b.transactions || []) put(rec("transaction", "tx:" + tx.id, b.id, tx, prevMap.get("tx:" + tx.id)));
+    for (const p of b.payees || []) put(rec("payee", "payee:" + p.id, b.id, p, prevMap.get("payee:" + p.id)));
     for (const [mk, amounts] of Object.entries(b.monthlyBudgets || {})) {
       // One marker per month (so empty months still exist) plus one record per category, so two people
       // assigning different categories in the same month never overwrite each other.
       const id = `mb:${b.id}:${mk}`;
-      put(rec("assignment", id, b.id, { month: mk, amounts: {} }, memoryRecords.get(id)));
+      put(rec("assignment", id, b.id, { month: mk, amounts: {} }, prevMap.get(id)));
       for (const [catId, amount] of Object.entries(amounts || {})) {
         const cid = cellId(b.id, mk, catId);
-        put(rec("assignmentCell", cid, b.id, { month: mk, categoryId: catId, amount }, memoryRecords.get(cid)));
+        put(rec("assignmentCell", cid, b.id, { month: mk, categoryId: catId, amount }, prevMap.get(cid)));
       }
     }
     for (const [mk, amount] of Object.entries(b.inflows || {})) {
       const id = `in:${b.id}:${mk}`;
-      put(rec("inflow", id, b.id, { month: mk, amount }, memoryRecords.get(id)));
+      put(rec("inflow", id, b.id, { month: mk, amount }, prevMap.get(id)));
     }
     for (const [mk, notes] of Object.entries(b.categoryNotes || {})) {
       const id = `notes:${b.id}:${mk}`;
-      put(rec("note", id, b.id, { month: mk, notes }, memoryRecords.get(id)));
+      put(rec("note", id, b.id, { month: mk, notes }, prevMap.get(id)));
     }
-    for (const r of b.reminders || []) put(rec("reminder", "rem:" + r.id, b.id, r, memoryRecords.get("rem:" + r.id)));
+    for (const r of b.reminders || []) put(rec("reminder", "rem:" + r.id, b.id, r, prevMap.get("rem:" + r.id)));
   }
   return out;
 }
@@ -256,19 +256,43 @@ function uidChange() {
   return b64url(b);
 }
 
-export async function saveState(state) {
-  const next = explode(state);
+/** Records that differ between two exploded maps (including tombstones for removals). */
+export function changedRecords(nextMap, prevMap) {
   const changed = [];
-  for (const [id, r] of next) {
-    const prev = memoryRecords.get(id);
+  for (const [id, r] of nextMap) {
+    const prev = prevMap.get(id);
     if (!prev || prev._json !== r._json || prev.deleted) changed.push(r);
   }
-  for (const [id, prev] of memoryRecords) {
+  for (const [id, prev] of prevMap) {
     if (prev.deleted) continue;
-    if (!next.has(id)) {
+    if (!nextMap.has(id)) {
       changed.push({ ...prev, deleted: true, t: Date.now(), dev: deviceId, sv: SCHEMA_VERSION, body: prev.body });
     }
   }
+  return changed;
+}
+
+/** Stamp the same op onto every changed record. Never written into body. */
+export function attachOp(records, op) {
+  if (!op?.action) {
+    for (const r of records) delete r.op;
+    return records;
+  }
+  const stamped = { id: String(op.id || uid()), action: String(op.action), label: String(op.label || "") };
+  for (const r of records) r.op = stamped;
+  return records;
+}
+
+/** Changed records for a state transition, with one shared op (for tests and for save). */
+export function recordsForPush(prevState, nextState, op) {
+  const prev = explode(prevState, new Map());
+  const next = explode(nextState, prev);
+  return attachOp(changedRecords(next, prev), op);
+}
+
+export async function saveState(state, opts = {}) {
+  const next = explode(state);
+  const changed = attachOp(changedRecords(next, memoryRecords), opts.op);
   memoryRecords = next;
   if (changed.length) storeGen++;
   await writeChanges(changed);
@@ -335,9 +359,11 @@ export async function pendingRecords() {
     const db = await openDb();
     return await new Promise((resolve, reject) => {
       const req = db.transaction("records", "readonly").objectStore("records").getAll();
-      req.onsuccess = () => resolve((req.result || []).filter((r) => r.dirty && SYNC_KINDS.has(r.kind)).map((r) => ({
-        id: r.id, kind: r.kind, budgetId: r.budgetId ?? null, body: r.deleted ? null : r.body, deleted: !!r.deleted, t: r.t, dev: r.dev,
-      })));
+      req.onsuccess = () => resolve((req.result || []).filter((r) => r.dirty && SYNC_KINDS.has(r.kind)).map((r) => {
+        const row = { id: r.id, kind: r.kind, budgetId: r.budgetId ?? null, body: r.deleted ? null : r.body, deleted: !!r.deleted, t: r.t, dev: r.dev };
+        if (r.op && (r.op.id || r.op.action)) row.op = { id: r.op.id || "", action: r.op.action || "", label: r.op.label || "" };
+        return row;
+      }));
       req.onerror = () => reject(req.error);
     });
   } catch { return []; }

@@ -13,6 +13,7 @@ import {
 } from "../mutate.js?v=154";
 import { collectReminders } from "../notify.js?v=154";
 import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=154";
+import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=154";
 
 function noteOf(budget, month, cat) {
   return budget.categoryNotes?.[month]?.[cat.id] || "";
@@ -531,7 +532,7 @@ function commitAssigned(ctx, cat, month, val) {
   if (!Number.isFinite(val)) return;
   const plan = planClawback(ctx.budget(), month, cat.id, val);
   if (plan.direct) {
-    ctx.updateBudget((b) => setAssigned(b, month, cat.id, val));
+    ctx.updateBudget((b) => setAssigned(b, month, cat.id, val), { op: opAssign(ctx.budget(), cat.id, val) });
     return;
   }
   if (plan.insufficient) {
@@ -561,7 +562,7 @@ function commitAssigned(ctx, cat, month, val) {
         host.append(btnRow(
           { label: "No, Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Yes, Free It Up", kind: "primary purple", onClick: () => {
-            ctx.updateBudget((b) => applyClawback(b, month, plan.plan, cat.id, val, plan.shortfall));
+            ctx.updateBudget((b) => applyClawback(b, month, plan.plan, cat.id, val, plan.shortfall), { op: opFreeUp(plan.shortfall) });
             sheet.close();
             toast("Moved from later months", { label: "Undo", action: () => ctx.undo() });
           }},
@@ -570,7 +571,7 @@ function commitAssigned(ctx, cat, month, val) {
     });
     return;
   }
-  ctx.updateBudget((b) => setAssigned(b, month, cat.id, val));
+  ctx.updateBudget((b) => setAssigned(b, month, cat.id, val), { op: opAssign(ctx.budget(), cat.id, val) });
 }
 
 function categoryRow(ctx, cat, snap, month, today) {
@@ -767,7 +768,7 @@ function openMove(ctx, fromId, toId) {
               const avail = from === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[from] || 0);
               if (!to || from === to || !(amount > 0.005)) return;
               if (amount > avail + 0.001) { err.textContent = `Only ${fmt(avail)} available.`; return; }
-              ctx.updateBudget((b) => moveMoney(b, month, from === "rta" ? null : from, to === "rta" ? null : to, amount));
+              ctx.updateBudget((b) => moveMoney(b, month, from === "rta" ? null : from, to === "rta" ? null : to, amount), { op: opMove(ctx.budget(), from === "rta" ? null : from, to === "rta" ? null : to, amount) });
               sheet.close();
               toast("Money moved", { label: "Undo", action: () => ctx.undo() });
             }},
@@ -883,7 +884,8 @@ export function openCover(ctx, month, note) {
         kids.push(btn("Apply", { block: true, disabled: !canApply, onClick: () => {
           if (!canApply) return;
           const use = sources.filter((s) => s.amount > 0.005).map((s) => ({ id: s.id, amount: s.amount }));
-          ctx.updateBudget((b) => coverOverspending(b, month, use));
+          const coverAmt = use.reduce((s, x) => s + Number(x.amount || 0), 0);
+          ctx.updateBudget((b) => coverOverspending(b, month, use), { op: opCover(coverAmt) });
           sheet.close();
           const b = ctx.budget();
           const today = monthKey();
@@ -1105,7 +1107,8 @@ function openAssignPreview(ctx, month, result, all) {
           btn("Cancel", { kind: "ghost", onClick: () => sheet.close() }),
           btn("Confirm & Assign", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
             if (!ok) return;
-            ctx.updateBudget((b) => applyAssignments(b, month, amounts));
+            const autoAmt = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
+            ctx.updateBudget((b) => applyAssignments(b, month, amounts), { op: opAutoAssign(autoAmt) });
             sheet.close();
             const applied = result.assignments.map((a) => ({ categoryId: a.categoryId, amount: amounts[a.categoryId] || 0 })).filter((a) => a.amount > 0.005);
             const next = [...all];
@@ -1169,7 +1172,8 @@ function openSavings(ctx, month, all, goals, left) {
           btn("Skip", { kind: "ghost", onClick: () => { sheet.close(); afterSavings(ctx, month, all, left); } }),
           btn("Assign & Continue", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
             if (!ok) return;
-            ctx.updateBudget((b) => applyAssignments(b, month, amounts));
+            const autoAmt = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
+            ctx.updateBudget((b) => applyAssignments(b, month, amounts), { op: opAutoAssign(autoAmt) });
             sheet.close();
             const applied = Object.entries(amounts).filter(([, n]) => n > 0.005).map(([categoryId, amount]) => ({ categoryId, amount }));
             const next = all.map((b) => ({ ...b, assignments: [...(b.assignments || [])] }));
@@ -1392,7 +1396,8 @@ function openCategory(ctx, cat) {
               rolloverChanges.push({ month: effectiveMonth, type: rollover });
             }
             const max = goalType === "savings" ? Math.max(rolloverMax, goalTarget || 0) : rolloverMax;
-            ctx.updateBudget((b) => setCategory(b, { ...cat, name: titled, groupId, note: nextNote, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0, goal: goalObj }));
+            const goalChanged = JSON.stringify(cat.goal || null) !== JSON.stringify(goalObj || null);
+            ctx.updateBudget((b) => setCategory(b, { ...cat, name: titled, groupId, note: nextNote, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0, goal: goalObj }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
             sheet.close();
           }},
         ));

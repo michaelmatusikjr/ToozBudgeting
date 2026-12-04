@@ -2,6 +2,7 @@ import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog,
 import { fmt, todayKey, toTitleCase, isCard, monthKey, monthLabel, ccPayCat, round2 } from "../util.js?v=154";
 import { accountBalances, available, globalFree, spentByMonthCat, findUnclearedSuggestion, txBalanceEffect, lastReconciledDate, daysSince } from "../calc.js?v=154";
 import { addAccount, addCreditCard, renameAccount, archiveAccount, deleteAccount, reconcileAccount, addTransaction, isLocked, closeAccountBalance, finishAccountClose } from "../mutate.js?v=154";
+import { opReconcile } from "../op.js?v=154";
 
 export function renderAccounts(root, ctx) {
   const budget = ctx.budget();
@@ -540,7 +541,7 @@ function openReconcile(ctx, a, card, computed, after) {
       const finish = btn("✅ Finish Reconciliation", { kind: "good", onClick: () => {
         const { matches } = figures();
         if (!matches) { toast("Uncheck transactions that haven’t cleared, or add an adjustment"); return; }
-        ctx.updateBudget((b) => reconcileAccount(b, a.id, date, 0, [...checked]));
+        ctx.updateBudget((b) => reconcileAccount(b, a.id, date, 0, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
         sheet.close();
         toast("Reconciled");
         after?.();
@@ -548,7 +549,7 @@ function openReconcile(ctx, a, card, computed, after) {
       const adjust = btn("Add Adjustment & Reconcile", { kind: "purple", onClick: () => {
         const { diff, matches } = figures();
         if (matches) return;
-        ctx.updateBudget((b) => reconcileAccount(b, a.id, date, diff, [...checked]));
+        ctx.updateBudget((b) => reconcileAccount(b, a.id, date, diff, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
         sheet.close();
         toast("Reconciled with adjustment", { label: "Undo", action: () => ctx.undo() });
         after?.();

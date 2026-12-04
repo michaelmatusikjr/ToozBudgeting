@@ -3,6 +3,7 @@ import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, R
 import { deviceSet } from "../store.js?v=154";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=154";
 import { addTransaction, deleteTransactions, isLocked, setTxCategory, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=154";
+import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=154";
 import { parseCSV, guessColumnMapping, applyMapping } from "../csv.js?v=154";
 import { needsApproval } from "../notify.js?v=154";
 
@@ -360,7 +361,8 @@ export function renderTransactions(root, ctx) {
     }
     if (hasSuggested) {
       bar.append(btn("✓ Confirm", { kind: "ghost small", onClick: () => {
-        ctx.updateBudget((b) => confirmCategories(b, [...selected]));
+        const first = (budget.transactions || []).find((item) => selected.has(item.id));
+        ctx.updateBudget((b) => confirmCategories(b, [...selected]), { op: opApprove(budget, first) });
         selected.clear();
         toast("Categories confirmed");
       }}));
@@ -378,7 +380,12 @@ export function renderTransactions(root, ctx) {
         message: `Delete ${selected.size} transaction${selected.size !== 1 ? "s" : ""}? This cannot be undone. Locked (reconciled) transactions will be skipped.`,
         confirm: "Yes, Delete",
         danger: true,
-        onConfirm: () => { ctx.updateBudget((b) => deleteTransactions(b, [...selected])); selected.clear(); toast("Deleted", { label: "Undo", action: () => ctx.undo() }); },
+        onConfirm: () => {
+          const first = (budget.transactions || []).find((item) => selected.has(item.id));
+          ctx.updateBudget((b) => deleteTransactions(b, [...selected]), { op: opDeleteTx(first, selected.size) });
+          selected.clear();
+          toast("Deleted", { label: "Undo", action: () => ctx.undo() });
+        },
       }) }),
       btn("Cancel", { kind: "quiet small", onClick: () => { selected.clear(); ctx.render(); } }),
     );
@@ -558,7 +565,7 @@ function txPill(ctx, tx, flags) {
   if (isSuggested) {
     return h("div", { class: "tx-pill suggested" },
       h("span", { text: cat?.name || "—" }),
-      h("button", { type: "button", class: "tx-sug-yes", title: "Confirm", text: "✓", disabled: !!locked, onclick: (e) => { e.stopPropagation(); ctx.updateBudget((b) => confirmCategories(b, [tx.id])); } }),
+      h("button", { type: "button", class: "tx-sug-yes", title: "Confirm", text: "✓", disabled: !!locked, onclick: (e) => { e.stopPropagation(); ctx.updateBudget((b) => confirmCategories(b, [tx.id]), { op: opApprove(ctx.budget(), tx) }); } }),
       h("button", { type: "button", class: "tx-sug-no", title: "Change", text: "✕", disabled: !!locked, onclick: (e) => { e.stopPropagation(); openInlineCat(ctx, tx); } }),
     );
   }
@@ -579,7 +586,7 @@ function confirmDeleteTx(ctx, tx) {
     confirm: "Yes, Delete",
     danger: true,
     onConfirm: () => {
-      ctx.updateBudget((b) => deleteTransactions(b, [tx.id]));
+      ctx.updateBudget((b) => deleteTransactions(b, [tx.id]), { op: opDeleteTx(tx) });
       toast("Deleted", { label: "Undo", action: () => ctx.undo() });
     },
   });
@@ -626,8 +633,8 @@ function openInlineCat(ctx, tx) {
       sel.value = tx.categoryId || (tx.type === "income" ? RTA : "");
       host.append(sel, btn("Save", { block: true, onClick: () => {
         const v = sel.value;
-        if (v === RTA) ctx.updateBudget((b) => updateTransaction(b, tx.id, { type: "income", categoryId: null, splits: undefined, amount: Math.abs(tx.amount) }));
-        else ctx.updateBudget((b) => setTxCategory(b, tx.id, v));
+        if (v === RTA) ctx.updateBudget((b) => updateTransaction(b, tx.id, { type: "income", categoryId: null, splits: undefined, amount: Math.abs(tx.amount) }), { op: opCategorize(budget, tx, null) });
+        else ctx.updateBudget((b) => setTxCategory(b, tx.id, v), { op: opCategorize(budget, tx, v) });
         sheet.close();
       }}));
     },
@@ -834,13 +841,14 @@ export function openTx(ctx, existing, opts = {}) {
           if (form.splits.some((sp) => !sp.categoryId)) { toast("Each split needs a category"); return; }
         }
         const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? "income" : form.type) };
+        const saveOp = payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
         ctx.updateBudget((b) => {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
           if (res.error) { toast(res.error); return b; }
           sheet.close();
           toast(editing ? "Saved" : "Added", { label: "Undo", action: () => ctx.undo() });
           return res.budget;
-        });
+        }, { op: saveOp });
       };
 
       const cancelSplit = () => {
@@ -980,7 +988,7 @@ export function openTx(ctx, existing, opts = {}) {
           box.append(h("div", { class: "tx-approval-title", text: `🤔 Suggested: ${cat?.name || "Category"}` }));
           box.append(h("div", { class: "tx-approval-actions" },
             btn("✓ Approve", { kind: "good", onClick: () => {
-              ctx.updateBudget((b) => confirmCategories(b, [existing.id]));
+              ctx.updateBudget((b) => confirmCategories(b, [existing.id]), { op: opApprove(budget, existing) });
               sheet.close();
             } }),
             btn("Choose another", { kind: "ghost", onClick: () => { focusCategory = true; paint(); } }),
@@ -1105,7 +1113,7 @@ export function openTx(ctx, existing, opts = {}) {
               { label: "Save & Close", kind: "primary", onClick: () => {
                 const patch = { note: form.note };
                 if (form.categoryId) patch.categoryId = form.categoryId === RTA ? null : form.categoryId;
-                ctx.updateBudget((b) => updateTransaction(b, existing.id, patch));
+                ctx.updateBudget((b) => updateTransaction(b, existing.id, patch), { op: opEditTx({ ...existing, ...patch }) });
                 sheet.close();
                 toast("Saved", { label: "Undo", action: () => ctx.undo() });
               } },
@@ -1135,7 +1143,7 @@ export function openTx(ctx, existing, opts = {}) {
               btn("Discard", { kind: "ghost", onClick: () => sheet.close() }),
               btn("Save & Close", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
               btn("Delete", { kind: "danger", onClick: () => {
-                ctx.updateBudget((b) => deleteTransactions(b, [existing.id]));
+                ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) });
                 sheet.close();
                 toast("Deleted", { label: "Undo", action: () => ctx.undo() });
               } }),
@@ -1360,7 +1368,8 @@ function openImport(ctx) {
           added++;
           if ((b.pendingDuplicates || []).length > dup) dup = (b.pendingDuplicates || []).length;
         }
-        ctx.updateBudget(() => b);
+        const importOp = { action: "transaction-added", label: `Added ${added} transaction${added === 1 ? "" : "s"}` };
+        ctx.updateBudget(() => b, { op: importOp });
         sheet.close();
         toast(`Imported ${added}${skipped ? `, skipped ${skipped}` : ""}${dup ? `, ${dup} possible duplicates` : ""}`);
       };
@@ -1663,7 +1672,7 @@ export function openFixTransactions(ctx) {
             sel.disabled = !!ctx.readOnly();
             sel.addEventListener("change", () => {
               if (!sel.value || ctx.readOnly()) return;
-              ctx.updateBudget((b) => setTxCategory(b, tx.id, sel.value));
+              ctx.updateBudget((b) => setTxCategory(b, tx.id, sel.value), { op: opCategorize(budget, tx, sel.value) });
               ctx.render();
               paint();
             });
@@ -1687,11 +1696,12 @@ function openBulkCat(ctx) {
       const sel = categorySelect(budget, "", true);
       host.append(sel, btn("Apply", { block: true, onClick: () => {
         const ids = [...ctx.ui.selected];
+        const first = (budget.transactions || []).find((item) => ids.includes(item.id));
         ctx.updateBudget((b) => {
           let cur = b;
           for (const id of ids) cur = setTxCategory(cur, id, sel.value);
           return cur;
-        });
+        }, { op: opCategorize(budget, first || {}, sel.value) });
         ctx.ui.selected.clear();
         sheet.close();
       }}));

@@ -8,7 +8,8 @@
  */
 import { deviceGet, deviceSet } from "./store.js?v=154";
 import { applyBankBatch, rememberBankAccounts, sumStats, statsLine } from "./bankmap.js?v=154";
-import { api, account, serverUrl, SERVER_DEFAULT, ApiError } from "./account.js?v=154";
+import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js?v=154";
+import { opBankImport } from "./op.js?v=154";
 import { syncNow } from "./sync.js?v=154";
 
 export const BANK_DEFAULTS = { serverUrl: SERVER_DEFAULT };
@@ -136,7 +137,7 @@ async function pullInner(ctx) {
   }
   if (b !== start) {
     const budgets = ctx.state.budgets.map((x) => x.id === b.id ? b : x);
-    await ctx.commit({ ...ctx.state, budgets });
+    await ctx.commit({ ...ctx.state, budgets }, { op: opBankImport(deviceName()) });
     // The bank transactions must reach the server before the inbox lets go of them.
     await syncNow(ctx);
   }

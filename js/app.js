@@ -47,7 +47,7 @@ const ctx = {
   },
   readOnly() { return isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
   clearHistory() { undoStack.length = 0; redoStack.length = 0; },
-  async commit(next, { undo = true } = {}) {
+  async commit(next, { undo = true, op } = {}) {
     if (!next) return;
     if (ctx.readOnly() && next.budgets !== ctx.state?.budgets) {
       toast(`You have view-only access to ${ctx.budget()?.name || "this budget"}. Ask a budget owner if you need to make changes.`);
@@ -60,7 +60,7 @@ const ctx = {
       redoStack.length = 0;
     }
     ctx.state = next;
-    await saveState(ctx.state);
+    await saveState(ctx.state, { op });
     ctx.render();
     scheduleLocal(ctx.budget(), ctx.month);
     syncSoon(ctx);
@@ -93,13 +93,14 @@ const ctx = {
     ctx.account = null;
     ctx.commit({ ...ctx.state, activeUserId: null }, { undo: false });
   },
-  updateBudget(fn) {
+  updateBudget(fn, opts = {}) {
     const b = ctx.budget();
     if (!b) return;
     const nextB = fn(b);
     if (!nextB) return;
     const budgets = ctx.state.budgets.map((x) => x.id === b.id ? nextB : x);
-    ctx.commit({ ...ctx.state, budgets });
+    const op = opts.op ? { id: opts.op.id, action: opts.op.action, label: opts.op.label || "" } : undefined;
+    ctx.commit({ ...ctx.state, budgets }, { op });
   },
   signIn(user, { create }) {
     const users = create ? [...(ctx.state.users || []).filter((u) => u.userId !== user.userId), user] : ctx.state.users;
