@@ -1,10 +1,10 @@
 /** Settings > Household: who's signed in, the people in the household, invites, roles, and sync status. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog } from "../ui.js?v=154";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js?v=154";
 import { formatTime } from "../time.js?v=154";
 import {
-  account, listMembers, invite, revokeInvite, setMember, removeMember, setMyName,
+  account, listMembers, listHouseholdLog, invite, revokeInvite, setMember, removeMember, setMyName,
   renameHousehold, refreshMe, ROLE_LABEL, ROLE_HINT, shareInvite, inviteMessage,
-  isHouseholdOwner,
+  isHouseholdOwner, householdRoleOf, ownedBudgets,
 } from "../account.js?v=154";
 import { syncNow, syncStatus, preSyncBackup } from "../sync.js?v=154";
 
@@ -52,10 +52,10 @@ export async function householdSection(ctx) {
       avatar(me.user, 44),
       h("span", {},
         h("strong", { text: me.user?.displayName || me.user?.name || "Signed in" }),
-        h("span", { class: "muted", text: `${me.user?.email || ""} · ${ROLE_LABEL[me.role] || me.role}` }),
+        h("span", { class: "muted", text: `${me.user?.email || ""} · ${ROLE_LABEL[householdRoleOf(me)]}` }),
       ),
     ),
-    h("p", { class: "hint", text: `${me.household?.name || "Household"}. ${line}${(me.householdRole || me.role) === "viewer" ? " You have view-only access, so changes aren’t saved." : ""}` }),
+    h("p", { class: "hint", text: `${me.household?.name || "Household"}. ${line}` }),
     btn("People", { kind: "ghost", block: true, onClick: () => openPeople(ctx) }),
     btn("Sync now", { kind: "quiet", block: true, onClick: async (e) => {
       const b = e.currentTarget; b.disabled = true;
@@ -74,27 +74,72 @@ export async function householdSection(ctx) {
   return kids;
 }
 
-function roleSelect(value, { allowOwner = true } = {}) {
+function householdRoleSelect(value) {
   const sel = h("select", { class: "input" });
-  for (const r of ["owner", "member", "viewer"]) {
-    if (r === "owner" && !allowOwner) continue;
+  for (const r of ["owner", "member"]) {
     sel.append(h("option", { value: r, text: `${ROLE_LABEL[r]}: ${ROLE_HINT[r]}` }));
   }
-  sel.value = value;
+  sel.value = value === "owner" ? "owner" : "member";
   return sel;
+}
+
+function budgetRoleSelect(value) {
+  const sel = h("select", { class: "input" });
+  for (const [v, label] of [["none", "No access"], ["owner", "Owner"], ["member", "Member"], ["viewer", "View only"]]) {
+    sel.append(h("option", { value: v, text: label }));
+  }
+  sel.value = value || "none";
+  return sel;
+}
+
+function changeRoleSheet(member, paint) {
+  const sel = householdRoleSelect(householdRoleOf(member));
+  const sheet = openSheet({ title: "Change Role", body: (host) => {
+    host.append(
+      h("p", { class: "hint", text: `Household role for ${member.name}` }),
+      field("Role", sel),
+      btn("Save", { block: true, onClick: async () => {
+        try {
+          await setMember(member.userId, { householdRole: sel.value });
+          toast(`${member.name} is now ${ROLE_LABEL[sel.value].toLowerCase()}`);
+          sheet.close();
+          paint();
+        } catch (e) { toast(e.message); }
+      } }),
+    );
+  } });
+}
+
+function logLine(row, members) {
+  const who = (members || []).find((m) => m.userId === row.userId)?.name || "Someone";
+  const target = row.targetUser || "";
+  const named = (members || []).find((m) => m.userId === target)?.name || target;
+  const action = row.action || "";
+  if (action === "invite.create") return `${who} invited ${target}`;
+  if (action === "member.role") return `${who} changed ${named || "a member"}’s household role`;
+  if (action === "member.remove") return `${who} removed ${named || "a member"}`;
+  if (action === "budget.access") return `${who} changed access for ${named || "someone"}`;
+  return `${who} · ${action}`;
+}
+
+export function canEditHousehold(account) {
+  return isHouseholdOwner(account);
 }
 
 export function openPeople(ctx) {
   let host = null;
-  let justInvited = null; // shown with its share button at the top of the form after creating it
+  let justInvited = null;
   openSheet({ title: "People", body: (el) => { host = el; } });
   const paint = async () => {
     host.replaceChildren(h("p", { class: "hint", text: "Loading…" }));
-    let a; let data;
-    try { a = (await refreshMe()) || (await account()); data = await listMembers(); }
-    catch (e) { host.replaceChildren(h("p", { class: "error", text: e.message })); return; }
+    let a; let data; let log = { changes: [] };
+    try {
+      a = (await refreshMe()) || (await account());
+      data = await listMembers();
+      if (isHouseholdOwner(a)) log = await listHouseholdLog().catch(() => ({ changes: [] }));
+    } catch (e) { host.replaceChildren(h("p", { class: "error", text: e.message })); return; }
     const me = a.me;
-    const owner = isHouseholdOwner(a) || (me.householdRole || me.role) === "owner";
+    const owner = isHouseholdOwner(a);
     const kids = [];
     if (owner) {
       const name = textInput({ value: me.household?.name || "" });
@@ -105,25 +150,23 @@ export function openPeople(ctx) {
     kids.push(h("h3", { class: "kicker", text: "In this household" }));
     for (const m of data.members || []) {
       const isMe = m.userId === me.user.id;
+      const role = householdRoleOf(m);
       const row = h("div", { class: "pair person" },
         h("div", { class: "who" }, avatar(m, 36), h("span", {},
           h("strong", { text: `${m.name}${isMe ? " (you)" : ""}` }),
-          h("span", { class: "muted", text: `${m.email} · ${ROLE_LABEL[m.role]}${m.scopes ? " · limited" : ""}` }),
+          h("span", { class: "muted", text: `${m.email} · ${ROLE_LABEL[role]}` }),
         )),
       );
       if (owner && !isMe) {
-        const sel = roleSelect(m.role);
-        sel.addEventListener("change", async () => {
-          try { await setMember(m.userId, { role: sel.value }); toast(`${m.name} is now ${ROLE_LABEL[sel.value].toLowerCase()}`); }
-          catch (e) { toast(e.message); }
-          paint();
-        });
-        row.append(field("Role", sel), btn("Remove from household", { kind: "quiet", onClick: () => confirmDialog({
-          title: `Remove ${m.name}?`,
-          message: "They’re signed out everywhere and can’t see the budget anymore. You can invite them again later.",
-          confirm: "Remove", danger: true,
-          onConfirm: async () => { try { await removeMember(m.userId); } catch (e) { toast(e.message); } paint(); },
-        }) }));
+        bindContextMenu(row, () => [
+          { label: "✏️ Change Role", onClick: () => changeRoleSheet(m, paint) },
+          { label: "🗑 Remove", onClick: () => confirmDialog({
+            title: `Remove ${m.name}?`,
+            message: "They’re signed out everywhere and can’t see the budget anymore. You can invite them again later.",
+            confirm: "Remove", danger: true,
+            onConfirm: async () => { try { await removeMember(m.userId); } catch (e) { toast(e.message); } paint(); },
+          }) },
+        ]);
       }
       if (isMe) {
         row.append(btn("Change my name", { kind: "quiet", onClick: () => editName(me, paint) }));
@@ -134,8 +177,9 @@ export function openPeople(ctx) {
       if ((data.invites || []).length) {
         kids.push(h("h3", { class: "kicker", text: "Invited" }));
         for (const inv of data.invites) {
+          const hh = householdRoleOf(inv);
           kids.push(h("div", { class: "pair person invite-row" },
-            h("span", { text: `${inv.email} · ${ROLE_LABEL[inv.role]} · until ${formatTime(inv.expiresAt, { hour: undefined, minute: undefined })}` }),
+            h("span", { text: `${inv.email} · ${ROLE_LABEL[hh]} · until ${formatTime(inv.expiresAt, { hour: undefined, minute: undefined })}` }),
             h("div", { class: "row-actions" },
               shareButton(inv, me.household?.name),
               btn("Cancel", { kind: "quiet", onClick: async () => { await revokeInvite(inv.id); paint(); } }),
@@ -144,7 +188,14 @@ export function openPeople(ctx) {
         }
       }
       const email = textInput({ type: "email", placeholder: "their Google email", autocomplete: "off" });
-      const sel = roleSelect("owner");
+      const sel = householdRoleSelect("member");
+      const grants = ownedBudgets(a, ctx.state?.budgets || []);
+      const budgetSels = {};
+      const budgetFields = grants.map((b) => {
+        const s = budgetRoleSelect("none");
+        budgetSels[b.id] = s;
+        return field(b.name, s);
+      });
       const out = h("div", { class: "invite-out" });
       if (justInvited) {
         out.append(
@@ -155,11 +206,14 @@ export function openPeople(ctx) {
       kids.push(
         h("h3", { class: "kicker", text: "Invite someone" }),
         field("Email", email),
-        field("Role", sel),
+        field("Household role", sel),
+        ...budgetFields,
         btn("Invite", { block: true, onClick: async (e) => {
           const b = e.currentTarget; b.disabled = true;
+          const budgetRoles = {};
+          for (const [id, s] of Object.entries(budgetSels)) budgetRoles[id] = s.value;
           try {
-            const r = await invite(email.value, sel.value);
+            const r = await invite(email.value, sel.value, budgetRoles);
             justInvited = r.invite;
             await paint();
             return;
@@ -168,6 +222,19 @@ export function openPeople(ctx) {
         } }),
         out,
       );
+      const changes = log.changes || [];
+      kids.push(h("h3", { class: "kicker", text: "Household changes" }));
+      if (!changes.length) kids.push(h("p", { class: "hint", text: "No household changes yet." }));
+      else {
+        const list = h("div", { class: "hh-log" });
+        for (const row of changes) {
+          list.append(h("div", { class: "line" },
+            h("span", { text: logLine(row, data.members) }),
+            h("span", { class: "muted", text: row.at ? formatTime(row.at) : "" }),
+          ));
+        }
+        kids.push(list);
+      }
     } else {
       kids.push(h("p", { class: "hint", text: "A household owner can invite people and change roles." }));
     }

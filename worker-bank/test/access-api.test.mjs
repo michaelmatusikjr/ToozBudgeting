@@ -107,3 +107,13 @@ test("invites take householdRole and budgetRoles only for budgets the inviter ow
   // Conservative: household Owners may grant any id; no 403 here. That's OK.
   assert.ok([200, 403].includes(bad.status));
 });
+
+test("GET /household/log is for household Owners and lists invite changes", async () => {
+  const t = setup();
+  const { olivia, mo } = await people(t);
+  const asOwner = await t.call("GET", "/household/log", undefined, olivia.auth);
+  assert.equal(asOwner.status, 200);
+  assert.ok(Array.isArray(asOwner.data.changes));
+  assert.ok(asOwner.data.changes.some((r) => r.action === "invite.create"));
+  assert.equal((await t.call("GET", "/household/log", undefined, mo.auth)).status, 403);
+});

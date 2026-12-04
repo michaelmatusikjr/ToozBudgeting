@@ -404,9 +404,10 @@ export async function signOut(env, session, all = false) {
 /* ---------- me, members, invites ---------- */
 
 function memberView(row) {
+  const household = householdRoleFromInvite(row.role);
   return {
     userId: row.user_id, email: row.email, name: row.display_name || row.name, googleName: row.name, picture: row.picture,
-    role: row.role, scopes: parseScopes(row.scopes), joinedAt: row.created_at,
+    role: household, householdRole: household, joinedAt: row.created_at,
   };
 }
 
@@ -467,6 +468,29 @@ export async function listMembers(env, session) {
   return out;
 }
 
+export async function listHouseholdLog(env, session) {
+  requireAction(session, "household.manage", "Only an owner can view household changes");
+  const rows = (await env.DB.prepare(
+    "SELECT id, at, user_id, action, target_user, budget_id, before, after FROM household_log WHERE household_id = ? ORDER BY id DESC LIMIT 100"
+  ).bind(session.householdId).all()).results || [];
+  const parse = (raw) => {
+    if (raw == null || raw === "") return null;
+    if (typeof raw === "object") return raw;
+    try { return JSON.parse(raw); } catch { return raw; }
+  };
+  return {
+    changes: rows.map((r) => ({
+      id: r.id,
+      at: r.at,
+      userId: r.user_id,
+      action: r.action,
+      targetUser: r.target_user,
+      budgetId: r.budget_id,
+      before: parse(r.before),
+      after: parse(r.after),
+    })),
+  };
+}
 
 /** Household roles are owner or member. A leftover "viewer" invite is stored as member. */
 export function householdRoleFromInvite(role) {

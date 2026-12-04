@@ -15,7 +15,7 @@ import { plaidClient, PlaidError, LOGIN_CODES, slimTx, slimAccount } from "./pla
 import { HttpError, now, corsHeaders, json, readJson, meta, setMeta } from "./http.js";
 import {
   authSession, requireAction, signInGoogle, signInRedirect, redeemCode, signOut, meView, updateMe,
-  listMembers, createInvite, revokeInvite, updateMember, removeMember, renameHousehold, signInReady, ownerEmailCount, signInStart, lastSignInError, inviteInfo,
+  listMembers, listHouseholdLog, createInvite, revokeInvite, updateMember, removeMember, renameHousehold, signInReady, ownerEmailCount, signInStart, lastSignInError, inviteInfo,
   listBudgetAccess, setBudgetAccess,
 } from "./auth.js";
 import { push, pull } from "./sync.js";
@@ -629,6 +629,7 @@ export function makeHandler({ fetchImpl } = {}) {
       else if (path === "/auth/logout" && m === "POST") out = await signOut(env, s, url.searchParams.get("all") === "1");
       else if (path === "/household" && m === "PATCH") out = await renameHousehold(env, req, s);
       else if (path === "/household/members" && m === "GET") out = await listMembers(env, s);
+      else if (path === "/household/log" && m === "GET") out = await listHouseholdLog(env, s);
       else if (/^\/household\/members\/[^/]+$/.test(path) && m === "PATCH") out = await updateMember(env, req, s, decodeURIComponent(path.split("/")[3]));
       else if (/^\/household\/members\/[^/]+$/.test(path) && m === "DELETE") out = await removeMember(env, s, decodeURIComponent(path.split("/")[3]));
       else if (path === "/household/invites" && m === "POST") out = await createInvite(env, req, s);

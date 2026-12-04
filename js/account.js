@@ -148,7 +148,8 @@ export async function signOut() {
 }
 
 export const listMembers = () => api("GET", "/household/members");
-export const invite = (email, role, scopes) => api("POST", "/household/invites", { email, role, scopes });
+export const listHouseholdLog = () => api("GET", "/household/log");
+export const invite = (email, householdRole, budgetRoles = {}) => api("POST", "/household/invites", invitePayload(email, householdRole, budgetRoles));
 export const revokeInvite = (id) => api("DELETE", `/household/invites/${encodeURIComponent(id)}`);
 export const setMember = (userId, patch) => api("PATCH", `/household/members/${encodeURIComponent(userId)}`, patch);
 export const removeMember = (userId) => api("DELETE", `/household/members/${encodeURIComponent(userId)}`);
@@ -181,6 +182,28 @@ export function isHouseholdOwner(account) {
   const me = account?.me;
   if (!me) return false;
   return (me.householdRole || me.role) === "owner";
+}
+
+/** Household roles are only Owner or Member (a leftover "viewer" is shown as Member). */
+export function householdRoleOf(person) {
+  const r = person?.householdRole || person?.role;
+  return r === "owner" ? "owner" : "member";
+}
+
+/** Budgets this person owns and can grant on an invite. Household Owners own every budget they can see. */
+export function ownedBudgets(account, budgets) {
+  const list = (budgets || []).filter((b) => !b.archived);
+  if (isHouseholdOwner(account)) return list.filter((b) => hasBudgetAccess(account, b.id));
+  const access = account?.me?.access || {};
+  return list.filter((b) => access[b.id] === "owner");
+}
+
+export function invitePayload(email, householdRole, budgetRoles = {}) {
+  const roles = {};
+  for (const [id, role] of Object.entries(budgetRoles || {})) {
+    if (role && role !== "none") roles[id] = role;
+  }
+  return { email: String(email || "").trim(), householdRole: householdRoleOf({ role: householdRole }), budgetRoles: roles };
 }
 
 /* ---------- Google Identity Services ---------- */
