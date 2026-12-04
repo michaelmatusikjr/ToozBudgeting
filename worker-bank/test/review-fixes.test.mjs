@@ -112,3 +112,12 @@ test("a push names the records it couldn't read, so the device keeps them pendin
   assert.deepEqual(r.data.invalidIds, ["tx:bad"]);
   assert.equal(r.data.applied, 1);
 });
+
+test("activity CSV: negative amounts stay numbers; formula-looking text is still defused", async () => {
+  const { csvCell } = await import("../src/activity.js");
+  assert.equal(csvCell(-12.5), "-12.5");
+  assert.equal(csvCell("-40.00"), "-40.00");
+  assert.equal(csvCell("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+  assert.equal(csvCell("-1+2"), "'-1+2");
+  assert.equal(csvCell("@SUM(A1)"), "'@SUM(A1)");
+});

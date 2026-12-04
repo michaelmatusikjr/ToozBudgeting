@@ -22,12 +22,16 @@ The site is published at `https://michaelmatusikjr.github.io/ToozBudgeting/`. Pa
 
 Data is saved in IndexedDB on this device first (localStorage is only a fallback), so the app works offline. Export a JSON backup from Settings if you want a copy.
 
+Ready to Assign is worked out from the ledger: income on any account (on a card it lowers the balance), bank balance adjustments, and lines categorized to Ready to Assign (money taken out). Budgets from older versions, which stored a monthly income total, are moved over once without changing any month's numbers.
+
+Test tools (Load Test Data, Test Wizard) are off unless the app is opened with `?devtools=1` (remembered on that device; `?devtools=0` turns them off) or run on localhost.
+
 ## Household accounts (optional)
 
 Settings → Household → **Sign in with Google** shares one budget with everyone in the household, on every device. The server is the `toozbudgeting-bank` Worker in `worker-bank/`.
 
 - **Who can join:** emails in the Worker's `ALLOWED_OWNER_EMAILS` become owners on first sign-in. Everyone else needs an invite: an owner opens Settings → Household → People, enters their Google email, and picks a role.
-- **Roles:** **Owner** (everything, including people and banks), **Member** (edits the budget and syncs bank transactions), **View only** (read-only, enforced on the server). Members and viewers can also be limited to some budgets or categories (`scopes` on the membership; the server filters what they see and may change). A full permissions screen can come later; the data model and server checks are in place (`worker-bank/src/roles.js`).
+- **Roles:** a household **Owner** manages people and banks and is Owner of every budget. Everyone else is a household **Member** and sees only the budgets shared with them, each as **Owner**, **Member** (can edit), or **View only** (read-only, enforced on the server). A budget's owners choose who can see it in that budget's settings (`worker-bank/src/roles.js`).
 - **Each person has a profile:** name and picture from Google, and a display name they can change.
 - **Sync:** every change is saved on the device, then pushed to the household about 1.5 seconds later. The app pulls changes on open, when it comes back to the front, and every minute while open. Records are small (one transaction, one category, one month's amount for one category), and each carries its edit time, so two people editing different things never collide. If two people change the same thing at once, the later edit wins on every device. Deletes sync too.
 - **First sign-in:** if the household is empty, this device's budget is uploaded and becomes the household's. If the household already has a budget, this device keeps a backup (Settings → Household → Download this device's old budget) and switches to the household's.

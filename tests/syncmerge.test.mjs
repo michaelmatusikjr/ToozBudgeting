@@ -29,3 +29,8 @@ test("assignment cells are one record per month and category", () => {
   assert.equal(cellId("b1", "2026-11", "cat-1"), "mbc:b1:2026-11:cat-1");
   assert.notEqual(cellId("b1", "2026-11", "cat-1"), cellId("b1", "2026-11", "cat-2"));
 });
+
+test("the app and the Worker agree on which record kinds sync", async () => {
+  const worker = await import("../worker-bank/src/roles.js");
+  assert.deepEqual([...SYNC_KINDS].sort(), [...worker.SYNC_KINDS].sort());
+});

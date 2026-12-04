@@ -5,7 +5,7 @@ Written Friday, Dec 4, 2026, 11:49 AM CT, for picking this up in Claude.
 ## Where the code is
 
 - Repo: `https://github.com/michaelmatusikjr/ToozBudgeting` (public).
-- Work only on branch `parity-build`.
+- The go-live branch is `parity-build`. Claude's Dec 4 work is on `claude/serene-pasteur-17zpww`, which is `parity-build` plus the fixes below. Moving `parity-build` up to it needs Mickey's OK.
 - This branch includes the YNAB-style credit-card change, commit `19e1f5b`.
 - `main` is the live GitHub Pages site and is untouched. Do not push to `main`, merge into `main`, or open a pull request unless Mickey approves that exact step.
 
@@ -24,11 +24,11 @@ Stop before each production step and get Mickey's OK.
 1. **Review the import locally.** This is the next step. Not a production step.
 2. **Skip the live-database backup.** Mickey said "Not yet, don't back up the database," and then said he wants to start fresh from YNAB.
 3. **Read-only check for old category-level access.** The roles migration `worker-bank/migrations/0005_budget_roles_activity.sql` stops and changes nothing if any membership or pending invite has a `categories` key in `scopes`. If any exist, stop and ask Mickey per person.
-4. **Deploy the Worker** (`toozbudgeting-bank` in `worker-bank/`). Do not deploy until he says so.
-5. **Run the roles and activity migration.** The plan once called this `0004`, but the file is `0005_budget_roles_activity.sql`. `0004_link_sessions.sql` already shipped. The file is not safe to run twice.
-6. **Check each person's access** against the roles mapping.
+4. **Run the roles and activity migration, right before the deploy.** `npx wrangler d1 execute toozbudgeting-bank --remote --file=migrations/0005_budget_roles_activity.sql`. The plan once called this `0004`, but `0004_link_sessions.sql` already shipped. The 2.2.0 Worker reads the tables this creates, so migrate first and deploy straight after: deploying first takes sign-in and sync down until the migration runs. The file stops with nothing changed if step 3 finds category scopes. Run it once; a second run stops at "duplicate column name".
+5. **Deploy the Worker** (`toozbudgeting-bank` in `worker-bank/`, version 2.2.0). Do not deploy until he says so. Then check `/health` says `"ok": true` and `"version": "2.2.0"`.
+6. **Check each person's access** against the roles mapping. Also sign in once on a real iPhone from the installed app: redirect sign-in now needs a short-lived cookie (`tz_signin`) to match, which closes a login-forgery hole, and only a real iPhone can confirm Safari keeps it across Google's page.
 6b. **Drop the old Daily Tracker link tables:** `worker-bank/migrations/0006_drop_app_links.sql`, after the 2.2.0 Worker is live. This deletes the sealed Daily Tracker sign-in keys stored there. Needs Mickey's OK like the other live steps.
-7. **Merge `parity-build` into `main`**, with a What's New entry and a version bump. GitHub Pages publishes `main`. Current app version is `1.5.4` in `js/util.js`. Cache-bust query is `?v=154`. Service worker cache is `tooz-shell-v18`. Bump those together when this ships.
+7. **Merge `parity-build` into `main`**, with a What's New entry and a version bump. GitHub Pages publishes `main`. Current app version is `1.5.4` in `js/util.js`. Cache-bust query is `?v=154`. Service worker cache is `tooz-shell-v18`. Bump those together when this ships (the cache name must change so phones pick up the 4 newly precached files). Every device should update before the import is loaded: older app versions still keep income as a monthly total.
 
    **Done (Dec 4, Claude):** `main`'s later Worker work (pull requests #4, #5 and #7, through `5739e06`) is merged into this branch, so `main` can merge cleanly (with Mickey's OK).
 
@@ -106,13 +106,22 @@ Still open, and left alone on purpose:
 - **Activity list.** Clicking Activity on a payment category opens transactions categorized to that payment category. The funded move is included in the activity number, but it is not a transaction, so the list does not show it.
 - **Archived Kaylynn's Budget 2025.** Card payments were imported as uncategorized negative expenses. Import-mapping issue; leave it unless Mickey asks.
 
+## Adversarial review (Dec 4)
+
+An Opus reviewer tried to break the app. Claude checked each finding with a probe and fixed all of them. Each fix has a test.
+
+- **Worker:** the 0005 migration guard really stops now (it could never pass before), and the go-live order above avoids an outage. A push can't move a record into another budget or change its kind. Bank ack only touches batches this session claimed, held batches can't gain transactions, and the inbox skips batches a person can't write. Household owners see every budget (their devices no longer drop budgets). `/health` shows details only to owners. Redirect sign-in is bound to the browser that started it. Refused and unreadable records are named in the push answer.
+- **Money:** income is worked out from transactions, so two devices adding income in the same month no longer overwrite each other. Older budgets move over once with every month unchanged (checked month by month on the YNAB import: Ready to Assign and category totals identical in all 5 budgets). Imported YNAB "Ready to Assign" outflows (2 in Matusik, 3 in Kaylynn2026) become lines categorized to Ready to Assign; the two archived budgets keep a fixed monthly amount for differences no line explains. Also fixed: income on a card raised the debt; sending an outflow to Ready to Assign flipped it to income; a negative opening balance became positive; deleting a card stranded its payment-category money; deleting one side of a card payment left the other; editing a transfer or payment whose other side is reconciled duplicated or double-counted; split lines went stale when a pending charge posted at a new amount; card payments could be split lines; cards' opening rows blocked archive and delete.
+- **Data safety:** CSV import rejects impossible dates and reads more amount formats, and says how many rows it left out. A backup whose items share ids is refused instead of losing data. Records the server refuses stay pending and are counted in Household. The restore sheet no longer promises an Undo. The full-state localStorage copy is only kept without IndexedDB, and the unread change log is gone. Test tools load only with `?devtools=1` or locally. The service worker precaches every module. Payees grouping is about 10× faster.
+- **Cleanup:** dead code removed, the overspending walk reuses the rollover rule, the app's and Worker's sync kinds are checked to match, category-scope leftovers removed, activity CSV keeps negative amounts as numbers, READMEs updated.
+
 ## Tests
 
 ```
 npm test
 ```
 
-Last result (Dec 4, after the card fixes): 210 passed, 2 failed. Both failures are `tests/backup.test.mjs` and one test in `tests/notify.test.mjs`, which read `ref-testdata.json` from the folder above the repo. That file only existed on the earlier machine; with it present they passed.
+Last result (Dec 4, after the review fixes): 236 tests, 234 passed, 2 failed. The 2 failures are `tests/backup.test.mjs` and one test in `tests/notify.test.mjs`, which read `ref-testdata.json` from the folder above the repo. That file only existed on the earlier machine; with it present they passed.
 
 ## Not part of go-live
 
@@ -120,7 +129,7 @@ A separate delight review of ToozBudgeting is queued for later. Do not start it 
 
 ## Rules for whoever continues
 
-- Branch: `parity-build` only.
+- Branch: `parity-build` (or a working branch from it). Moving `parity-build` needs Mickey's OK.
 - No push to `main`, no merge, no pull request, without Mickey's OK on that step.
 - No deploy, no migration, no live D1, without Mickey's OK on that step.
 - No database backup. He declined it.

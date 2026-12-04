@@ -56,11 +56,6 @@ export function budgetStart(budget) {
   return m.length ? m[0] : null;
 }
 
-export const hasPriorData = (budget, mk) => {
-  const start = budgetStart(budget);
-  return start !== null && prevMonth(mk) >= start;
-};
-
 /** Per-month, per-category spending straight from the ledger, plus one-sided card payments. Does not depend on assignments. */
 function baseSpentByMonthCat(budget) {
   const hit = baseSpentCache.get(budget);
@@ -417,8 +412,6 @@ export function returnedToRTA(budget, mk, mb = budget.monthlyBudgets || {}, inf 
   return (budget.categories || []).reduce((t, cat) => t + catReturned(budget, cat, mk, mb, inf), 0);
 }
 
-const rtaCache = new WeakMap();
-
 export function readyToAssign(budget, mk, mb = budget.monthlyBudgets || {}, inf = inflowsOf(budget), today = monthKey()) {
   const start = rangeStart(budget, mb, inf);
   if (!start || mk < start) {
@@ -536,21 +529,6 @@ export function budgetSnapshot(budget, month, today = monthKey()) {
   };
 }
 
-export function historySeries(budget, today = monthKey()) {
-  const months = dataMonths(budget).filter((m) => m <= today);
-  const spent = spentByMonthCat(budget);
-  const ccIds = new Set((budget.categories || []).filter((c) => c.creditCardId).map((c) => c.id));
-  return months.map((mk) => {
-    const inflow = Number((inflowsOf(budget))[mk] || 0);
-    let activity = 0;
-    for (const [catId, amt] of Object.entries(spent[mk] || {})) {
-      if (!ccIds.has(catId)) activity += Number(amt) || 0;
-    }
-    const rta = readyToAssign(budget, mk, budget.monthlyBudgets || {}, inflowsOf(budget), today);
-    return { month: mk, income: round2(inflow), spent: round2(Math.max(0, activity)), free: round2(rta) };
-  });
-}
-
 export function overspentMonths(budget, today = monthKey()) {
   const start = budgetStart(budget);
   if (!start) return [];
@@ -567,21 +545,9 @@ export function overspentMonths(budget, today = monthKey()) {
     for (const cat of cats) {
       const budgeted = Number((budget.monthlyBudgets?.[mk] || {})[cat.id] || 0);
       const sp = spent[mk]?.[cat.id] || 0;
-      let avail;
-      if (first) avail = budgeted - sp;
-      else {
-        const p = forgiveCredit(prev.get(cat.id) || 0, unf, prevMonth(mk), cat.id);
-        let roll;
-        if (p < 0) roll = p;
-        else if (cat.goal?.type === "date") roll = Math.min(p, cat.goal.target || 0);
-        else {
-          const s = effectiveRollover(cat, prevMonth(mk));
-          if (s === "return") roll = 0;
-          else if (s === "max") roll = Math.min(p, cat.rolloverMax || 0);
-          else roll = p;
-        }
-        avail = budgeted - sp + roll;
-      }
+      // Same rollover as available(), walked once for every category.
+      const pk = prevMonth(mk);
+      const avail = first ? budgeted - sp : budgeted - sp + rollFrom(cat, forgiveCredit(prev.get(cat.id) || 0, unf, pk, cat.id), pk);
       prev.set(cat.id, avail);
       if (avail < -0.005) bad.push(cat);
     }
@@ -645,7 +611,6 @@ export function ccMismatches(budget, month) {
   return out;
 }
 
-void rtaCache;
 
 /** Subset of transactions whose signed amounts sum to -target. Newest first. */
 export function findUnclearedSuggestion(txList, target) {

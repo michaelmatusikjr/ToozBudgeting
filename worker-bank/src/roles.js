@@ -47,17 +47,6 @@ export function can(sessionOrMember, action) {
   return !!role && !!HOUSEHOLD_ACTIONS[role]?.has(action);
 }
 
-/** Still used by invite payloads until WU-43. Category scopes are no longer read (D11). */
-export function parseScopes(raw) {
-  if (!raw) return null;
-  let s = raw;
-  if (typeof raw === "string") { try { s = JSON.parse(raw); } catch { return null; } }
-  if (!s || typeof s !== "object") return null;
-  const out = {};
-  if (Array.isArray(s.budgets)) out.budgets = s.budgets.map(String).slice(0, 200);
-  return Object.keys(out).length ? out : null;
-}
-
 export function budgetRole(sessionOrMember, budgetId) {
   const session = asSession(sessionOrMember);
   if (householdRole(session) === "owner") return "owner";

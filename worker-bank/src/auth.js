@@ -7,7 +7,7 @@
  */
 import { randomToken, sha256Hex, safeEqual, verifyRs256, jwtHeader, sealToken, openToken } from "./crypto.js";
 import { HttpError, now, readJson, meta, setMeta } from "./http.js";
-import { ROLES, BUDGET_ROLES, can, parseScopes, legacyRole, budgetRole, householdRole } from "./roles.js";
+import { ROLES, BUDGET_ROLES, can, legacyRole, budgetRole, householdRole } from "./roles.js";
 
 export const GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const GOOGLE_ISS = new Set(["accounts.google.com", "https://accounts.google.com"]);
@@ -175,7 +175,7 @@ async function resolveMembership(env, user) {
     const grants = parseBudgetRoles(inv.budget_roles, { loose: true });
     const stmts = [
       env.DB.prepare("INSERT INTO memberships (household_id, user_id, role, scopes, display_name, access_rev, created_at, invited_by) VALUES (?, ?, ?, ?, ?, 1, ?, ?)")
-        .bind(inv.household_id, user.id, grantRole, inv.scopes, user.name, at, inv.invited_by),
+        .bind(inv.household_id, user.id, grantRole, null, user.name, at, inv.invited_by),
       env.DB.prepare("UPDATE invites SET accepted_at = ?, accepted_by = ? WHERE id = ?").bind(at, user.id, inv.id),
     ];
     for (const [budgetId, role] of Object.entries(grants)) {
@@ -436,7 +436,7 @@ function inviteView(row) {
   return {
     id: row.id, email: row.email, role: householdRoleFromInvite(row.role), householdRole: householdRoleFromInvite(row.role),
     budgetRoles: parseBudgetRoles(row.budget_roles, { loose: true }),
-    scopes: parseScopes(row.scopes), createdAt: row.created_at, expiresAt: row.expires_at, invitedBy: row.invited_by || null,
+    createdAt: row.created_at, expiresAt: row.expires_at, invitedBy: row.invited_by || null,
   };
 }
 
@@ -474,7 +474,6 @@ export async function meView(env, session) {
     role: session.member.role,
     householdRole: session.member.householdRole,
     access,
-    scopes: session.member.scopes,
     accessRev: session.member.accessRev,
     sessionId: session.sessionId,
   };
@@ -608,9 +607,6 @@ export async function updateMember(env, req, session, userId) {
   if (!row) throw new HttpError(404, "That person isn’t in the household");
   const requested = body.householdRole !== undefined ? body.householdRole : body.role;
   const role = requested === undefined ? (row.role === "owner" ? "owner" : "member") : checkHouseholdRole(requested);
-  if (userId === session.user.id && row.role !== "owner" && role === "owner") {
-    throw new HttpError(403, "A member can’t raise their own role", { code: "FORBIDDEN" });
-  }
   if (row.role === "owner" && role !== "owner" && (await ownerCount(env, session.householdId)) <= 1) throw new HttpError(409, "The household needs at least one owner");
   const name = body.displayName === undefined ? row.display_name : String(body.displayName || "").trim().slice(0, 60) || row.display_name;
   await env.DB.prepare("UPDATE memberships SET role = ?, display_name = ?, access_rev = access_rev + 1 WHERE household_id = ? AND user_id = ?")

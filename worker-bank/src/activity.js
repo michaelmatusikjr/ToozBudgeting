@@ -451,9 +451,11 @@ export async function listActivity(env, url, session, budgetId, { asCsv = false 
   return { budget: { id: scope.id, name: scope.name, deleted: scope.deleted }, events, more, next: more ? String(page[page.length - 1].id) : null };
 }
 
-function csvCell(v) {
+/** One CSV cell. Text that a spreadsheet would run as a formula gets a leading ', but plain numbers (-12.50) stay numbers. */
+export function csvCell(v) {
   let s = v == null ? "" : String(v);
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  const numeric = typeof v === "number" || /^-?\d+(\.\d+)?$/.test(s);
+  if (!numeric && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
   if (/[",\r\n]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
   return s;
 }

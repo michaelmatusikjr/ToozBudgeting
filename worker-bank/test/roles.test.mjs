@@ -1,7 +1,7 @@
 /** WU-41: two-layer household + budget roles. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { budgetRole, can, canReadRecord, canWriteRecord, householdRole, legacyRole, parseScopes } from "../src/roles.js";
+import { budgetRole, can, canReadRecord, canWriteRecord, householdRole, legacyRole } from "../src/roles.js";
 
 const rec = (kind, budgetId, extra = {}) => ({ id: `${kind}:${extra.id || budgetId}`, kind, budgetId, body: extra.body ?? { id: extra.id || budgetId }, deleted: !!extra.deleted, ...extra });
 
@@ -92,11 +92,6 @@ test("legacyRole: owner / viewer-only / member", () => {
   assert.equal(legacyRole(person("member", { Family: "viewer", Private: "member" })), "member");
 });
 
-test("parseScopes no longer reads category scopes (D11)", () => {
-  assert.equal(parseScopes({ categories: { Family: ["c1"] } }), null);
-  assert.deepEqual(parseScopes({ budgets: ["Family"], categories: { Family: ["c1"] } }), { budgets: ["Family"] });
-  assert.equal(parseScopes(null), null);
-});
 
 // Silence unused
 void ACTIONS;

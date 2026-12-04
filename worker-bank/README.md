@@ -16,9 +16,14 @@ Household accounts, shared budget sync, and Plaid bank sync for ToozBudgeting. I
 4. It returns a session token (`s_<id>.<secret>`, 180 days, sliding). Only a SHA-256 of the secret is stored. The app sends it as `Authorization: Bearer`.
 5. The installed iPhone app uses Google's redirect mode: Google posts to `/auth/google/redirect`, the Worker redirects back to `APP_URL#signin=<code>`, and the app trades the one-time code (2 minutes) at `POST /auth/redeem`.
 
-**Roles** (`src/roles.js`): `owner` (everything), `member` (read and write the budget, apply bank transactions), `viewer` (read-only). Optional `scopes` limit members and viewers to some budgets (`{ "budgets": [...] }`) or categories (`{ "categories": { "<budgetId>": [...] } }`). Members can't change a budget's `bankLinks` or delete a budget. Changing someone's role or scopes bumps `access_rev`, and their app re-pulls from the start.
+**Roles** (`src/roles.js`) come in two layers:
 
-**Shared budget** (`src/sync.js`): the app's records (budget header, account, card, group, category, transaction, payee, month marker, month-and-category amount, inflow, note, reminder) are stored one row per record per household in `records`. Each has the edit time `t` and device `dev`. Last write wins per record by `(t, dev)`, and deletes are tombstones. Each push bumps the household's `seq` and writes the rows in one D1 batch (a single transaction), so `GET /sync/pull?since=<seq>` never skips a change. A push answers with any record the server kept instead (a newer edit by someone else, a clamped future clock, or owner-only fields), so the device converges right away.
+- **Household role** (`memberships.role`): `owner` manages people, invites and banks, and is Owner of every budget in the household. Everyone else is a `member`. (Older `viewer` memberships read as members.)
+- **Budget role** (`budget_access`, one row per person per budget): `owner`, `member` (reads and writes that budget), or `viewer` (View only, read-only, enforced on the server). A member sees only the budgets they have a row for. Only a budget's owners change its access (`PUT /budgets/:id/access`), its `bankLinks`, or delete it (a tombstone on the budget header record; the server keeps it restorable and lists it at `/budgets/deleted`).
+
+Category scopes are gone (decision D11): the server never reads `scopes`, and migration 0005 stops if any are still set. Changing someone's access bumps their `access_rev`, and their app re-pulls from the start and drops budgets it may no longer see (never on a household owner's device).
+
+**Shared budget** (`src/sync.js`): the app's records (budget header, account, card, group, category, transaction, payee, month marker, month-and-category amount, note, reminder; `inflow` is still accepted for older devices, but the app now works income out from transactions) are stored one row per record per household in `records`. Each has the edit time `t` and device `dev`. Last write wins per record by `(t, dev)`, and deletes are tombstones. Each push bumps the household's `seq` and writes the rows in one D1 batch (a single transaction), so `GET /sync/pull?since=<seq>` never skips a change. A push answers with any record the server kept instead (a newer edit by someone else, a clamped future clock, or owner-only fields), so the device converges right away. Permission is checked against the budget a record is already stored under, so a push can't move a record into another budget or change its kind; refused records come back in `denied` (and unreadable ones in `invalidIds`), and the app keeps those pending instead of marking them saved.
 
 **Bank sync**
 
@@ -38,19 +43,25 @@ The free Plaid Trial allows **10 Items (bank logins) for the life of the account
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| GET | `/health` | none | Config check (booleans only, never values) |
+| GET | `/health` | none | Up check: version, time, database reachable, Plaid environment, sign-in configured. A household owner's session also gets the full config and last-error details. |
 | GET | `/auth/config` | none | The Google client ID for the button (public) |
 | POST | `/auth/google` | Google ID token | Sign in, get a session (20 bad tries per IP per hour) |
-| POST | `/auth/google/redirect` | Google form post | Redirect sign-in for the installed iPhone app |
+| GET | `/auth/google/start` | none | Redirect sign-in: sends the installed iPhone app to Google, with a 10-minute `tz_signin` cookie that binds the answer to this browser |
+| POST | `/auth/google/redirect` | Google form post + `tz_signin` cookie | Redirect sign-in for the installed iPhone app |
+| GET | `/auth/invite/:id` | none | Who sent an invite link (the email is masked) |
 | POST | `/auth/redeem` | one-time code | Trade the redirect code for a session |
 | POST | `/auth/logout` | session | Sign out this device (`?all=1` for every device) |
 | GET, PATCH | `/me` | session | Who's signed in, household, role; change display name |
 | PATCH | `/household` | owner | Rename the household |
 | GET | `/household/members` | session | People (and pending invites, for owners) |
-| PATCH, DELETE | `/household/members/:userId` | owner | Change role or scopes; remove (anyone can remove themselves) |
+| GET | `/household/log` | owner | People and access changes |
+| PATCH, DELETE | `/household/members/:userId` | owner | Change household role or display name; remove (anyone can remove themselves) |
 | POST | `/household/invites` | owner | Invite an email with a role (14 days) |
 | DELETE | `/household/invites/:id` | owner | Cancel an invite |
-| POST | `/sync/push` | owner, member | Upload changed records |
+| GET | `/budgets/deleted` | session | Deleted budgets this person owned, to restore |
+| GET, PUT | `/budgets/:id/access` | budget owner | Who can see or edit this budget |
+| GET | `/budgets/:id/activity` | budget access | Who changed what (`.csv` to download) |
+| POST | `/sync/push` | budget owner or member | Upload changed records |
 | GET | `/sync/pull?since=` | session | Records changed since a seq |
 | POST | `/bank/link-token` | owner | New Link token, or `{ itemId }` for Reconnect |
 | POST | `/bank/exchange` | owner | Swap a `public_token`, store the encrypted access token |
@@ -58,8 +69,8 @@ The free Plaid Trial allows **10 Items (bank logins) for the life of the account
 | POST | `/bank/items/:id/repaired` | owner | After Reconnect: clear flags and sync |
 | DELETE | `/bank/items/:id` | owner | `/item/remove` (the slot is not returned) |
 | POST | `/bank/sync` | owner, member | Sync now |
-| GET | `/bank/inbox` | owner, member | Claim waiting batches |
-| POST | `/bank/ack` | owner, member | Done, release, or hold batches |
+| GET | `/bank/inbox` | owner, member | Claim waiting batches (2 minutes; batches for budgets this person can't write are skipped, not claimed) |
+| POST | `/bank/ack` | owner, member | Done, release, or hold batches. Only batches this session claimed; held batches can only keep transactions they already had |
 | POST | `/bank/webhook` | Plaid JWT | Plaid webhooks |
 
 Status flags: `ok`, `login_required` (ITEM_LOGIN_REQUIRED and similar), `expiring` (PENDING_EXPIRATION / PENDING_DISCONNECT), `error`. `NEW_ACCOUNTS_AVAILABLE` sets `newAccounts`.
@@ -84,12 +95,21 @@ Google Cloud: the OAuth client needs **Authorized JavaScript origin** `https://m
 ## Deploy
 
 ```
-# existing v1 database, once:
-npx wrangler d1 execute toozbudgeting-bank --remote --file=migrations/0002_households.sql
-# every time (safe to repeat):
+# every time (safe to repeat; creates tables that don't exist yet):
 npx wrangler d1 execute toozbudgeting-bank --remote --file=schema.sql
 npx wrangler deploy
 ```
+
+Migrations change tables that already exist. Each runs **once**, in order, with
+`npx wrangler d1 execute toozbudgeting-bank --remote --file=migrations/<file>`:
+
+| File | What it does | When |
+| --- | --- | --- |
+| `0002_households.sql` | v1 → households | done |
+| `0003_webhooks.sql` | Plaid webhook columns | done |
+| `0004_link_sessions.sql` | Plaid Link sessions | done |
+| `0005_budget_roles_activity.sql` | per-budget roles (`budget_access`), activity log, deleted budgets. Stops with nothing changed if any category scopes are set (D11). A second run stops at "duplicate column name". | right before deploying Worker 2.2.0 (the 2.2.0 code needs its tables) |
+| `0006_drop_app_links.sql` | drops the old Daily Tracker bridge tables | after 2.2.0 is live |
 
 ## Tests
 
