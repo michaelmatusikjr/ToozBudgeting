@@ -1312,7 +1312,7 @@ function openCategory(ctx, cat) {
         if (cat.creditCardId) kids.push(h("div", { class: "form-muted", text: "Credit card payment categories can't be moved." }));
         kids.push(tabBar);
         if (cat.creditCardId && tab !== "note") {
-          kids.push(h("div", { class: "soft-box", text: "Credit card payment categories automatically roll over their full balance each month and don't support goals. The available amount always reflects what you owe on the card." }));
+          kids.push(h("div", { class: "soft-box", text: "Credit card payment categories automatically roll over their full balance each month and don't support goals. The available amount is cash set aside to pay the card. It goes up when funded card spending is moved here, and down when you pay the card. It can differ from the card balance." }));
         }
         if (tab === "goal" && !cat.creditCardId) {
           const list = h("div", { class: "opt-list" });

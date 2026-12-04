@@ -243,18 +243,6 @@ export function buildTestBudget() {
       [clothCat]:      100,
     };
   });
-  // Compute CC payment budgets from card expense transactions per month
-  const allForBudget = [...startTxs, ...txs];
-  const cardOf = (id) => id === visaId ? visaPayCat : id === amexId ? amexPayCat : null;
-  allForBudget.forEach(t => {
-    if (t.type !== "expense") return;
-    const payCat = cardOf(t.accountId);
-    if (!payCat) return;
-    const m = t.date.slice(0, 7);
-    if (!mb[m]) mb[m] = {};
-    mb[m][payCat] = (mb[m][payCat] || 0) + Number(t.amount); // signed: refunds reduce
-  });
-
   // ── Inflows ──
   const inflows = {};
   [-2, -1, 0].forEach(mo => { inflows[mk(mo)] = 7200; });

@@ -188,14 +188,60 @@ export function applyAssignments(budget, mk, amounts) {
   });
 }
 
-function bumpCC(budget, accountId, month, delta, mb) {
-  if (!isCard(budget, accountId)) return mb;
-  const pay = ccPayCat(budget, accountId);
-  if (!pay) return mb;
-  const next = deepClone(mb);
-  next[month] = { ...(next[month] || {}) };
-  next[month][pay.id] = round2((next[month][pay.id] || 0) + delta);
-  return next;
+const PAY_DAYS = 5 * 86400000;
+const scan = (budget, txs) => runPaymentMatchScan(txs, budget.creditCards || [], budget.accounts || [], budget.categories || []);
+
+/** Card id and bank id that a payment side points at, or null parts when unknown. */
+function paymentSide(budget, tx) {
+  if (tx.type !== "payment") return null;
+  if (isCard(budget, tx.accountId) && !tx.categoryId) {
+    const bank = tx.paymentFromAccountId && isBank(budget, tx.paymentFromAccountId) ? tx.paymentFromAccountId : null;
+    return { side: "card", cardId: tx.accountId, bankId: bank };
+  }
+  if (isBank(budget, tx.accountId) && tx.categoryId) {
+    const cat = (budget.categories || []).find((c) => c.id === tx.categoryId && c.creditCardId);
+    return { side: "bank", cardId: cat && isCard(budget, cat.creditCardId) ? cat.creditCardId : null, bankId: tx.accountId };
+  }
+  return null;
+}
+
+/** Create the missing side of a payment when its other account is known. Leaves unknown ones broken. */
+function ensurePaymentPartner(budget, txs, txId, reuse) {
+  txs = scan(budget, txs);
+  const tx = txs.find((t) => t.id === txId);
+  if (!tx || tx.type !== "payment" || tx.paymentLinkStatus === "linked") return txs;
+  const info = paymentSide(budget, tx);
+  if (!info || !info.cardId || !info.bankId) return txs;
+  const pay = ccPayCat(budget, info.cardId);
+  if (!pay) return txs;
+  const amount = round2(Math.abs(Number(tx.amount) || 0));
+  const partner = reuse && !isLocked({ ...budget, transactions: txs }, reuse) ? reuse : null;
+  if (partner) {
+    const merged = { ...partner, amount, date: tx.date, paymentLinkStatus: "linked", paymentLinkId: tx.id };
+    if (info.side === "bank") merged.paymentFromAccountId = info.bankId;
+    else { merged.accountId = info.bankId; merged.categoryId = pay.id; delete merged.paymentFromAccountId; }
+    return txs.map((t) => t.id === partner.id ? merged : t.id === tx.id ? { ...t, paymentLinkStatus: "linked", paymentLinkId: partner.id } : t);
+  }
+  const other = {
+    id: uid(), date: tx.date, payee: tx.payee, originalPayee: tx.originalPayee, note: tx.note || "",
+    type: "payment", amount, reconciled: false, cleared: !!tx.cleared,
+    paymentLinkStatus: "linked", paymentLinkId: tx.id,
+    ...(info.side === "bank"
+      ? { accountId: info.cardId, paymentFromAccountId: info.bankId }
+      : { accountId: info.bankId, categoryId: pay.id }),
+  };
+  return [...txs.map((t) => t.id === tx.id ? { ...t, paymentLinkStatus: "linked", paymentLinkId: other.id } : t), other];
+}
+
+/** The surviving partner of a payment being edited, when it can stand in for a new partner. */
+function reusablePartner(budget, form, tx) {
+  if (!form.paymentPartnerId) return null;
+  const partner = (budget.transactions || []).find((t) => t.id === form.paymentPartnerId);
+  if (!partner || partner.type !== "payment") return null;
+  const info = paymentSide(budget, tx);
+  if (!info) return null;
+  if (info.side === "bank") return partner.accountId === info.cardId && !partner.categoryId ? partner : null;
+  return isBank(budget, partner.accountId) && partner.categoryId ? partner : null;
 }
 
 function addInflow(inf, month, delta, onBank) {
@@ -207,13 +253,11 @@ function applyDelta(budget, tx, dir) {
   if (!tx) return budget;
   const ghost = { ...tx, amount: dir * (Number(tx.amount) || 0) };
   const mk = (ghost.date || todayKey()).slice(0, 7);
-  let mb = budget.monthlyBudgets || {};
   let inf = { ...(budget.inflows || {}) };
-  if (ghost.type === "expense" && isCard(budget, ghost.accountId)) mb = bumpCC(budget, ghost.accountId, mk, Number(ghost.amount) || 0, mb);
   if ((ghost.type === "income" || ghost.type === "adjustment") && isBank(budget, ghost.accountId)) {
     inf[mk] = round2((inf[mk] || 0) + (Number(ghost.amount) || 0));
   }
-  return { ...budget, monthlyBudgets: mb, inflows: inf };
+  return { ...budget, inflows: inf };
 }
 
 function withDupes(budget, tx, existing) {
@@ -271,7 +315,7 @@ export function addTransaction(budget, form) {
     const fromAccountId = payFromId(form.categoryId);
     const payeeName = originalPayee || "Payment";
     const tx = { ...base, payee: payeeName, originalPayee: payeeName, type: "payment", amount: amountAbs, paymentLinkStatus: "broken", paymentFromAccountId: fromAccountId };
-    const scanned = runPaymentMatchScan([...existing, tx], budget.creditCards, budget.accounts);
+    const scanned = ensurePaymentPartner(budget, [...existing, tx], tx.id, reusablePartner(budget, form, tx));
     return { budget: touch(budget, { transactions: scanned, pendingDuplicates: withDupes(budget, tx, existing) }) };
   }
 
@@ -279,7 +323,7 @@ export function addTransaction(budget, form) {
   if (bank && ccCat) {
     const payeeName = originalPayee || `${(budget.creditCards || []).find((c) => c.id === ccCat.creditCardId)?.name || "Card"} Payment`;
     const tx = { ...base, payee: payeeName, originalPayee: payeeName, type: "payment", categoryId: form.categoryId, amount: amountAbs, paymentLinkStatus: "broken" };
-    const scanned = runPaymentMatchScan([...existing, tx], budget.creditCards, budget.accounts);
+    const scanned = ensurePaymentPartner(budget, [...existing, tx], tx.id, reusablePartner(budget, form, tx));
     return { budget: touch(budget, { transactions: scanned, pendingDuplicates: withDupes(budget, tx, existing) }) };
   }
 
@@ -294,7 +338,6 @@ export function addTransaction(budget, form) {
     ...(splits ? { splits } : form.categoryId ? { categoryId: form.categoryId, categoryConfirmed: form.categoryConfirmed !== false } : {}),
   };
   const updates = { transactions: [...existing, tx] };
-  if (card) updates.monthlyBudgets = bumpCC(budget, form.accountId, tx.date.slice(0, 7), signed, budget.monthlyBudgets || {});
   updates.payees = ensurePayee(budget.payees || [], originalPayee, "", suggested ? form.categoryId : "");
   updates.pendingDuplicates = withDupes(budget, tx, existing);
   return { budget: touch(budget, updates) };
@@ -304,16 +347,12 @@ export function deleteTransactions(budget, ids) {
   const idset = new Set(ids);
   const toDelete = (budget.transactions || []).filter((t) => idset.has(t.id) && t.subtype !== "starting_balance" && !isLocked(budget, t));
   const remove = new Set();
-  let mb = deepClone(budget.monthlyBudgets || {});
   let inf = { ...(budget.inflows || {}) };
   for (const tx of toDelete) {
     remove.add(tx.id);
     if (tx.type === "transfer" && tx.transferLinkId) {
       const partner = (budget.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id);
       if (partner && !isLocked(budget, partner)) remove.add(partner.id);
-    }
-    if (tx.type === "expense" && isCard(budget, tx.accountId)) {
-      mb = bumpCC(budget, tx.accountId, tx.date.slice(0, 7), -Number(tx.amount), mb);
     }
     if (tx.type === "income" && isBank(budget, tx.accountId)) {
       const mk = tx.date.slice(0, 7);
@@ -326,10 +365,13 @@ export function deleteTransactions(budget, ids) {
   }
   let txs = (budget.transactions || []).filter((t) => !remove.has(t.id));
   txs = txs.map((t) => {
-    if (t.type === "payment" && t.paymentLinkStatus === "linked" && remove.has(t.paymentLinkId)) return { ...t, paymentLinkStatus: "broken" };
+    if (t.type === "payment" && t.paymentLinkStatus === "linked" && remove.has(t.paymentLinkId)) {
+      const { paymentLinkId: _gone, ...rest } = t;
+      return { ...rest, paymentLinkStatus: "broken" };
+    }
     return t;
   });
-  return touch(budget, { transactions: txs, monthlyBudgets: mb, inflows: inf, payees: prunePayees(budget.payees || [], txs) });
+  return touch(budget, { transactions: txs, inflows: inf, payees: prunePayees(budget.payees || [], txs) });
 }
 
 /** keep: "left" keeps the new (left) transaction, "right" keeps the existing (right) one, "both" keeps both. */
@@ -351,8 +393,11 @@ export function replaceTransaction(budget, id, form) {
   const partner = old.transferLinkId
     ? (budget.transactions || []).find((t) => t.transferLinkId === old.transferLinkId && t.id !== old.id)
     : null;
+  const payPartner = old.type === "payment" && old.paymentLinkStatus === "linked"
+    ? (budget.transactions || []).find((t) => t.id === old.paymentLinkId && t.type === "payment")
+    : null;
   const cleared = deleteTransactions(budget, [id]);
-  return addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, cleared: form.cleared ?? old.cleared });
+  return addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared });
 }
 
 export function isLocked(budget, tx) {
@@ -403,7 +448,20 @@ export function updateTransaction(budget, txId, patch) {
   let b = applyDelta(budget, tx, -1);
   b = applyDelta(b, next, 1);
   let txs = (b.transactions || []).map((t) => t.id === txId ? next : t);
-  if (next.type === "payment" || tx.type === "payment") txs = runPaymentMatchScan(txs, budget.creditCards, budget.accounts);
+  if (next.type === "payment" || tx.type === "payment") {
+    const partner = tx.type === "payment" && tx.paymentLinkStatus === "linked"
+      ? txs.find((t) => t.id === tx.paymentLinkId && t.type === "payment")
+      : null;
+    if (next.type === "payment" && partner && !isLocked(b, partner)
+      && (round2(Math.abs(Number(next.amount) || 0)) !== round2(Math.abs(Number(partner.amount) || 0)) || next.date !== partner.date)) {
+      const synced = { amount: round2(Math.abs(Number(next.amount) || 0)), date: next.date };
+      txs = txs.map((t) => t.id === partner.id ? { ...t, ...synced } : t);
+    }
+    const shapeChanged = tx.type !== "payment" || ["accountId", "categoryId", "paymentFromAccountId", "amount", "date"].some((k) => Object.prototype.hasOwnProperty.call(patch, k) && patch[k] !== tx[k]);
+    txs = next.type === "payment" && !partner && shapeChanged
+      ? ensurePaymentPartner(budget, txs, txId, null)
+      : scan(budget, txs);
+  }
   let payees = b.payees || [];
   if (next.originalPayee) payees = ensurePayee(payees, next.originalPayee, "");
   return touch(b, { transactions: txs, payees: prunePayees(payees, txs) });
@@ -432,7 +490,6 @@ export function setTxCategory(budget, txId, categoryId) {
 export function reconcileAccount(budget, accId, date, diff, txIdsToLock) {
   const card = isCard(budget, accId);
   let txs = budget.transactions || [];
-  let mb = null;
   let inf = budget.inflows;
   if (Math.abs(diff) > 0.001) {
     const tx = {
@@ -443,17 +500,9 @@ export function reconcileAccount(budget, accId, date, diff, txIdsToLock) {
     if (!card) {
       const mk = date.slice(0, 7);
       inf = { ...(budget.inflows || {}), [mk]: round2(((budget.inflows || {})[mk] || 0) + diff) };
-    } else {
-      const pay = ccPayCat(budget, accId);
-      if (pay) {
-        const mk = date.slice(0, 7);
-        const base = mb || budget.monthlyBudgets || {};
-        mb = { ...base, [mk]: { ...(base[mk] || {}), [pay.id]: round2(((base[mk] || {})[pay.id] || 0) + diff) } };
-      }
     }
   }
   const updates = { transactions: txs, inflows: inf };
-  if (mb) updates.monthlyBudgets = mb;
   if (txIdsToLock) {
     const set = new Set(txIdsToLock);
     updates.transactions = txs.map((tx) => set.has(tx.id) ? { ...tx, reconciled: true } : tx);
@@ -519,7 +568,6 @@ export function addCreditCard(budget, { name, balance }) {
   const titled = toTitleCase(name.trim());
   const id = uid();
   const today = todayKey();
-  const mk = today.slice(0, 7);
   const bal = round2(Math.abs(balance || 0));
   let groups = budget.categoryGroups;
   let grp = groups.find((g) => g.name === "Credit Card Payments");
@@ -527,16 +575,13 @@ export function addCreditCard(budget, { name, balance }) {
   const cat = { id: uid(), groupId: grp.id, name: `${titled} Payment`, creditCardId: id, rollover: "rollover", archived: false };
   const tx = {
     id: uid(), date: today, payee: "Starting Balance", originalPayee: "Starting Balance",
-    note: "", type: "expense", subtype: "starting_balance", accountId: id, categoryId: cat.id, amount: bal, reconciled: true,
+    note: "", type: "expense", subtype: "starting_balance", accountId: id, categoryId: null, amount: bal, reconciled: true,
   };
-  const mb = deepClone(budget.monthlyBudgets || {});
-  if (bal > 0) { mb[mk] = { ...(mb[mk] || {}), [cat.id]: bal }; }
   return touch(budget, {
     creditCards: [...budget.creditCards, { id, name: titled, balance: 0, archived: false }],
     categoryGroups: groups,
     categories: [...budget.categories, cat],
     transactions: [...budget.transactions, tx],
-    monthlyBudgets: mb,
   });
 }
 
@@ -943,15 +988,13 @@ export function finishWizard({ name, accounts, creditCards, groups, categories, 
   const ccGrpId = uid();
   const ccGroup = { id: ccGrpId, name: "Credit Card Payments" };
   const ccCats = cards.map((cc) => ({ id: uid(), groupId: ccGrpId, name: `${cc.name} Payment`, creditCardId: cc.id, rollover: "rollover", archived: false }));
-  const preload = {};
-  cards.forEach((cc, i) => { if (cc._seed > 0) preload[ccCats[i].id] = cc._seed; });
   const startTx = accs.map((a) => ({
     id: uid(), date: today, payee: "Starting Balance", originalPayee: "Starting Balance",
     note: "", type: "income", subtype: "starting_balance", accountId: a.id, categoryId: null, amount: a._seed, reconciled: true,
   }));
-  const ccTx = cards.map((cc, i) => ({
+  const ccTx = cards.map((cc) => ({
     id: uid(), date: today, payee: "Starting Balance", originalPayee: "Starting Balance",
-    note: "", type: "expense", subtype: "starting_balance", accountId: cc.id, categoryId: ccCats[i].id, amount: cc._seed, reconciled: true,
+    note: "", type: "expense", subtype: "starting_balance", accountId: cc.id, categoryId: null, amount: cc._seed, reconciled: true,
   }));
   const total = accs.reduce((s, a) => s + a._seed, 0);
   const budget = {
@@ -960,7 +1003,7 @@ export function finishWizard({ name, accounts, creditCards, groups, categories, 
     creditCards: cards.map(({ _seed, ...c }) => c),
     categoryGroups: [...groups, ...(cards.length ? [ccGroup] : [])],
     categories: [...categories.map((c) => ({ ...c, rollover: c.rollover || "rollover", archived: false })), ...ccCats],
-    monthlyBudgets: Object.keys(preload).length ? { [mk]: preload } : {},
+    monthlyBudgets: {},
     transactions: [...startTx, ...ccTx],
     inflows: total > 0 ? { [mk]: round2(total) } : {},
   };

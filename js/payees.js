@@ -190,18 +190,20 @@ export function findFuzzyDuplicates(newTx, existing) {
   return matches;
 }
 
-export function runPaymentMatchScan(transactions, creditCards, accounts) {
+export function runPaymentMatchScan(transactions, creditCards, accounts, categories) {
   const isCard = (id) => creditCards.some((c) => c.id === id);
   const isBank = (id) => accounts.some((a) => a.id === id);
   const ccSide = transactions.filter((tx) => tx.type === "payment" && !tx.categoryId && isCard(tx.accountId));
   const bankSide = transactions.filter((tx) => tx.type === "payment" && tx.categoryId && isBank(tx.accountId));
+  const catCard = new Map((categories || []).filter((c) => c.creditCardId).map((c) => [c.id, c.creditCardId]));
+  const payCardOf = (bTx) => catCard.get(bTx.categoryId);
   const linked = new Map();
   const used = new Set();
   for (const ccTx of ccSide) {
     if (linked.has(ccTx.id)) continue;
     const preferred = ccTx.paymentFromAccountId;
     const candidates = bankSide.filter((bTx) =>
-      !used.has(bTx.id) && !linked.has(bTx.id) &&
+      !used.has(bTx.id) && !linked.has(bTx.id) && (!categories || payCardOf(bTx) === ccTx.accountId) &&
       Math.abs(ccTx.amount - bTx.amount) < 0.01 &&
       Math.abs(new Date(ccTx.date) - new Date(bTx.date)) <= 5 * 86400000
     ).sort((a, b) => {

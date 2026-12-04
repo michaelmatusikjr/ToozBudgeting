@@ -105,6 +105,9 @@ test("a card payment links both sides through Pay", () => {
   assert.equal(cardSide.paymentFromAccountId, chk);
   assert.equal(cardSide.paymentLinkStatus, "linked");
   assert.equal(tx(r.budget, "bp1").paymentLinkStatus, "linked");
+  // The bank side already created the card side by hand; the card import attaches to it instead of adding a third.
+  assert.equal(r.budget.transactions.filter((t) => t.type === "payment").length, 2);
+  assert.equal(accountBalances(r.budget)[card], -145.43);
 });
 
 test("a transfer between two mapped bank accounts becomes one transfer", () => {

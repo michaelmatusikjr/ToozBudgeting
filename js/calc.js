@@ -2,6 +2,8 @@
 import { monthKey, prevMonth, nextMonth, round2, todayKey } from "./util.js?v=154";
 
 const spentCache = new WeakMap();
+const baseSpentCache = new WeakMap();
+const linesCache = new WeakMap();
 const monthsCache = new WeakMap();
 
 export function dataMonths(budget) {
@@ -27,27 +29,211 @@ export const hasPriorData = (budget, mk) => {
   return start !== null && prevMonth(mk) >= start;
 };
 
-export function spentByMonthCat(budget) {
-  if (!budget) return {};
-  const hit = spentCache.get(budget);
+const EMPTY = Object.freeze({});
+
+/** Per-month, per-category spending straight from the ledger, plus one-sided card payments. Does not depend on assignments. */
+function baseSpentByMonthCat(budget) {
+  const hit = baseSpentCache.get(budget);
   if (hit) return hit;
   const map = {};
-  for (const tx of budget.transactions || []) {
-    if (tx.type !== "expense" && tx.type !== "payment") continue;
+  const txs = budget.transactions || [];
+  const cardIds = new Set((budget.creditCards || []).map((c) => c.id));
+  const bankIds = new Set((budget.accounts || []).map((a) => a.id));
+  const payCatOf = new Map();
+  for (const c of budget.categories || []) if (c.creditCardId && !payCatOf.has(c.creditCardId)) payCatOf.set(c.creditCardId, c.id);
+  const byId = new Map(txs.map((t) => [t.id, t]));
+  const add = (mk, catId, amt) => {
+    const bucket = (map[mk] ||= {});
+    bucket[catId] = (bucket[catId] || 0) + amt;
+  };
+  for (const tx of txs) {
     if (!tx.date) continue;
     const mk = tx.date.slice(0, 7);
-    const bucket = (map[mk] ||= {});
-    if (tx.splits?.length) {
-      for (const sp of tx.splits) {
-        if (!sp.categoryId) continue;
-        bucket[sp.categoryId] = (bucket[sp.categoryId] || 0) + Number(sp.amount);
+    if (tx.type === "expense" || tx.type === "payment") {
+      if (tx.splits?.length) {
+        for (const sp of tx.splits) {
+          if (!sp.categoryId) continue;
+          add(mk, sp.categoryId, Number(sp.amount));
+        }
+      } else if (tx.categoryId) {
+        add(mk, tx.categoryId, Number(tx.amount));
       }
-    } else if (tx.categoryId) {
-      bucket[tx.categoryId] = (bucket[tx.categoryId] || 0) + Number(tx.amount);
+    }
+    // A card-side payment with no bank-side partner still reduces the card's payment category once.
+    if (tx.type === "payment" && !tx.categoryId && cardIds.has(tx.accountId)) {
+      const partner = tx.paymentLinkStatus === "linked" ? byId.get(tx.paymentLinkId) : null;
+      const hasBankSide = !!partner && partner.type === "payment" && !!partner.categoryId;
+      const pay = payCatOf.get(tx.accountId);
+      if (!hasBankSide && pay) add(mk, pay, Math.abs(Number(tx.amount) || 0));
+    }
+    // A bank-to-card transfer is a payment when the card side goes down.
+    if (tx.type === "transfer" && cardIds.has(tx.accountId) && bankIds.has(tx.transferAccountId)) {
+      const amt = Number(tx.amount) || 0;
+      const pay = payCatOf.get(tx.accountId);
+      if (amt < 0 && pay) add(mk, pay, -amt);
     }
   }
-  spentCache.set(budget, map);
+  baseSpentCache.set(budget, map);
   return map;
+}
+
+/**
+ * Category activity by month. Payment categories also carry the derived funded move:
+ * funded card spending is subtracted from their spent, so available goes up.
+ * Funding depends on assignments, so the result is cached per budget and per assignment map.
+ */
+export function spentByMonthCat(budget, mb = budget?.monthlyBudgets || EMPTY) {
+  if (!budget) return {};
+  const base = baseSpentByMonthCat(budget);
+  if (!(budget.creditCards || []).length) return base;
+  let byMb = spentCache.get(budget);
+  if (!byMb) { byMb = new WeakMap(); spentCache.set(budget, byMb); }
+  const hit = byMb.get(mb);
+  if (hit) return hit;
+  const moves = fundedMoves(budget, mb);
+  const out = {};
+  for (const [mk, bucket] of Object.entries(base)) out[mk] = { ...bucket };
+  for (const [mk, bucket] of Object.entries(moves)) {
+    const dest = (out[mk] ||= {});
+    for (const [catId, net] of Object.entries(bucket)) {
+      if (Math.abs(net) < 1e-9) continue;
+      dest[catId] = (dest[catId] || 0) - net;
+    }
+  }
+  byMb.set(mb, out);
+  return out;
+}
+
+// Same day: purchases and refunds before payments, transfers and adjustments, then ledger order.
+// Imported ledgers list same-day rows newest first, so array order alone would put a payment ahead of that day's purchases.
+const lineRank = (ln) => (ln.tx.type === "expense" ? 0 : 1);
+const cmpLine = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : lineRank(a) - lineRank(b) || a.idx - b.idx || a.sub - b.sub);
+
+/** Assignment-independent facts about card purchases, per month and spending category. */
+function fundingLines(budget) {
+  const hit = linesCache.get(budget);
+  if (hit) return hit;
+  const cards = new Map((budget.creditCards || []).map((c) => [c.id, c]));
+  const banks = new Set((budget.accounts || []).map((a) => a.id));
+  const cats = new Map((budget.categories || []).map((c) => [c.id, c]));
+  const payCatOf = new Map();
+  for (const c of budget.categories || []) if (c.creditCardId && !payCatOf.has(c.creditCardId)) payCatOf.set(c.creditCardId, c.id);
+  const lines = [];
+  (budget.transactions || []).forEach((tx, idx) => {
+    if (!tx.date) return;
+    if (tx.splits?.length && tx.type === "expense") {
+      tx.splits.forEach((sp, sub) => lines.push({ tx, date: tx.date, idx, sub, amount: Number(sp.amount) || 0, categoryId: sp.categoryId }));
+    } else {
+      lines.push({ tx, date: tx.date, idx, sub: 0, amount: Number(tx.amount) || 0, categoryId: tx.categoryId });
+    }
+  });
+  lines.sort(cmpLine);
+  const owed = new Map([...cards.values()].map((c) => [c.id, Number(c.balance) || 0]));
+  const months = {};
+  const entry = (mk, catId) => {
+    const m = (months[mk] ||= new Map());
+    let e = m.get(catId);
+    if (!e) { e = { debt: [], cash: 0, inflow: 0, reversals: [] }; m.set(catId, e); }
+    return e;
+  };
+  const isSpendCat = (id) => {
+    const c = id ? cats.get(id) : null;
+    return !!c && !c.creditCardId;
+  };
+  for (const ln of lines) {
+    const { tx } = ln;
+    const mk = tx.date.slice(0, 7);
+    if (cards.has(tx.accountId)) {
+      const prev = owed.get(tx.accountId) || 0;
+      if (tx.type === "expense" && tx.subtype !== "starting_balance" && isSpendCat(ln.categoryId)) {
+        if (ln.amount > 0) {
+          const debt = prev > 0 ? ln.amount : Math.max(0, ln.amount + prev);
+          const e = entry(mk, ln.categoryId);
+          if (debt > 0) e.debt.push({ card: tx.accountId, amount: debt });
+          e.cash += ln.amount - debt;
+        } else if (ln.amount < 0) {
+          const refund = -ln.amount;
+          const red = prev > 0 ? Math.min(refund, prev) : 0;
+          const e = entry(mk, ln.categoryId);
+          e.inflow += refund;
+          if (red > 0) e.reversals.push({ card: tx.accountId, amount: red });
+        }
+      }
+      owed.set(tx.accountId, prev + txBalanceEffect({ type: tx.type, amount: ln.amount }, true));
+    } else if (banks.has(tx.accountId) && tx.type === "expense" && isSpendCat(ln.categoryId)) {
+      if (ln.amount > 0) entry(mk, ln.categoryId).cash += ln.amount;
+      else if (ln.amount < 0) entry(mk, ln.categoryId).inflow += -ln.amount;
+    }
+  }
+  const spendCats = [...new Set(Object.values(months).flatMap((m) => [...m.keys()]))];
+  const first = lines.length ? lines[0].date.slice(0, 7) : null;
+  const last = lines.length ? lines[lines.length - 1].date.slice(0, 7) : null;
+  const out = { months, spendCats, payCatOf, first, last };
+  linesCache.set(budget, out);
+  return out;
+}
+
+/** Roll forward one spending category's ending available into the next month. */
+function rollFrom(cat, prevAvail, pk) {
+  if (prevAvail < 0) return prevAvail;
+  if (cat?.goal?.type === "date") return Math.min(prevAvail, cat.goal.target || 0);
+  const s = effectiveRollover(cat, pk);
+  if (s === "return") return 0;
+  if (s === "max") return Math.min(prevAvail, cat?.rolloverMax || 0);
+  return prevAvail;
+}
+
+/**
+ * Net money moved into each card's payment category by month, derived on the fly.
+ * Funded card debt moves in; refunds that cut card debt move back out.
+ */
+function fundedMoves(budget, mb) {
+  const f = fundingLines(budget);
+  if (!f.first || !f.spendCats.length) return {};
+  const base = baseSpentByMonthCat(budget);
+  const catById = new Map((budget.categories || []).map((c) => [c.id, c]));
+  const keys = Object.keys(mb || {});
+  const mbFirst = keys.length ? keys.reduce((a, k) => (k < a ? k : a)) : null;
+  let start = budgetStart(budget) || f.first;
+  if (mbFirst && mbFirst < start) start = mbFirst;
+  const moves = {};
+  const bump = (mk, payCat, delta) => {
+    if (!payCat) return;
+    const b = (moves[mk] ||= {});
+    b[payCat] = (b[payCat] || 0) + delta;
+  };
+  for (const catId of f.spendCats) {
+    const cat = catById.get(catId);
+    let prevFund = 0;
+    let seen = false;
+    let k = start;
+    let guard = 0;
+    while (k <= f.last && guard < 240) {
+      const budgeted = Number((mb[k] || {})[catId] || 0);
+      const sp = base[k]?.[catId] || 0;
+      // Funding base: negative category balances do not carry into the next month's funding.
+      const fundRoll = seen && prevFund >= 0 ? rollFrom(cat, prevFund, prevMonth(k)) : 0;
+      const e = f.months[k]?.get(catId);
+      if (e) {
+        const money = fundRoll + budgeted + e.inflow;
+        const remaining = money - e.cash;
+        const total = e.debt.reduce((t, d) => t + d.amount, 0);
+        // Cents, not floats: a category spent to exactly zero must not read as a hair short.
+        let left = remaining < -0.005 ? 0 : Math.min(total, Math.max(0, remaining));
+        for (const d of e.debt) {
+          const a = Math.min(d.amount, left);
+          left -= a;
+          bump(k, f.payCatOf.get(d.card), a);
+        }
+        for (const r of e.reversals) bump(k, f.payCatOf.get(r.card), -r.amount);
+      }
+      prevFund = budgeted - sp + fundRoll;
+      seen = true;
+      k = nextMonth(k);
+      guard++;
+    }
+  }
+  return moves;
 }
 
 /** Signed effect of one transaction on its account balance. */
@@ -119,7 +305,7 @@ function monthsThrough(budget, mk, mb, inf) {
 /** Available for one category at mk, walking forward from the budget's first month. */
 export function available(budget, catId, mk, mb = budget.monthlyBudgets || {}, inf = budget.inflows || {}) {
   const cat = (budget.categories || []).find((c) => c.id === catId);
-  const spent = spentByMonthCat(budget);
+  const spent = spentByMonthCat(budget, mb);
   const months = monthsThrough(budget, mk, mb, inf);
   let prevAvail = 0;
   let seen = false;
@@ -131,16 +317,7 @@ export function available(budget, catId, mk, mb = budget.monthlyBudgets || {}, i
       seen = true;
       continue;
     }
-    const pk = prevMonth(m);
-    let roll;
-    if (prevAvail < 0) roll = prevAvail;
-    else if (cat?.goal?.type === "date") roll = Math.min(prevAvail, cat.goal.target || 0);
-    else {
-      const s = effectiveRollover(cat, pk);
-      if (s === "return") roll = 0;
-      else if (s === "max") roll = Math.min(prevAvail, cat?.rolloverMax || 0);
-      else roll = prevAvail;
-    }
+    const roll = rollFrom(cat, prevAvail, prevMonth(m));
     prevAvail = budgeted - sp + roll;
   }
   return prevAvail;
@@ -271,7 +448,7 @@ export function budgetSnapshot(budget, month, today = monthKey()) {
   for (const cat of budget.categories || []) {
     cats[cat.id] = available(budget, cat.id, month, mb, inf);
   }
-  const spent = spentByMonthCat(budget)[month] || {};
+  const spent = spentByMonthCat(budget, mb)[month] || {};
   const balances = accountBalances(budget);
   return {
     month,
