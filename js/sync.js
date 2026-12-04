@@ -15,7 +15,7 @@ const PUSH_MAX = 800;
 const EVERY_MS = 60000;
 const AFTER_EDIT_MS = 1500;
 
-const status = { busy: false, lastSyncAt: null, error: null, uploaded: 0, total: 0 };
+const status = { busy: false, lastSyncAt: null, error: null, uploaded: 0, total: 0, refused: 0 };
 const listeners = new Set();
 export const syncStatus = () => ({ ...status });
 export function onSyncChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -78,13 +78,18 @@ async function syncInner(ctx) {
     const role = a.me?.role;
     const fromPush = [];
     let pushed = 0;
+    let refused = 0;
     let cursor = a.cursor || 0;
     if (role && role !== "viewer") {
       const pend = await pendingRecords();
       status.total = pend.length; status.uploaded = 0; emit();
       for (const part of chunks(pend)) {
         const res = await api("POST", "/sync/push", { records: part });
-        await markPushed(part);
+        // Records the server refused stay pending here (and are counted), so a change is never shown as saved when it wasn't.
+        const no = new Set([...(res.denied || []), ...(res.invalidIds || [])]);
+        const back = new Set((res.current || []).map((r) => r.id));
+        refused += [...no].filter((id) => !back.has(id)).length;
+        await markPushed(part.filter((r) => !no.has(r.id) || back.has(r.id)));
         fromPush.push(...(res.current || []));
         pushed += res.applied || 0;
         // Nobody else wrote since our last pull: skip pulling our own records back.
@@ -92,6 +97,7 @@ async function syncInner(ctx) {
         status.uploaded += part.length; emit();
       }
     }
+    status.refused = refused;
     let accessRev = a.accessRev;
     let changed = await applyRemote(fromPush);
     let pulled = 0;

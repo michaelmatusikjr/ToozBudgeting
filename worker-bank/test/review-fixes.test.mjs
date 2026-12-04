@@ -100,3 +100,15 @@ test("a household Owner's /me lists every live budget as owner, including ones o
   const me = await t.call("GET", "/me", undefined, a.auth);
   assert.equal(me.data.access.Z, "owner");
 });
+
+test("a push names the records it couldn't read, so the device keeps them pending", async () => {
+  const { t, owner } = await household();
+  const r = await t.call("POST", "/sync/push", { records: [
+    { id: "tx:bad", kind: "no-such-kind", body: {}, t: Date.now(), dev: "devA", budgetId: "Mine" },
+    rec("tx:ok", "transaction", { id: "ok", amount: 1 }, Date.now(), "Mine"),
+  ] }, owner.auth);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.invalid, 1);
+  assert.deepEqual(r.data.invalidIds, ["tx:bad"]);
+  assert.equal(r.data.applied, 1);
+});

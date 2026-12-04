@@ -5,7 +5,7 @@
  * Device-only settings (theme, push credentials, fired reminders, session chrome)
  * live in a separate store and are never part of the budget export.
  */
-import { SCHEMA_VERSION, deepClone, randomDeviceId, b64url, uid } from "./util.js?v=154";
+import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js?v=154";
 import { emptyApp, normalizeBudget } from "./mutate.js?v=154";
 import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js?v=154";
 
@@ -220,6 +220,7 @@ export async function loadState() {
   await ensureDeviceId();
   try {
     memoryRecords = await readAllRecords();
+    clearChangeLog();
     if (memoryRecords.size) return assemble(memoryRecords);
   } catch { /* fall through */ }
   try {
@@ -229,30 +230,46 @@ export async function loadState() {
   return emptyApp();
 }
 
+/** Save changed records. False when IndexedDB isn't usable, so the caller keeps a localStorage copy instead. */
 async function writeChanges(changed) {
-  if (!changed.length) return;
   try {
     const db = await openDb();
+    if (!changed.length) return true;
     await new Promise((resolve, reject) => {
-      const tx = db.transaction(["records", "changes"], "readwrite");
+      const tx = db.transaction("records", "readwrite");
       const recs = tx.objectStore("records");
-      const ch = tx.objectStore("changes");
       for (const r of changed) {
         const { _json, ...stored } = r;
         if (SYNC_KINDS.has(r.kind)) stored.dirty = 1;
         recs.put(stored);
-        ch.add({ id: uidChange(), recordId: r.id, kind: r.kind, op: r.deleted ? "delete" : "upsert", t: r.t, dev: r.dev, sv: r.sv });
       }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-  } catch { /* snapshot fallback below */ }
+    return true;
+  } catch { return false; }
 }
 
-function uidChange() {
-  const b = new Uint8Array(6);
-  crypto.getRandomValues(b);
-  return b64url(b);
+/** The full-state localStorage copy is only a fallback for devices without IndexedDB. */
+function keepSnapshot(state, idbOk) {
+  try {
+    if (idbOk) localStorage.removeItem(SNAP_KEY);
+    else localStorage.setItem(SNAP_KEY, JSON.stringify(state));
+  } catch { /* quota */ }
+}
+
+/** Older versions logged every change to a "changes" store that nothing read. Empty it once per load. */
+async function clearChangeLog() {
+  try {
+    const db = await openDb();
+    if (!db.objectStoreNames.contains("changes")) return;
+    await new Promise((resolve) => {
+      const tx = db.transaction("changes", "readwrite");
+      tx.objectStore("changes").clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch { /* ignore */ }
 }
 
 /** Records that differ between two exploded maps (including tombstones for removals). */
@@ -294,8 +311,7 @@ export async function saveState(state, opts = {}) {
   const changed = attachOp(changedRecords(next, memoryRecords), opts.op);
   memoryRecords = next;
   if (changed.length) storeGen++;
-  await writeChanges(changed);
-  try { localStorage.setItem(SNAP_KEY, JSON.stringify(state)); } catch { /* quota */ }
+  keepSnapshot(state, await writeChanges(changed));
   return changed.length;
 }
 
@@ -311,6 +327,28 @@ export function exportData(state) {
   };
 }
 
+/**
+ * Saved records are keyed by kind and id across the whole household, so two items with the same id
+ * (in one budget or in two) would overwrite each other on save. Returns the clashing record ids.
+ */
+export function duplicateRecordIds(budgets) {
+  const seen = new Set();
+  const out = [];
+  const check = (prefix, list) => {
+    for (const x of list || []) {
+      if (!x || x.id == null) continue;
+      const k = prefix + x.id;
+      if (seen.has(k)) out.push(k); else seen.add(k);
+    }
+  };
+  check("budget:", budgets);
+  for (const b of budgets) {
+    check("account:", b.accounts); check("card:", b.creditCards); check("group:", b.categoryGroups);
+    check("category:", b.categories); check("tx:", b.transactions); check("payee:", b.payees); check("rem:", b.reminders);
+  }
+  return out;
+}
+
 export function importData(parsed) {
   if (!parsed || typeof parsed !== "object") throw new Error("That file is not a ToozBudgeting backup.");
   const raw = parsed.budgets || parsed.data?.budgets;
@@ -321,6 +359,10 @@ export function importData(parsed) {
     csvMappings: b.csvMappings || b.importTemplates || {},
   }));
   const users = Array.isArray(parsed.users) ? parsed.users : [];
+  const dupes = duplicateRecordIds(budgets);
+  if (dupes.length) {
+    throw new Error(`This backup can't be restored: ${dupes.length} item${dupes.length === 1 ? " shares its id" : "s share an id"} with another item (for example ${dupes[0]}). Restoring it would lose data.`);
+  }
   const state = migrate({
     sv: SCHEMA_VERSION,
     setupComplete: true,
@@ -329,22 +371,6 @@ export function importData(parsed) {
     users, budgets,
   });
   return state;
-}
-
-/** Read the shadow log (newest last). For a future sync engine. */
-export async function readChanges(sinceSeq = 0, limit = 500) {
-  try {
-    const db = await openDb();
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction("changes", "readonly");
-      const req = tx.objectStore("changes").getAll();
-      req.onsuccess = () => {
-        const rows = (req.result || []).filter((r) => r.seq > sinceSeq).slice(0, limit);
-        resolve(rows);
-      };
-      req.onerror = () => reject(req.error);
-    });
-  } catch { return []; }
 }
 
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -487,7 +513,7 @@ export async function reloadState() {
   for (const [id, r] of records) if (r.deleted) records.delete(id);
   memoryRecords = records;
   const state = assemble(memoryRecords);
-  try { localStorage.setItem(SNAP_KEY, JSON.stringify(state)); } catch { /* quota */ }
+  keepSnapshot(state, true);
   return state;
 }
 

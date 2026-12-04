@@ -46,7 +46,8 @@ export async function householdSection(ctx) {
   }
   const me = a.me || {};
   const st = syncStatus();
-  const line = st.error || a.syncError ? `Sync problem: ${st.error || a.syncError}` : `Synced ${when(st.lastSyncAt || a.lastSyncAt)}.`;
+  const refused = st.refused ? ` ${st.refused} change${st.refused === 1 ? " wasn’t" : "s weren’t"} accepted by the household (no permission for that budget) and stay${st.refused === 1 ? "s" : ""} on this device only.` : "";
+  const line = (st.error || a.syncError ? `Sync problem: ${st.error || a.syncError}` : `Synced ${when(st.lastSyncAt || a.lastSyncAt)}.`) + refused;
   const kids = [
     h("div", { class: "who" },
       avatar(me.user, 44),

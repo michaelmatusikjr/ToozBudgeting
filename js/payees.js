@@ -15,16 +15,39 @@ export function getSharedWordsDefault(names) {
   return shared.map((sw) => firstNameWords.find((w) => normalizeMerge(w) === sw) || sw).join(" ");
 }
 
+let mergeMemo = null;
+
+/**
+ * Groups of payee names that look like the same merchant. Words "match" when one starts with the other
+ * (3+ letters), so two matching words always share their first three letters: names are indexed by those,
+ * and only names sharing a three-letter start are compared. The same inputs return the last answer.
+ */
 export function buildMergeGroups(canonicals, rejected = [], excludeWords = []) {
   if (!canonicals || canonicals.length < 2) return [];
+  const memoKey = JSON.stringify([canonicals, rejected, excludeWords]);
+  if (mergeMemo?.key === memoKey) return mergeMemo.groups.map((g) => [...g]);
   const rejectedSet = pairKeys(rejected);
   const isPairRejected = (a, b) => rejectedSet.has([a, b].sort().join("|||"));
   const excludeNormed = new Set(excludeWords.map((w) => normalizeMerge(w)).filter((w) => w.length > 0));
-  const normed = canonicals.map((n) => {
+  const normed = canonicals.map((n, idx) => {
     const allWords = normalizeMerge(n).split(" ").filter((w) => w.length >= 3);
     const words = allWords.filter((w) => !excludeNormed.has(w));
-    return { canonical: n, words, firstWord: words[0] || "" };
+    return { canonical: n, words, firstWord: words[0] || "", idx };
   });
+  const byFirst = new Map();
+  const byAny = new Map();
+  const index = (map, key, i) => { let l = map.get(key); if (!l) map.set(key, (l = new Set())); l.add(i); };
+  for (const x of normed) {
+    if (x.firstWord) index(byFirst, x.firstWord.slice(0, 3), x.idx);
+    for (const w of x.words) index(byAny, w.slice(0, 3), x.idx);
+  }
+  const candidates = (a, pred) => {
+    const out = new Set();
+    const add = (map, w) => { for (const i of map.get(w.slice(0, 3)) || []) out.add(i); };
+    if (a.firstWord) { add(byFirst, a.firstWord); if (pred === "any") add(byAny, a.firstWord); }
+    if (pred === "any") for (const w of a.words) add(byAny, w);
+    return [...out].sort((x, y) => x - y).map((i) => normed[i]);
+  };
   const sharesWords = (a, b) =>
     (a.firstWord && b.firstWord && wordsMatch(a.firstWord, b.firstWord)) ||
     a.words.some((aw) => b.words.some((bw) => wordsMatch(aw, bw)));
@@ -35,7 +58,7 @@ export function buildMergeGroups(canonicals, rejected = [], excludeWords = []) {
     for (const a of normed) {
       if (assigned.has(a.canonical) || (pred === "first" && !a.firstWord)) continue;
       const group = [a];
-      for (const b of normed) {
+      for (const b of candidates(a, pred)) {
         if (b === a || assigned.has(b.canonical)) continue;
         const ok = pred === "first" ? b.firstWord && wordsMatch(a.firstWord, b.firstWord) : sharesWords(a, b);
         if (ok && canJoin(b, group)) group.push(b);
@@ -48,7 +71,8 @@ export function buildMergeGroups(canonicals, rejected = [], excludeWords = []) {
   };
   collect("first");
   collect("any");
-  return groups;
+  mergeMemo = { key: memoKey, groups };
+  return groups.map((g) => [...g]);
 }
 
 /** A stored rejection may be one pair, or an older key that listed the whole group. */

@@ -47,7 +47,7 @@ function rowView(row) {
   return { id: row.id, kind: row.kind, budgetId: row.budget_id, body: row.body, deleted: !!row.deleted, t: row.t, dev: row.dev, seq: row.seq, by: row.updated_by };
 }
 
-/** POST /sync/push { records: [...] } -> { seq, from, applied, current: [server copies that won or were kept], denied, invalid } */
+/** POST /sync/push { records: [...] } -> { seq, from, applied, current: [server copies that won or were kept], denied, invalid, invalidIds } */
 export async function push(env, req, session) {
   requireAction(session, "budget.write", "You have view-only access, so changes stay on this device");
   const body = await readJson(req, MAX_PUSH_BYTES);
@@ -55,9 +55,10 @@ export async function push(env, req, session) {
   if (raw.length > MAX_PUSH_RECORDS) throw new HttpError(413, `Send at most ${MAX_PUSH_RECORDS} records at a time`);
   const cleaned = [];
   let invalid = 0;
+  const invalidIds = [];
   for (const r of raw) {
     const c = cleanRecord(r);
-    if (!c) { invalid++; continue; }
+    if (!c) { invalid++; if (typeof r?.id === "string" && r.id.length <= 200) invalidIds.push(r.id); continue; }
     cleaned.push(c);
   }
   const hid = session.householdId;
@@ -193,7 +194,7 @@ export async function push(env, req, session) {
   // from: the seq just before this push (the bump and the insert are one transaction). When it equals the
   // device's cursor, nobody else wrote in between, so the device can skip pulling its own records back.
   const from = list.length ? seq - list.length : seq;
-  return { seq, from, applied, current, denied, invalid };
+  return { seq, from, applied, current, denied, invalid, invalidIds };
 }
 
 /** GET /sync/pull?since=N -> { records, seq, more } */

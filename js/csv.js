@@ -1,4 +1,5 @@
 /** CSV parse, date/amount detection, and column guessing. */
+import { toTitleCase } from "./util.js?v=154";
 
 export function parseCSV(text) {
   const rows = [];
@@ -26,33 +27,58 @@ export function parseCSV(text) {
   return rows;
 }
 
-export function parseCSVDate(s) {
-  s = (s || "").trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
-  m = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
-  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
-  m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
-  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
-  const d = new Date(s);
-  if (isNaN(d.getTime())) return null;
-  const y = d.getFullYear();
-  const mo = String(d.getMonth() + 1).padStart(2, "0");
-  const da = String(d.getDate()).padStart(2, "0");
-  return `${y}-${mo}-${da}`;
+function ymd(y, m, d) {
+  const Y = Number(y); const M = Number(m); const D = Number(d);
+  if (!(Y >= 1900 && Y <= 2200) || !(M >= 1 && M <= 12) || !(D >= 1)) return null;
+  if (D > new Date(Date.UTC(Y, M, 0)).getUTCDate()) return null;
+  return `${Y}-${String(M).padStart(2, "0")}-${String(D).padStart(2, "0")}`;
 }
 
+/** A bank export date as YYYY-MM-DD, or null when it isn't a real date. Day-first is used only when the first number can't be a month. */
+export function parseCSVDate(s) {
+  s = (s || "").trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s])/);
+  if (m) return ymd(m[1], m[2], m[3]);
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/);
+  if (m) {
+    const y = m[3].length === 2 ? 2000 + Number(m[3]) : m[3];
+    const a = Number(m[1]); const b = Number(m[2]);
+    return a > 12 && b <= 12 ? ymd(y, b, a) : ymd(y, a, b);
+  }
+  m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if (m) return ymd(m[1], m[2], m[3]);
+  // Written-out dates ("Feb 3, 2026") only with a year, so a missing year isn't guessed.
+  if (!/\b\d{4}\b/.test(s)) return null;
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return null;
+  return ymd(d.getFullYear(), d.getMonth() + 1, d.getDate());
+}
+
+/**
+ * A bank export amount. Handles $, commas, (1.00), -$1.00, $-1.00, a trailing minus (1.00-),
+ * CR/DR markers (CR is money in: positive; DR is money out: negative) and 1.234,56.
+ * Returns NaN when it can't be read, so the row can be reported instead of imported as zero.
+ */
 export function parseCSVAmount(s) {
-  let t = String(s || "").trim();
+  let t = String(s ?? "").trim();
   if (!t) return 0;
   let neg = false;
-  if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+  let marker = 0;
+  const cr = t.match(/\s*\b(CR|DR)\.?$/i);
+  if (cr) { marker = cr[1].toUpperCase() === "CR" ? 1 : -1; t = t.slice(0, cr.index).trim(); }
+  t = t.replace(/^(USD|US\$)\s*/i, "").replace(/\s*USD$/i, "");
+  if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1).trim(); }
+  if (t.endsWith("-")) { neg = true; t = t.slice(0, -1).trim(); }
+  t = t.replace(/^\$/, "");
   if (t.startsWith("-")) { neg = true; t = t.slice(1); }
-  t = t.replace(/[$,\s]/g, "");
-  const v = parseFloat(t);
-  if (isNaN(v)) return 0;
-  return neg ? -Math.abs(v) : v;
+  else if (t.startsWith("+")) t = t.slice(1);
+  t = t.replace(/^\$/, "").replace(/\s/g, "");
+  if (/^\d{1,3}(\.\d{3})*,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else t = t.replace(/,/g, "");
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+  const v = Number(t);
+  if (marker) return marker * v;
+  return neg ? -v : v;
 }
 
 export function guessColumnMapping(headers) {
@@ -86,10 +112,37 @@ export function applyMapping(row, headers, mapping) {
   if (mapping.amountMode === "split") {
     const debit = Math.abs(parseCSVAmount(cell(mapping.debitCol)));
     const credit = Math.abs(parseCSVAmount(cell(mapping.creditCol)));
-    amount = debit > 0 ? debit : -credit;
+    amount = Number.isNaN(debit) || Number.isNaN(credit) ? NaN : debit > 0 ? debit : -credit;
   } else {
     const raw = parseCSVAmount(cell(mapping.amountCol));
     amount = mapping.signConvention === "pos-expense" ? raw : -raw;
   }
   return { date, payee, amount };
+}
+
+export function prepareImportRows(rows, headers, mapping, existingTxs, accountId) {
+  const existing = (existingTxs || []).filter((tx) => tx.accountId === accountId);
+  const parsed = [];
+  // Rows whose date or amount can't be read are counted and reported, never imported as a guess.
+  parsed.rejected = 0;
+  for (const row of (rows || []).slice(1)) {
+    const mapped = applyMapping(row, headers, mapping);
+    if (!mapped.date || Number.isNaN(mapped.amount)) { parsed.rejected++; continue; }
+    const payee = (mapped.payee || "").trim();
+    const amount = Number(mapped.amount) || 0;
+    if (!amount) continue;
+    const named = toTitleCase(payee);
+    const isDup = existing.some((tx) => tx.date === mapped.date
+      && Math.abs(Math.abs(tx.amount) - Math.abs(amount)) < 0.005
+      && (tx.originalPayee || tx.payee || "").trim().toLowerCase() === payee.toLowerCase());
+    parsed.push({
+      date: mapped.date,
+      payee,
+      amount,
+      categoryId: "",
+      duplicate: isDup,
+      skip: isDup || !named,
+    });
+  }
+  return parsed;
 }

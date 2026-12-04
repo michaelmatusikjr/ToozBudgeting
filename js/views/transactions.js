@@ -4,7 +4,8 @@ import { deviceSet } from "../store.js?v=154";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=154";
 import { addTransaction, deleteTransactions, isLocked, setTxCategory, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=154";
 import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=154";
-import { parseCSV, guessColumnMapping, applyMapping } from "../csv.js?v=154";
+import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=154";
+export { prepareImportRows };
 import { needsApproval } from "../notify.js?v=154";
 
 
@@ -1235,30 +1236,6 @@ function txFilterPanel(ctx, budget, f, clearAllFilters) {
 }
 
 
-export function prepareImportRows(rows, headers, mapping, existingTxs, accountId) {
-  const existing = (existingTxs || []).filter((tx) => tx.accountId === accountId);
-  const parsed = [];
-  for (const row of (rows || []).slice(1)) {
-    const mapped = applyMapping(row, headers, mapping);
-    if (!mapped.date) continue;
-    const payee = (mapped.payee || "").trim();
-    const amount = Number(mapped.amount) || 0;
-    if (!amount) continue;
-    const named = toTitleCase(payee);
-    const isDup = existing.some((tx) => tx.date === mapped.date
-      && Math.abs(Math.abs(tx.amount) - Math.abs(amount)) < 0.005
-      && (tx.originalPayee || tx.payee || "").trim().toLowerCase() === payee.toLowerCase());
-    parsed.push({
-      date: mapped.date,
-      payee,
-      amount,
-      categoryId: "",
-      duplicate: isDup,
-      skip: isDup || !named,
-    });
-  }
-  return parsed;
-}
 
 function openImport(ctx) {
   if (ctx.readOnly()) { toast("View only — importing is turned off"); return; }
@@ -1339,6 +1316,7 @@ function openImport(ctx) {
           p.categoryId = expense ? (payeeDefaultCategory(budget, displayed) || payeeSuggestedCategory(budget, displayed) || "") : RTA;
         }
         st.parsedTxs = parsed;
+        if (parsed.rejected) toast(`${parsed.rejected} row${parsed.rejected === 1 ? " was" : "s were"} left out: the date or amount couldn't be read`);
         st.step = "review";
         paint();
       };
