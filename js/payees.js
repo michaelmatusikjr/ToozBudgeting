@@ -151,10 +151,19 @@ export function canonicalNames(budget) {
   return [...set];
 }
 
+const originalsIndex = new WeakMap();
+
+/** Original payee names shown as `canonical`: payee records first, then transactions, each once. Indexed once per budget. */
 export function originalsForCanonical(budget, canonical) {
-  const fromPayees = (budget.payees || []).filter((p) => p.canonicalName === canonical).map((p) => p.name);
-  const fromTx = (budget.transactions || []).map((tx) => tx.originalPayee).filter(Boolean).filter((n) => displayName(budget, n) === canonical);
-  return [...new Set([...fromPayees, ...fromTx])];
+  let index = originalsIndex.get(budget);
+  if (!index) {
+    index = new Map();
+    const add = (key, name) => { let s = index.get(key); if (!s) index.set(key, (s = new Set())); s.add(name); };
+    for (const p of budget.payees || []) if (p.canonicalName) add(p.canonicalName, p.name);
+    for (const tx of budget.transactions || []) if (tx.originalPayee) add(displayName(budget, tx.originalPayee), tx.originalPayee);
+    originalsIndex.set(budget, index);
+  }
+  return [...(index.get(canonical) || [])];
 }
 
 export function payeeDefaultCategory(budget, canonical) {
