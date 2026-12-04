@@ -27,11 +27,12 @@ Stop before each production step and get Mickey's OK.
 4. **Deploy the Worker** (`toozbudgeting-bank` in `worker-bank/`). Do not deploy until he says so.
 5. **Run the roles and activity migration.** The plan once called this `0004`, but the file is `0005_budget_roles_activity.sql`. `0004_link_sessions.sql` already shipped. The file is not safe to run twice.
 6. **Check each person's access** against the roles mapping.
+6b. **Drop the old Daily Tracker link tables:** `worker-bank/migrations/0006_drop_app_links.sql`, after the 2.2.0 Worker is live. This deletes the sealed Daily Tracker sign-in keys stored there. Needs Mickey's OK like the other live steps.
 7. **Merge `parity-build` into `main`**, with a What's New entry and a version bump. GitHub Pages publishes `main`. Current app version is `1.5.4` in `js/util.js`. Cache-bust query is `?v=154`. Service worker cache is `tooz-shell-v18`. Bump those together when this ships.
 
-   **Done (Dec 4, Claude):** `main`'s later Worker work (shared household sign-in with Daily Tracker, `worker-bank/src/apps.js`, pull requests #4, #5 and #7, through `5739e06`) is merged into this branch. Both the Daily Tracker sign-in and the roles and activity changes are kept. The combined Worker is `2.2.0`. `main` can now merge cleanly, but only with Mickey's OK.
+   **Done (Dec 4, Claude):** `main`'s later Worker work (pull requests #4, #5 and #7, through `5739e06`) is merged into this branch, so `main` can merge cleanly (with Mickey's OK).
 
-   One rule changed to fit the new roles: Daily Tracker's keys go to household owners and members, but not to anyone who is View only on every budget they can see (`legacyRole()` = viewer). Someone with no budget access at all counts as a member and does get the keys. Check this in step 6.
+   **Then removed (Dec 4, Mickey's decision): the shared sign-in with Daily Tracker.** Each app keeps its own Google sign-in. Daily Tracker already has its own (its 1.23.1, on its own Worker `daily-tracker-push`, its own Google client) and stopped using this Worker in its 1.23.0, so nothing live calls `/apps/...`. `src/apps.js`, the `/apps/...` routes, the `?app=` redirect sign-in, and the `app_links` / `app_prefs` tables are gone from this branch. The combined Worker is `2.2.0`.
 
 8. **Load the YNAB import in the live app** with Settings → Import Backup. Only after the new app code is live. The live app before this merge still uses the old credit-card math, so the payment categories would look wrong. Import Backup replaces everything currently in the app.
 9. **Watch for a day:** denied pushes and the bank inbox.
