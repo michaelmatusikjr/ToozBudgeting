@@ -151,7 +151,7 @@ export function openPeople(ctx) {
     for (const m of data.members || []) {
       const isMe = m.userId === me.user.id;
       const role = householdRoleOf(m);
-      const row = h("div", { class: "pair person" },
+      const row = h("div", { class: "card person" },
         h("div", { class: "who" }, avatar(m, 36), h("span", {},
           h("strong", { text: `${m.name}${isMe ? " (you)" : ""}` }),
           h("span", { class: "muted", text: `${m.email} · ${ROLE_LABEL[role]}` }),
@@ -178,7 +178,7 @@ export function openPeople(ctx) {
         kids.push(h("h3", { class: "kicker", text: "Invited" }));
         for (const inv of data.invites) {
           const hh = householdRoleOf(inv);
-          kids.push(h("div", { class: "pair person invite-row" },
+          kids.push(h("div", { class: "card person invite-row" },
             h("span", { text: `${inv.email} · ${ROLE_LABEL[hh]} · until ${formatTime(inv.expiresAt, { hour: undefined, minute: undefined })}` }),
             h("div", { class: "row-actions" },
               shareButton(inv, me.household?.name),

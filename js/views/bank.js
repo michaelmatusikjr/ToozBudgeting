@@ -149,10 +149,10 @@ function itemCard(ctx, item, settings, data, repaint, owner) {
   const when = item.lastSyncAt ? `Last update ${formatTime(item.lastSyncAt)}.` : "Waiting for the first transactions from the bank.";
   const expires = item.consentExpiresAt ? ` Access ends ${formatTime(item.consentExpiresAt, { hour: undefined, minute: undefined })}. Reconnect to renew it.` : "";
   const newAcc = item.newAccounts ? " The bank has new accounts. Reconnect to add them." : "";
-  return h("div", { class: "pair bank-item" },
-    h("div", { class: "row gap", style: "justify-content:space-between;align-items:center" },
+  return h("div", { class: "card bank-item" },
+    h("div", { class: "bank-item-head" },
       h("strong", { text: item.institution || "Bank" }),
-      h("span", { class: `pill ${tone}`, text: item.newAccounts && item.status === "ok" ? "New accounts" : label }),
+      h("span", { class: `bank-status ${tone}`, text: item.newAccounts && item.status === "ok" ? "New accounts" : label }),
     ),
     h("p", { class: "hint", text: when + expires + newAcc }),
     ...rows,

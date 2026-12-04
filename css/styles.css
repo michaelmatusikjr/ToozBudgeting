@@ -284,7 +284,7 @@ button.pill { padding: 0px 12px; }
 .wn-progress {
   position: absolute;
   left: 0; top: 0; height: 3px; width: 100%;
-  background: var(--accent);
+  background: var(--navy);
   transform-origin: left center;
   animation: wn-bar 3.6s linear infinite;
 }
@@ -297,19 +297,19 @@ button.pill { padding: 0px 12px; }
 .wn-amt { color: var(--muted); transition: color 0.35s ease; font-variant-numeric: tabular-nums; }
 .wn-amt.on.in { color: var(--good); }
 .wn-amt.on.out { color: var(--danger); }
-.wn-k { margin: 0; color: var(--muted); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-.wn-diff { margin: 0; font-family: var(--display); font-size: 1.35rem; color: var(--danger); transition: color 0.3s ease; }
+.wn-k { margin: 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.wn-diff { margin: 0; font-family: var(--font); font-size: 18px; font-weight: 800; color: var(--danger); transition: color 0.3s ease; }
 .wn-diff.ok { color: var(--good); }
 .wn-row.off { opacity: 0.45; }
 .wn-pad { transition: transform 0.45s cubic-bezier(.2,.8,.2,1); }
 .wn-pad.lift { transform: translateY(-28px); }
-.wn-pad-num { font-family: var(--display); font-size: 2rem; text-align: right; margin-bottom: 8px; }
+.wn-pad-num { font-family: var(--font); font-size: 16px; font-weight: 800; text-align: right; margin-bottom: 8px; color: var(--ink); }
 .wn-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .wn-key {
-  display: grid; place-items: center; height: 36px; border-radius: 10px;
-  background: var(--surface); border: 1px solid var(--line); font-weight: 600;
+  display: grid; place-items: center; height: 36px; border-radius: 7px;
+  background: var(--surface); border: 1.5px solid var(--line); font-weight: 700; font-size: 14px;
 }
-.wn-key.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.wn-key.on { background: var(--navy); color: var(--on-navy); border-color: transparent; }
 .wn-kb {
   position: absolute; left: 10px; right: 10px; bottom: -46px; height: 40px;
   border-radius: 12px 12px 0 0; background: #1c2430; color: #f7f4ee;
@@ -319,28 +319,28 @@ button.pill { padding: 0px 12px; }
 .wn-kb.on { transform: translateY(-46px); }
 .wn-search {
   display: flex; align-items: center; min-height: 40px; padding: 0 12px;
-  border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 8px; border: 1.5px solid var(--line); background: var(--input-bg);
 }
-.wn-caret { width: 1px; height: 1.1em; background: var(--accent); margin-left: 1px; animation: wn-blink 1s steps(1) infinite; }
+.wn-caret { width: 1px; height: 1.1em; background: var(--navy); margin-left: 1px; animation: wn-blink 1s steps(1) infinite; }
 @keyframes wn-blink { 50% { opacity: 0; } }
-.wn-cardlet { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; }
+.wn-cardlet { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 .wn-meta { color: var(--muted); font-size: 0.85rem; }
 .wn-extra { transition: opacity 0.35s ease, transform 0.35s ease; }
 .wn-extra.gone { opacity: 0; transform: translateY(8px); }
-.wn-month { font-family: var(--display); font-size: 1.35rem; opacity: 0.35; transform: translateY(4px); transition: opacity 0.4s ease, transform 0.4s ease; }
+.wn-month { font-family: var(--font); font-size: 14px; font-weight: 800; opacity: 0.35; transform: translateY(4px); transition: opacity 0.4s ease, transform 0.4s ease; }
 .wn-month.set { opacity: 1; transform: none; }
 .wn-rta {
   display: flex; justify-content: space-between; align-items: baseline;
-  padding: 8px 10px; border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  padding: 8px 10px; border-radius: 8px;
+  background: var(--navy); color: var(--on-navy);
+  border: 0;
 }
-.wn-rta strong { font-family: var(--display); font-size: 1.25rem; }
+.wn-rta strong { font-family: var(--font); font-size: 16px; font-weight: 800; color: var(--good-on-navy); }
 .wn-plan-list { transition: transform 0.55s cubic-bezier(.2,.8,.2,1); }
 .wn-plan-list.scrolled { transform: translateY(-6px); }
 .wn-cover {
-  align-self: flex-start; margin-top: 4px; padding: 6px 12px; border-radius: 999px;
-  background: var(--danger); color: #fff; font-weight: 600; font-size: 0.85rem;
+  align-self: flex-start; margin-top: 4px; padding: 6px 12px; border-radius: 7px;
+  background: var(--danger); color: #fff; font-weight: 700; font-size: 12px;
   opacity: 0; transform: translateY(8px); transition: opacity 0.35s ease, transform 0.35s ease;
 }
 .wn-cover.on { opacity: 1; transform: none; }
@@ -357,8 +357,8 @@ button.pill { padding: 0px 12px; }
   opacity: 0; transform: translateY(10px); transition: opacity 0.35s ease, transform 0.35s ease;
 }
 .wn-note.on { opacity: 1; transform: none; }
-.wn-title { font-family: var(--display); font-size: 1.45rem; line-height: 1.15; margin: 0 0 6px; }
-.wn-nav { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.wn-title { font-family: var(--font); font-size: 18px; font-weight: 800; color: var(--ink); line-height: 1.15; margin: 0 0 6px; }
+.wn-nav { display: flex; align-items: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
 .wn-nav .btn { flex: 1; margin-top: 0; }
 .wn-dots { display: flex; justify-content: center; flex: 1 1 100%; order: -1; }
 .wn-dot {
@@ -366,7 +366,7 @@ button.pill { padding: 0px 12px; }
   display: grid; place-items: center;
 }
 .wn-dot i { width: 7px; height: 7px; border-radius: 99px; background: var(--line); display: block; transition: width 0.2s ease, background 0.2s; }
-.wn-dot.on i { width: 18px; background: var(--accent); }
+.wn-dot.on i { width: 18px; background: var(--navy); }
 @media (prefers-reduced-motion: reduce) {
   .wn-progress { animation: none; transform: scaleX(1); }
   .wn-amt, .wn-pad, .wn-kb, .wn-cover, .wn-note, .wn-badge, .wn-extra, .wn-plan-list, .wn-month { transition: none; }
@@ -844,7 +844,7 @@ input, textarea, select, [contenteditable="true"] {
 .cat.under .goal-bar > span { background: var(--brass); }
 
 /* Household accounts */
-.avatar { display: inline-grid; place-items: center; border-radius: 999px; background: var(--bg-2); color: var(--muted); font-weight: 600; font-size: 0.85rem; object-fit: cover; flex: 0 0 auto; border: 1px solid var(--line); }
+.avatar { display: inline-grid; place-items: center; border-radius: 999px; background: var(--navy); color: var(--on-navy); font-weight: 700; font-size: 0.85rem; object-fit: cover; flex: 0 0 auto; border: 0; }
 .who { display: flex; align-items: center; gap: 12px; margin: 6px 0px; }
 .who > span { display: flex; flex-direction: column; min-width: 0; }
 .who .muted { font-size: 0.85rem; overflow-wrap: anywhere; }
@@ -2342,3 +2342,16 @@ kbd.sc-key {
 .act-row .act-text { flex: 1; font-size: 13px; }
 .act-emoji { width: 1.2em; text-align: center; }
 .act-json { margin: 0; padding: 8px; background: var(--bg); border-radius: 8px; font-size: 12px; overflow: auto; white-space: pre-wrap; }
+
+/* WU-31: Household, bank sync, and What's New use the same tokens and primitives. */
+.bank-item { margin: 0 0 12px; }
+.bank-item-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.bank-status { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; background: var(--green-bg); color: var(--green-ink); border: 1px solid var(--green-border); }
+.bank-status.bad { background: var(--red-bg); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.set-bank .choice, .sheet .choice { background: var(--soft); border-radius: 12px; border: 1px solid var(--line); }
+.card.person { margin-bottom: 12px; }
+.hh-log { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
+.hh-log .line { font-size: 14px; }
+.set-household .who, .sheet .who { margin: 0 0 12px; }
+.wn-stage { background: var(--soft); border-radius: 12px; }
+.wn-note { background: var(--red-bg); border-radius: 8px; }
