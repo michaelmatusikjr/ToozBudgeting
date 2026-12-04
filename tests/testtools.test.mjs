@@ -9,6 +9,7 @@ import {
   applyDeleteTestBudget,
   applyLoadGuest,
   testBudgetFromState,
+  DELETE_TEST_BUDGET_MESSAGE, TEST_TOOLS_HINT, TEST_TOOLS_NOTE,
 } from "../js/dev/testtools.js?v=154";
 import { importData } from "../js/store.js?v=154";
 
@@ -138,4 +139,23 @@ test("guest Load Test Data restores a test backup", () => {
   assert.equal(ctx.state.budgets.length, 1);
   assert.ok(isTestBudget(ctx.state.budgets[0]));
   assert.equal(ctx.state.setupComplete, true);
+});
+
+test("safeCommit refuses a change that would affect access on a real budget", () => {
+  const real = realBudget();
+  real.access = { nia: "member" };
+  const ctx = mockCtx({ budgets: [real], activeBudgetId: real.id });
+  const mutated = real;
+  mutated.access = { nia: "owner" };
+  assert.throws(
+    () => safeCommit(ctx, { budgets: [mutated] }),
+    /access would change/,
+  );
+  assert.equal(ctx.commits.length, 0);
+});
+
+test("delete confirm mentions the 30-day activity log, and the card names who can see the test budget", () => {
+  assert.match(DELETE_TEST_BUDGET_MESSAGE, /30 days/);
+  assert.match(TEST_TOOLS_HINT, /Only you and household Owners can see/);
+  assert.match(TEST_TOOLS_NOTE, /Never change real people's access/);
 });

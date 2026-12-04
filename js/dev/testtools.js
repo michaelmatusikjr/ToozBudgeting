@@ -24,8 +24,25 @@ export function safeCommit(ctx, nextState) {
   if (beforeIds.join("\0") !== afterIds.join("\0")) {
     throw new Error("safeCommit refused: a real budget was added or removed");
   }
+  if (collectAccess(realAfter).length) {
+    throw new Error("safeCommit refused: access would change");
+  }
   return ctx.commit(nextState);
 }
+
+function collectAccess(value, out = []) {
+  if (!value || typeof value !== "object") return out;
+  if (Object.prototype.hasOwnProperty.call(value, "access")) out.push(["access", value.access]);
+  if (Object.prototype.hasOwnProperty.call(value, "budgetAccess")) out.push(["budgetAccess", value.budgetAccess]);
+  if (Object.prototype.hasOwnProperty.call(value, "budgetRoles")) out.push(["budgetRoles", value.budgetRoles]);
+  if (Array.isArray(value)) for (const item of value) collectAccess(item, out);
+  else for (const item of Object.values(value)) collectAccess(item, out);
+  return out;
+}
+
+export const TEST_TOOLS_HINT = "These buttons work only on 🧪 Test Budget. Only you and household Owners can see 🧪 Test Budget. Real budgets are never changed or erased.";
+export const TEST_TOOLS_NOTE = "To test roles, invite a second Google test account. Never change real people's access for testing.";
+export const DELETE_TEST_BUDGET_MESSAGE = "This removes 🧪 Test Budget from the household. Its activity log is kept for 30 days, then removed. Your real budgets are not touched.";
 
 export function buildTestBudget() {
   const today = new Date();
@@ -405,7 +422,7 @@ async function installHooks() {
     }
     const noBudget = !(ctx.state.budgets || []).length;
     if (noBudget) {
-      card(host, "🧪 Testing Tools", "Create 🧪 Test Budget so you can try signed-in features. Real budgets are never touched.", [
+      card(host, "🧪 Testing Tools", "Create 🧪 Test Budget so you can try signed-in features. Only you and household Owners can see 🧪 Test Budget. Real budgets are never touched.", [
         btn("📥 Load Test Data", { block: true, disabled: !!ctx.readOnly?.(), onClick: () => {
           try { applyLoadSignedIn(ctx); } catch (e) { toast(e.message); }
         } }),
@@ -432,7 +449,8 @@ async function installHooks() {
       ]);
       return;
     }
-    card(host, "🧪 Testing Tools", "These buttons work only on 🧪 Test Budget. Real budgets are never changed or erased.", [
+    card(host, "🧪 Testing Tools", TEST_TOOLS_HINT, [
+      h("p", { class: "hint", text: TEST_TOOLS_NOTE }),
       btn("📥 Load Test Data", { block: true, disabled: ro, onClick: () => {
         try { applyLoadSignedIn(ctx); } catch (e) { toast(e.message); }
       } }),
@@ -451,7 +469,7 @@ async function installHooks() {
       btn("🗑 Delete Test Budget", { kind: "danger", block: true, disabled: ro, onClick: async () => {
         const ok = await confirmModal({
           title: "Delete 🧪 Test Budget?",
-          body: "This removes 🧪 Test Budget from the household. Your real budgets are not touched.",
+          body: DELETE_TEST_BUDGET_MESSAGE,
           yes: "Delete",
           no: "Cancel",
           danger: true,

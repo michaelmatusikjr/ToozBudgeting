@@ -117,3 +117,22 @@ test("GET /household/log is for household Owners and lists invite changes", asyn
   assert.ok(asOwner.data.changes.some((r) => r.action === "invite.create"));
   assert.equal((await t.call("GET", "/household/log", undefined, mo.auth)).status, 403);
 });
+
+test("Nia can't see a test budget created by Mo", async () => {
+  const t = setup();
+  const { olivia, mo, nia } = await people(t);
+  const pushed = await t.call("POST", "/sync/push", { records: [
+    rec("budget:test-mo", "budget", { id: "test-mo", name: "🧪 Test Budget" }, 2, { budgetId: "test-mo" }),
+  ] }, mo.auth);
+  assert.equal(pushed.status, 200);
+  const moMe = await t.call("GET", "/me", undefined, mo.auth);
+  assert.equal(moMe.data.access["test-mo"], "owner");
+  const niaMe = await t.call("GET", "/me", undefined, nia.auth);
+  assert.ok(!niaMe.data.access["test-mo"]);
+  const niaPull = await t.call("GET", "/sync/pull?since=0", undefined, nia.auth);
+  assert.equal(niaPull.status, 200);
+  const ids = (niaPull.data.records || []).map((r) => r.id);
+  assert.ok(!ids.includes("budget:test-mo"));
+  assert.equal((await t.call("GET", "/budgets/test-mo/access", undefined, olivia.auth)).status, 200);
+  assert.equal((await t.call("GET", "/budgets/test-mo/access", undefined, nia.auth)).status, 404);
+});
