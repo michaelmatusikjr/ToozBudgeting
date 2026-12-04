@@ -29,7 +29,10 @@ Stop before each production step and get Mickey's OK.
 6. **Check each person's access** against the roles mapping.
 7. **Merge `parity-build` into `main`**, with a What's New entry and a version bump. GitHub Pages publishes `main`. Current app version is `1.5.4` in `js/util.js`. Cache-bust query is `?v=154`. Service worker cache is `tooz-shell-v18`. Bump those together when this ships.
 
-   Do not merge these branches as they stand. `main` has later Worker changes that `parity-build` does not: shared household sign-in with Daily Tracker, in `worker-bank/src/apps.js`, plus edits to `worker-bank/src/auth.js`, `worker-bank/src/index.js`, and `worker-bank/schema.sql`. Those landed on `main` in pull request #7 (`5739e06`). Bring that `main` work into `parity-build` first, keep both the Daily Tracker sign-in and the roles and activity changes, and only then merge to `main`.
+   **Done (Dec 4, Claude):** `main`'s later Worker work (shared household sign-in with Daily Tracker, `worker-bank/src/apps.js`, pull requests #4, #5 and #7, through `5739e06`) is merged into this branch. Both the Daily Tracker sign-in and the roles and activity changes are kept. The combined Worker is `2.2.0`. `main` can now merge cleanly, but only with Mickey's OK.
+
+   One rule changed to fit the new roles: Daily Tracker's keys go to household owners and members, but not to anyone who is View only on every budget they can see (`legacyRole()` = viewer). Someone with no budget access at all counts as a member and does get the keys. Check this in step 6.
+
 8. **Load the YNAB import in the live app** with Settings → Import Backup. Only after the new app code is live. The live app before this merge still uses the old credit-card math, so the payment categories would look wrong. Import Backup replaces everything currently in the app.
 9. **Watch for a day:** denied pushes and the bank inbox.
 
@@ -108,7 +111,7 @@ Mickey has said mismatched data matters less than the app being right. The payme
 npm test
 ```
 
-Last result on `19e1f5b`: 209 passed, 0 failed.
+Last result after merging `main` (Dec 4): 211 passed, 2 failed. Both failures are `tests/backup.test.mjs` and one test in `tests/notify.test.mjs`, which read `ref-testdata.json` from the folder above the repo. That file only existed on the earlier machine; with it present they passed.
 
 ## Not part of go-live
 
