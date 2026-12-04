@@ -63,6 +63,13 @@ function dateLabel(date) {
   return new Date(date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+
+export function needsApproval(tx) {
+  if (!tx) return false;
+  if (!tx.accountId) return true;
+  return tx.type === "expense" && !tx.splits && (!tx.categoryId || tx.categoryConfirmed === false);
+}
+
 /** Alerts for the bell panel. Custom reminders, bills, and low Ready to Assign are not included. */
 export function collectReminders(budget, month) {
   if (!budget) return [];
@@ -79,6 +86,34 @@ export function collectReminders(budget, month) {
       body: `${n} group${n !== 1 ? "s" : ""} of payees look like they might be the same vendor. Merging duplicates keeps your payee list clean and makes reports more accurate.`,
       action: { label: "Review Merge Suggestions", color: "purple" },
       panelOnly: true,
+    });
+  }
+
+
+  const txs = budget.transactions || [];
+  const missingList = txs.filter((tx) => !tx.accountId || (tx.type === "expense" && !tx.categoryId && !tx.splits));
+  const unconfirmedList = txs.filter((tx) => tx.accountId && tx.type === "expense" && tx.categoryId && !tx.splits && tx.categoryConfirmed === false);
+  const attention = txs.filter(needsApproval).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || "")));
+  if (attention.length) {
+    const missingPart = missingList.length > 0 ? `${missingList.length} missing a category` : "";
+    const unconfirmedPart = unconfirmedList.length > 0 ? `${unconfirmedList.length} with an unconfirmed category` : "";
+    const parts = [missingPart, unconfirmedPart].filter(Boolean).join(", ");
+    const n = attention.length;
+    const catName = (id) => (budget.categories || []).find((c) => c.id === id)?.name;
+    const items = attention.slice(0, 20).map((tx) => {
+      const suggested = tx.categoryId && tx.categoryConfirmed === false;
+      const status = suggested && catName(tx.categoryId) ? `Suggested: ${catName(tx.categoryId)}` : "No category";
+      const payee = displayName(budget, tx.originalPayee || tx.payee) || "—";
+      return { txId: tx.id, label: `${dateLabel(tx.date)} · ${payee} · ${fmt(Math.abs(Number(tx.amount) || 0))} · ${status}` };
+    });
+    if (attention.length > 20) items.push({ more: true, label: `+ ${attention.length - 20} more` });
+    push({
+      id: "unconfirmed-transactions", kind: "unconfirmed", icon: "❓", tag: "Transactions",
+      title: `${n} transaction${n !== 1 ? "s" : ""} need${n === 1 ? "s" : ""} attention`,
+      body: `${parts}. Tap to review — assign categories, confirm suggestions with ✓, or change them with ✕.`,
+      action: { label: "Review Transactions", color: "gold" },
+      panelOnly: true,
+      items,
     });
   }
 

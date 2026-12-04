@@ -3,12 +3,12 @@ import { loadState, saveState, subscribe, exportData, importData, deviceGet, dev
 import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=154";
 import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=154";
 import { renderBudget, openCover, openHistory } from "./views/budget.js?v=154";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes } from "./views/transactions.js?v=154";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=154";
 import { renderAccounts } from "./views/accounts.js?v=154";
 import { renderPayees, openSuggestions } from "./views/payees.js?v=154";
 import { renderSettings } from "./views/settings.js?v=154";
 import { registerSW, activateWaiting } from "./pwa.js?v=154";
-import { scheduleLocal, collectReminders } from "./notify.js?v=154";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=154";
 import { pushCleanupOnce } from "./push.js?v=154";
 import { bankOnOpen } from "./banksync.js?v=154";
 import { normalizeBudget } from "./mutate.js?v=154";
@@ -165,6 +165,7 @@ function applyHash() {
   const [nav, a, b] = parts;
   if (nav === "budget" || nav === "transactions" || nav === "accounts" || nav === "payees" || nav === "settings") ctx.nav = nav === "transactions" ? "transactions" : nav;
   if (nav === "tx") ctx.nav = "transactions";
+  if (nav === "tx" && a && b === "approve") ctx.ui.pendingTxApprove = a;
   if (nav === "budget" && /^\d{4}-\d{2}$/.test(a)) ctx.month = a;
   if (nav === "budget" && b) ctx.ui.focusCat = b;
   if (nav === "accounts" && a) ctx.ui.focusAccount = a;
@@ -285,11 +286,7 @@ async function paintInner() {
     ["payees", "👥", "Payees"],
     ["settings", "⚙️", "Settings"],
   ];
-  const openCount = (budget.transactions || []).filter((tx) =>
-    !tx.accountId
-    || (tx.type === "expense" && !tx.categoryId && !tx.splits)
-    || (tx.type === "expense" && tx.categoryId && !tx.splits && tx.categoryConfirmed === false)
-  ).length;
+  const openCount = (budget.transactions || []).filter(needsApproval).length;
   const navBtn = (id, emoji, label) => {
     const current = ctx.nav === id;
     const badge = (id === "transactions" && openCount > 0)
@@ -324,10 +321,25 @@ async function paintInner() {
   else if (ctx.nav === "accounts") renderAccounts(view, ctx);
   else if (ctx.nav === "payees") renderPayees(view, ctx);
   else await renderSettings(view, ctx);
+  flushPendingTxApprove();
+}
+
+function flushPendingTxApprove() {
+  const id = ctx.ui.pendingTxApprove;
+  if (!id || !ctx.budget() || !ctx.state?.setupComplete) return;
+  ctx.ui.pendingTxApprove = null;
+  history.replaceState(null, "", "#transactions");
+  queueMicrotask(() => openTxApproval(ctx, id));
 }
 
 
 function runAlertAction(ctx, n) {
+  if (n.kind === "unconfirmed") {
+    const ids = (n.items || []).map((i) => i.txId).filter(Boolean);
+    if (ids.length === 1) openTxApproval(ctx, ids[0]);
+    else ctx.go("transactions", { attention: true });
+    return;
+  }
   if (n.kind === "merge") {
     ctx.go("payees");
     queueMicrotask(() => openSuggestions(ctx));
@@ -401,10 +413,14 @@ function renderNotifPanel(ctx, notes) {
         if (n.items?.length) {
           const items = h("div", { class: "notif-items" });
           for (const item of n.items) {
+            if (item.more) {
+              items.append(h("div", { class: "notif-more", text: item.label }));
+              continue;
+            }
             items.append(h("button", {
               class: "notif-subitem",
               type: "button",
-              onclick: () => { close(); item.onClick?.(ctx, item); },
+              onclick: () => { close(); if (item.txId) openTxApproval(ctx, item.txId); else item.onClick?.(ctx, item); },
               text: item.label,
             }));
           }

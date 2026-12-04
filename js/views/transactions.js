@@ -4,6 +4,7 @@ import { deviceSet } from "../store.js?v=154";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=154";
 import { addTransaction, deleteTransactions, isLocked, setTxCategory, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair } from "../mutate.js?v=154";
 import { parseCSV, guessColumnMapping, applyMapping } from "../csv.js?v=154";
+import { needsApproval } from "../notify.js?v=154";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";
@@ -13,11 +14,11 @@ export function blankTxFilters() {
 }
 
 export function needsAttention(tx) {
-  return !tx.accountId || (tx.type === "expense" && !tx.categoryId && !tx.splits) || (tx.type === "expense" && tx.categoryId && !tx.splits && tx.categoryConfirmed === false);
+  return needsApproval(tx);
 }
 
 function matchesUnconfirmed(tx) {
-  return !tx.accountId || (tx.type === "expense" && !tx.categoryId && !tx.splits) || tx.categoryConfirmed === false;
+  return needsApproval(tx);
 }
 
 export function applyTxNav(ctx, patch = {}) {
@@ -717,6 +718,35 @@ function formCanSave(form, budget) {
   return true;
 }
 
+export function openTxApproval(ctx, txId) {
+  const found = findTxAnywhere(ctx, txId);
+  if (!found) {
+    ctx.go("transactions");
+    toast("That transaction isn't here anymore");
+    return;
+  }
+  const open = () => {
+    const live = (ctx.budget()?.transactions || []).find((t) => t.id === txId) || found.tx;
+    const ro = !!ctx.readOnly();
+    const showApproval = !ro && !!live.accountId && needsApproval(live);
+    ctx.go("transactions");
+    queueMicrotask(() => openTx(ctx, live, { approval: showApproval }));
+  };
+  if (found.budget.id !== ctx.state.activeBudgetId) {
+    ctx.commit({ ...ctx.state, activeBudgetId: found.budget.id, setupComplete: true }, { undo: false }).then(open);
+    return;
+  }
+  open();
+}
+
+function findTxAnywhere(ctx, txId) {
+  for (const b of ctx.state?.budgets || []) {
+    const tx = (b.transactions || []).find((t) => t.id === txId);
+    if (tx) return { budget: b, tx };
+  }
+  return null;
+}
+
 export function openTx(ctx, existing, opts = {}) {
   const budget = ctx.budget();
   if (existing?.subtype === "starting_balance") {
@@ -922,13 +952,35 @@ export function openTx(ctx, existing, opts = {}) {
         return box;
       };
 
+      let focusCategory = !!(opts.approval && existing && existing.accountId && !existing.categoryId && !existing.splits);
+
+      const approvalBox = () => {
+        const suggested = existing?.categoryId && existing.categoryConfirmed === false && !existing.splits;
+        const cat = (budget.categories || []).find((c) => c.id === existing?.categoryId);
+        const box = h("div", { class: "tx-approval" });
+        if (suggested) {
+          box.append(h("div", { class: "tx-approval-title", text: `🤔 Suggested: ${cat?.name || "Category"}` }));
+          box.append(h("div", { class: "tx-approval-actions" },
+            btn("✓ Approve", { kind: "good", onClick: () => {
+              ctx.updateBudget((b) => confirmCategories(b, [existing.id]));
+              sheet.close();
+            } }),
+            btn("Choose another", { kind: "ghost", onClick: () => { focusCategory = true; paint(); } }),
+          ));
+        } else {
+          box.append(h("div", { class: "tx-approval-title", text: "❓ This transaction needs a category" }));
+        }
+        box.append(h("button", { type: "button", class: "tx-approval-notnow", text: "Not now", onclick: () => sheet.close() }));
+        return box;
+      };
+
       const paint = () => {
         const isPayment = isPaymentCategory(budget, form.categoryId);
         const isIncome = form.categoryId === RTA;
         const isTransfer = !!form.transferAccountId;
         const isSpecial = isIncome || isPayment || isTransfer;
         const kids = [];
-        if (opts.approval) kids.push(h("div", { class: "tx-approval" }));
+        if (opts.approval) kids.push(approvalBox());
         if (locked) kids.push(h("div", { class: "tx-lock-banner", text: "🔒 This transaction is locked (reconciled). Category and note can still be edited." }));
         if (existing?.draft) {
           kids.push(h("p", { class: "lede", text: "This is the missing side of a card payment. Check the account and category, then add it." }));
@@ -968,15 +1020,18 @@ export function openTx(ctx, existing, opts = {}) {
         }));
         if (!isPayment) kids.push(payeeField());
         if (!form.splits && !isTransfer) {
+          const openCat = focusCategory;
+          focusCategory = false;
           kids.push(searchableSel({
             label: "Category",
             value: form.categoryId,
             placeholder: form.accountId ? "Search categories..." : "Select account first",
             disabled: locked && !form.categoryId,
+            autoOpen: openCat,
             options: form.accountId
               ? catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: editing ? "→ Ready to Assign (convert to income)" : "→ Ready to Assign (income)" }])
               : [{ value: "", label: "Select account first" }],
-            onChange: (v) => { form.categoryId = v; form.categoryConfirmed = true; paint(); },
+            onChange: (v) => { form.categoryId = v; form.categoryConfirmed = true; focusCategory = false; paint(); },
           }));
         }
         if (!form.splits) {

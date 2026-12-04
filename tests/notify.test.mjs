@@ -79,3 +79,89 @@ test("collectReminders includes pending fuzzy duplicates and marks them panel-on
   const dropped = { ...budget, transactions: budget.transactions.filter((t) => t.id !== "n1") };
   assert.ok(!collectReminders(dropped, month).some((r) => r.kind === "fuzzy"));
 });
+
+import { needsApproval } from "../js/notify.js?v=154";
+import { confirmCategories, setTxCategory } from "../js/mutate.js?v=154";
+import { importData } from "../js/store.js?v=154";
+import { readFileSync } from "node:fs";
+
+test("needsApproval is true for suggested, uncategorized, and no-account expenses", () => {
+  assert.equal(needsApproval({ type: "expense", accountId: "chk", categoryId: "rent", categoryConfirmed: false }), true);
+  assert.equal(needsApproval({ type: "expense", accountId: "chk" }), true);
+  assert.equal(needsApproval({ type: "expense", accountId: "chk", categoryId: "", splits: null }), true);
+  assert.equal(needsApproval({ type: "income", payee: "Job" }), true, "no account counts");
+  assert.equal(needsApproval({ type: "expense", categoryId: "rent", categoryConfirmed: true }), true, "no account counts even if confirmed");
+});
+
+test("needsApproval is false for confirmed, split, income, transfer, and payment transactions that have an account", () => {
+  assert.equal(needsApproval({ type: "expense", accountId: "chk", categoryId: "rent", categoryConfirmed: true }), false);
+  assert.equal(needsApproval({ type: "expense", accountId: "chk", categoryId: "rent", splits: [{ categoryId: "rent", amount: 5 }] }), false);
+  assert.equal(needsApproval({ type: "income", accountId: "chk", categoryId: null }), false);
+  assert.equal(needsApproval({ type: "transfer", accountId: "chk", transferAccountId: "sav" }), false);
+  assert.equal(needsApproval({ type: "payment", accountId: "chk", categoryId: "pay" }), false);
+  assert.equal(needsApproval(null), false);
+});
+
+function attentionBudget() {
+  return {
+    accounts: [{ id: "chk", name: "Checking" }],
+    creditCards: [],
+    categories: [{ id: "groc", name: "Groceries" }, { id: "gas", name: "Gas" }],
+    payees: [],
+    transactions: [
+      { id: "t-old", type: "expense", accountId: "chk", payee: "Old Store", amount: 10, date: "2026-11-01", categoryId: "groc", categoryConfirmed: false },
+      { id: "t-miss", type: "expense", accountId: "chk", payee: "Mystery Shop", amount: 22.5, date: "2026-11-26", categoryConfirmed: true },
+      { id: "t-sug", type: "expense", accountId: "chk", payee: "Shell", amount: 40, date: "2026-11-20", categoryId: "gas", categoryConfirmed: false },
+      { id: "t-ok", type: "expense", accountId: "chk", payee: "Rent", amount: 100, date: "2026-11-02", categoryId: "groc", categoryConfirmed: true },
+      { id: "t-inc", type: "income", accountId: "chk", payee: "Payroll", amount: 500, date: "2026-11-27" },
+      { id: "t-split", type: "expense", accountId: "chk", payee: "Split Co", amount: 30, date: "2026-11-25", splits: [{ categoryId: "groc", amount: 30 }], categoryConfirmed: false },
+    ],
+    rejectedMerges: [],
+    mergeExcludeWords: ["TST*"],
+    pendingDuplicates: [],
+    monthlyBudgets: {},
+    inflows: {},
+  };
+}
+
+test("the unconfirmed-transactions alert matches JSX count, copy, and item order", () => {
+  const rules = collectReminders(attentionBudget(), month);
+  const alert = rules.find((r) => r.id === "unconfirmed-transactions");
+  assert.ok(alert);
+  assert.equal(alert.kind, "unconfirmed");
+  assert.equal(alert.icon, "❓");
+  assert.equal(alert.panelOnly, true);
+  assert.equal(alert.title, "3 transactions need attention");
+  assert.match(alert.body, /^1 missing a category, 2 with an unconfirmed category/);
+  assert.match(alert.body, /Tap to review/);
+  assert.equal(alert.action.label, "Review Transactions");
+  assert.equal(alert.items.length, 3);
+  assert.deepEqual(alert.items.map((i) => i.txId), ["t-miss", "t-sug", "t-old"]);
+  assert.match(alert.items[0].label, /Nov 26 · Mystery Shop · \$22\.50 · No category/);
+  assert.match(alert.items[1].label, /Nov 20 · Shell · \$40\.00 · Suggested: Gas/);
+  assert.ok(!alert.dismiss);
+});
+
+test("the alert follows confirmCategories and setting a category, and matches ref-testdata.json", () => {
+  let b = attentionBudget();
+  b = confirmCategories(b, ["t-sug"]);
+  let alert = collectReminders(b, month).find((r) => r.id === "unconfirmed-transactions");
+  assert.equal(alert.title, "2 transactions need attention");
+  assert.ok(!alert.items.some((i) => i.txId === "t-sug"));
+
+  b = setTxCategory(b, "t-miss", "groc");
+  alert = collectReminders(b, month).find((r) => r.id === "unconfirmed-transactions");
+  assert.equal(alert.title, "1 transaction needs attention");
+  assert.equal(alert.items[0].txId, "t-old");
+
+  b = confirmCategories(b, ["t-old"]);
+  assert.ok(!collectReminders(b, month).some((r) => r.id === "unconfirmed-transactions"));
+
+  const ref = JSON.parse(readFileSync(new URL("../../ref-testdata.json", import.meta.url), "utf8"));
+  const state = importData(ref);
+  const budget = state.budgets.find((x) => x.id === state.activeBudgetId) || state.budgets[0];
+  const refAlert = collectReminders(budget, month).find((r) => r.id === "unconfirmed-transactions");
+  const refCount = (budget.transactions || []).filter(needsApproval).length;
+  assert.equal(refCount, 0);
+  assert.equal(refAlert, undefined);
+});
