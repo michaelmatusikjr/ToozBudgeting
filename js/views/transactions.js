@@ -2,7 +2,7 @@ import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog,
 import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=154";
 import { deviceSet } from "../store.js?v=154";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=154";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair } from "../mutate.js?v=154";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=154";
 import { parseCSV, guessColumnMapping, applyMapping } from "../csv.js?v=154";
 import { needsApproval } from "../notify.js?v=154";
 
@@ -368,6 +368,11 @@ export function renderTransactions(root, ctx) {
     bar.append(
       btn("🏷 Category", { kind: "ghost small", onClick: () => openBulkCat(ctx) }),
       btn("Account", { kind: "ghost small", onClick: () => openBulkAccount(ctx) }),
+      btn("Clear", { kind: "ghost small", onClick: () => {
+        ctx.updateBudget((b) => setTransactionsCleared(b, [...selected], true));
+        selected.clear();
+        toast("Marked as cleared");
+      } }),
       btn("🗑 Delete", { kind: "danger small", onClick: () => confirmDialog({
         title: "Delete Transactions?",
         message: `Delete ${selected.size} transaction${selected.size !== 1 ? "s" : ""}? This cannot be undone. Locked (reconciled) transactions will be skipped.`,
@@ -489,6 +494,19 @@ function txRow(ctx, tx, selected) {
       h("div", { class: "tx-meta" }, ...subKids),
     ),
     h("div", { class: amtClass, text: amtText }),
+    isStartingBalance ? h("span", { class: "tx-cleared-spacer" }) : h("button", {
+      class: "tx-cleared" + (tx.cleared ? " on" : ""),
+      type: "button",
+      title: tx.cleared ? "Cleared — tap to unclear" : "Uncleared — tap to clear",
+      "aria-label": tx.cleared ? "Cleared" : "Uncleared",
+      text: "C",
+      disabled: !!ctx.readOnly() || null,
+      onclick: (e) => {
+        e.stopPropagation();
+        if (ctx.readOnly()) return;
+        ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], !tx.cleared));
+      },
+    }),
     locked
       ? h("span", { class: "tx-lock", title: "Locked by reconciliation", text: "🔒" })
       : h("button", { class: "tx-x", type: "button", text: "×", "aria-label": "Delete transaction", onclick: (e) => { e.stopPropagation(); confirmDeleteTx(ctx, tx); } }),
@@ -1335,6 +1353,7 @@ function openImport(ctx) {
             type: isRta ? "income" : (expense ? "expense" : "income"),
             isRefund: !isRta && parsed.amount < 0,
             categoryConfirmed: !!confirmed,
+            cleared: true,
           });
           if (res.error) continue;
           b = res.budget;

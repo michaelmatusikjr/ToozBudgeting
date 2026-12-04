@@ -156,6 +156,10 @@ function describeRecord(rec, prevRow) {
       const on = !!nextBody?.reconciled;
       pieces.push({ ...base, action: on ? "reconciled" : "unreconciled", wording: on ? "Reconciled a transaction" : "Unreconciled a transaction", before: { reconciled: !!prevBody?.reconciled }, after: { reconciled: on } });
     }
+    if (!!prevBody?.cleared !== !!nextBody?.cleared) {
+      const on = !!nextBody?.cleared;
+      pieces.push({ ...base, action: on ? "cleared" : "uncleared", wording: on ? "Cleared a transaction" : "Uncleared a transaction", before: { cleared: !!prevBody?.cleared }, after: { cleared: on } });
+    }
     if (pieces.length) return pieces;
     const tr = isTransfer(nextBody) || isTransfer(prevBody);
     return {

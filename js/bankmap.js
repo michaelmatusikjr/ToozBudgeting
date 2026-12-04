@@ -197,13 +197,14 @@ const bankFields = (t) => () => ({
   bankPending: !!t.pending,
   bankName: payeeFromPlaid(t),
   bankPfc: t.pfc?.primary || null,
+  cleared: true,
 });
 
 /** Build the addTransaction form for one Plaid transaction. */
 export function formFor(budget, target, t, batchCardSide = []) {
   const named = payeeFromPlaid(t);
   const amount = round2(Math.abs(t.amount));
-  const base = { id: bankTxId(t.transaction_id), date: t.date, payee: named, amount, accountId: target.id };
+  const base = { id: bankTxId(t.transaction_id), date: t.date, payee: named, amount, accountId: target.id, cleared: true };
   if (target.card) {
     if (t.amount > 0) {
       const s = suggestCategory(budget, named, t);
@@ -297,6 +298,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
     const res = addTransaction(b, {
       type: "transfer", id: bankTxId(o.t.transaction_id), partnerId: bankTxId(i.t.transaction_id),
       accountId: o.target.id, transferAccountId: i.target.id, amount: Math.abs(o.t.amount), date: o.t.date, payee: "Transfer",
+      cleared: true,
     });
     if (res.error) continue;
     b = annotate(res.budget, [bankTxId(o.t.transaction_id)], bankFields(o.t));
@@ -326,6 +328,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
         const res = addTransaction(cleared, {
           type: "transfer", id: out.id, partnerId: inn.id, accountId: out.acct, transferAccountId: inn.acct,
           amount: Math.abs(t.amount), date: t.amount > 0 ? t.date : partner.date, payee: "Transfer",
+          cleared: true,
         });
         if (!res.error) {
           b = annotate(res.budget, [bankTxId(t.transaction_id)], bankFields(t));

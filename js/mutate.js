@@ -239,7 +239,7 @@ export function addTransaction(budget, form) {
   const existing = budget.transactions || [];
   const base = {
     id, date: form.date || todayKey(), payee: originalPayee, originalPayee,
-    note: (form.note || "").trim(), accountId: form.accountId, reconciled: false,
+    note: (form.note || "").trim(), accountId: form.accountId, reconciled: false, cleared: !!form.cleared,
   };
 
   if (form.type === "transfer" || form.transferAccountId) {
@@ -252,7 +252,7 @@ export function addTransaction(budget, form) {
     const b = {
       id: form.partnerId || uid(), date: base.date, type: "transfer", accountId: toId, amount: inAmt,
       transferAccountId: form.accountId, transferLinkId: link,
-      payee: originalPayee || "Transfer", originalPayee: originalPayee || "Transfer", note: base.note, reconciled: false,
+      payee: originalPayee || "Transfer", originalPayee: originalPayee || "Transfer", note: base.note, reconciled: false, cleared: !!form.cleared,
     };
     let txs = [...existing, a, b];
     return { budget: touch(budget, { transactions: txs, pendingDuplicates: withDupes(budget, a, existing) }) };
@@ -352,7 +352,7 @@ export function replaceTransaction(budget, id, form) {
     ? (budget.transactions || []).find((t) => t.transferLinkId === old.transferLinkId && t.id !== old.id)
     : null;
   const cleared = deleteTransactions(budget, [id]);
-  return addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id });
+  return addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, cleared: form.cleared ?? old.cleared });
 }
 
 export function isLocked(budget, tx) {
@@ -391,6 +391,7 @@ export function updateTransaction(budget, txId, patch) {
       next.categoryId = patch.categoryId;
       if (patch.categoryConfirmed != null) next.categoryConfirmed = patch.categoryConfirmed;
     }
+    if (patch.cleared != null) next.cleared = !!patch.cleared;
     return touch(budget, { transactions: budget.transactions.map((t) => t.id === txId ? next : t) });
   }
   let next = { ...tx, ...patch, id: tx.id };
@@ -759,6 +760,18 @@ function reindexIfNeeded(list) {
 }
 
 
+export function setTransactionsCleared(budget, ids, cleared) {
+  const set = new Set(ids);
+  const on = !!cleared;
+  return touch(budget, {
+    transactions: (budget.transactions || []).map((t) => {
+      if (!set.has(t.id) || t.subtype === "starting_balance") return t;
+      return { ...t, cleared: on };
+    }),
+  });
+}
+
+
 export function placeGroup(budget, id, beforeGroupId) {
   const groups = [...(budget.categoryGroups || [])].sort(bySort);
   const idx = groups.findIndex((g) => g.id === id);
@@ -979,7 +992,7 @@ export function normalizeBudget(b) {
     categories: reindexIfNeeded((b.categories || []).map((c) => ({ rollover: "rollover", archived: false, ...c }))),
     monthlyBudgets: b.monthlyBudgets || {},
     inflows: b.inflows || {},
-    transactions: (b.transactions || []).map((tx) => tx.originalPayee !== undefined ? tx : { ...tx, originalPayee: tx.payee }),
+    transactions: (b.transactions || []).map((tx) => ({ ...tx, originalPayee: tx.originalPayee !== undefined ? tx.originalPayee : tx.payee, cleared: !!tx.cleared })),
     payees: (b.payees || []).map((p) => ({
       id: p.id || uid(), name: p.name, defaultCategoryId: p.defaultCategoryId || "",
       suggestedCategoryId: p.suggestedCategoryId || "", canonicalName: p.canonicalName || p.name,

@@ -158,3 +158,10 @@ UPDATE invites SET scopes = NULL WHERE accepted_at IS NULL AND revoked_at IS NUL
 UPDATE memberships SET role = 'member' WHERE role = 'viewer';
 UPDATE memberships SET scopes = NULL;
 UPDATE memberships SET access_rev = access_rev + 1;
+
+-- WU-55: transaction records (kind = 'transaction') carry a `cleared` boolean
+-- in the JSON body (default 0 / false for manual entries; 1 / true for bank
+-- file imports and Plaid-synced transactions). There is no D1 transactions
+-- table — records.body is the source of truth — so this is documented here
+-- rather than as an ALTER. The activity log stores cleared/uncleared in
+-- before/after when that field changes.

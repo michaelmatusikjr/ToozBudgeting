@@ -54,6 +54,11 @@ test("transaction added, edited, deleted, categorized, approved, reconciled, unr
   await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { id: "1", payee: "Whole Foods", amount: 134, accountId: "chk", type: "expense", categoryId: "groceries", categoryConfirmed: true, reconciled: false }, 60)] }, owner.auth);
   assert.equal(rows(t).at(-1).action, "unreconciled");
 
+  await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { id: "1", payee: "Whole Foods", amount: 134, accountId: "chk", type: "expense", categoryId: "groceries", categoryConfirmed: true, reconciled: false, cleared: true }, 65)] }, owner.auth);
+  assert.equal(rows(t).at(-1).action, "cleared");
+  await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { id: "1", payee: "Whole Foods", amount: 134, accountId: "chk", type: "expense", categoryId: "groceries", categoryConfirmed: true, reconciled: false, cleared: false }, 68)] }, owner.auth);
+  assert.equal(rows(t).at(-1).action, "uncleared");
+
   await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { id: "1", payee: "Whole Foods", amount: 140, accountId: "chk", type: "expense", categoryId: "groceries", categoryConfirmed: true, reconciled: false }, 70)] }, owner.auth);
   assert.equal(rows(t).at(-1).action, "transaction-edited");
 
