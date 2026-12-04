@@ -1,4 +1,4 @@
-/** Zero-based budget math. Matches the ClearBudget rules: rollover, return, max, date goals, RTA. */
+/** Zero-based budget math. Matches the ToozBudgeting rules: rollover, return, max, date goals, RTA. */
 import { monthKey, prevMonth, nextMonth, round2, todayKey } from "./util.js?v=154";
 
 const spentCache = new WeakMap();

@@ -502,7 +502,7 @@ function renameBudget(ctx, id) {
         sheet.close();
       };
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
-      host.append(field("Budget Name", input), err, btnRow(
+      host.append(field("New Name", input), err, btnRow(
         { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
         { label: "Save", onClick: save },
       ));

@@ -462,7 +462,7 @@ function txRow(ctx, tx, selected) {
   const noteBits = [];
   if (tx.note) noteBits.push(tx.note);
   if (monthNote) {
-    const when = new Date(`${String(tx.date || "").slice(0, 7)}-01T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+    const when = new Date(`${String(tx.date || "").slice(0, 7)}-01T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
     noteBits.push(`Note from category for ${when}: ${monthNote}`);
   }
   const row = h("article", { class: `tx${selected.has(tx.id) ? " sel" : ""}${selecting ? " selecting" : ""}` });
@@ -1466,10 +1466,10 @@ function openImport(ctx) {
             const amtClass = isRTA || !isPositive ? "in" : "out";
             const meta = [];
             try {
-              meta.push(new Date(p.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }));
+              meta.push(new Date(p.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }));
             } catch { meta.push(p.date); }
-            if (isRTA) meta.push("→ Income / RTA");
-            else if (!isPositive) meta.push("→ Refund / Return");
+            if (isRTA) meta.push("· → Income / RTA");
+            else if (!isPositive) meta.push("· → Refund / Return");
             else meta.push("expense");
             if ((defCat || sugCat) && !isRTA && isPositive) meta.push(`${defCat ? "Default" : "Suggested"} pre-filled`);
             const skip = h("input", { type: "checkbox", checked: !!p.skip });
@@ -1598,7 +1598,7 @@ export function openDupes(ctx) {
 
 function fixDateLabel(date) {
   if (!date) return "";
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 function fixAccountSelect(budget, tx) {
@@ -1694,7 +1694,9 @@ function openBulkCat(ctx) {
     title: "Set category",
     body: (host) => {
       const sel = categorySelect(budget, "", true);
-      host.append(sel, btn("Apply", { block: true, onClick: () => {
+      host.append(
+        h("p", { class: "hint", text: "Choose a category to apply to all selected transactions. Any splits will be replaced with this single category. Transaction types will update automatically (e.g. expense → payment) where applicable." }),
+        sel, btn("Apply", { block: true, onClick: () => {
         const ids = [...ctx.ui.selected];
         const first = (budget.transactions || []).find((item) => ids.includes(item.id));
         ctx.updateBudget((b) => {

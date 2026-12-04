@@ -46,7 +46,7 @@ export function withGoalChange(note, oldGoal, newGoal) {
   const oldDesc = describeGoal(oldGoal);
   const newDesc = describeGoal(newGoal);
   if (oldDesc === newDesc) return note || "";
-  const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const parts = splitGoalNote(note);
   const changes = parts.changes ? `${parts.changes}\n${oldDesc} → ${newDesc} on ${today}` : `${oldDesc} → ${newDesc} on ${today}`;
   return joinGoalNote(parts.editable, changes);
@@ -1166,7 +1166,7 @@ function openSavings(ctx, month, all, goals, left) {
           h("span", { text: "Remaining after allocations" }),
           h("span", { class: after < -0.001 ? "money neg" : "money pos", text: fmt(after) }),
         ));
-        if (after < -0.001) kids.push(h("p", { class: "error", text: "That’s more than what’s available. Reduce one or more amounts." }));
+        if (after < -0.001) kids.push(h("p", { class: "error", text: "You've allocated more than what's available — reduce one or more amounts." }));
         const ok = after >= -0.001 && allocated > 0.005;
         kids.push(h("div", { class: "row gap" },
           btn("Skip", { kind: "ghost", onClick: () => { sheet.close(); afterSavings(ctx, month, all, left); } }),

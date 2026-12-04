@@ -225,7 +225,7 @@ function payeeRow(ctx, name, count, selected, ro) {
 function openAddExclude(ctx) {
   const input = textInput({ placeholder: "e.g. TST*" });
   const sheet = openSheet({
-    title: "Add Exclusion Word",
+    title: "Add Exclusion Words",
     closeLabel: "Discard",
     body: (host) => {
       const save = () => {
@@ -239,7 +239,7 @@ function openAddExclude(ctx) {
         sheet.close();
       };
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
-      host.append(field("Word", input), btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, { label: "Add", kind: "purple", onClick: save }));
+      host.append(field("Word(s) to exclude", input), btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, { label: "Add", kind: "purple", onClick: save }));
       input.focus();
     },
   });

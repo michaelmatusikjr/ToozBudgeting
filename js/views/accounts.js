@@ -158,7 +158,7 @@ function openRename(ctx, a, card) {
     closeLabel: "Discard",
     body: (host) => {
       host.append(
-        field("Name", input),
+        field("New Name", input),
         err,
         btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, { label: "Save", onClick: save }),
       );
@@ -307,17 +307,20 @@ function openBalanceResolution(ctx, account, action, balance) {
         const still = Math.max(0, absBalance - selected);
         const covered = still < 0.005;
         const pool = sources.reduce((s, src) => s + src.max, 0);
-        host.replaceChildren(
+        const kids = [
           h("p", { class: "lede", text: `${account.name} · balance ${fmt(absBalance)}` }),
-          h("p", { class: "hint", text: pool + 0.005 < absBalance
-            ? "Tap a source to move it back to Ready to Assign. There isn’t enough here. Transfer the rest."
-            : "Tap a source to move it back to Ready to Assign." }),
-        );
+          h("p", { class: "hint", text: "Tap a source to move it back to Ready to Assign." }),
+        ];
+        if (pool + 0.005 < absBalance) kids.push(h("p", { class: "hint", text: "Insufficient funds — transfer the remainder." }));
+        host.replaceChildren(...kids);
         if (sources.length) {
           host.append(btn("Auto-fill", { kind: "ghost", onClick: () => {
             let left = absBalance;
             for (const key of Object.keys(picks)) delete picks[key];
-            for (const src of sources) {
+            if (sources.length) {
+          host.append(h("div", { class: "line" }, h("span", { text: "Category / Source" }), h("span", { text: "Move" })));
+        }
+        for (const src of sources) {
               if (left <= 0.005) break;
               const take = Math.min(src.max, left);
               picks[src.key] = round2(take);
@@ -388,7 +391,12 @@ function openRemainder(ctx, account, action, remaining) {
   openSheet({
     title: "Balance not fully covered",
     body: (host) => {
-      host.append(h("p", { class: "lede", text: `${fmt(remaining)} is still on ${account.name}. Transfer it to another account to ${verb}.` }));
+      host.append(h("p", { class: "lede" },
+        h("strong", { text: fmt(remaining) }),
+        " still remains on ",
+        h("strong", { text: account.name }),
+        `. Transfer this balance to another account to proceed with ${verb}.`,
+      ));
       host.append(h("p", { class: "hint", text: "What you already pulled has been moved. Cancel leaves the rest on the account." }));
       if (others) host.append(btn("Transfer the rest", { block: true, onClick: () => {
         host.closest(".scrim")?.querySelector(".icon-btn")?.click();
@@ -698,7 +706,7 @@ function openNewAccount(ctx, card) {
       nm.setAttribute("autofocus", "");
       nm.addEventListener("input", () => { name = nm.value; error = ""; paintSave(); });
       const kids = [
-        h("div", { class: "acc-add-hint", text: card ? "💡 Existing balance reserved in your budget." : "💡 Opening balance added to Ready to Assign." }),
+        h("div", { class: "acc-add-hint", text: card ? "💡 Existing balance will be reserved in your budget." : "💡 Balance added to Ready to Assign." }),
         field(card ? "Card Name" : "Account Name", nm),
       ];
       if (!card) {
