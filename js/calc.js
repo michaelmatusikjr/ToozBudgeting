@@ -4,6 +4,7 @@ import { monthKey, prevMonth, nextMonth, round2, todayKey } from "./util.js?v=15
 const spentCache = new WeakMap();
 const baseSpentCache = new WeakMap();
 const linesCache = new WeakMap();
+const unfundedCache = new WeakMap();
 const monthsCache = new WeakMap();
 
 export function dataMonths(budget) {
@@ -90,7 +91,10 @@ export function spentByMonthCat(budget, mb = budget?.monthlyBudgets || EMPTY) {
   if (!byMb) { byMb = new WeakMap(); spentCache.set(budget, byMb); }
   const hit = byMb.get(mb);
   if (hit) return hit;
-  const moves = fundedMoves(budget, mb);
+  const { moves, unfunded } = fundedMoves(budget, mb);
+  let um = unfundedCache.get(budget);
+  if (!um) { um = new WeakMap(); unfundedCache.set(budget, um); }
+  um.set(mb, unfunded);
   const out = {};
   for (const [mk, bucket] of Object.entries(base)) out[mk] = { ...bucket };
   for (const [mk, bucket] of Object.entries(moves)) {
@@ -130,6 +134,9 @@ function fundingLines(budget) {
   lines.sort(cmpLine);
   const owed = new Map([...cards.values()].map((c) => [c.id, Number(c.balance) || 0]));
   const months = {};
+  // The part of a card payment beyond what the card owes leaves the card in credit. That money is still
+  // the household's, and the payment category was charged the whole payment, so it goes back to Ready to Assign.
+  const overpaid = {};
   const entry = (mk, catId) => {
     const m = (months[mk] ||= new Map());
     let e = m.get(catId);
@@ -159,6 +166,12 @@ function fundingLines(budget) {
           if (red > 0) e.reversals.push({ card: tx.accountId, amount: red });
         }
       }
+      const paid = tx.type === "payment" ? Math.abs(ln.amount)
+        : tx.type === "transfer" && banks.has(tx.transferAccountId) && ln.amount < 0 ? -ln.amount : 0;
+      if (paid > 0) {
+        const extra = paid - Math.max(0, prev);
+        if (extra > 0.005) overpaid[mk] = (overpaid[mk] || 0) + Math.min(paid, extra);
+      }
       owed.set(tx.accountId, prev + txBalanceEffect({ type: tx.type, amount: ln.amount }, true));
     } else if (banks.has(tx.accountId) && tx.type === "expense" && isSpendCat(ln.categoryId)) {
       if (ln.amount > 0) entry(mk, ln.categoryId).cash += ln.amount;
@@ -168,7 +181,7 @@ function fundingLines(budget) {
   const spendCats = [...new Set(Object.values(months).flatMap((m) => [...m.keys()]))];
   const first = lines.length ? lines[0].date.slice(0, 7) : null;
   const last = lines.length ? lines[lines.length - 1].date.slice(0, 7) : null;
-  const out = { months, spendCats, payCatOf, first, last };
+  const out = { months, spendCats, payCatOf, first, last, overpaid };
   linesCache.set(budget, out);
   return out;
 }
@@ -184,12 +197,37 @@ function rollFrom(cat, prevAvail, pk) {
 }
 
 /**
+ * Unfunded card spending (credit overspending) by month and spending category.
+ * Like YNAB, a category overspent on a card starts the next month at 0: that part stays as card debt.
+ * Cash overspending still carries into the next month.
+ */
+export function creditOverspent(budget, mb = budget?.monthlyBudgets || EMPTY) {
+  if (!budget || !(budget.creditCards || []).length) return EMPTY;
+  spentByMonthCat(budget, mb);
+  return unfundedCache.get(budget)?.get(mb) || EMPTY;
+}
+
+/** Card overpayments by month: money left as card credit, returned to Ready to Assign. */
+export function cardOverpaid(budget) {
+  if (!budget || !(budget.creditCards || []).length) return EMPTY;
+  return fundingLines(budget).overpaid;
+}
+
+/** A negative balance minus the part that was credit overspending in month pk. */
+function forgiveCredit(prevAvail, unf, pk, catId) {
+  if (prevAvail >= 0) return prevAvail;
+  const u = unf[pk]?.[catId] || 0;
+  return u ? Math.min(0, prevAvail + u) : prevAvail;
+}
+
+/**
  * Net money moved into each card's payment category by month, derived on the fly.
  * Funded card debt moves in; refunds that cut card debt move back out.
  */
 function fundedMoves(budget, mb) {
   const f = fundingLines(budget);
-  if (!f.first || !f.spendCats.length) return {};
+  const unfunded = {};
+  if (!f.first || !f.spendCats.length) return { moves: {}, unfunded };
   const base = baseSpentByMonthCat(budget);
   const catById = new Map((budget.categories || []).map((c) => [c.id, c]));
   const keys = Object.keys(mb || {});
@@ -220,6 +258,7 @@ function fundedMoves(budget, mb) {
         const total = e.debt.reduce((t, d) => t + d.amount, 0);
         // Cents, not floats: a category spent to exactly zero must not read as a hair short.
         let left = remaining < -0.005 ? 0 : Math.min(total, Math.max(0, remaining));
+        if (total - left > 0.005) (unfunded[k] ||= {})[catId] = total - left;
         for (const d of e.debt) {
           const a = Math.min(d.amount, left);
           left -= a;
@@ -233,7 +272,7 @@ function fundedMoves(budget, mb) {
       guard++;
     }
   }
-  return moves;
+  return { moves, unfunded };
 }
 
 /** Signed effect of one transaction on its account balance. */
@@ -306,6 +345,7 @@ function monthsThrough(budget, mk, mb, inf) {
 export function available(budget, catId, mk, mb = budget.monthlyBudgets || {}, inf = budget.inflows || {}) {
   const cat = (budget.categories || []).find((c) => c.id === catId);
   const spent = spentByMonthCat(budget, mb);
+  const unf = creditOverspent(budget, mb);
   const months = monthsThrough(budget, mk, mb, inf);
   let prevAvail = 0;
   let seen = false;
@@ -317,7 +357,8 @@ export function available(budget, catId, mk, mb = budget.monthlyBudgets || {}, i
       seen = true;
       continue;
     }
-    const roll = rollFrom(cat, prevAvail, prevMonth(m));
+    const pk = prevMonth(m);
+    const roll = rollFrom(cat, forgiveCredit(prevAvail, unf, pk, catId), pk);
     prevAvail = budgeted - sp + roll;
   }
   return prevAvail;
@@ -355,6 +396,7 @@ export function readyToAssign(budget, mk, mb = budget.monthlyBudgets || {}, inf 
     const budgeted = Object.values(mb[mk] || {}).reduce((s, v) => s + Number(v), 0);
     return Number(inf[mk] || 0) - budgeted;
   }
+  const over = cardOverpaid(budget);
   let prev = 0;
   let k = start;
   let guard = 0;
@@ -362,7 +404,7 @@ export function readyToAssign(budget, mk, mb = budget.monthlyBudgets || {}, inf 
     const budgeted = Object.values(mb[k] || {}).reduce((s, v) => s + Number(v), 0);
     const inflow = Number(inf[k] || 0);
     const returned = returnedToRTA(budget, k, mb, inf, today);
-    prev = prev + inflow + returned - budgeted;
+    prev = prev + inflow + returned + (over[k] || 0) - budgeted;
     if (k === mk) return prev;
     k = nextMonth(k);
     guard++;
@@ -484,6 +526,7 @@ export function overspentMonths(budget, today = monthKey()) {
   const start = budgetStart(budget);
   if (!start) return [];
   const spent = spentByMonthCat(budget);
+  const unf = creditOverspent(budget);
   const cats = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId);
   const prev = new Map();
   const out = [];
@@ -498,7 +541,7 @@ export function overspentMonths(budget, today = monthKey()) {
       let avail;
       if (first) avail = budgeted - sp;
       else {
-        const p = prev.get(cat.id) || 0;
+        const p = forgiveCredit(prev.get(cat.id) || 0, unf, prevMonth(mk), cat.id);
         let roll;
         if (p < 0) roll = p;
         else if (cat.goal?.type === "date") roll = Math.min(p, cat.goal.target || 0);

@@ -81,30 +81,30 @@ Checks for new entries, covered by `tests/card-funding.test.mjs`:
 3. Groceries had only 40, card purchase 100: groceries -60, payment category available 40, Ready to Assign unchanged.
 4. Opening checking 10,000 and card balance 500: Ready to Assign 10,000, payment category available 0.
 
-Two calculation choices already accepted:
+Calculation choices (accepted):
 
 - On the same day, purchases and refunds are ordered before payments, so an imported ledger stored newest-first does not treat a same-day purchase as card credit.
-- For the funded-move calculation only, a negative spending-category balance from an earlier month is treated as 0. The spending category on screen still carries that negative balance forward.
+- For the funded-move calculation only, a negative spending-category balance from an earlier month is treated as 0.
+
+Added Dec 4 (Claude, approved by Mickey), checked against YNAB's own numbers:
+
+- **Overpaying a card:** the part of a payment beyond what the card owes leaves the card in credit. The payment category is charged the whole payment, and that extra part goes back to Ready to Assign, as in YNAB (`cardOverpaid` in `js/calc.js`). A card in credit shows "$X credit" on Accounts.
+- **Card overspending resets:** a category overspent on a card starts the next month at 0, and that part stays as card debt (`creditOverspent`). Cash overspending still carries forward as before.
 
 ## What already matches, and what does not
 
-On the imported data, with this app code, December 2026 payment-category available matches YNAB for the current plans:
+Checked Dec 4 against the YNAB API (read-only). The import matches YNAB exactly: every transaction, split line, category, monthly assignment and month's income, for Matusik Budget and Kaylynn2026. The only things missing are 4 transactions entered in YNAB on Dec 3, after the export (H-E-B 23.14, Amazon 21.63, Walmart refunds 21.04 and 64.89). Add them by hand after loading.
 
-- Sapphire 4,351.07
-- Chase Freedom Unlimited 271.44
-- Amazon Chase 631.06
-- Target RedCard 0 (the card itself is a credit)
-- Kaylynn2026 QuicksilverOne 159.87
+With the two card rules above, the app now matches YNAB:
 
-Account and card balances in the import match YNAB.
+- Matusik Budget Ready to Assign 0.00 (YNAB 0.00; December alone 1,607.58, with 1,607.58 assigned to January Mortgage). The old 836.01 gap was eight card overpayments.
+- Kaylynn2026 Ready to Assign 6,043.67 (YNAB 6,043.67).
+- Money in budget accounts plus card credit equals categories plus Ready to Assign at every month end, except a month that ends with card overspending (as in YNAB).
 
 Still open, and left alone on purpose:
 
-- **Ready to Assign gap.** In Matusik Budget, December Ready to Assign in the import is 771.57, while YNAB To Be Budgeted is 1,607.58. The difference is a steady 836.01 from September 2026 onward. This is separate from the payment-category fix. Do not "fix" it by adding card spending into Assigned.
 - **Activity list.** Clicking Activity on a payment category opens transactions categorized to that payment category. The funded move is included in the activity number, but it is not a transaction, so the list does not show it.
-- **Archived Kaylynn's Budget 2025.** Four payment-category months differ, the largest by 278.40, because card payments were imported as uncategorized negative expenses. That is an import-mapping issue, not the app change. Leave it unless Mickey asks.
-
-Mickey has said mismatched data matters less than the app being right. The payment-category blocker for loading the import is fixed. The Ready to Assign gap is something he should see during the local review, not a reason to change the credit-card rule.
+- **Archived Kaylynn's Budget 2025.** Card payments were imported as uncategorized negative expenses. Import-mapping issue; leave it unless Mickey asks.
 
 ## Tests
 
@@ -112,7 +112,7 @@ Mickey has said mismatched data matters less than the app being right. The payme
 npm test
 ```
 
-Last result after merging `main` (Dec 4): 211 passed, 2 failed. Both failures are `tests/backup.test.mjs` and one test in `tests/notify.test.mjs`, which read `ref-testdata.json` from the folder above the repo. That file only existed on the earlier machine; with it present they passed.
+Last result (Dec 4, after the card fixes): 210 passed, 2 failed. Both failures are `tests/backup.test.mjs` and one test in `tests/notify.test.mjs`, which read `ref-testdata.json` from the folder above the repo. That file only existed on the earlier machine; with it present they passed.
 
 ## Not part of go-live
 

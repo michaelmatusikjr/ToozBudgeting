@@ -212,19 +212,21 @@ test("preview assignments are cached apart from saved ones", () => {
   near(avail(b, f.pay), 40);
 });
 
-test("negative category rollover is carried in view but not used as funding next month", () => {
+test("card overspending starts the next month at 0 (it stays as card debt) and is not used as funding", () => {
   const f = fixture();
   let b = setAssigned(f.b, M, f.groceries, 40);
-  b = buy(b, f, 100); // -60 carried
+  b = buy(b, f, 100); // -60, all of it unfunded card spending
+  near(avail(b, f.groceries), -60, "overspent this month");
   const N = "2026-12";
   b = setAssigned(b, N, f.groceries, 100);
-  near(available(b, f.groceries, N), 40, "displayed carries -60");
+  near(available(b, f.groceries, N), 100, "the -60 does not carry: it is card debt");
+  near(readyToAssign(b, N), 860, "Ready to Assign is not charged for card overspending");
   b = addTransaction(b, { date: `${N}-03`, payee: "Store", amount: 50, accountId: f.card, categoryId: f.groceries }).budget;
   // Funding base ignores the -60: 100 assigned funds the 50 purchase fully.
   near(available(b, f.pay, N), 40 + 50, "payment");
 });
 
-test("funding ignores a negative balance from earlier months, not just last month", () => {
+test("funding is not reduced by card overspending from earlier months", () => {
   const f = fixture();
   let b = buy(f.b, f, 50); // Nov: unfunded, groceries -50
   near(avail(b, f.pay), 0);
@@ -233,7 +235,7 @@ test("funding ignores a negative balance from earlier months, not just last mont
   b = setAssigned(b, D, f.groceries, 100);
   b = setAssigned(b, J, f.groceries, 0);
   b = addTransaction(b, { date: `${J}-04`, payee: "Store", amount: 100, accountId: f.card, categoryId: f.groceries }).budget;
-  near(available(b, f.groceries, J), -50, "displayed still carries the old negative");
+  near(available(b, f.groceries, J), 0, "November's card overspending did not carry");
   near(available(b, f.pay, J), 100, "funded from December's money");
 });
 
@@ -245,4 +247,54 @@ test("on one day, purchases come before the payment regardless of ledger order",
   b = addTransaction(b, { date: `${M}-10`, payee: "Store", amount: 20, accountId: f.card, categoryId: f.groceries }).budget;
   near(accountBalances(b)[f.card], 0);
   near(avail(b, f.pay), 0, "the 20 purchase is debt, not card credit");
+});
+
+test("cash overspending still carries into the next month", () => {
+  const f = fixture();
+  let b = setAssigned(f.b, M, f.groceries, 40);
+  b = addTransaction(b, { date: `${M}-06`, payee: "Store", amount: 100, accountId: f.chk, categoryId: f.groceries }).budget;
+  near(available(b, f.groceries, "2026-12"), -60, "cash overspending carries");
+});
+
+test("a category overspent with both cash and card keeps only the cash part next month", () => {
+  const f = fixture();
+  let b = setAssigned(f.b, M, f.groceries, 40);
+  b = addTransaction(b, { date: `${M}-04`, payee: "Store", amount: 70, accountId: f.chk, categoryId: f.groceries }).budget; // -30 cash
+  b = buy(b, f, 20); // nothing left to fund it: -20 more on the card
+  near(avail(b, f.groceries), -50);
+  near(available(b, f.groceries, "2026-12"), -30, "the card part becomes debt; the cash part carries");
+});
+
+test("overpaying a card returns the extra to Ready to Assign (the card holds it as credit)", () => {
+  const f = fixture();
+  let b = setAssigned(f.b, M, f.groceries, 100);
+  b = buy(b, f, 60); // card owes 60, payment category 60
+  b = addTransaction(b, { date: `${M}-20`, amount: 100, accountId: f.card, categoryId: makePayFrom(f.chk) }).budget;
+  const bal = accountBalances(b);
+  near(bal[f.chk], 900, "checking");
+  near(bal[f.card], -40, "card is 40 in credit");
+  near(avail(b, f.pay), -40, "payment category was charged the whole payment");
+  near(rta(b), 940, "the 40 left on the card is back in Ready to Assign");
+  b = setAssigned(b, M, f.pay, 40);
+  near(avail(b, f.pay), 0);
+  near(rta(b), 900);
+  // Money = checking + card credit = categories + Ready to Assign.
+  near(bal[f.chk] + 40, avail(b, f.groceries) + avail(b, f.pay) + avail(b, f.dining) + rta(b), "books balance");
+});
+
+test("the Kohl's case: refund, then a payment that leaves the card in credit, then spending that credit", () => {
+  const f = fixture();
+  const O = "2026-10", N = M, D = "2026-12";
+  let b = addTransaction(f.b, { date: `${O}-01`, payee: "Pay", amount: 0.01, accountId: f.chk, categoryId: RTA }).budget;
+  b = setAssigned(b, O, f.groceries, 200);
+  b = addTransaction(b, { date: `${O}-09`, payee: "Kohls", amount: 106.33, accountId: f.card, categoryId: f.groceries }).budget;
+  b = addTransaction(b, { date: `${N}-10`, payee: "Kohls", amount: 14.30, accountId: f.card, categoryId: f.groceries }).budget;
+  b = addTransaction(b, { date: `${N}-10`, payee: "Kohls", amount: 60.88, accountId: f.card, categoryId: f.groceries, isRefund: true }).budget;
+  b = addTransaction(b, { date: `${N}-14`, amount: 106.33, accountId: f.card, categoryId: makePayFrom(f.chk) }).budget;
+  b = setAssigned(b, N, f.pay, 46.58);
+  b = addTransaction(b, { date: `${D}-09`, payee: "Kohls", amount: 60.88, accountId: f.card, categoryId: f.groceries }).budget;
+  const all = (mk) => [f.groceries, f.dining, f.pay].reduce((t, id) => t + available(b, id, mk), 0) + readyToAssign(b, mk);
+  near(all(N), 1000.01 - 106.33 + 46.58, "November: checking + 46.58 card credit");
+  near(all(D), 1000.01 - 106.33, "December: the credit was spent; card owes 14.30");
+  near(available(b, f.pay, D), 14.30, "payment category covers what the card owes");
 });
