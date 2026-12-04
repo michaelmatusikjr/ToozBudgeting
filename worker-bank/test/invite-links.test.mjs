@@ -5,7 +5,8 @@ import { setup, idToken, BASE } from "./helpers.mjs";
 import { maskEmail } from "../src/auth.js";
 
 const WIFE = "kmatusik1020@gmail.com";
-const post = (t, path, fields) => t.handle(new Request(BASE + path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields) }), t.env, t.ctx);
+const post = (t, path, fields, cookie) => t.handle(new Request(BASE + path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", ...(cookie ? { Cookie: cookie } : {}) }, body: new URLSearchParams(fields) }), t.env, t.ctx);
+const cookieOf = (res) => (res.headers.get("Set-Cookie") || "").split(";")[0];
 const frag = (res) => new URLSearchParams(res.headers.get("Location").split("#")[1]);
 
 async function withInvite(role = "member") {
@@ -78,9 +79,9 @@ test("installed iPhone app: /auth/google/start?invite= carries the invite throug
   const g = new URL(start.headers.get("Location"));
   const nonce = g.searchParams.get("nonce"); const state = g.searchParams.get("state");
   assert.ok(!state.includes(inv.id), "invite id is sealed in state");
-  const wrong = await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce, email: "other@example.com", sub: "s-o" }), state });
+  const wrong = await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce, email: "other@example.com", sub: "s-o" }), state }, cookieOf(start));
   assert.equal(frag(wrong).get("signin-code"), "INVITE_EMAIL_MISMATCH");
-  const ok = await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce, email: WIFE, sub: "s-wife" }), state });
+  const ok = await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce, email: WIFE, sub: "s-wife" }), state }, cookieOf(start));
   const code = frag(ok).get("signin");
   assert.ok(code);
   const r = await t.call("POST", "/auth/redeem", { code });

@@ -147,8 +147,11 @@ test("profiles: each person has their own display name", async () => {
 
 test("redirect sign-in for the installed iPhone app: form post, one-time code, redeem once", async () => {
   const t = setup();
-  const form = new URLSearchParams({ credential: await idToken(), g_csrf_token: "x" });
-  const res = await t.handle(new Request(BASE + "/auth/google/redirect", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form }), t.env, t.ctx);
+  const start = await t.handle(new Request(BASE + "/auth/google/start"), t.env, t.ctx);
+  const g = new URL(start.headers.get("Location"));
+  const form = new URLSearchParams({ id_token: await idToken({ nonce: g.searchParams.get("nonce") }), state: g.searchParams.get("state") });
+  const cookie = (start.headers.get("Set-Cookie") || "").split(";")[0];
+  const res = await t.handle(new Request(BASE + "/auth/google/redirect", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: cookie }, body: form }), t.env, t.ctx);
   assert.equal(res.status, 303);
   const loc = res.headers.get("Location");
   assert.ok(loc.startsWith(ORIGIN + "/ToozBudgeting/#signin="));

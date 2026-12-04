@@ -85,11 +85,22 @@ export async function push(env, req, session) {
     }
   }
 
+  // The stored copy of every pushed record: a push may never move a record to another budget or change
+  // its kind, so permission is checked against the budget the record is stored under, not only the one claimed.
+  const previousById = new Map();
+  if (cleaned.length) {
+    const prev = (await env.DB.prepare("SELECT id, kind, budget_id, body, deleted FROM records WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))")
+      .bind(hid, JSON.stringify([...new Set(cleaned.map((r) => r.id))])).all()).results || [];
+    for (const row of prev) previousById.set(row.id, row);
+  }
+
   const byId = new Map();
   const denied = [];
   const creates = new Set(); // budget ids this push is creating
   for (const c of cleaned) {
     const bid = recordBudgetId(c);
+    const stored = previousById.get(c.id);
+    if (stored && (stored.kind !== c.kind || recordBudgetId(stored) !== bid)) { denied.push(c.id); continue; }
     const isCreate = c.kind === "budget" && !c.deleted && !existingLive.has(c.id) && (!bid || !existingLive.has(bid));
     if (isCreate) {
       if (!canCreateBudget(session)) { denied.push(c.id); continue; }
@@ -121,13 +132,6 @@ export async function push(env, req, session) {
         if (next !== h.body) { h.body = next; h.overridden = true; }
       }
     }
-  }
-
-  const previousById = new Map();
-  if (list.length) {
-    const prev = (await env.DB.prepare("SELECT id, kind, budget_id, body, deleted FROM records WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))")
-      .bind(hid, JSON.stringify(list.map((r) => r.id))).all()).results || [];
-    for (const row of prev) previousById.set(row.id, row);
   }
 
   if (list.length) {

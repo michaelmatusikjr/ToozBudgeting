@@ -3,15 +3,33 @@
 -- Fresh databases get these tables from schema.sql; this file is for existing ones.
 --
 -- D11: if any membership or pending invite has a `categories` key in scopes,
--- this migration MUST be stopped before any change. Wrangler applies the whole
--- file in one batch; the guard is the first statement that writes, via a
--- RAISE, so a hit rolls the batch back. The test runner also checks in JS and
--- lists the rows.
+-- this migration MUST stop before any change. The guard below is the first
+-- statement of the file: a CHECK constraint that fails when such rows exist
+-- (SQLite allows RAISE() only inside triggers, so a SELECT ... RAISE guard
+-- would fail on every database). Run the read-only check in HANDOFF step 3 first;
+-- it lists the rows.
 --
--- This file is not safe to run twice: ALTER TABLE ADD COLUMN budget_roles
--- will fail if the column already exists. Wrangler records applied migrations
--- so production runs it once. Tests use applyRolesMigration() in
--- worker-bank/test/migration.test.mjs, which is idempotent.
+-- Run it with: npx wrangler d1 execute toozbudgeting-bank --remote --file=migrations/0005_budget_roles_activity.sql
+-- Run it once, right before deploying the Worker that needs it (2.2.0+): the new
+-- Worker reads budget_access, and the old one would treat former viewers as members.
+--
+-- Not safe to run twice: ALTER TABLE ADD COLUMN budget_roles fails if the column
+-- already exists (which also stops a second run before it changes anything else
+-- after the guard). Tests run this file unmodified (worker-bank/test/migration.test.mjs).
+
+CREATE TABLE IF NOT EXISTS _d11_guard (
+  hits INTEGER NOT NULL,
+  CONSTRAINT d11_category_scopes_exist_stop_and_ask_Mickey CHECK (hits = 0)
+);
+INSERT INTO _d11_guard (hits)
+  SELECT (SELECT COUNT(*) FROM memberships
+           WHERE CASE WHEN json_valid(scopes) THEN json_type(scopes, '$.categories') END IS NOT NULL)
+       + (SELECT COUNT(*) FROM invites
+           WHERE accepted_at IS NULL AND revoked_at IS NULL
+             AND CASE WHEN json_valid(scopes) THEN json_type(scopes, '$.categories') END IS NOT NULL);
+DROP TABLE _d11_guard;
+
+ALTER TABLE invites ADD COLUMN budget_roles TEXT;
 
 CREATE TABLE IF NOT EXISTS budget_access (
   household_id TEXT NOT NULL,
@@ -68,26 +86,6 @@ CREATE TABLE IF NOT EXISTS deleted_budgets (
   deleted_by TEXT,
   PRIMARY KEY (household_id, budget_id)
 );
-
--- D11 guard: abort and change nothing if any category scopes exist.
--- Temporary tables from a failed run do not persist (the batch rolls back).
-CREATE TEMP TABLE _cat_scope_hits AS
-  SELECT 'membership' AS kind, household_id AS household_id, user_id AS who, scopes
-    FROM memberships
-    WHERE json_extract(scopes, '$.categories') IS NOT NULL
-  UNION ALL
-  SELECT 'invite', household_id, email, scopes
-    FROM invites
-    WHERE accepted_at IS NULL AND revoked_at IS NULL
-      AND json_extract(scopes, '$.categories') IS NOT NULL;
-
-SELECT CASE WHEN EXISTS (SELECT 1 FROM _cat_scope_hits)
-  THEN RAISE(ABORT, 'D11: category scopes exist; stop and ask Mickey per person before migrating')
-END;
-
-DROP TABLE _cat_scope_hits;
-
-ALTER TABLE invites ADD COLUMN budget_roles TEXT;
 
 -- Backfill budget_access from today's memberships + budget headers (D1).
 -- budget_id is the budget's own id (records.budget_id / body.id), not the record id (budget:…).

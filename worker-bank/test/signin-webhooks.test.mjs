@@ -6,7 +6,8 @@ import { runScheduled } from "../src/index.js";
 import { plaidClient } from "../src/plaid.js";
 import { b64url, sha256Hex } from "../src/crypto.js";
 
-const post = (t, path, fields) => t.handle(new Request(BASE + path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields) }), t.env, t.ctx);
+const post = (t, path, fields, cookie) => t.handle(new Request(BASE + path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", ...(cookie ? { Cookie: cookie } : {}) }, body: new URLSearchParams(fields) }), t.env, t.ctx);
+const cookieOf = (res) => (res.headers.get("Set-Cookie") || "").split(";")[0];
 const frag = (res) => new URLSearchParams(res.headers.get("Location").split("#")[1]);
 
 test("every sign-in failure carries a reason code (JSON and redirect)", async () => {
@@ -31,7 +32,8 @@ test("every sign-in failure carries a reason code (JSON and redirect)", async ()
   const f = frag(res);
   assert.equal(f.get("signin-code"), "NO_CREDENTIAL");
   assert.ok(f.get("signin-error"));
-  const h = await t.call("GET", "/health");
+  assert.equal((await t.call("GET", "/health")).data.lastSignInError, undefined, "not public");
+  const h = await t.call("GET", "/health", undefined, (await t.signIn()).auth);
   assert.equal(h.data.lastSignInError.code, "NO_CREDENTIAL");
   assert.equal(h.data.lastSignInError.fields, "g_csrf_token", "records field names, never values");
   assert.equal(frag(await post(t, "/auth/google/redirect", { error: "access_denied" })).get("signin-code"), "GOOGLE_ACCESS_DENIED");
@@ -49,19 +51,26 @@ test("installed-app sign-in: /auth/google/start -> Google id_token form post wit
   assert.equal(g.searchParams.get("response_mode"), "form_post");
   const nonce = g.searchParams.get("nonce"); const state = g.searchParams.get("state");
   assert.ok(nonce && state && !state.includes(nonce), "nonce is sealed inside state");
+  const cookie = cookieOf(start);
+  assert.match(start.headers.get("Set-Cookie"), /^tz_signin=[\w-]+; Path=\/auth\/google; Max-Age=600; HttpOnly; Secure; SameSite=None$/);
 
-  const ok = await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce }), state });
+  // Login CSRF: the same valid id_token + state posted from a browser that didn't start it is refused.
+  assert.equal(frag(await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce }), state })).get("signin-code"), "BAD_BINDING");
+  assert.equal(frag(await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce }), state }, "tz_signin=other")).get("signin-code"), "BAD_BINDING");
+
+  const ok = await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce }), state }, cookie);
+  assert.match(ok.headers.get("Set-Cookie"), /^tz_signin=; .*Max-Age=0/, "the binding cookie is cleared");
   const code = frag(ok).get("signin");
   assert.ok(code, ok.headers.get("Location"));
   const r = await t.call("POST", "/auth/redeem", { code });
   assert.equal(r.status, 200);
   assert.equal(r.data.me.user.email, OWNER);
 
-  assert.equal(frag(await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce: "other" }), state })).get("signin-code"), "BAD_NONCE");
-  assert.equal(frag(await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce }), state: "forged" })).get("signin-code"), "BAD_STATE");
-  assert.equal(frag(await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce }) })).get("signin-code"), "BAD_STATE");
-  // The Sign in with Google button's own redirect post (credential, no state) still works.
-  assert.ok(frag(await post(t, "/auth/google/redirect", { credential: await idToken(), g_csrf_token: "x" })).get("signin"));
+  assert.equal(frag(await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce: "other" }), state }, cookie)).get("signin-code"), "BAD_NONCE");
+  assert.equal(frag(await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce }), state: "forged" }, cookie)).get("signin-code"), "BAD_STATE");
+  assert.equal(frag(await post(t, "/auth/google/redirect", { id_token: await idToken({ nonce }) }, cookie)).get("signin-code"), "BAD_STATE");
+  // A bare credential with no state (Google's button redirect mode) is not accepted: nothing ties it to this browser.
+  assert.equal(frag(await post(t, "/auth/google/redirect", { credential: await idToken(), g_csrf_token: "x" })).get("signin-code"), "NO_CREDENTIAL");
 });
 
 async function signWebhook(body) {
@@ -107,7 +116,7 @@ test("Plaid webhooks: /plaid/webhook is set on link, verified, syncs, and record
   assert.equal(item.status, "expiring");
   // Unsigned is refused.
   assert.equal((await t.call("POST", "/plaid/webhook", JSON.stringify({ item_id: itemId }), { Origin: "" })).status, 401);
-  assert.ok((await t.call("GET", "/health")).data.lastWebhookAt);
+  assert.ok((await t.call("GET", "/health", undefined, d.auth)).data.lastWebhookAt);
 });
 
 test("existing Items registered with the old webhook URL get /item/webhook/update from the cron", async () => {

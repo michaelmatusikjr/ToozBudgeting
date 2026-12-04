@@ -206,6 +206,7 @@ export const ROLE_HINT = {
 /** Guest (no session) can see every local budget. Signed-in people only see budgets in me.access. */
 export function hasBudgetAccess(account, budgetId) {
   if (!account?.token) return true;
+  if (account.me?.householdRole === "owner") return true; // Owner of every budget, even ones others created
   const access = account.me?.access;
   if (!access) return true;
   return Object.prototype.hasOwnProperty.call(access, budgetId);

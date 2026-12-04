@@ -129,11 +129,13 @@ async function pullInner(ctx) {
     else if (batchCount(r.held) === batchCount(row.batch)) release.push(row.id);
     else { done.push(row.id); held.push(r.held); }
   }
+  // Remainders an older version kept on this device stay here: the server only takes back what it handed out.
+  const legacyLeft = [];
   for (const batch of legacy) {
     const r = applyBankBatch(b, batch);
     b = r.budget;
     results.push(r.stats);
-    if (r.held) held.push(r.held);
+    if (r.held) legacyLeft.push(r.held);
   }
   if (b !== start) {
     const budgets = ctx.state.budgets.map((x) => x.id === b.id ? b : x);
@@ -142,9 +144,9 @@ async function pullInner(ctx) {
     await syncNow(ctx);
   }
   await api("POST", "/bank/ack", { ids: done, release, held });
-  if (legacy.length) await deviceSet("bankHeld", []);
+  if (legacy.length) await deviceSet("bankHeld", legacyLeft);
   const stats = sumStats(results);
-  await saveBankState({ lastPull: Date.now(), lastStats: stats, waiting: held.length + release.length, error: null });
+  await saveBankState({ lastPull: Date.now(), lastStats: stats, waiting: held.length + release.length + legacyLeft.length, error: null });
   return { stats, text: statsLine(stats) };
 }
 

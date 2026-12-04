@@ -122,7 +122,19 @@ function batchTargets(batch, index) {
 
 /* ---------- handlers ---------- */
 
-async function health(env) {
+/** Public: whether the server is up and set up. Counts, cron, webhook and sign-in details only for a household Owner. */
+async function health(env, req) {
+  const pub = { ok: false, version: VERSION, time: now(), db: false, plaidEnv: env.PLAID_ENV || "production", googleSignIn: signInReady(env) };
+  let owner = false;
+  if (req.headers.get("Authorization")) {
+    try { owner = householdRole(await authSession(env, req)) === "owner"; } catch { owner = false; }
+  }
+  const full = await healthDetail(env);
+  pub.ok = full.ok; pub.db = full.db;
+  return owner ? full : pub;
+}
+
+async function healthDetail(env) {
   let db = false; let items = 0; let households = 0; let users = 0;
   try {
     items = (await env.DB.prepare("SELECT COUNT(*) AS n FROM items WHERE status != 'removed'").first())?.n || 0;
@@ -371,29 +383,35 @@ async function inbox(env, session) {
   requireAction(session, "bank.apply", "You have view-only access");
   const hid = session.householdId;
   const sid = session.sessionId;
-  await env.DB.prepare(`UPDATE bank_inbox SET claimed_by = ?, claim_until = ? WHERE id IN (
-      SELECT id FROM bank_inbox WHERE household_id = ? AND (claim_until IS NULL OR claim_until < ? OR claimed_by = ?) ORDER BY id LIMIT 20)`)
-    .bind(sid, now() + CLAIM_MS, hid, now(), sid).run();
-  const rows = (await env.DB.prepare("SELECT id, item_id, created_at, enc, held FROM bank_inbox WHERE household_id = ? AND claimed_by = ? AND claim_until > ? ORDER BY id")
-    .bind(hid, sid, now()).all()).results || [];
-  const waiting = (await env.DB.prepare("SELECT COUNT(*) AS n FROM bank_inbox WHERE household_id = ?").bind(hid).first())?.n || 0;
-  const claimed = [];
-  for (const r of rows) {
-    try { claimed.push({ id: r.id, itemId: r.item_id, createdAt: r.created_at, held: !!r.held, batch: JSON.parse(await openToken(env.TOKEN_ENC_KEY, inboxAad(hid), r.enc)) }); }
-    catch { await env.DB.prepare("DELETE FROM bank_inbox WHERE id = ?").bind(r.id).run(); }
-  }
   const index = await plaidAccountIndex(env, hid);
   const batches = [];
-  const release = [];
-  for (const b of claimed) {
-    const { budgetIds, unmapped } = batchTargets(b.batch, index);
-    if (canTakeBankBatch(session, budgetIds, unmapped)) batches.push(b);
-    else release.push(b.id);
+  const skip = []; // batches this person can't take: left for someone who can, never re-claimed in this call
+  // Claim in pages, so 20 batches this person can't take never hide the ones they can.
+  for (let page = 0; page < 10 && batches.length < 20; page++) {
+    await env.DB.prepare(`UPDATE bank_inbox SET claimed_by = ?, claim_until = ? WHERE id IN (
+        SELECT id FROM bank_inbox WHERE household_id = ? AND (claim_until IS NULL OR claim_until < ? OR claimed_by = ?)
+          AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT ?)`)
+      .bind(sid, now() + CLAIM_MS, hid, now(), sid, JSON.stringify(skip), 20 - batches.length).run();
+    const rows = (await env.DB.prepare(`SELECT id, item_id, created_at, enc, held FROM bank_inbox
+        WHERE household_id = ? AND claimed_by = ? AND claim_until > ? AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id`)
+      .bind(hid, sid, now(), JSON.stringify([...skip, ...batches.map((b) => b.id)])).all()).results || [];
+    if (!rows.length) break;
+    const release = [];
+    for (const r of rows) {
+      let batch;
+      try { batch = JSON.parse(await openToken(env.TOKEN_ENC_KEY, inboxAad(hid), r.enc)); }
+      catch { await env.DB.prepare("DELETE FROM bank_inbox WHERE id = ?").bind(r.id).run(); continue; }
+      const { budgetIds, unmapped } = batchTargets(batch, index);
+      if (canTakeBankBatch(session, budgetIds, unmapped)) batches.push({ id: r.id, itemId: r.item_id, createdAt: r.created_at, held: !!r.held, batch });
+      else { release.push(r.id); skip.push(r.id); }
+    }
+    if (release.length) {
+      await env.DB.prepare("UPDATE bank_inbox SET claimed_by = NULL, claim_until = NULL WHERE household_id = ? AND claimed_by = ? AND id IN (SELECT value FROM json_each(?))")
+        .bind(hid, sid, JSON.stringify(release)).run();
+    }
   }
-  if (release.length) {
-    await env.DB.prepare("UPDATE bank_inbox SET claimed_by = NULL, claim_until = NULL WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))")
-      .bind(hid, JSON.stringify(release)).run();
-  }
+  const waiting = (await env.DB.prepare("SELECT COUNT(*) AS n FROM bank_inbox WHERE household_id = ? AND id NOT IN (SELECT value FROM json_each(?))")
+    .bind(hid, JSON.stringify(skip)).first())?.n || 0;
   return { batches, more: waiting > batches.length };
 }
 
@@ -401,25 +419,53 @@ async function inbox(env, session) {
  * POST /bank/ack { ids: [done], release: [still waiting, unchanged], held: [remainder batches to keep] }
  * held batches are for bank accounts nobody has chosen a home for yet. They go back in the household inbox
  * so whichever device maps the account first brings them in.
+ *
+ * Only batches this session claimed can be acked or released. A held batch is rebuilt from the claimed
+ * batches' own transactions (matched by transaction_id, same item), so a device can hold back part of what
+ * it was given but can never add to it.
  */
 async function ack(env, req, session) {
   requireAction(session, "bank.apply", "You have view-only access");
   const body = await readJson(req, MAX_ACK_BYTES);
   const hid = session.householdId;
+  const sid = session.sessionId;
   const nums = (a) => (Array.isArray(a) ? a : []).map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 200);
   const ids = nums(body.ids);
   const release = nums(body.release);
-  const held = (Array.isArray(body.held) ? body.held : []).slice(0, 50);
-  const stmts = [];
-  if (ids.length) stmts.push(env.DB.prepare("DELETE FROM bank_inbox WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))").bind(hid, JSON.stringify(ids)));
-  if (release.length) stmts.push(env.DB.prepare("UPDATE bank_inbox SET claimed_by = NULL, claim_until = NULL WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))").bind(hid, JSON.stringify(release)));
-  for (const b of held) {
+  const heldIn = (Array.isArray(body.held) ? body.held : []).slice(0, 50);
+  const owned = ids.length
+    ? (await env.DB.prepare("SELECT id, item_id, enc FROM bank_inbox WHERE household_id = ? AND claimed_by = ? AND id IN (SELECT value FROM json_each(?))")
+      .bind(hid, sid, JSON.stringify(ids)).all()).results || []
+    : [];
+  const ownedIds = owned.map((r) => r.id);
+  // What the acked batches contained, per item: the only things a held batch may carry.
+  const given = new Map();
+  for (const r of owned) {
+    let batch;
+    try { batch = JSON.parse(await openToken(env.TOKEN_ENC_KEY, inboxAad(hid), r.enc)); } catch { continue; }
+    const key = String(batch.itemId ?? r.item_id ?? "");
+    const g = given.get(key) || { itemId: batch.itemId ?? r.item_id ?? null, institution: batch.institution, accounts: batch.accounts, added: new Map(), modified: new Map(), removed: new Map() };
+    for (const k of ["added", "modified", "removed"]) for (const t of batch[k] || []) if (t?.transaction_id) g[k].set(String(t.transaction_id), t);
+    given.set(key, g);
+  }
+  const held = [];
+  for (const b of heldIn) {
     if (!b || typeof b !== "object") continue;
+    const g = given.get(String(b.itemId ?? ""));
+    if (!g) continue;
+    const pick = (k) => (Array.isArray(b[k]) ? b[k] : []).map((t) => g[k].get(String(t?.transaction_id))).filter(Boolean);
+    const out = { v: 1, itemId: g.itemId, institution: g.institution, accounts: g.accounts, added: pick("added"), modified: pick("modified"), removed: pick("removed"), at: now() };
+    if (out.added.length || out.modified.length || out.removed.length) held.push(out);
+  }
+  const stmts = [];
+  if (ownedIds.length) stmts.push(env.DB.prepare("DELETE FROM bank_inbox WHERE household_id = ? AND claimed_by = ? AND id IN (SELECT value FROM json_each(?))").bind(hid, sid, JSON.stringify(ownedIds)));
+  if (release.length) stmts.push(env.DB.prepare("UPDATE bank_inbox SET claimed_by = NULL, claim_until = NULL WHERE household_id = ? AND claimed_by = ? AND id IN (SELECT value FROM json_each(?))").bind(hid, sid, JSON.stringify(release)));
+  for (const b of held) {
     stmts.push(env.DB.prepare("INSERT INTO bank_inbox (household_id, item_id, created_at, enc, held) VALUES (?, ?, ?, ?, 1)")
       .bind(hid, b.itemId ? String(b.itemId) : null, now(), await sealToken(env.TOKEN_ENC_KEY, inboxAad(hid), JSON.stringify(b))));
   }
   if (stmts.length) await env.DB.batch(stmts);
-  return { ok: true, acked: ids.length, released: release.length, held: held.length };
+  return { ok: true, acked: ownedIds.length, released: release.length, held: held.length };
 }
 
 /* ---------- sync ---------- */
@@ -616,7 +662,7 @@ export function makeHandler({ fetchImpl } = {}) {
       if (path === "/auth/google/redirect" && m === "POST") return await signInRedirect(env, req, doFetch);
       if (path === "/auth/google/start" && m === "GET") return await signInStart(env, req);
       if (origin && !Object.keys(cors).length) throw new HttpError(403, "Origin not allowed");
-      if ((path === "/" || path === "/health" || path === "/bank/health") && m === "GET") return json(await health(env), 200, cors);
+      if ((path === "/" || path === "/health" || path === "/bank/health") && m === "GET") return json(await health(env, req), 200, cors);
       if (path === "/auth/config" && m === "GET") return json(authConfig(env), 200, cors);
       if (path === "/auth/google" && m === "POST") return json(await signInGoogle(env, req, doFetch), 200, cors);
       if (path === "/auth/redeem" && m === "POST") return json(await redeemCode(env, req), 200, cors);

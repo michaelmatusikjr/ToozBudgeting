@@ -10,8 +10,13 @@ test("health reports config without leaking secrets", async () => {
   const r = await t.call("GET", "/bank/health");
   assert.equal(r.status, 200);
   assert.equal(r.data.ok, true);
-  assert.equal(r.data.plaidKeys, true);
+  assert.equal(r.data.plaidKeys, undefined, "details only for a household Owner");
+  assert.equal(r.data.households, undefined);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), ORIGIN);
+  const owner = await t.signIn();
+  const full = await t.call("GET", "/bank/health", undefined, owner.auth);
+  assert.equal(full.data.plaidKeys, true);
+  assert.equal(full.data.households, 1);
   const text = JSON.stringify(r.data);
   for (const s of ["psecret", t.env.TOKEN_ENC_KEY, t.env.GOOGLE_CLIENT_ID]) assert.ok(!text.includes(s));
 });
@@ -226,7 +231,7 @@ test("scheduled run syncs healthy items and records the time", async () => {
   const before = t.plaid.calls.filter((c) => c.path === "/transactions/sync").length;
   await runScheduled(t.env, plaidClient(t.env, t.plaid.fetchImpl));
   assert.equal(t.plaid.calls.filter((c) => c.path === "/transactions/sync").length, before + 1);
-  const h = await t.call("GET", "/bank/health");
+  const h = await t.call("GET", "/bank/health", undefined, (await t.signIn()).auth);
   assert.ok(h.data.lastCronAt);
   assert.equal(h.data.lastCronError, null);
 });

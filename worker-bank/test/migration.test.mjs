@@ -48,7 +48,7 @@ function tableExists(raw, table) {
 
 /**
  * Apply 0005 idempotently against a node:sqlite DatabaseSync.
- * Production uses wrangler d1 migrations apply of the .sql file (once).
+ * Production runs the .sql file once with wrangler d1 execute --file.
  */
 export function applyRolesMigration(raw) {
   const already = raw.prepare("SELECT v FROM meta WHERE k = ?").get(META_KEY);
@@ -60,25 +60,10 @@ export function applyRolesMigration(raw) {
     throw new Error(`D11: category scopes exist; stop and ask Mickey per person before migrating\n${listing}`);
   }
 
+  // The file runs unmodified, in one transaction (as wrangler does).
   raw.exec("BEGIN");
   try {
-    // Run the SQL file, skipping comments, the D11 guard (already checked in JS),
-    // and ALTER TABLE when the column already exists.
-    const withoutComments = MIGRATION_SQL.replace(/--[^\n]*/g, "");
-    const stripped = withoutComments
-      .replace(/CREATE TEMP TABLE _cat_scope_hits[\s\S]*?DROP TABLE _cat_scope_hits;/, "")
-      .replace(/SELECT CASE WHEN EXISTS[\s\S]*?END;/, "");
-    const statements = stripped
-      .split(";")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    for (const sql of statements) {
-      if (/^ALTER TABLE invites ADD COLUMN budget_roles\b/i.test(sql)) {
-        if (!columnExists(raw, "invites", "budget_roles")) raw.exec(sql);
-        continue;
-      }
-      raw.exec(sql);
-    }
+    raw.exec(MIGRATION_SQL);
     raw.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)").run(META_KEY, "1");
     raw.exec("COMMIT");
     return { already: false, hits: [] };
@@ -272,6 +257,29 @@ test("a pending invite with a category scope also stops the migration", () => {
   const before = snapshot(raw);
   assert.throws(() => applyRolesMigration(raw), /D11: category scopes exist[\s\S]*invite h1 cats@example.com/);
   assert.deepEqual(snapshot(raw), before);
+});
+
+test("the SQL guard itself stops the file when category scopes exist, with nothing changed", () => {
+  const raw = seedToday({ withCategoryScope: true });
+  const before = snapshot(raw);
+  raw.exec("BEGIN");
+  assert.throws(() => raw.exec(MIGRATION_SQL), /CHECK constraint failed: d11_category_scopes_exist_stop_and_ask_Mickey/);
+  raw.exec("ROLLBACK");
+  assert.deepEqual(snapshot(raw), before);
+  assert.equal(tableExists(raw, "budget_access"), false);
+  // Without a transaction too: the guard is the first statement, so nothing before it changes anything.
+  assert.throws(() => raw.exec(MIGRATION_SQL), /d11_category_scopes_exist/);
+  assert.equal(tableExists(raw, "budget_access"), false);
+  assert.equal(columnExists(raw, "invites", "budget_roles"), false);
+});
+
+test("the unmodified file runs on a clean database and refuses a second raw run", () => {
+  const raw = seedToday();
+  raw.exec(MIGRATION_SQL);
+  assert.equal(tableExists(raw, "budget_access"), true);
+  const before = snapshot(raw);
+  assert.throws(() => raw.exec(MIGRATION_SQL), /duplicate column name: budget_roles/);
+  assert.deepEqual(snapshot(raw), before, "the second run stops at the ALTER, before any backfill");
 });
 
 test("running the migration twice changes nothing the second time", () => {

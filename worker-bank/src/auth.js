@@ -271,13 +271,27 @@ function publicBase(env, req) {
  * page (response_type=id_token, response_mode=form_post), so it doesn't depend on the Sign in with Google script.
  * Google posts id_token + state back to /auth/google/redirect. The state is sealed with TOKEN_ENC_KEY and carries a
  * one-time nonce that the ID token has to repeat.
+ *
+ * The state is also bound to this browser with a short-lived cookie (login CSRF): someone else's valid
+ * id_token + state, posted from another page, can't sign this browser in to their account.
  */
+const BIND_COOKIE = "tz_signin";
+function readCookie(req, name) {
+  for (const part of String(req.headers.get("Cookie") || "").split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return v.join("=");
+  }
+  return null;
+}
+const bindCookie = (value, maxAge) => `${BIND_COOKIE}=${value}; Path=/auth/google; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=None`;
+
 export async function signInStart(env, req) {
   const id = clientIds(env)[0];
   if (!id) return Response.redirect(appUrl(env) + "#signin-error=" + encodeURIComponent("Google sign-in isn’t set up on the server yet") + "&signin-code=NOT_CONFIGURED", 303);
   const nonce = randomToken(16);
+  const bind = randomToken(16);
   const invite = cleanInviteId(new URL(req.url).searchParams.get("invite"));
-  const state = await sealToken(env.TOKEN_ENC_KEY, "oidc-state", JSON.stringify({ nonce, exp: now() + STATE_MS, ...(invite ? { invite } : {}) }));
+  const state = await sealToken(env.TOKEN_ENC_KEY, "oidc-state", JSON.stringify({ nonce, bind, exp: now() + STATE_MS, ...(invite ? { invite } : {}) }));
   const q = new URLSearchParams({
     client_id: id,
     redirect_uri: publicBase(env, req) + "/auth/google/redirect",
@@ -287,18 +301,24 @@ export async function signInStart(env, req) {
     prompt: "select_account",
     nonce, state,
   });
-  return Response.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + q, 303);
+  return new Response(null, { status: 303, headers: {
+    Location: "https://accounts.google.com/o/oauth2/v2/auth?" + q,
+    "Set-Cookie": bindCookie(bind, Math.floor(STATE_MS / 1000)),
+    "Cache-Control": "no-store",
+  } });
 }
 
 /**
- * POST /auth/google/redirect (form post from Google). Two senders:
- * - Google's OpenID page after /auth/google/start: id_token + state (nonce checked), or error=...
- * - the Sign in with Google button in redirect mode: credential (+ g_csrf_token).
+ * POST /auth/google/redirect (form post from Google's OpenID page after /auth/google/start): id_token + state,
+ * or error=... The state's nonce must match the ID token, and its binding must match this browser's cookie.
+ * (The Sign in with Google button's own redirect mode, credential with no state, isn't used and isn't accepted.)
  * Signs in, then sends the browser back to the app with a one-time code it trades for the session token.
  * Failures come back as #signin-error=<message>&signin-code=<CODE>.
  */
 export async function signInRedirect(env, req, fetchImpl) {
-  const back = (frag) => Response.redirect(appUrl(env) + "#" + frag, 303);
+  const back = (frag) => new Response(null, { status: 303, headers: {
+    Location: appUrl(env) + "#" + frag, "Set-Cookie": bindCookie("", 0), "Cache-Control": "no-store",
+  } });
   let fields = null;
   try {
     let form;
@@ -307,19 +327,20 @@ export async function signInRedirect(env, req, fetchImpl) {
     fields = [...new Set([...form.keys()])].slice(0, 12).join(",");
     const err = form.get("error");
     if (err) throw fail(401, "GOOGLE_" + String(err).toUpperCase().replace(/[^A-Z_]/g, "").slice(0, 30), err === "access_denied" ? "Sign-in was canceled" : "Google couldn’t finish the sign-in. Try again.");
-    const idToken = form.get("id_token");
-    let nonce = null; let via = "gsi-redirect"; let inviteId = null;
-    if (idToken || form.get("state")) {
-      via = "oidc";
-      let st = null;
-      try { st = JSON.parse(await openToken(env.TOKEN_ENC_KEY, "oidc-state", String(form.get("state") || ""))); } catch { st = null; }
-      if (!st || !st.nonce) throw fail(401, "BAD_STATE", "That sign-in link didn’t come from this app. Try again.");
-      if (st.exp < now()) throw fail(401, "STATE_EXPIRED", "That sign-in took too long. Try again.");
-      nonce = st.nonce;
-      inviteId = cleanInviteId(st.invite);
+    const credential = form.get("id_token");
+    if (!credential && !form.get("state")) throw fail(401, "NO_CREDENTIAL", "Google didn’t send a sign-in. Try again.");
+    const via = "oidc";
+    let st = null;
+    try { st = JSON.parse(await openToken(env.TOKEN_ENC_KEY, "oidc-state", String(form.get("state") || ""))); } catch { st = null; }
+    if (!st || !st.nonce) throw fail(401, "BAD_STATE", "That sign-in link didn’t come from this app. Try again.");
+    if (st.exp < now()) throw fail(401, "STATE_EXPIRED", "That sign-in took too long. Try again.");
+    const cookie = readCookie(req, BIND_COOKIE);
+    if (!st.bind || !cookie || !(await safeEqual(await sha256Hex(cookie), await sha256Hex(st.bind)))) {
+      throw fail(401, "BAD_BINDING", "That sign-in started in another browser or window. Start again from the app.");
     }
-    const credential = idToken || form.get("credential");
     if (!credential) throw fail(401, "NO_CREDENTIAL", "Google didn’t send a sign-in. Try again.");
+    const nonce = st.nonce;
+    const inviteId = cleanInviteId(st.invite);
     const { token } = await signInWithCredential(env, req, fetchImpl, credential, "Installed app", { nonce, via, fields, inviteId });
     const code = randomToken(24);
     await env.DB.prepare("INSERT INTO login_codes (code_hash, sealed, expires_at) VALUES (?, ?, ?)")
@@ -434,12 +455,25 @@ export async function meView(env, session) {
       )`).bind(session.householdId, payload, payload, payload).first())?.n || 0;
     }
   }
+  // Household Owners are Owner of every budget (D2), including ones other people created.
+  let access = session.access || {};
+  if (householdRole(session) === "owner") {
+    const rows = (await env.DB.prepare("SELECT id, budget_id, body FROM records WHERE household_id = ? AND kind = 'budget' AND deleted = 0")
+      .bind(session.householdId).all()).results || [];
+    access = { ...access };
+    for (const r of rows) {
+      let bid = r.budget_id;
+      if (!bid) { try { bid = JSON.parse(r.body || "null")?.id; } catch { bid = null; } }
+      if (!bid && String(r.id).startsWith("budget:")) bid = String(r.id).slice(7);
+      if (bid) access[bid] = "owner";
+    }
+  }
   return {
     user: { ...session.user, displayName: session.member.displayName },
     household: { id: hh?.id, name: hh?.name, seq: hh?.seq || 0, records: count },
     role: session.member.role,
     householdRole: session.member.householdRole,
-    access: session.access || {},
+    access,
     scopes: session.member.scopes,
     accessRev: session.member.accessRev,
     sessionId: session.sessionId,

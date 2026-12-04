@@ -101,8 +101,8 @@ async function syncInner(ctx) {
         // What this person may see changed. Drop budgets they lost, then pull from the start.
         accessRev = res.accessRev; cursor = 0;
         const next = await refreshMe().catch(() => null);
-        const access = next?.me?.access || a.me?.access || {};
-        await purgeBudgetsNotInAccess(access);
+        // Only drop budgets on a fresh answer, and never for a household Owner (Owner of every budget).
+        if (next?.me?.access && next.me.householdRole !== "owner") await purgeBudgetsNotInAccess(next.me.access);
         ctx.clearHistory?.();
         continue;
       }
