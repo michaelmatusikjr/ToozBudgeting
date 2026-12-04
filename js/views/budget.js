@@ -1,9 +1,9 @@
 import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=154";
 import { formatTime } from "../time.js?v=154";
-import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2 } from "../util.js?v=154";
+import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=154";
 import {
   budgetSnapshot, getGoalMetrics, trailingAvg, monthAccessible, budgetStart, furthestMonth, readyToAssign,
-  overspentMonths, available, globalFree, catReturned,
+  overspentMonths, available, globalFree, catReturned, inflowsOf,
 } from "../calc.js?v=154";
 import {
   setAssigned, moveMoney, coverOverspending, planClawback, applyClawback,
@@ -583,7 +583,7 @@ function categoryRow(ctx, cat, snap, month, today) {
   const monthNote = noteOf(budget, month, cat);
   const persistentNote = cat.note || "";
   const hasNote = !!(monthNote || persistentNote);
-  const returned = catReturned(budget, cat, month, budget.monthlyBudgets || {}, budget.inflows || {});
+  const returned = catReturned(budget, cat, month, budget.monthlyBudgets || {}, inflowsOf(budget));
   const ro = ctx.readOnly();
   const showAct = showActivityCol();
   const hintOn = ctx.ui.avgHintCatId === cat.id;
@@ -1069,7 +1069,7 @@ function stillUnderfunded(budget, mk) {
 
 function runAuto(ctx, month, carried) {
   const budget = ctx.budget();
-  const result = computeMonthAssignments(budget, month, budget.monthlyBudgets || {}, budget.inflows || {});
+  const result = computeMonthAssignments(budget, month, budget.monthlyBudgets || {}, inflowsOf(budget));
   const all = carried ? carried.map((b) => ({ ...b, assignments: [...(b.assignments || [])] })) : [];
   if (!result.assignments.length) {
     if (!all.length) { toast("Nothing to assign. Goals are funded, or Ready to Assign is empty."); return; }
@@ -1208,7 +1208,7 @@ function openCascade(ctx, month, all, left) {
           let mk = nxt;
           const extra = [];
           for (let i = 0; i < 24; i++) {
-            const res = computeMonthAssignments(cur, mk, cur.monthlyBudgets || {}, cur.inflows || {});
+            const res = computeMonthAssignments(cur, mk, cur.monthlyBudgets || {}, inflowsOf(cur));
             if (!res.assignments.length) break;
             extra.push({ month: mk, assignments: res.assignments.map((a) => ({ categoryId: a.categoryId, amount: a.amount })) });
             const am = {};
@@ -1528,11 +1528,11 @@ function budgetHistoryData(budget, today = monthKey()) {
     guard++;
   }
   const mb = budget.monthlyBudgets || {};
-  const inf = budget.inflows || {};
+  const inf = inflowsOf(budget);
   return months.map((mk) => {
     const income = Number(inf[mk] || 0);
     const budgeted = Object.values(mb[mk] || {}).reduce((s, v) => s + Number(v || 0), 0);
-    const spent = (budget.transactions || []).filter((tx) => tx.date && tx.date.startsWith(mk) && tx.type === "expense").reduce((s, tx) => s + Number(tx.amount || 0), 0);
+    const spent = (budget.transactions || []).filter((tx) => tx.date && tx.date.startsWith(mk) && tx.type === "expense" && tx.categoryId !== RTA).reduce((s, tx) => s + Number(tx.amount || 0), 0);
     const trulyFree = readyToAssign(budget, mk, mb, inf, today);
     return { month: mk, label: monthLabelShort(mk), income, budgeted, spent, trulyFree };
   });

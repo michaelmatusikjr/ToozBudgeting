@@ -569,6 +569,7 @@ function txPill(ctx, tx, flags) {
       h("button", { type: "button", class: "tx-sug-no", title: "Change", text: "✕", disabled: !!locked, onclick: (e) => { e.stopPropagation(); openInlineCat(ctx, tx); } }),
     );
   }
+  if (tx.categoryId === RTA) return h("span", { class: "tx-pill income", text: "Ready to Assign" });
   return h("span", { class: "tx-pill", text: cat?.name || (isRefundTx ? "↩ Refund" : "—") });
 }
 
@@ -579,7 +580,7 @@ function confirmDeleteTx(ctx, tx) {
   const name = (payeeName && payeeName !== "—") ? payeeName : (acctName || "this transaction");
   let message = `Delete ${name} (${fmt(Math.abs(tx.amount))} on ${tx.date})? This cannot be undone.`;
   if (tx.type === "transfer" && tx.transferLinkId) message += " Both sides of this transfer will be deleted.";
-  if (tx.type === "payment" && tx.paymentLinkStatus === "linked") message += " The matching payment on the other account will be unlinked.";
+  if (tx.type === "payment" && tx.paymentLinkStatus === "linked") message += " The matching payment on the other account will be deleted too.";
   confirmDialog({
     title: "Delete Transaction?",
     message,
@@ -633,7 +634,7 @@ function openInlineCat(ctx, tx) {
       sel.value = tx.categoryId || (tx.type === "income" ? RTA : "");
       host.append(sel, btn("Save", { block: true, onClick: () => {
         const v = sel.value;
-        if (v === RTA) ctx.updateBudget((b) => updateTransaction(b, tx.id, { type: "income", categoryId: null, splits: undefined, amount: Math.abs(tx.amount) }), { op: opCategorize(budget, tx, null) });
+        if (v === RTA) ctx.updateBudget((b) => setTxCategory(b, tx.id, RTA), { op: opCategorize(budget, tx, null) });
         else ctx.updateBudget((b) => setTxCategory(b, tx.id, v), { op: opCategorize(budget, tx, v) });
         sheet.close();
       }}));
@@ -793,7 +794,8 @@ export function openTx(ctx, existing, opts = {}) {
     payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : "",
     note: existing?.note || "",
     amount: existing ? Math.abs(Number(existing.amount) || 0) : 0,
-    isRefund: existing?.type === "expense" && Number(existing.amount) < 0,
+    // "+" means money in: refunds and income.
+    isRefund: existing?.type === "income" || (existing?.type === "expense" && Number(existing.amount) < 0),
     accountId: existing?.accountId || "",
     categoryId: (() => {
       if (existing?.type === "income") return RTA;
@@ -840,7 +842,8 @@ export function openTx(ctx, existing, opts = {}) {
           if (Math.abs(sum - Math.abs(form.amount)) > 0.02) { toast("Splits have to add up to the amount"); return; }
           if (form.splits.some((sp) => !sp.categoryId)) { toast("Each split needs a category"); return; }
         }
-        const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? "income" : form.type) };
+        const rtaType = form.isRefund ? "income" : "expense";
+        const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? rtaType : (form.type === "income" ? "expense" : form.type)) };
         const saveOp = payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
         ctx.updateBudget((b) => {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
@@ -1002,9 +1005,8 @@ export function openTx(ctx, existing, opts = {}) {
 
       const paint = () => {
         const isPayment = isPaymentCategory(budget, form.categoryId);
-        const isIncome = form.categoryId === RTA;
         const isTransfer = !!form.transferAccountId;
-        const isSpecial = isIncome || isPayment || isTransfer;
+        const isSpecial = isPayment || isTransfer;
         const kids = [];
         if (opts.approval) kids.push(approvalBox());
         if (locked) kids.push(h("div", { class: "tx-lock-banner", text: "🔒 This transaction is locked (reconciled). Category and note can still be edited." }));
@@ -1055,9 +1057,13 @@ export function openTx(ctx, existing, opts = {}) {
             disabled: locked && !form.categoryId,
             autoOpen: openCat,
             options: form.accountId
-              ? catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: editing ? "→ Ready to Assign (convert to income)" : "→ Ready to Assign (income)" }])
+              ? catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "→ Ready to Assign" }])
               : [{ value: "", label: "Select account first" }],
-            onChange: (v) => { form.categoryId = v; form.categoryConfirmed = true; focusCategory = false; paint(); },
+            onChange: (v) => {
+              // New money sent to Ready to Assign is usually income; the − button records money taken out.
+              if (v === RTA && form.categoryId !== RTA && !editing) form.isRefund = true;
+              form.categoryId = v; form.categoryConfirmed = true; focusCategory = false; paint();
+            },
           }));
         }
         if (!form.splits) {
@@ -1358,7 +1364,8 @@ function openImport(ctx) {
             date: parsed.date, payee: named, amount: Math.abs(parsed.amount),
             accountId: st.accountId,
             categoryId: isRta ? RTA : chosen,
-            type: isRta ? "income" : (expense ? "expense" : "income"),
+            // A charge sent to Ready to Assign stays a charge (money out of Ready to Assign).
+            type: isRta ? (parsed.amount > 0 ? "expense" : "income") : (expense ? "expense" : "income"),
             isRefund: !isRta && parsed.amount < 0,
             categoryConfirmed: !!confirmed,
             cleared: true,

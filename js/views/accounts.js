@@ -176,7 +176,7 @@ function requestAccountAction(ctx, account, card, action, skipReconcile) {
     return;
   }
   const txs = (budget.transactions || []).filter((t) => t.accountId === a.id);
-  const uncat = txs.filter((t) => t.type === "expense" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
+  const uncat = txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
   if (uncat.length) {
     const verb = action === "delete" ? "delete" : "archive";
     const actionLabel = action === "delete" ? "Delete" : "Archive";
@@ -511,7 +511,7 @@ function openTransfer(ctx, fromId, onDone, preset) {
 function openReconcile(ctx, a, card, computed, after) {
   const budget = ctx.budget();
   const txs = (budget.transactions || []).filter((t) => t.accountId === a.id);
-  const uncat = txs.filter((t) => t.type === "expense" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
+  const uncat = txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
   if (uncat.length) {
     const count = uncat.length;
     const sheet = openSheet({

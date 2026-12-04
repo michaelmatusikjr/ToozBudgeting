@@ -121,6 +121,8 @@ export function explode(state, prevMap = memoryRecords) {
       csvMappings: b.csvMappings || {},
       bankLinks: b.bankLinks || {},
       pendingDuplicates: b.pendingDuplicates || [],
+      incomeFromLedger: !!b.incomeFromLedger,
+      inflowAdjust: b.inflowAdjust || {},
     };
     put(rec("budget", "budget:" + b.id, b.id, header, prevMap.get("budget:" + b.id)));
     for (const a of b.accounts || []) put(rec("account", "account:" + a.id, b.id, a, prevMap.get("account:" + a.id)));
@@ -138,10 +140,6 @@ export function explode(state, prevMap = memoryRecords) {
         const cid = cellId(b.id, mk, catId);
         put(rec("assignmentCell", cid, b.id, { month: mk, categoryId: catId, amount }, prevMap.get(cid)));
       }
-    }
-    for (const [mk, amount] of Object.entries(b.inflows || {})) {
-      const id = `in:${b.id}:${mk}`;
-      put(rec("inflow", id, b.id, { month: mk, amount }, prevMap.get(id)));
     }
     for (const [mk, notes] of Object.entries(b.categoryNotes || {})) {
       const id = `notes:${b.id}:${mk}`;
@@ -175,6 +173,7 @@ export function assemble(records) {
       const m = (b.monthlyBudgets[x.body.month] ||= {});
       m[x.body.categoryId] = x.body.amount;
     }
+    // Monthly income totals from older versions; read once, to move them into the ledger (normalizeBudget).
     for (const x of kids.filter((k) => k.kind === "inflow")) b.inflows[x.body.month] = x.body.amount || 0;
     for (const x of kids.filter((k) => k.kind === "note")) b.categoryNotes[x.body.month] = x.body.notes || {};
     return normalizeBudget(b);

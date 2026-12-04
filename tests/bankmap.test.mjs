@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { freshBudgetShell, addAccount, addCreditCard, addCategory, addTransaction, reconcileAccount, normalizeBudget, setPayeeCategory } from "../js/mutate.js?v=140";
-import { accountBalances } from "../js/calc.js?v=140";
+import { accountBalances, inflowsOf } from "../js/calc.js?v=140";
 import {
   applyBankBatch, setBankLink, bankSettings, bankTxId, findBankTx, payeeFromPlaid, BANK_CUTOVER_DEFAULT, setBankSettings, rememberBankAccounts, statsLine, sumStats,
 } from "../js/bankmap.js?v=140";
@@ -15,7 +15,7 @@ function fixture() {
   b = addCategory(b, { name: "Groceries", groupId: "g1" }).budget;
   b = addCategory(b, { name: "Dining Out", groupId: "g1" }).budget;
   // Pin starting balances to a fixed month so the test doesn't depend on today's date.
-  b = { ...b, inflows: { "2026-11": 1500 }, transactions: b.transactions.map((t) => ({ ...t, date: "2026-11-01" })) };
+  b = { ...b, transactions: b.transactions.map((t) => ({ ...t, date: "2026-11-01" })) };
   const chk = b.accounts[0].id; const sav = b.accounts[1].id; const card = b.creditCards[0].id;
   b = setBankLink(b, "p-chk", chk, { itemId: "item-usaa", institution: "USAA" });
   b = setBankLink(b, "p-sav", sav, { itemId: "item-usaa", institution: "USAA" });
@@ -59,7 +59,7 @@ test("deposits go to Ready to Assign; refunds go back to a category", () => {
   ] }));
   assert.equal(tx(r.budget, "in1").type, "income");
   assert.equal(tx(r.budget, "in1").amount, 2500);
-  assert.equal(r.budget.inflows["2026-11"], 1000 + 500 + 2500);
+  assert.equal(inflowsOf(r.budget)["2026-11"], 1000 + 500 + 2500);
   const rf = tx(r.budget, "rf1");
   assert.equal(rf.type, "expense");
   assert.equal(rf.amount, -19.99);
@@ -123,7 +123,7 @@ test("a transfer between two mapped bank accounts becomes one transfer", () => {
   assert.equal(out.accountId, chk);
   assert.equal(inn.accountId, sav);
   assert.equal(r.stats.transfers, 1);
-  assert.equal(r.budget.inflows["2026-11"], 1500, "a transfer is not income");
+  assert.equal(inflowsOf(r.budget)["2026-11"], 1500, "a transfer is not income");
 });
 
 test("a transfer that arrives in two syncs is joined up", () => {
@@ -133,7 +133,7 @@ test("a transfer that arrives in two syncs is joined up", () => {
   r = applyBankBatch(r.budget, batch({ added: [T("to2", "p-chk", 50, { pfc: { primary: "TRANSFER_OUT", detailed: "TRANSFER_OUT_ACCOUNT_TRANSFER" } })] }));
   assert.equal(tx(r.budget, "to2").type, "transfer");
   assert.equal(tx(r.budget, "ti2").type, "transfer");
-  assert.equal(r.budget.inflows["2026-11"], 1500);
+  assert.equal(inflowsOf(r.budget)["2026-11"], 1500);
 });
 
 test("dedup: the same bank id never imports twice, across batches", () => {

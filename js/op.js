@@ -5,7 +5,7 @@
 import { fmt } from "./util.js?v=154";
 
 export function catName(budget, id) {
-  if (!id) return "Ready to Assign";
+  if (!id || id === "__rta__") return "Ready to Assign";
   return (budget.categories || []).find((c) => c.id === id)?.name || "a category";
 }
 

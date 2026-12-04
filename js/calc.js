@@ -1,11 +1,42 @@
 /** Zero-based budget math. Matches the ToozBudgeting rules: rollover, return, max, date goals, RTA. */
-import { monthKey, prevMonth, nextMonth, round2, todayKey } from "./util.js?v=154";
+import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js?v=154";
 
+const EMPTY = Object.freeze({});
 const spentCache = new WeakMap();
 const baseSpentCache = new WeakMap();
 const linesCache = new WeakMap();
 const unfundedCache = new WeakMap();
 const monthsCache = new WeakMap();
+const inflowsCache = new WeakMap();
+
+/**
+ * Money that reached Ready to Assign each month, straight from the ledger: income on any account,
+ * bank balance adjustments, and lines categorized to Ready to Assign (an outflow takes money out).
+ * inflowAdjust holds the frozen difference carried over from budgets that stored a monthly total.
+ */
+export function inflowsOf(budget) {
+  if (!budget) return EMPTY;
+  const hit = inflowsCache.get(budget);
+  if (hit) return hit;
+  const out = {};
+  const add = (mk, v) => { if (v) out[mk] = (out[mk] || 0) + v; };
+  const banks = new Set((budget.accounts || []).map((a) => a.id));
+  for (const tx of budget.transactions || []) {
+    if (!tx.date) continue;
+    const mk = tx.date.slice(0, 7);
+    const amt = Number(tx.amount) || 0;
+    if (tx.type === "income") add(mk, Math.abs(amt));
+    else if (tx.type === "adjustment" && banks.has(tx.accountId)) add(mk, amt);
+    else if (tx.type === "expense") {
+      if (tx.splits?.length) { for (const sp of tx.splits) if (sp.categoryId === RTA) add(mk, -(Number(sp.amount) || 0)); }
+      else if (tx.categoryId === RTA) add(mk, -amt);
+    }
+  }
+  for (const [mk, v] of Object.entries(budget.inflowAdjust || {})) add(mk, Number(v) || 0);
+  for (const k of Object.keys(out)) out[k] = round2(out[k]);
+  inflowsCache.set(budget, out);
+  return out;
+}
 
 export function dataMonths(budget) {
   if (!budget) return [];
@@ -13,7 +44,7 @@ export function dataMonths(budget) {
   if (hit) return hit;
   const set = new Set();
   for (const k of Object.keys(budget.monthlyBudgets || {})) set.add(k);
-  for (const k of Object.keys(budget.inflows || {})) set.add(k);
+  for (const k of Object.keys(budget.inflowAdjust || {})) set.add(k);
   for (const tx of budget.transactions || []) if (tx.date) set.add(tx.date.slice(0, 7));
   const out = [...set].sort();
   monthsCache.set(budget, out);
@@ -29,8 +60,6 @@ export const hasPriorData = (budget, mk) => {
   const start = budgetStart(budget);
   return start !== null && prevMonth(mk) >= start;
 };
-
-const EMPTY = Object.freeze({});
 
 /** Per-month, per-category spending straight from the ledger, plus one-sided card payments. Does not depend on assignments. */
 function baseSpentByMonthCat(budget) {
@@ -278,7 +307,7 @@ function fundedMoves(budget, mb) {
 /** Signed effect of one transaction on its account balance. */
 export function txBalanceEffect(tx, card) {
   const amt = Number(tx.amount) || 0;
-  if (tx.type === "income") return Math.abs(amt);
+  if (tx.type === "income") return card ? -Math.abs(amt) : Math.abs(amt);
   if (tx.type === "expense") return card ? amt : -amt;
   if (tx.type === "transfer") return amt;
   if (tx.type === "payment") return -Math.abs(amt);
@@ -320,7 +349,7 @@ function rangeStart(budget, mb, inf) {
     const k = earliestKey(mb);
     if (k && (!start || k < start)) start = k;
   }
-  if (inf && inf !== budget.inflows) {
+  if (inf && inf !== inflowsOf(budget)) {
     const k = earliestKey(inf);
     if (k && (!start || k < start)) start = k;
   }
@@ -342,7 +371,7 @@ function monthsThrough(budget, mk, mb, inf) {
 }
 
 /** Available for one category at mk, walking forward from the budget's first month. */
-export function available(budget, catId, mk, mb = budget.monthlyBudgets || {}, inf = budget.inflows || {}) {
+export function available(budget, catId, mk, mb = budget.monthlyBudgets || {}, inf = inflowsOf(budget)) {
   const cat = (budget.categories || []).find((c) => c.id === catId);
   const spent = spentByMonthCat(budget, mb);
   const unf = creditOverspent(budget, mb);
@@ -381,7 +410,7 @@ export function catReturned(budget, cat, mk, mb, inf) {
   return 0;
 }
 
-export function returnedToRTA(budget, mk, mb = budget.monthlyBudgets || {}, inf = budget.inflows || {}, today = monthKey()) {
+export function returnedToRTA(budget, mk, mb = budget.monthlyBudgets || {}, inf = inflowsOf(budget), today = monthKey()) {
   const start = rangeStart(budget, mb, inf);
   if (!start || prevMonth(mk) < start) return 0;
   if (prevMonth(mk) >= today) return 0;
@@ -390,7 +419,7 @@ export function returnedToRTA(budget, mk, mb = budget.monthlyBudgets || {}, inf 
 
 const rtaCache = new WeakMap();
 
-export function readyToAssign(budget, mk, mb = budget.monthlyBudgets || {}, inf = budget.inflows || {}, today = monthKey()) {
+export function readyToAssign(budget, mk, mb = budget.monthlyBudgets || {}, inf = inflowsOf(budget), today = monthKey()) {
   const start = rangeStart(budget, mb, inf);
   if (!start || mk < start) {
     const budgeted = Object.values(mb[mk] || {}).reduce((s, v) => s + Number(v), 0);
@@ -418,7 +447,7 @@ export function furthestMonth(budget, viewMonth) {
 }
 
 export function globalFree(budget, viewMonth, today = monthKey()) {
-  return readyToAssign(budget, furthestMonth(budget, viewMonth), budget.monthlyBudgets || {}, budget.inflows || {}, today);
+  return readyToAssign(budget, furthestMonth(budget, viewMonth), budget.monthlyBudgets || {}, inflowsOf(budget), today);
 }
 
 export function assignedAhead(budget, month) {
@@ -485,7 +514,7 @@ export function monthAccessible(budget, mk, today = monthKey()) {
 /** Build a snapshot used by the budget view so rows don't recompute independently. */
 export function budgetSnapshot(budget, month, today = monthKey()) {
   const mb = budget.monthlyBudgets || {};
-  const inf = budget.inflows || {};
+  const inf = inflowsOf(budget);
   const cats = {};
   for (const cat of budget.categories || []) {
     cats[cat.id] = available(budget, cat.id, month, mb, inf);
@@ -512,12 +541,12 @@ export function historySeries(budget, today = monthKey()) {
   const spent = spentByMonthCat(budget);
   const ccIds = new Set((budget.categories || []).filter((c) => c.creditCardId).map((c) => c.id));
   return months.map((mk) => {
-    const inflow = Number((budget.inflows || {})[mk] || 0);
+    const inflow = Number((inflowsOf(budget))[mk] || 0);
     let activity = 0;
     for (const [catId, amt] of Object.entries(spent[mk] || {})) {
       if (!ccIds.has(catId)) activity += Number(amt) || 0;
     }
-    const rta = readyToAssign(budget, mk, budget.monthlyBudgets || {}, budget.inflows || {}, today);
+    const rta = readyToAssign(budget, mk, budget.monthlyBudgets || {}, inflowsOf(budget), today);
     return { month: mk, income: round2(inflow), spent: round2(Math.max(0, activity)), free: round2(rta) };
   });
 }

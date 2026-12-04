@@ -1,9 +1,9 @@
 /** Budget mutations. Each function takes a budget and returns a new one. */
 import {
   uid, toTitleCase, monthKey, todayKey, addDays, nextMonth, prevMonth, isCard, isBank, ccPayCat,
-  isPayFrom, payFromId, round2, deepClone,
+  isPayFrom, payFromId, round2, deepClone, RTA,
 } from "./util.js?v=154";
-import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, accountBalances } from "./calc.js?v=154";
+import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, accountBalances, inflowsOf } from "./calc.js?v=154";
 import {
   ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName,
   originalsForCanonical, payeeDefaultCategory, payeeSuggestedCategory,
@@ -107,7 +107,7 @@ export function planClawback(budget, month, catId, newVal) {
       const before = working[mk][c.id];
       const take = Math.min(before, remaining);
       working[mk][c.id] = before - take;
-      const newFree = readyToAssign({ ...budget, monthlyBudgets: working }, far, working, budget.inflows || {});
+      const newFree = readyToAssign({ ...budget, monthlyBudgets: working }, far, working, inflowsOf(budget));
       const gain = newFree - currentFree;
       if (gain <= 1e-6) { working[mk][c.id] = before; continue; }
       plan.push({ month: mk, categoryId: c.id, categoryName: c.name, amount: take });
@@ -244,22 +244,6 @@ function reusablePartner(budget, form, tx) {
   return isBank(budget, partner.accountId) && partner.categoryId ? partner : null;
 }
 
-function addInflow(inf, month, delta, onBank) {
-  if (!onBank) return inf;
-  return { ...inf, [month]: round2((inf[month] || 0) + delta) };
-}
-
-function applyDelta(budget, tx, dir) {
-  if (!tx) return budget;
-  const ghost = { ...tx, amount: dir * (Number(tx.amount) || 0) };
-  const mk = (ghost.date || todayKey()).slice(0, 7);
-  let inf = { ...(budget.inflows || {}) };
-  if ((ghost.type === "income" || ghost.type === "adjustment") && isBank(budget, ghost.accountId)) {
-    inf[mk] = round2((inf[mk] || 0) + (Number(ghost.amount) || 0));
-  }
-  return { ...budget, inflows: inf };
-}
-
 function withDupes(budget, tx, existing) {
   const pairs = findFuzzyDuplicates(tx, existing);
   if (!pairs.length) return budget.pendingDuplicates || [];
@@ -302,10 +286,11 @@ export function addTransaction(budget, form) {
     return { budget: touch(budget, { transactions: txs, pendingDuplicates: withDupes(budget, a, existing) }) };
   }
 
-  if (form.categoryId === "__rta__" || form.type === "income") {
+  // Ready to Assign: money in is income; money out (an expense, not a refund) is a line categorized to Ready to Assign.
+  const rtaOutflow = form.categoryId === RTA && form.type === "expense" && !form.isRefund;
+  if (!rtaOutflow && (form.categoryId === RTA || form.type === "income")) {
     const tx = { ...base, type: "income", categoryId: null, amount: amountAbs };
     const updates = { transactions: [...existing, tx] };
-    if (!card) updates.inflows = addInflow(budget.inflows || {}, tx.date.slice(0, 7), amountAbs, true);
     updates.payees = ensurePayee(budget.payees || [], originalPayee, "");
     updates.pendingDuplicates = withDupes(budget, tx, existing);
     return { budget: touch(budget, updates) };
@@ -327,12 +312,15 @@ export function addTransaction(budget, form) {
     return { budget: touch(budget, { transactions: scanned, pendingDuplicates: withDupes(budget, tx, existing) }) };
   }
 
+  if (form.splits?.some((sp) => (budget.categories || []).some((c) => c.id === sp.categoryId && c.creditCardId))) {
+    return { budget, error: "A card payment can't be one line of a split. Enter it as its own transaction." };
+  }
   const signed = form.isRefund ? -amountAbs : amountAbs;
   const splits = form.splits?.length
     ? form.splits.map((sp) => ({ categoryId: sp.categoryId, amount: form.isRefund ? -Math.abs(round2(sp.amount)) : Math.abs(round2(sp.amount)) }))
     : null;
   const displayed = displayName(budget, originalPayee);
-  const suggested = !splits && form.categoryId && !payeeDefaultCategory(budget, displayed) && !payeeSuggestedCategory(budget, displayed);
+  const suggested = !splits && form.categoryId && form.categoryId !== RTA && !payeeDefaultCategory(budget, displayed) && !payeeSuggestedCategory(budget, displayed);
   const tx = {
     ...base, type: "expense", amount: signed,
     ...(splits ? { splits } : form.categoryId ? { categoryId: form.categoryId, categoryConfirmed: form.categoryConfirmed !== false } : {}),
@@ -347,20 +335,16 @@ export function deleteTransactions(budget, ids) {
   const idset = new Set(ids);
   const toDelete = (budget.transactions || []).filter((t) => idset.has(t.id) && t.subtype !== "starting_balance" && !isLocked(budget, t));
   const remove = new Set();
-  let inf = { ...(budget.inflows || {}) };
   for (const tx of toDelete) {
     remove.add(tx.id);
     if (tx.type === "transfer" && tx.transferLinkId) {
       const partner = (budget.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id);
       if (partner && !isLocked(budget, partner)) remove.add(partner.id);
     }
-    if (tx.type === "income" && isBank(budget, tx.accountId)) {
-      const mk = tx.date.slice(0, 7);
-      inf = { ...inf, [mk]: round2((inf[mk] || 0) - Number(tx.amount)) };
-    }
-    if (tx.type === "adjustment" && isBank(budget, tx.accountId)) {
-      const mk = tx.date.slice(0, 7);
-      inf = { ...inf, [mk]: round2((inf[mk] || 0) - Number(tx.amount)) };
+    // Both sides of a card payment go together, like a transfer.
+    if (tx.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) {
+      const partner = (budget.transactions || []).find((t) => t.id === tx.paymentLinkId && t.type === "payment");
+      if (partner && !isLocked(budget, partner)) remove.add(partner.id);
     }
   }
   let txs = (budget.transactions || []).filter((t) => !remove.has(t.id));
@@ -371,7 +355,7 @@ export function deleteTransactions(budget, ids) {
     }
     return t;
   });
-  return touch(budget, { transactions: txs, inflows: inf, payees: prunePayees(budget.payees || [], txs) });
+  return touch(budget, { transactions: txs, payees: prunePayees(budget.payees || [], txs) });
 }
 
 /** keep: "left" keeps the new (left) transaction, "right" keeps the existing (right) one, "both" keeps both. */
@@ -396,6 +380,17 @@ export function replaceTransaction(budget, id, form) {
   const payPartner = old.type === "payment" && old.paymentLinkStatus === "linked"
     ? (budget.transactions || []).find((t) => t.id === old.paymentLinkId && t.type === "payment")
     : null;
+  if ((partner && isLocked(budget, partner)) || (payPartner && isLocked(budget, payPartner))) {
+    // The other side is reconciled, so it can't move. Only details that don't touch money can change here.
+    const sameMoney = round2(Math.abs(Number(form.amount) || 0)) === round2(Math.abs(Number(old.amount) || 0))
+      && (form.date || old.date) === old.date && form.accountId === old.accountId
+      && (old.type !== "transfer" || form.transferAccountId === old.transferAccountId)
+      && (old.type !== "payment" || (old.paymentFromAccountId
+        ? isPayFrom(form.categoryId) && payFromId(form.categoryId) === old.paymentFromAccountId
+        : form.categoryId === old.categoryId));
+    if (!sameMoney) return { budget, error: `The other side of this ${old.type === "transfer" ? "transfer" : "payment"} is reconciled. Unlock it before changing the amount, date or accounts.` };
+    return { budget: updateTransaction(budget, id, { payee: form.payee, note: form.note, cleared: form.cleared ?? old.cleared }) };
+  }
   const cleared = deleteTransactions(budget, [id]);
   return addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared });
 }
@@ -445,8 +440,17 @@ export function updateTransaction(budget, txId, patch) {
     if (!tx.originalPayee || tx.originalPayee === tx.payee) next.originalPayee = next.payee;
   }
   if (patch.splits === undefined && Object.prototype.hasOwnProperty.call(patch, "splits")) delete next.splits;
-  let b = applyDelta(budget, tx, -1);
-  b = applyDelta(b, next, 1);
+  // The bank changed the amount of a split transaction (a tip added when it posts): scale the lines to match.
+  if (next.splits?.length && !Object.prototype.hasOwnProperty.call(patch, "splits")
+    && round2(Number(next.amount) || 0) !== round2(Number(tx.amount) || 0)) next.splits = rescaleSplits(next.splits, Number(next.amount) || 0);
+  const b = budget;
+  const lockedPartner = tx.type === "payment" && tx.paymentLinkStatus === "linked"
+    ? (b.transactions || []).find((t) => t.id === tx.paymentLinkId && t.type === "payment" && isLocked(b, t))
+    : tx.type === "transfer" && tx.transferLinkId
+      ? (b.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id && isLocked(b, t))
+      : null;
+  if (lockedPartner && (next.type !== tx.type || next.date !== tx.date || next.accountId !== tx.accountId
+    || round2(Math.abs(Number(next.amount) || 0)) !== round2(Math.abs(Number(tx.amount) || 0)))) return budget;
   let txs = (b.transactions || []).map((t) => t.id === txId ? next : t);
   if (next.type === "payment" || tx.type === "payment") {
     const partner = tx.type === "payment" && tx.paymentLinkStatus === "linked"
@@ -467,6 +471,19 @@ export function updateTransaction(budget, txId, patch) {
   return touch(b, { transactions: txs, payees: prunePayees(payees, txs) });
 }
 
+/** Split lines scaled to a new total, in cents; the largest line takes the rounding. */
+export function rescaleSplits(splits, total) {
+  const old = splits.reduce((t, sp) => t + (Number(sp.amount) || 0), 0);
+  const want = Math.round(total * 100);
+  const oldCents = Math.round(old * 100);
+  const cents = splits.map((sp) => (oldCents ? Math.round(Math.round((Number(sp.amount) || 0) * 100) * want / oldCents) : Math.round(want / splits.length)));
+  const diff = want - cents.reduce((t, c) => t + c, 0);
+  let big = 0;
+  cents.forEach((c, i) => { if (Math.abs(c) > Math.abs(cents[big])) big = i; });
+  cents[big] += diff;
+  return splits.map((sp, i) => ({ ...sp, amount: cents[i] / 100 }));
+}
+
 export function setTxCategory(budget, txId, categoryId) {
   const tx = (budget.transactions || []).find((t) => t.id === txId);
   if (!tx || isLocked(budget, tx) || tx.subtype === "starting_balance") return budget;
@@ -480,29 +497,32 @@ export function setTxCategory(budget, txId, categoryId) {
   if (isBank(budget, tx.accountId) && cc) {
     return updateTransaction(budget, txId, { type: "payment", categoryId, categoryConfirmed: true, paymentLinkStatus: "broken", splits: undefined, amount: Math.abs(tx.amount) });
   }
-  if (categoryId === "__rta__") {
-    return updateTransaction(budget, txId, { type: "income", categoryId: null, splits: undefined, amount: Math.abs(tx.amount), paymentLinkStatus: undefined, paymentFromAccountId: undefined });
+  if (categoryId === RTA) {
+    // Money in becomes income. Money out stays an outflow, taken from Ready to Assign.
+    const moneyIn = tx.type === "income" || (tx.type === "expense" && Number(tx.amount) < 0)
+      || (tx.type === "payment" && isCard(budget, tx.accountId));
+    if (moneyIn) return updateTransaction(budget, txId, { type: "income", categoryId: null, splits: undefined, amount: Math.abs(tx.amount), paymentLinkStatus: undefined, paymentFromAccountId: undefined });
+    return updateTransaction(budget, txId, { type: "expense", categoryId: RTA, categoryConfirmed: true, splits: undefined, amount: Math.abs(tx.amount), paymentLinkStatus: undefined, paymentFromAccountId: undefined });
   }
   const type = tx.type === "income" || tx.type === "payment" ? "expense" : (tx.type || "expense");
-  return updateTransaction(budget, txId, { type, categoryId, categoryConfirmed: true, splits: undefined, paymentLinkStatus: undefined, paymentFromAccountId: undefined });
+  // Income keeps its direction when it gets a spending category: it becomes a refund (money in).
+  const abs = Math.abs(Number(tx.amount) || 0);
+  const moneyIn = tx.type === "income" || (tx.type === "payment" && isCard(budget, tx.accountId));
+  const amount = moneyIn ? -abs : tx.type === "payment" ? abs : tx.amount;
+  return updateTransaction(budget, txId, { type, amount, categoryId, categoryConfirmed: true, splits: undefined, paymentLinkStatus: undefined, paymentFromAccountId: undefined });
 }
 
 export function reconcileAccount(budget, accId, date, diff, txIdsToLock) {
   const card = isCard(budget, accId);
   let txs = budget.transactions || [];
-  let inf = budget.inflows;
   if (Math.abs(diff) > 0.001) {
     const tx = {
       id: uid(), date, payee: "Balance Adjustment", originalPayee: "Balance Adjustment",
       note: "", type: "adjustment", accountId: accId, categoryId: null, amount: round2(diff), reconciled: true,
     };
     txs = [...txs, tx];
-    if (!card) {
-      const mk = date.slice(0, 7);
-      inf = { ...(budget.inflows || {}), [mk]: round2(((budget.inflows || {})[mk] || 0) + diff) };
-    }
   }
-  const updates = { transactions: txs, inflows: inf };
+  const updates = { transactions: txs };
   if (txIdsToLock) {
     const set = new Set(txIdsToLock);
     updates.transactions = txs.map((tx) => set.has(tx.id) ? { ...tx, reconciled: true } : tx);
@@ -551,16 +571,16 @@ export function addAccount(budget, { name, type, balance }) {
   const titled = toTitleCase(name.trim());
   const id = uid();
   const today = todayKey();
-  const mk = today.slice(0, 7);
   const bal = round2(balance || 0);
+  // An overdrawn opening balance is money out of Ready to Assign, not income.
   const tx = {
     id: uid(), date: today, payee: "Starting Balance", originalPayee: "Starting Balance",
-    note: "", type: "income", subtype: "starting_balance", accountId: id, categoryId: null, amount: bal, reconciled: true,
+    note: "", subtype: "starting_balance", accountId: id, reconciled: true,
+    ...(bal < 0 ? { type: "expense", categoryId: RTA, amount: -bal } : { type: "income", categoryId: null, amount: bal }),
   };
   return touch(budget, {
     accounts: [...budget.accounts, { id, name: titled, type: type || "checking", balance: 0, archived: false }],
     transactions: [...budget.transactions, tx],
-    inflows: bal > 0 ? { ...(budget.inflows || {}), [mk]: round2(((budget.inflows || {})[mk] || 0) + bal) } : budget.inflows,
   });
 }
 
@@ -590,7 +610,14 @@ export function deleteAccount(budget, id, card) {
   if (has) return budget;
   if (card) {
     const cat = ccPayCat(budget, id);
+    // Money assigned to the card's payment category goes back to Ready to Assign.
+    const mb = {};
+    for (const [mk, row] of Object.entries(budget.monthlyBudgets || {})) {
+      const { [cat?.id]: _gone, ...rest } = row || {};
+      mb[mk] = cat ? rest : row;
+    }
     return touch(budget, {
+      monthlyBudgets: mb,
       creditCards: budget.creditCards.filter((c) => c.id !== id),
       categories: cat ? budget.categories.filter((c) => c.id !== cat.id) : budget.categories,
       transactions: budget.transactions.filter((t) => t.accountId !== id),
@@ -911,12 +938,9 @@ export function zeroAccountByUnassign(budget, accountId, month, pulls) {
     id: uid(), date: todayKey(), payee: "Balance Adjustment", originalPayee: "Balance Adjustment",
     note: "Closed into the budget", type: "adjustment", accountId, amount: round2(-bal), reconciled: true,
   };
-  const mk = tx.date.slice(0, 7);
-  const inf = { ...(budget.inflows || {}), [mk]: round2((budget.inflows?.[mk] || 0) + tx.amount) };
   return touch(budget, {
     monthlyBudgets: mb,
     transactions: [...(budget.transactions || []), tx],
-    inflows: inf,
     moneyMoveLog: logMove(budget, { type: "close", month, entries }),
   });
 }
@@ -951,12 +975,9 @@ export function closeAccountBalance(budget, { accountId, action, selections, abs
     id: uid(), date: `${todayMk}-01`, payee: `${label} Adjustment`, originalPayee: `${label} Adjustment`,
     note: `Account ${label.toLowerCase()}d`, type: "adjustment", accountId, amount: round2(-amountToRemove), reconciled: true,
   };
-  const inf = { ...(budget.inflows || {}) };
-  inf[todayMk] = round2((inf[todayMk] || 0) - amountToRemove);
   let next = touch(budget, {
     monthlyBudgets: mb,
     transactions: [...(budget.transactions || []), tx],
-    inflows: inf,
     moneyMoveLog: entries.length ? logMove(budget, { type: "move", month: todayMk, entries }) : budget.moneyMoveLog,
   });
   if (covered) next = finishAccountClose(next, accountId, action, false);
@@ -974,7 +995,7 @@ export function freshBudgetShell(name, ownerId) {
   return {
     id: uid(), name: name || "My Budget", createdAt: stamp(), archived: false, ownerId: ownerId || null,
     accounts: [], creditCards: [], categoryGroups: [], categories: [],
-    monthlyBudgets: {}, inflows: {}, transactions: [], payees: [],
+    monthlyBudgets: {}, transactions: [], payees: [], incomeFromLedger: true, inflowAdjust: {},
     mergeExcludeWords: ["TST*"], pendingDuplicates: [], rejectedMerges: [],
     moneyMoveLog: [], categoryNotes: {}, csvMappings: {}, reminders: [],
   };
@@ -982,7 +1003,6 @@ export function freshBudgetShell(name, ownerId) {
 
 export function finishWizard({ name, accounts, creditCards, groups, categories, ownerId }) {
   const today = todayKey();
-  const mk = today.slice(0, 7);
   const accs = accounts.map((a) => ({ id: a.id || uid(), name: toTitleCase(a.name.trim()), type: a.type || "checking", balance: 0, archived: false, _seed: round2(a.balance || 0) }));
   const cards = creditCards.map((c) => ({ id: c.id || uid(), name: toTitleCase(c.name.trim()), balance: 0, archived: false, _seed: round2(Math.abs(c.balance || 0)) }));
   const ccGrpId = uid();
@@ -990,13 +1010,13 @@ export function finishWizard({ name, accounts, creditCards, groups, categories, 
   const ccCats = cards.map((cc) => ({ id: uid(), groupId: ccGrpId, name: `${cc.name} Payment`, creditCardId: cc.id, rollover: "rollover", archived: false }));
   const startTx = accs.map((a) => ({
     id: uid(), date: today, payee: "Starting Balance", originalPayee: "Starting Balance",
-    note: "", type: "income", subtype: "starting_balance", accountId: a.id, categoryId: null, amount: a._seed, reconciled: true,
+    note: "", subtype: "starting_balance", accountId: a.id, reconciled: true,
+    ...(a._seed < 0 ? { type: "expense", categoryId: RTA, amount: -a._seed } : { type: "income", categoryId: null, amount: a._seed }),
   }));
   const ccTx = cards.map((cc) => ({
     id: uid(), date: today, payee: "Starting Balance", originalPayee: "Starting Balance",
     note: "", type: "expense", subtype: "starting_balance", accountId: cc.id, categoryId: null, amount: cc._seed, reconciled: true,
   }));
-  const total = accs.reduce((s, a) => s + a._seed, 0);
   const budget = {
     ...freshBudgetShell(name, ownerId),
     accounts: accs.map(({ _seed, ...a }) => a),
@@ -1005,7 +1025,6 @@ export function finishWizard({ name, accounts, creditCards, groups, categories, 
     categories: [...categories.map((c) => ({ ...c, rollover: c.rollover || "rollover", archived: false })), ...ccCats],
     monthlyBudgets: {},
     transactions: [...startTx, ...ccTx],
-    inflows: total > 0 ? { [mk]: round2(total) } : {},
   };
   return budget;
 }
@@ -1022,7 +1041,51 @@ export function copyCategories(from) {
   return { groups, categories };
 }
 
+/**
+ * Older budgets stored income as a monthly total that two devices could overwrite. Income now comes
+ * from the ledger. This runs once per budget: imported "Ready to Assign" outflows (expenses with no
+ * category that the stored total accounts for) become lines categorized to Ready to Assign, and any
+ * difference that's left is kept as a fixed per-month amount so Ready to Assign doesn't move.
+ */
+export function ledgerIncomeMigration(b, transactions) {
+  const stored = b.inflows || {};
+  const adjust = { ...(b.inflowAdjust || {}) };
+  if (b.incomeFromLedger || !Object.keys(stored).length) return { transactions, inflowAdjust: adjust };
+  const derived = inflowsOf({ accounts: b.accounts, transactions, inflowAdjust: {} });
+  const months = new Set([...Object.keys(stored), ...Object.keys(derived)]);
+  const convert = new Set();
+  for (const mk of months) {
+    const diff = round2((Number(stored[mk]) || 0) - (derived[mk] || 0));
+    if (Math.abs(diff) < 0.005) continue;
+    const cand = transactions.filter((t) => t.date?.startsWith(mk) && t.type === "expense" && !t.categoryId
+      && !t.splits?.length && t.subtype !== "starting_balance" && Number(t.amount));
+    let best = 0;
+    if (cand.length && cand.length <= 16) {
+      const cents = cand.map((t) => Math.round(Number(t.amount) * 100));
+      const want = Math.round(-diff * 100);
+      let bestCount = Infinity;
+      for (let mask = 1; mask < (1 << cand.length); mask++) {
+        let sum = 0; let count = 0;
+        for (let i = 0; i < cand.length; i++) if (mask & (1 << i)) { sum += cents[i]; count++; }
+        if (sum === want && count < bestCount) { best = mask; bestCount = count; }
+      }
+    }
+    let left = diff;
+    for (let i = 0; i < cand.length; i++) {
+      if (!(best & (1 << i))) continue;
+      convert.add(cand[i].id);
+      left = round2(left + Number(cand[i].amount));
+    }
+    if (Math.abs(left) >= 0.005) adjust[mk] = round2((adjust[mk] || 0) + left);
+  }
+  const next = convert.size
+    ? transactions.map((t) => (convert.has(t.id) ? { ...t, categoryId: RTA, categoryConfirmed: true } : t))
+    : transactions;
+  return { transactions: next, inflowAdjust: adjust };
+}
+
 export function normalizeBudget(b) {
+  const migrated = ledgerIncomeMigration(b, (b.transactions || []).map((tx) => ({ ...tx, originalPayee: tx.originalPayee !== undefined ? tx.originalPayee : tx.payee, cleared: !!tx.cleared })));
   const budget = {
     id: b.id || uid(),
     name: b.name || "Budget",
@@ -1034,8 +1097,9 @@ export function normalizeBudget(b) {
     categoryGroups: reindexIfNeeded(b.categoryGroups || []),
     categories: reindexIfNeeded((b.categories || []).map((c) => ({ rollover: "rollover", archived: false, ...c }))),
     monthlyBudgets: b.monthlyBudgets || {},
-    inflows: b.inflows || {},
-    transactions: (b.transactions || []).map((tx) => ({ ...tx, originalPayee: tx.originalPayee !== undefined ? tx.originalPayee : tx.payee, cleared: !!tx.cleared })),
+    incomeFromLedger: true,
+    inflowAdjust: migrated.inflowAdjust,
+    transactions: migrated.transactions,
     payees: (b.payees || []).map((p) => ({
       id: p.id || uid(), name: p.name, defaultCategoryId: p.defaultCategoryId || "",
       suggestedCategoryId: p.suggestedCategoryId || "", canonicalName: p.canonicalName || p.name,
