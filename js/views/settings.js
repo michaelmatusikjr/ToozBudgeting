@@ -6,8 +6,9 @@ import { requestPermission, scheduleLocal } from "../notify.js?v=154";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=154";
 import { openWhatsNew } from "../whatsnew.js?v=154";
 import { THEMES, paintTheme, deriveCustom, resolveTheme, customFrom } from "../theme.js?v=154";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess } from "../account.js?v=154";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=154";
 import { openManageAccess } from "./access.js?v=154";
+import { openActivity } from "./activity.js?v=154";
 import { bankSection, openBankSheet } from "./bank.js?v=154";
 import { householdSection, openPeople, avatar } from "./household.js?v=154";
 import { getTimeZone, getTimeZoneOverride, setTimeZoneOverride, deviceTimeZone, listTimeZones, detectTimeZoneFromLocation, formatTime } from "../time.js?v=154";
@@ -77,6 +78,11 @@ export async function renderSettings(root, ctx) {
         line("Accounts and cards", "Add", () => ctx.go("accounts")),
       ),
     ));
+    let deleted = [];
+    if (ctx.account?.token) {
+      try { deleted = ((await listDeletedBudgets()).budgets || []).filter((row) => canManageBudgetAccess(ctx.account, row.id)); }
+      catch { deleted = []; }
+    }
     const visible = (ctx.state.budgets || []).filter((b) => hasBudgetAccess(ctx.account, b.id));
     const activeBudgets = visible.filter((b) => !b.archived);
     const archivedBudgets = visible.filter((b) => b.archived);
@@ -85,6 +91,31 @@ export async function renderSettings(root, ctx) {
     if (archivedBudgets.length) {
       pane.append(h("div", { class: "set-sec-h set-sec-h-gap", text: "Archived" }));
       for (const b of archivedBudgets) pane.append(budgetCard(ctx, b, true));
+    }
+    if (deleted.length) {
+      pane.append(h("div", { class: "set-sec-h set-sec-h-gap", text: "Deleted budgets (30 days)" }));
+      for (const row of deleted) {
+        const card = h("div", { class: "set-budget-card archived" });
+        const days = row.daysLeft == null ? "" : (row.daysLeft === 1 ? "1 day left" : `${row.daysLeft} days left`);
+        card.append(
+          h("div", { class: "set-budget-info" },
+            h("div", { class: "set-budget-name", text: row.name || row.id }),
+            days ? h("div", { class: "set-budget-meta", text: days }) : null,
+          ),
+          h("div", { class: "set-budget-actions" },
+            btn("📤 Export Activity", { kind: "ghost small", onClick: async () => {
+              try {
+                const { blob, filename } = await downloadActivityCsv(row.id);
+                const url = URL.createObjectURL(blob);
+                const a = h("a", { href: url, download: filename });
+                document.body.append(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+              } catch (e) { toast(e.message); }
+            } }),
+          ),
+        );
+        pane.append(card);
+      }
     }
     const create = btn("+ Create New Budget", { kind: "primary", block: true, onClick: () => newBudget(ctx) });
     create.classList.add("set-create");
@@ -412,6 +443,7 @@ function budgetCard(ctx, b, archived) {
     const items = [{ label: "✏️ Rename", edit: true, onClick: () => renameBudget(ctx, b.id) }];
     if (canManageBudgetAccess(ctx.account, b.id)) {
       items.push({ label: "👥 Manage Access", onClick: () => openManageAccess(ctx, b) });
+      items.push({ label: "📜 Activity", onClick: () => openActivity(ctx, b) });
     }
     return items;
   }, { readOnly: ro });
@@ -425,7 +457,16 @@ function deleteBudget(ctx, b) {
     body: (host) => {
       host.append(
         h("div", { class: "set-factory-warn", text: `Permanently delete "${b.name}"? All of its accounts, categories, and transaction history will be gone for good.` }),
-        h("div", { class: "set-factory-note", text: "Consider exporting a backup first (Data tab) if you might want this later." }),
+        h("div", { class: "set-factory-note", text: "Its activity log is kept for 30 days, then removed. Consider exporting a backup first (Data tab) if you might want this later." }),
+        btn("📤 Export Activity first", { kind: "ghost", block: true, onClick: async () => {
+          try {
+            const { blob, filename } = await downloadActivityCsv(b.id);
+            const url = URL.createObjectURL(blob);
+            const a = h("a", { href: url, download: filename });
+            document.body.append(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          } catch (e) { toast(e.message); }
+        } }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Delete Permanently", kind: "danger", onClick: () => {

@@ -157,6 +157,42 @@ export const setMyName = (displayName) => api("PATCH", "/me", { displayName });
 export const renameHousehold = (name) => api("PATCH", "/household", { name });
 export const listBudgetAccess = (budgetId) => api("GET", `/budgets/${encodeURIComponent(budgetId)}/access`);
 export const setBudgetAccess = (budgetId, access) => api("PUT", `/budgets/${encodeURIComponent(budgetId)}/access`, { access });
+export const listDeletedBudgets = () => api("GET", "/budgets/deleted");
+
+export function activityQuery(filters = {}) {
+  const q = new URLSearchParams();
+  for (const key of ["action", "user", "from", "to", "category", "account", "before", "limit"]) {
+    if (filters[key] != null && filters[key] !== "") q.set(key, String(filters[key]));
+  }
+  const s = q.toString();
+  return s ? `?${s}` : "";
+}
+
+export const listActivity = (budgetId, filters = {}) => api("GET", `/budgets/${encodeURIComponent(budgetId)}/activity${activityQuery(filters)}`);
+
+export async function downloadActivityCsv(budgetId, filters = {}) {
+  const base = await serverUrl();
+  const a = await account();
+  if (!a?.token) throw new ApiError(401, "Sign in first", { code: "SIGNED_OUT" });
+  let res;
+  try {
+    res = await fetch(base + `/budgets/${encodeURIComponent(budgetId)}/activity.csv${activityQuery(filters)}`, {
+      method: "GET",
+      headers: { Authorization: "Bearer " + a.token },
+      mode: "cors",
+    });
+  } catch { throw new ApiError(0, navigator.onLine ? "Can’t reach the sync server (NETWORK)" : "You’re offline (OFFLINE)", { code: navigator.onLine ? "NETWORK" : "OFFLINE" }); }
+  if (!res.ok) {
+    let data = null;
+    try { data = await res.json(); } catch { /* empty */ }
+    throw new ApiError(res.status, withCode(data?.error || `Server error ${res.status}`, data?.code), data);
+  }
+  const blob = await res.blob();
+  const disp = res.headers.get("Content-Disposition") || "";
+  const match = disp.match(/filename="?([^";]+)"?/i);
+  return { blob, filename: match ? match[1] : "activity.csv" };
+}
+
 
 
 export const ROLE_LABEL = { owner: "Owner", member: "Member", viewer: "View only" };
