@@ -28,6 +28,8 @@ Stop before each production step and get Mickey's OK.
 5. **Run the roles and activity migration.** The plan once called this `0004`, but the file is `0005_budget_roles_activity.sql`. `0004_link_sessions.sql` already shipped. The file is not safe to run twice.
 6. **Check each person's access** against the roles mapping.
 7. **Merge `parity-build` into `main`**, with a What's New entry and a version bump. GitHub Pages publishes `main`. Current app version is `1.5.4` in `js/util.js`. Cache-bust query is `?v=154`. Service worker cache is `tooz-shell-v18`. Bump those together when this ships.
+
+   Do not merge these branches as they stand. `main` has later Worker changes that `parity-build` does not: shared household sign-in with Daily Tracker, in `worker-bank/src/apps.js`, plus edits to `worker-bank/src/auth.js`, `worker-bank/src/index.js`, and `worker-bank/schema.sql`. Those landed on `main` in pull request #7 (`5739e06`). Bring that `main` work into `parity-build` first, keep both the Daily Tracker sign-in and the roles and activity changes, and only then merge to `main`.
 8. **Load the YNAB import in the live app** with Settings → Import Backup. Only after the new app code is live. The live app before this merge still uses the old credit-card math, so the payment categories would look wrong. Import Backup replaces everything currently in the app.
 9. **Watch for a day:** denied pushes and the bank inbox.
 
