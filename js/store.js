@@ -375,6 +375,36 @@ export async function markAllDirty() {
   });
 }
 
+/** Record ids on this device that belong to a budget the person can no longer access. */
+export function recordsToDropForAccess(records, access) {
+  const allowed = new Set(Object.keys(access || {}));
+  const drop = [];
+  for (const r of records || []) {
+    if (r?.budgetId && !allowed.has(r.budgetId)) drop.push(r.id);
+  }
+  return drop;
+}
+
+/** Delete local records whose budgetId is not in me.access. App and user records stay. */
+export async function purgeBudgetsNotInAccess(access) {
+  const current = memoryRecords.size ? [...memoryRecords.values()] : [...(await readAllRecords()).values()];
+  const ids = recordsToDropForAccess(current, access);
+  if (!ids.length) return 0;
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("records", "readwrite");
+      const s = tx.objectStore("records");
+      for (const id of ids) s.delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch { /* tests or missing IDB: still drop from memory */ }
+  for (const id of ids) memoryRecords.delete(id);
+  storeGen++;
+  return ids.length;
+}
+
 /** Drop this device's shared records so the household's copy replaces them (device-only settings stay). */
 export async function clearSharedRecords() {
   const db = await openDb();

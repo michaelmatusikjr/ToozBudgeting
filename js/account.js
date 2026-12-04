@@ -22,7 +22,7 @@ export async function serverUrl() {
   return String(o.serverUrl || SERVER_DEFAULT).trim().replace(/\/+$/, "");
 }
 
-/** { token, me, at } or null. me = { user, household, role, scopes, accessRev } */
+/** { token, me, at } or null. me = { user, household, role, householdRole, access, accessRev } */
 export async function account() { return (await deviceGet("account")) || null; }
 export async function isSignedIn() { return !!(await account())?.token; }
 
@@ -161,6 +161,27 @@ export const ROLE_HINT = {
   member: "Edits the budget and brings in bank transactions. Can’t manage people or banks.",
   viewer: "Sees the budget. Can’t change anything.",
 };
+
+
+/** Guest (no session) can see every local budget. Signed-in people only see budgets in me.access. */
+export function hasBudgetAccess(account, budgetId) {
+  if (!account?.token) return true;
+  const access = account.me?.access;
+  if (!access) return true;
+  return Object.prototype.hasOwnProperty.call(access, budgetId);
+}
+
+/** Signed in and the budget's role is View only. Guests are never view-only. */
+export function isViewOnlyBudget(account, budgetId) {
+  if (!account?.token) return false;
+  return account.me?.access?.[budgetId] === "viewer";
+}
+
+export function isHouseholdOwner(account) {
+  const me = account?.me;
+  if (!me) return false;
+  return (me.householdRole || me.role) === "owner";
+}
 
 /* ---------- Google Identity Services ---------- */
 

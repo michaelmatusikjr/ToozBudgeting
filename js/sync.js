@@ -8,7 +8,7 @@
  * category), so two people editing different things never collide.
  */
 import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js?v=154";
-import { pendingRecords, markPushed, applyRemote, reloadState, markAllDirty, clearSharedRecords, exportData, deviceSet, deviceGet } from "./store.js?v=154";
+import { pendingRecords, markPushed, applyRemote, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js?v=154";
 
 const PUSH_BYTES = 350 * 1024;
 const PUSH_MAX = 800;
@@ -98,8 +98,12 @@ async function syncInner(ctx) {
     for (let page = 0; page < 100; page++) {
       const res = await api("GET", `/sync/pull?since=${cursor}`);
       if (res.accessRev !== accessRev && cursor > 0) {
-        // What this person may see changed. Start over from the beginning.
+        // What this person may see changed. Drop budgets they lost, then pull from the start.
         accessRev = res.accessRev; cursor = 0;
+        const next = await refreshMe().catch(() => null);
+        const access = next?.me?.access || a.me?.access || {};
+        await purgeBudgetsNotInAccess(access);
+        ctx.clearHistory?.();
         continue;
       }
       accessRev = res.accessRev;

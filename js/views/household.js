@@ -4,6 +4,7 @@ import { formatTime } from "../time.js?v=154";
 import {
   account, listMembers, invite, revokeInvite, setMember, removeMember, setMyName,
   renameHousehold, refreshMe, ROLE_LABEL, ROLE_HINT, shareInvite, inviteMessage,
+  isHouseholdOwner,
 } from "../account.js?v=154";
 import { syncNow, syncStatus, preSyncBackup } from "../sync.js?v=154";
 
@@ -54,7 +55,7 @@ export async function householdSection(ctx) {
         h("span", { class: "muted", text: `${me.user?.email || ""} · ${ROLE_LABEL[me.role] || me.role}` }),
       ),
     ),
-    h("p", { class: "hint", text: `${me.household?.name || "Household"}. ${line}${me.role === "viewer" ? " You have view-only access, so changes aren’t saved." : ""}` }),
+    h("p", { class: "hint", text: `${me.household?.name || "Household"}. ${line}${(me.householdRole || me.role) === "viewer" ? " You have view-only access, so changes aren’t saved." : ""}` }),
     btn("People", { kind: "ghost", block: true, onClick: () => openPeople(ctx) }),
     btn("Sync now", { kind: "quiet", block: true, onClick: async (e) => {
       const b = e.currentTarget; b.disabled = true;
@@ -93,7 +94,7 @@ export function openPeople(ctx) {
     try { a = (await refreshMe()) || (await account()); data = await listMembers(); }
     catch (e) { host.replaceChildren(h("p", { class: "error", text: e.message })); return; }
     const me = a.me;
-    const owner = me.role === "owner";
+    const owner = isHouseholdOwner(a) || (me.householdRole || me.role) === "owner";
     const kids = [];
     if (owner) {
       const name = textInput({ value: me.household?.name || "" });

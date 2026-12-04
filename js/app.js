@@ -15,7 +15,7 @@ import { normalizeBudget } from "./mutate.js?v=154";
 import { announceIfUpdated } from "./whatsnew.js?v=154";
 import { paintTheme, resolveTheme } from "./theme.js?v=154";
 import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=154";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId } from "./account.js?v=154";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=154";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=154";
 import { setTimeZoneOverride } from "./time.js?v=154";
 await import("./dev/testtools.js?v=152").catch(() => {}); // 🧪 TEST TOOLS: delete this line to remove Load Test Data + Test Wizard
@@ -45,11 +45,12 @@ const ctx = {
   budget() {
     return ctx.state?.budgets?.find((b) => b.id === ctx.state.activeBudgetId) || ctx.state?.budgets?.[0] || null;
   },
-  readOnly() { return !!ctx.account?.token && ctx.account?.me?.role === "viewer"; },
+  readOnly() { return isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
+  clearHistory() { undoStack.length = 0; redoStack.length = 0; },
   async commit(next, { undo = true } = {}) {
     if (!next) return;
     if (ctx.readOnly() && next.budgets !== ctx.state?.budgets) {
-      toast("You have view-only access. Ask a household owner if you need to make changes.");
+      toast(`You have view-only access to ${ctx.budget()?.name || "this budget"}. Ask a budget owner if you need to make changes.`);
       ctx.render();
       return;
     }

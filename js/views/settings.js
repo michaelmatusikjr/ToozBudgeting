@@ -6,7 +6,7 @@ import { requestPermission, scheduleLocal } from "../notify.js?v=154";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=154";
 import { openWhatsNew } from "../whatsnew.js?v=154";
 import { THEMES, paintTheme, deriveCustom, resolveTheme, customFrom } from "../theme.js?v=154";
-import { renderGoogleButton, signOut } from "../account.js?v=154";
+import { renderGoogleButton, signOut, hasBudgetAccess } from "../account.js?v=154";
 import { bankSection, openBankSheet } from "./bank.js?v=154";
 import { householdSection, openPeople, avatar } from "./household.js?v=154";
 import { getTimeZone, getTimeZoneOverride, setTimeZoneOverride, deviceTimeZone, listTimeZones, detectTimeZoneFromLocation, formatTime } from "../time.js?v=154";
@@ -76,8 +76,9 @@ export async function renderSettings(root, ctx) {
         line("Accounts and cards", "Add", () => ctx.go("accounts")),
       ),
     ));
-    const activeBudgets = (ctx.state.budgets || []).filter((b) => !b.archived);
-    const archivedBudgets = (ctx.state.budgets || []).filter((b) => b.archived);
+    const visible = (ctx.state.budgets || []).filter((b) => hasBudgetAccess(ctx.account, b.id));
+    const activeBudgets = visible.filter((b) => !b.archived);
+    const archivedBudgets = visible.filter((b) => b.archived);
     pane.append(h("div", { class: "set-sec-h", text: "Active Budgets" }));
     for (const b of activeBudgets) pane.append(budgetCard(ctx, b, false));
     if (archivedBudgets.length) {
