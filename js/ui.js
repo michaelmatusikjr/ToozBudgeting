@@ -472,14 +472,14 @@ let dockedPad = null;
 function formatPlainAmount(s) {
   if (s === "" || s === "-") return s;
   const neg = String(s).startsWith("-");
-  const raw = String(s).replace(/^-/, "");
-  if (raw === "" || raw === ".") return (neg ? "-" : "") + raw;
-  const [w, frac] = raw.split(".");
-  const n = Number(w || "0");
+  const body = neg ? String(s).slice(1) : String(s);
+  const dotIdx = body.indexOf(".");
+  const ip = dotIdx === -1 ? body : body.slice(0, dotIdx);
+  const dp = dotIdx === -1 ? undefined : body.slice(dotIdx + 1);
+  const n = Number(ip || "0");
   if (!Number.isFinite(n)) return s;
-  const whole = Math.abs(n).toLocaleString("en-US");
-  const out = frac !== undefined ? `${whole}.${frac}` : whole;
-  return (neg || n < 0 ? "-" : "") + out;
+  const intFmt = Math.abs(n).toLocaleString("en-US");
+  return (neg ? "-" : "") + "$" + intFmt + (dp !== undefined ? "." + dp : "");
 }
 
 export function closePad() {

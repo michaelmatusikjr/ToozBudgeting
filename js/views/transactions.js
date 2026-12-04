@@ -59,7 +59,7 @@ export function filterTxRows(budget, { query = "", chips = [], filters = {}, sho
   const search = (query || "").trim().toLowerCase();
   const f = { ...blankTxFilters(), ...filters };
   const amountVal = parseFloat(f.amountVal);
-  const rows = [...(budget.transactions || [])].sort((a, b) => b.date.localeCompare(a.date) || String(b.id || "").localeCompare(String(a.id || "")));
+  const rows = [...(budget.transactions || [])].sort((a, b) => b.date.localeCompare(a.date));
   return rows.filter((tx) => {
     if (!showReconciled && isLocked(budget, tx)) return false;
     if (search) {

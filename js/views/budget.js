@@ -1538,12 +1538,38 @@ function budgetHistoryData(budget, today = monthKey()) {
   });
 }
 
+function niceAxisStep(span, intervals) {
+  const raw = Math.max(span, 1) / intervals;
+  const exp = Math.floor(Math.log10(raw));
+  const base = 10 ** exp;
+  const frac = raw / base;
+  const nice = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 5 ? 5 : 10;
+  return nice * base;
+}
+
+function nextNiceStep(step) {
+  const exp = Math.floor(Math.log10(step));
+  const base = 10 ** exp;
+  const frac = step / base;
+  if (frac <= 1) return 2 * base;
+  if (frac <= 2) return 5 * base;
+  return 10 * base;
+}
+
 function historyChart(series) {
   const W = 320, H = 200;
   const L = 40, R = 312, T = 8, B = 176;
   const plotW = R - L, plotH = B - T;
-  const yMin = Math.min(0, ...series.map((s) => s.trulyFree));
-  const yMax = Math.max(1, ...series.map((s) => Math.max(s.income, s.spent, s.trulyFree, 0)));
+  const dataMin = Math.min(0, ...series.map((s) => s.trulyFree));
+  const dataMax = Math.max(1, ...series.map((s) => Math.max(s.income, s.spent, s.trulyFree, 0)));
+  let step = niceAxisStep(dataMax - dataMin, 4);
+  let yMin = dataMin < 0 ? Math.floor(dataMin / step) * step : 0;
+  let yMax = yMin + step * 4;
+  while (yMax < dataMax) {
+    step = nextNiceStep(step);
+    yMin = dataMin < 0 ? Math.floor(dataMin / step) * step : 0;
+    yMax = yMin + step * 4;
+  }
   const span = yMax - yMin || 1;
   const y = (v) => B - ((v - yMin) / span) * plotH;
   const n = series.length;
@@ -1552,7 +1578,7 @@ function historyChart(series) {
   const ticks = 4;
   const kids = [];
   for (let i = 0; i <= ticks; i++) {
-    const val = yMin + (span * i) / ticks;
+    const val = yMin + (step * i);
     const yy = y(val);
     kids.push(svgEl("line", { x1: L, x2: R, y1: yy, y2: yy, stroke: "var(--line)", "stroke-width": "1", "stroke-dasharray": "3 3" }));
     kids.push(svgEl("text", { x: L - 4, y: yy + 3, "text-anchor": "end", "font-size": "10", fill: "var(--ink-2)", text: axisMoney(val) }));

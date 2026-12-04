@@ -1535,6 +1535,7 @@ input, textarea, select, [contenteditable="true"] {
 .btn.navy-out { color: var(--navy); border: 1.5px solid var(--navy); background: transparent; }
 .btn.ghost.danger { color: var(--danger); border: 1.5px solid var(--danger); background: transparent; }
 .btn.purple { background: var(--purple); color: #fff; border-color: var(--purple); }
+.btn.purple:disabled, .btn.purple[disabled] { background: var(--disabled); color: #fff; border-color: transparent; opacity: 0.6; }
 .btn-row { display: flex; gap: 8px; margin-top: 8px; }
 .btn-row .btn { flex: 1; }
 
