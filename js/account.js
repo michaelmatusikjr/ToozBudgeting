@@ -155,6 +155,9 @@ export const setMember = (userId, patch) => api("PATCH", `/household/members/${e
 export const removeMember = (userId) => api("DELETE", `/household/members/${encodeURIComponent(userId)}`);
 export const setMyName = (displayName) => api("PATCH", "/me", { displayName });
 export const renameHousehold = (name) => api("PATCH", "/household", { name });
+export const listBudgetAccess = (budgetId) => api("GET", `/budgets/${encodeURIComponent(budgetId)}/access`);
+export const setBudgetAccess = (budgetId, access) => api("PUT", `/budgets/${encodeURIComponent(budgetId)}/access`, { access });
+
 
 export const ROLE_LABEL = { owner: "Owner", member: "Member", viewer: "View only" };
 export const ROLE_HINT = {
@@ -182,6 +185,34 @@ export function isHouseholdOwner(account) {
   const me = account?.me;
   if (!me) return false;
   return (me.householdRole || me.role) === "owner";
+}
+
+/** Household Owners and that budget's Owners can change its access (D5). */
+export function canManageBudgetAccess(account, budgetId) {
+  if (!account?.token) return false;
+  if (isHouseholdOwner(account)) return true;
+  return account.me?.access?.[budgetId] === "owner";
+}
+
+/** True if the draft still has at least one Owner (locked household Owners count). */
+export function budgetAccessHasOwner(members, draft = {}) {
+  return (members || []).some((m) => {
+    if (m.locked || m.householdRole === "owner") return true;
+    const role = Object.prototype.hasOwnProperty.call(draft, m.userId) ? draft[m.userId] : m.role;
+    return role === "owner";
+  });
+}
+
+/** Disable the control for locked household Owners and for the last remaining Owner. */
+export function budgetAccessControl(member, members, draft = {}) {
+  if (member.locked || member.householdRole === "owner") {
+    return { disabled: true, reason: "Household Owners are always Owner of every budget." };
+  }
+  const current = Object.prototype.hasOwnProperty.call(draft, member.userId) ? draft[member.userId] : member.role;
+  if (current === "owner" && !budgetAccessHasOwner(members, { ...draft, [member.userId]: "member" })) {
+    return { disabled: true, reason: "This budget needs at least one owner" };
+  }
+  return { disabled: false, reason: "" };
 }
 
 /** Household roles are only Owner or Member (a leftover "viewer" is shown as Member). */

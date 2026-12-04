@@ -6,7 +6,8 @@ import { requestPermission, scheduleLocal } from "../notify.js?v=154";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=154";
 import { openWhatsNew } from "../whatsnew.js?v=154";
 import { THEMES, paintTheme, deriveCustom, resolveTheme, customFrom } from "../theme.js?v=154";
-import { renderGoogleButton, signOut, hasBudgetAccess } from "../account.js?v=154";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess } from "../account.js?v=154";
+import { openManageAccess } from "./access.js?v=154";
 import { bankSection, openBankSheet } from "./bank.js?v=154";
 import { householdSection, openPeople, avatar } from "./household.js?v=154";
 import { getTimeZone, getTimeZoneOverride, setTimeZoneOverride, deviceTimeZone, listTimeZones, detectTimeZoneFromLocation, formatTime } from "../time.js?v=154";
@@ -407,9 +408,13 @@ function budgetCard(ctx, b, archived) {
     );
   }
   card.append(info, actions);
-  bindContextMenu(card, () => [
-    { label: "✏️ Rename", edit: true, onClick: () => renameBudget(ctx, b.id) },
-  ], { readOnly: ro });
+  bindContextMenu(card, () => {
+    const items = [{ label: "✏️ Rename", edit: true, onClick: () => renameBudget(ctx, b.id) }];
+    if (canManageBudgetAccess(ctx.account, b.id)) {
+      items.push({ label: "👥 Manage Access", onClick: () => openManageAccess(ctx, b) });
+    }
+    return items;
+  }, { readOnly: ro });
   return card;
 }
 
