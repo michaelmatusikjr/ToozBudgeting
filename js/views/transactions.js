@@ -384,7 +384,7 @@ export function renderTransactions(root, ctx) {
           const first = (budget.transactions || []).find((item) => selected.has(item.id));
           ctx.updateBudget((b) => deleteTransactions(b, [...selected]), { op: opDeleteTx(first, selected.size) });
           selected.clear();
-          toast("Deleted", { label: "Undo", action: () => ctx.undo() });
+
         },
       }) }),
       btn("Cancel", { kind: "quiet small", onClick: () => { selected.clear(); ctx.render(); } }),
@@ -587,7 +587,7 @@ function confirmDeleteTx(ctx, tx) {
     danger: true,
     onConfirm: () => {
       ctx.updateBudget((b) => deleteTransactions(b, [tx.id]), { op: opDeleteTx(tx) });
-      toast("Deleted", { label: "Undo", action: () => ctx.undo() });
+
     },
   });
 }
@@ -846,7 +846,7 @@ export function openTx(ctx, existing, opts = {}) {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
           if (res.error) { toast(res.error); return b; }
           sheet.close();
-          toast(editing ? "Saved" : "Added", { label: "Undo", action: () => ctx.undo() });
+
           return res.budget;
         }, { op: saveOp });
       };
@@ -1115,7 +1115,7 @@ export function openTx(ctx, existing, opts = {}) {
                 if (form.categoryId) patch.categoryId = form.categoryId === RTA ? null : form.categoryId;
                 ctx.updateBudget((b) => updateTransaction(b, existing.id, patch), { op: opEditTx({ ...existing, ...patch }) });
                 sheet.close();
-                toast("Saved", { label: "Undo", action: () => ctx.undo() });
+
               } },
             )];
             actions.push(btn("Unreconcile", { kind: "ghost", block: true, onClick: () => {
@@ -1128,7 +1128,7 @@ export function openTx(ctx, existing, opts = {}) {
                     const res = unreconcileTransaction(b, existing.id);
                     if (res.error) { toast(res.error); return b; }
                     sheet.close();
-                    toast("Unreconciled", { label: "Undo", action: () => ctx.undo() });
+
                     return res.budget;
                   });
                 },
@@ -1145,7 +1145,7 @@ export function openTx(ctx, existing, opts = {}) {
               btn("Delete", { kind: "danger", onClick: () => {
                 ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) });
                 sheet.close();
-                toast("Deleted", { label: "Undo", action: () => ctx.undo() });
+
               } }),
             ));
           } else {
@@ -1731,7 +1731,7 @@ function openBulkAccount(ctx) {
         });
         ctx.ui.selected.clear();
         sheet.close();
-        toast("Account updated", { label: "Undo", action: () => ctx.undo() });
+
       }}));
     },
   });

@@ -564,7 +564,7 @@ function commitAssigned(ctx, cat, month, val) {
           { label: "Yes, Free It Up", kind: "primary purple", onClick: () => {
             ctx.updateBudget((b) => applyClawback(b, month, plan.plan, cat.id, val, plan.shortfall), { op: opFreeUp(plan.shortfall) });
             sheet.close();
-            toast("Moved from later months", { label: "Undo", action: () => ctx.undo() });
+
           }},
         ));
       },
@@ -770,7 +770,7 @@ function openMove(ctx, fromId, toId) {
               if (amount > avail + 0.001) { err.textContent = `Only ${fmt(avail)} available.`; return; }
               ctx.updateBudget((b) => moveMoney(b, month, from === "rta" ? null : from, to === "rta" ? null : to, amount), { op: opMove(ctx.budget(), from === "rta" ? null : from, to === "rta" ? null : to, amount) });
               sheet.close();
-              toast("Money moved", { label: "Undo", action: () => ctx.undo() });
+
             }},
           ),
         );
@@ -897,7 +897,7 @@ export function openCover(ctx, month, note) {
             return;
           }
           const stillHere = (b.categories || []).some((c) => !c.archived && !c.creditCardId && available(b, c.id, month) < -0.005);
-          toast(stillHere ? "Partly covered. This month is still overspent." : "Overspending covered", { label: "Undo", action: () => ctx.undo() });
+
         }}));
         host.replaceChildren(...kids);
       };

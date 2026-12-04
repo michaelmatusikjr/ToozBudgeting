@@ -207,7 +207,7 @@ function requestAccountAction(ctx, account, card, action, skipReconcile) {
       danger: true,
       onConfirm: () => {
         ctx.updateBudget((b) => deleteAccount(b, a.id, card));
-        toast("Deleted", { label: "Undo", action: () => ctx.undo() });
+
       },
     });
     return;
@@ -223,14 +223,14 @@ function requestAccountAction(ctx, account, card, action, skipReconcile) {
   if (card) {
     if (balance <= 0.005) {
       ctx.updateBudget((b) => archiveAccount(b, a.id, true));
-      toast("Archived", { label: "Undo", action: () => ctx.undo() });
+
       return;
     }
     const pay = ccPayCat(ctx.budget(), a.id);
     const setAside = pay ? available(ctx.budget(), pay.id, monthKey()) : 0;
     if (setAside >= balance - 0.005) {
       ctx.updateBudget((b) => archiveAccount(b, a.id, true));
-      toast("Archived", { label: "Undo", action: () => ctx.undo() });
+
       return;
     }
     const short = balance - Math.max(0, setAside);
@@ -263,7 +263,7 @@ function requestAccountAction(ctx, account, card, action, skipReconcile) {
   }
   if (Math.abs(balance) < 0.005) {
     ctx.updateBudget((b) => action === "delete" ? deleteAccount(b, a.id, false) : archiveAccount(b, a.id, false));
-    toast(action === "delete" ? "Deleted" : "Archived", { label: "Undo", action: () => ctx.undo() });
+
     return;
   }
   if (balance < -0.005) {
@@ -357,7 +357,7 @@ function openBalanceResolution(ctx, account, action, balance) {
           openTransfer(ctx, account.id, (bal) => {
             if (Math.abs(bal) < 0.005) {
               ctx.updateBudget((b) => finishAccountClose(b, account.id, action, false));
-              toast(action === "delete" ? "Deleted" : "Archived", { label: "Undo", action: () => ctx.undo() });
+
             } else if (bal > 0.005) openBalanceResolution(ctx, account, action, bal);
             else openOverdrawn(ctx, account, action, bal);
           }, { amount: absBalance });
@@ -370,7 +370,7 @@ function openBalanceResolution(ctx, account, action, balance) {
           ctx.updateBudget(() => res.budget);
           sheet.close();
           if (res.covered) {
-            toast(action === "delete" ? "Deleted" : "Archived", { label: "Undo", action: () => ctx.undo() });
+
             return;
           }
           openRemainder(ctx, account, action, res.remaining);
@@ -395,7 +395,7 @@ function openRemainder(ctx, account, action, remaining) {
         openTransfer(ctx, account.id, (bal) => {
           if (Math.abs(bal) < 0.005) {
             ctx.updateBudget((b) => finishAccountClose(b, account.id, action, false));
-            toast(action === "delete" ? "Deleted" : "Archived", { label: "Undo", action: () => ctx.undo() });
+
           } else if (bal > 0.005) openBalanceResolution(ctx, account, action, bal);
           else toast(`${account.name} is still overdrawn by ${fmt(Math.abs(bal))}.`);
         }, { amount: remaining });
@@ -425,7 +425,7 @@ function openOverdrawn(ctx, account, action, balance) {
           openTransfer(ctx, fromId, (bal) => {
             if (Math.abs(bal) < 0.005) {
               ctx.updateBudget((b) => finishAccountClose(b, account.id, action, false));
-              toast(action === "delete" ? "Deleted" : "Archived", { label: "Undo", action: () => ctx.undo() });
+
             } else if (bal > 0.005) openBalanceResolution(ctx, account, action, bal);
             else openOverdrawn(ctx, account, action, bal);
           }, { amount: need, toId: account.id, watchId: account.id });
@@ -468,7 +468,7 @@ function openTransfer(ctx, fromId, onDone, preset) {
         ctx.updateBudget(() => res.budget);
         sheet.close();
         const watched = accountBalances(ctx.budget())[watchId] || 0;
-        if (!onDone) toast("Transferred", { label: "Undo", action: () => ctx.undo() });
+
         onDone?.(watched);
       };
       const toSel = searchableSel({
@@ -551,7 +551,7 @@ function openReconcile(ctx, a, card, computed, after) {
         if (matches) return;
         ctx.updateBudget((b) => reconcileAccount(b, a.id, date, diff, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
         sheet.close();
-        toast("Reconciled with adjustment", { label: "Undo", action: () => ctx.undo() });
+
         after?.();
       }});
       const figures = () => {
