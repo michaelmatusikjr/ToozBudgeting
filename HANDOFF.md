@@ -123,7 +123,7 @@ An Opus reviewer tried to break the app. Claude checked each finding with a prob
 npm test
 ```
 
-Last result (Dec 5, after both reviews): 243 tests, 241 passed, 2 failed (plus 99 Worker tests, all passing, in the same run). The 2 failures are `tests/backup.test.mjs` and one test in `tests/notify.test.mjs`, which read `ref-testdata.json` from the folder above the repo. That file only existed on the earlier machine; with it present they passed.
+Last result (Dec 5, after both reviews): 243 tests (app and Worker), 241 passed, 2 failed. The 2 failures are `tests/backup.test.mjs` and one test in `tests/notify.test.mjs`, which read `ref-testdata.json` from the folder above the repo. That file only existed on the earlier machine; with it present they passed.
 
 ## Not part of go-live
 
