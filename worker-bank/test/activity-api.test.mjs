@@ -143,3 +143,26 @@ test("a deleted budget's log is exportable for 30 days, then 404", async () => {
   assert.equal((await t.call("GET", "/budgets/Private/activity.csv", undefined, olivia.auth)).status, 404);
   assert.equal((await t.call("GET", "/budgets/deleted", undefined, mo.auth)).data.budgets.length, 0);
 });
+
+test("v2.3.0: ?target= finds a transaction's history, including events that changed several transactions at once", async () => {
+  const t = setup();
+  const { mo, olivia, nia } = await people(t);
+  const op = { id: "op-multi", action: "categorize", label: "Categorized 2 transactions" };
+  await t.call("POST", "/sync/push", { records: [
+    rec("tx:p1", "transaction", { id: "p1", payee: "Coffee", amount: 5, categoryId: "fun", accountId: "chk" }, 10, { budgetId: "Private", op }),
+    rec("tx:p2", "transaction", { id: "p2", payee: 'Shop, "Inc"', amount: 9, categoryId: "fun", accountId: "sav", note: "=1+1" }, 11, { budgetId: "Private", op }),
+  ] }, olivia.auth);
+  for (const id of ["p1", "p2"]) {
+    const r = await t.call("GET", `/budgets/Private/activity?target=${id}`, undefined, mo.auth);
+    assert.equal(r.status, 200);
+    const evs = r.data.events;
+    assert.ok(evs.some((e) => e.action === "transaction-added" && e.person === "Mo"), `${id}: who added it`);
+    assert.ok(evs.some((e) => e.opId === "op-multi" && e.person === "Olivia"), `${id}: the shared edit`);
+    assert.ok(evs.every((e) => e.targetId === id || e.opId === "op-multi"), `${id}: nothing about other transactions`);
+  }
+  assert.equal((await t.call("GET", "/budgets/Private/activity?target=p1", undefined, nia.auth)).status, 404, "a budget Member can't read history");
+  assert.equal(t.DB.raw.prepare("SELECT COUNT(*) AS n FROM activity_targets").get().n, 1);
+  t.DB.raw.prepare("INSERT INTO deleted_budgets (household_id, budget_id, name, deleted_at) SELECT household_id, 'Private', 'Private', 0 FROM activity LIMIT 1").run();
+  await purgeDeletedBudgets(t.env);
+  assert.equal(t.DB.raw.prepare("SELECT COUNT(*) AS n FROM activity_targets").get().n, 0, "purged with the budget");
+});

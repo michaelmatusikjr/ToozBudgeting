@@ -199,6 +199,10 @@ const RELEASES = [
         title: "A notification for each new transaction.",
         body: "Turn on Settings › Notifications › New bank transactions. Each new bank transaction sends a notification with the payee, amount and account, even with the app closed, and the app icon counts them until you open the app. You only hear about accounts in budgets you can see. Needs the Home Screen app on iPhone.",
       },
+      {
+        title: "New swipes on Transactions.",
+        body: "Swipe left: Delete, and Clear or Unclear on the outside (swipe all the way to clear). Swipe right: Edit, and Details on the outside. Details shows everything about a transaction: account, category, splits, note, status, where it came from, every payee name merged into it, and, if you own the budget or the household, who added and changed it and what they changed.",
+      },
     ],
   },
 ];

@@ -301,6 +301,10 @@ export function buildEvents({ session, landed, previousById }) {
       amount: primary.amount,
       before: primary.before == null ? null : JSON.stringify(primary.before),
       after: primary.after == null ? null : JSON.stringify(primary.after),
+      // Other transactions this one event changed (a bank sync, a multi-select edit): indexed in activity_targets
+      // so each transaction's own history (View details) finds it.
+      extra_targets: [...new Set(pieces.filter((p) => p.targetKind === "transaction" && p.targetId).map((p) => String(p.targetId)))]
+        .filter((id) => id !== String(primary.targetId)),
     });
   }
   return events;
@@ -319,13 +323,22 @@ function relatedAction(got, wanted) {
 export async function insertActivity(env, session, landed, previousById) {
   const events = buildEvents({ session, landed, previousById });
   if (!events.length) return 0;
-  const stmts = events.map((e) => env.DB.prepare(
-    `INSERT INTO activity (household_id, budget_id, at, client_t, user_id, device, source, action, op_id, label, target_kind, target_id, category_id, account_id, amount, before, after)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(
-    e.household_id, e.budget_id, e.at, e.client_t, e.user_id, e.device, e.source, e.action, e.op_id, e.label,
-    e.target_kind, e.target_id, e.category_id, e.account_id, e.amount, e.before, e.after,
-  ));
+  const stmts = [];
+  for (const e of events) {
+    stmts.push(env.DB.prepare(
+      `INSERT INTO activity (household_id, budget_id, at, client_t, user_id, device, source, action, op_id, label, target_kind, target_id, category_id, account_id, amount, before, after)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      e.household_id, e.budget_id, e.at, e.client_t, e.user_id, e.device, e.source, e.action, e.op_id, e.label,
+      e.target_kind, e.target_id, e.category_id, e.account_id, e.amount, e.before, e.after,
+    ));
+    // The batch is one transaction, so the newest activity id is the row just inserted.
+    if (e.extra_targets?.length) {
+      stmts.push(env.DB.prepare(
+        "INSERT INTO activity_targets (household_id, budget_id, target_id, event_id) SELECT ?, ?, value, (SELECT MAX(id) FROM activity) FROM json_each(?)"
+      ).bind(e.household_id, e.budget_id, JSON.stringify(e.extra_targets)));
+    }
+  }
   await env.DB.batch(stmts);
   return events.length;
 }
@@ -338,6 +351,7 @@ export async function purgeDeletedBudgets(env, asOf = now()) {
   const stmts = [];
   for (const r of rows) {
     stmts.push(env.DB.prepare("DELETE FROM activity WHERE household_id = ? AND budget_id = ?").bind(r.household_id, r.budget_id));
+    stmts.push(env.DB.prepare("DELETE FROM activity_targets WHERE household_id = ? AND budget_id = ?").bind(r.household_id, r.budget_id));
     stmts.push(env.DB.prepare("DELETE FROM budget_access WHERE household_id = ? AND budget_id = ?").bind(r.household_id, r.budget_id));
     stmts.push(env.DB.prepare("DELETE FROM deleted_budgets WHERE household_id = ? AND budget_id = ?").bind(r.household_id, r.budget_id));
   }
@@ -412,7 +426,10 @@ export async function listActivity(env, url, session, budgetId, { asCsv = false 
   if (user) { where.push("user_id = ?"); args.push(user); }
   if (category) { where.push("category_id = ?"); args.push(category); }
   if (account) { where.push("account_id = ?"); args.push(account); }
-  if (target) { where.push("target_id = ?"); args.push(target); }
+  if (target) {
+    where.push("(target_id = ? OR id IN (SELECT event_id FROM activity_targets WHERE household_id = ? AND budget_id = ? AND target_id = ?))");
+    args.push(target, session.householdId, scope.id, target);
+  }
   if (from != null) { where.push("at >= ?"); args.push(from); }
   if (to != null) { where.push("at <= ?"); args.push(to); }
   if (before) {

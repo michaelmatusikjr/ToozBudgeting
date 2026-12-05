@@ -8,6 +8,7 @@ import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=111
 export { prepareImportRows };
 import { needsApproval } from "../notify.js?v=1110";
 import { makeSwipeable } from "../swipe.js?v=1110";
+import { openTxDetails } from "./txDetails.js?v=1110";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";
@@ -592,25 +593,28 @@ function txRow(ctx, tx, selected) {
   return row;
 }
 
-/** Swipe right: Clear/Unclear (inner), Edit (outer). Swipe left: Delete. Reconciled rows only offer Edit. */
+/**
+ * Swipe left: Delete (inner), Clear/Unclear (outer; a full swipe clears). Swipe right: Edit (inner), View details
+ * (outer; a full swipe opens it). Reconciled and starting-balance rows can't be deleted or cleared.
+ */
 function swipeActions(ctx, tx, side) {
   const budget = ctx.budget();
   const live = (budget.transactions || []).find((t) => t.id === tx.id) || tx;
   const ro = !!ctx.readOnly();
   const locked = isLocked(budget, live);
   const sb = live.subtype === "starting_balance";
+  const edit = () => openTx(ctx, live, { approval: !ro && !!live.accountId && needsApproval(live) });
   if (side === "right") {
-    const out = [];
-    if (!ro && !locked && !sb) {
-      out.push(live.cleared
-        ? { name: "unclear", label: "Unclear", icon: "uncheck", run: () => ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], false)) }
-        : { name: "clear", label: "Clear", icon: "check", run: () => ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], true)) });
-    }
-    out.push({ name: "edit", label: ro ? "View" : "Edit", icon: "edit", run: () => openTx(ctx, live, { approval: !ro && !!live.accountId && needsApproval(live) }) });
-    return out;
+    const details = { name: "details", label: "Details", icon: "info", run: () => openTxDetails(ctx, live, { onEdit: sb ? null : edit }) };
+    return ro || sb ? [details] : [{ name: "edit", label: "Edit", icon: "edit", run: edit }, details];
   }
   if (ro || locked || sb) return [];
-  return [{ name: "delete", label: "Delete", icon: "trash", run: () => confirmDeleteTx(ctx, live) }];
+  return [
+    { name: "delete", label: "Delete", icon: "trash", run: () => confirmDeleteTx(ctx, live) },
+    live.cleared
+      ? { name: "unclear", label: "Unclear", icon: "uncheck", run: () => ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], false)) }
+      : { name: "clear", label: "Clear", icon: "check", run: () => ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], true)) },
+  ];
 }
 
 function txPill(ctx, tx, flags) {

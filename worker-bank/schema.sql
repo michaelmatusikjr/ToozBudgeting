@@ -214,3 +214,14 @@ CREATE TABLE IF NOT EXISTS push_subs (
 );
 CREATE INDEX IF NOT EXISTS push_subs_household ON push_subs (household_id);
 CREATE INDEX IF NOT EXISTS push_subs_user ON push_subs (user_id);
+
+-- v2.3.0: a transaction's own history (View details). Events found by target_id, and events that changed several
+-- transactions at once (a bank sync, a multi-select edit) list the others here.
+CREATE INDEX IF NOT EXISTS activity_target ON activity (household_id, budget_id, target_id);
+CREATE TABLE IF NOT EXISTS activity_targets (
+  household_id TEXT NOT NULL,
+  budget_id TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  event_id INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS activity_targets_target ON activity_targets (household_id, budget_id, target_id);

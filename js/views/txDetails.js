@@ -1,0 +1,84 @@
+/**
+ * View details (Transactions: full swipe right): everything about one transaction, the names its payee had before
+ * payees were merged, and, for people who may read the budget's activity (household Owners, the budget's Owner),
+ * who added and changed it.
+ */
+import { h, btn, openSheet, append } from "../ui.js?v=1110";
+import { TYPE_LABEL, payeeNames, detailRows, changeLines } from "../txInfo.js?v=1110";
+import { listActivity, canManageBudgetAccess } from "../account.js?v=1110";
+import { activityEmoji } from "../activityfmt.js?v=1110";
+import { formatTime } from "../time.js?v=1110";
+
+function historyItem(budget, ev) {
+  const via = ev.source === "bank" ? " · bank sync" : "";
+  return h("li", { class: "txd-ev" },
+    h("span", { class: "txd-ev-ico", "aria-hidden": "true", text: activityEmoji(ev.action, ev.source) }),
+    h("div", { class: "txd-ev-main" },
+      h("div", { class: "txd-ev-what", text: `${ev.person || "Someone"} · ${String(ev.label || ev.action || "changed it").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}` }),
+      ...changeLines(budget, ev).map((l) => h("div", { class: "txd-ev-change", text: l })),
+      h("div", { class: "txd-ev-when muted", text: `${formatTime(ev.at)}${ev.device ? " · " + ev.device : ""}${via}` }),
+    ),
+  );
+}
+
+async function loadHistory(ctx, budget, tx, host) {
+  host.replaceChildren(h("p", { class: "muted", text: "Loading who added and changed it…" }));
+  try {
+    const ids = [tx.id, tx.partnerId].filter(Boolean);
+    const pages = await Promise.all(ids.map((id) => listActivity(budget.id, { target: id, limit: HISTORY_LIMIT })));
+    const byId = new Map();
+    for (const p of pages) for (const ev of p.events || []) byId.set(ev.id, ev);
+    const events = [...byId.values()].sort((a, b) => Number(a.at || 0) - Number(b.at || 0) || Number(a.id) - Number(b.id));
+    if (!events.length) {
+      host.replaceChildren(h("p", { class: "muted", text: "No changes recorded for it. The log starts when budgets moved to the shared server, and only changes from signed-in devices are recorded." }));
+      return;
+    }
+    host.replaceChildren(h("ol", { class: "txd-history" }, ...events.map((ev) => historyItem(budget, ev))));
+    if (pages.some((p) => p.more)) host.append(h("p", { class: "muted", text: `Showing the latest ${HISTORY_LIMIT} changes; older ones are in Settings › Budgets › Activity.` }));
+  } catch (e) {
+    host.replaceChildren(h("p", { class: "muted", text: `Couldn’t load the history: ${String(e?.message || e).replace(/\s*\([A-Z_0-9]+\)$/, "")}` }));
+  }
+}
+
+const HISTORY_LIMIT = 100;
+
+/** Open the details sheet. onEdit: optional, shows an Edit button. */
+export function openTxDetails(ctx, tx, { onEdit } = {}) {
+  const budget = ctx.budget();
+  const names = payeeNames(budget, tx);
+  const sb = tx.subtype === "starting_balance";
+  const title = sb ? "Starting balance" : names.shown || TYPE_LABEL[tx.type] || "Transaction";
+  const canHistory = !!ctx.account?.token && canManageBudgetAccess(ctx.account, budget.id);
+  const sheet = openSheet({
+    title,
+    body: (host) => {
+      const rows = detailRows(budget, tx);
+      const dl = h("dl", { class: "txd-list" });
+      for (const [k, v] of rows) dl.append(h("dt", { text: k }), h("dd", { text: v }));
+      append(host, h("section", { class: "txd-sec" }, dl));
+      if (!sb && (names.original || names.bank || names.merged.length)) {
+        const pl = h("dl", { class: "txd-list" });
+        pl.append(h("dt", { text: "Shown as" }), h("dd", { text: names.shown }));
+        if (names.original) pl.append(h("dt", { text: "Saved as" }), h("dd", { text: names.original }));
+        if (names.bank) pl.append(h("dt", { text: "Bank’s name" }), h("dd", { text: names.bank }));
+        const sec = h("section", { class: "txd-sec" }, h("h3", { class: "txd-h", text: "Payee names" }), pl);
+        if (names.merged.length) {
+          sec.append(
+            h("p", { class: "txd-sub muted", text: `${names.merged.length} other name${names.merged.length === 1 ? "" : "s"} merged into ${names.shown}:` }),
+            h("ul", { class: "txd-merged" }, ...names.merged.map((n) => h("li", { text: n }))),
+          );
+        }
+        append(host, sec);
+      }
+      if (canHistory) {
+        const hist = h("div");
+        append(host, h("section", { class: "txd-sec" }, h("h3", { class: "txd-h", text: "Who added and changed it" }), hist));
+        loadHistory(ctx, budget, tx, hist);
+      }
+      const btns = [btn("Close", { kind: "ghost", onClick: () => sheet.close() })];
+      if (onEdit) btns.unshift(btn(ctx.readOnly() ? "View" : "Edit", { onClick: () => { sheet.close(); onEdit(); } }));
+      append(host, h("div", { class: "txd-btns" }, ...btns));
+    },
+  });
+  return sheet;
+}

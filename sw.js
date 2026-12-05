@@ -40,6 +40,8 @@ const SHELL = [
   "./js/views/payees.js",
   "./js/views/settings.js",
   "./js/views/transactions.js",
+  "./js/views/txDetails.js",
+  "./js/txInfo.js",
   "./fonts/fraunces-600.woff2",
   "./fonts/source-sans-400.woff2",
   "./fonts/source-sans-600.woff2",

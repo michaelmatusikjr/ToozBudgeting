@@ -169,7 +169,7 @@ export const listDeletedBudgets = () => api("GET", "/budgets/deleted");
 
 export function activityQuery(filters = {}) {
   const q = new URLSearchParams();
-  for (const key of ["action", "user", "from", "to", "category", "account", "before", "limit"]) {
+  for (const key of ["action", "user", "from", "to", "category", "account", "target", "before", "limit"]) {
     if (filters[key] != null && filters[key] !== "") q.set(key, String(filters[key]));
   }
   const s = q.toString();
