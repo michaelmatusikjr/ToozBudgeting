@@ -117,6 +117,10 @@ An Opus reviewer tried to break the app. Claude checked each finding with a prob
 - **Known and left as YNAB does it:** a card purchase sent to Ready to Assign takes money from Ready to Assign without setting it aside for the card (YNAB's payment categories match this). Income on a card can't be checked against YNAB (the import has none); the app frees the matching payment money so nothing is counted twice. If a phone's first download of the household is cut off partway and the app is reopened before it finishes, the one-time income move could run on incomplete data; it only matters for budgets saved by older versions, and the go-live import doesn't depend on it.
 - **Cleanup:** dead code removed, the overspending walk reuses the rollover rule, the app's and Worker's sync kinds are checked to match, category-scope leftovers removed, activity CSV keeps negative amounts as numbers, READMEs updated.
 
+## Dec 5 evening: Matusik Budget didn't fully upload (fixed)
+
+The first YNAB import (Nov 28) stored Matusik Budget as `ynab-6c8624cc…`; the go-live import uses the real id `6c8624cc…` with the same item ids. The server refuses moving a record between budgets, so about 8,400 items were refused. With Mickey's OK: deleted the 12,139 leftover rows of the already-deleted `ynab-6c8624cc…` copy (its header tombstone kept; D1 time-travel bookmark before the delete: `0000005b-00000000-00005138-c6a4cce0675787bd2233f112cad6f7b8`), and Worker 2.2.1 lets a record move out of a budget that is deleted or has no header (moving out of a live budget is still refused; writing into the new budget is checked as usual).
+
 ## Tests
 
 ```

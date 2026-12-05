@@ -121,3 +121,31 @@ test("activity CSV: negative amounts stay numbers; formula-looking text is still
   assert.equal(csvCell("-1+2"), "'-1+2");
   assert.equal(csvCell("@SUM(A1)"), "'@SUM(A1)");
 });
+
+test("restoring over a deleted copy of a budget: its items may move into the new budget; a live budget's still can't", async () => {
+  const { t, owner, mo } = await household();
+  // An older copy of a budget, later deleted (its header tombstoned), whose items keep their ids in the restore.
+  await t.call("POST", "/sync/push", { records: [
+    rec("budget:Old", "budget", { id: "Old", name: "Old" }, 1, "Old"),
+    rec("tx:shared", "transaction", { id: "shared", payee: "Old copy" }, 1, "Old"),
+  ] }, owner.auth);
+  await t.call("POST", "/sync/push", { records: [rec("budget:Old", "budget", null, 2, "Old", { deleted: true })] }, owner.auth);
+  const restore = await t.call("POST", "/sync/push", { records: [
+    rec("budget:New", "budget", { id: "New", name: "New" }, 3, "New"),
+    rec("tx:shared", "transaction", { id: "shared", payee: "Restored" }, 3, "New"),
+  ] }, owner.auth);
+  assert.deepEqual(restore.data.denied, []);
+  assert.equal(row(t, "tx:shared").budget_id, "New");
+  // Out of a live budget is still refused, owner or not.
+  const live = await t.call("POST", "/sync/push", { records: [rec("tx:secret", "transaction", { id: "secret", payee: "Moved" }, Date.now(), "New")] }, owner.auth);
+  assert.deepEqual(live.data.denied, ["tx:secret"]);
+  // And moving into a budget you can't write is refused like any other write.
+  grantAccess(t, { userId: mo.me.user.id, budgetId: "New", role: "viewer" });
+  await t.call("POST", "/sync/push", { records: [
+    rec("budget:Old2", "budget", { id: "Old2", name: "Old2" }, 4, "Old2"),
+    rec("tx:other", "transaction", { id: "other" }, 4, "Old2"),
+  ] }, owner.auth);
+  await t.call("POST", "/sync/push", { records: [rec("budget:Old2", "budget", null, 5, "Old2", { deleted: true })] }, owner.auth);
+  const viewer = await t.call("POST", "/sync/push", { records: [rec("tx:other", "transaction", { id: "other", payee: "x" }, 6, "New")] }, mo.auth);
+  assert.deepEqual(viewer.data.denied, ["tx:other"]);
+});

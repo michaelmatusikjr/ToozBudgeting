@@ -22,7 +22,7 @@ import { push, pull } from "./sync.js";
 import { purgeDeletedBudgets, listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
 import { householdRole, budgetRole, canTakeBankBatch } from "./roles.js";
 
-const VERSION = "2.2.0";
+const VERSION = "2.2.1";
 const DEFAULT_CAP = 10;
 const CHUNK = 400;
 const SYNC_LOCK_MS = 5 * 60000;

@@ -94,6 +94,21 @@ export async function push(env, req, session) {
       .bind(hid, JSON.stringify([...new Set(cleaned.map((r) => r.id))])).all()).results || [];
     for (const row of prev) previousById.set(row.id, row);
   }
+  // A record may move only out of a budget that no longer exists (deleted, or never had a header): restoring a
+  // backup over a deleted copy of a budget reuses its item ids. Moving out of a live budget is still refused,
+  // and writing into the new budget is checked as usual below.
+  const movedFrom = new Set();
+  for (const c of cleaned) {
+    const stored = previousById.get(c.id);
+    if (stored && stored.kind === c.kind && recordBudgetId(stored) && recordBudgetId(stored) !== recordBudgetId(c)) movedFrom.add(recordBudgetId(stored));
+  }
+  const liveSources = new Set();
+  if (movedFrom.size) {
+    const rows = (await env.DB.prepare(
+      "SELECT id, budget_id FROM records WHERE household_id = ?1 AND kind = 'budget' AND deleted = 0 AND (id IN (SELECT value FROM json_each(?2)) OR budget_id IN (SELECT value FROM json_each(?2)))",
+    ).bind(hid, JSON.stringify([...movedFrom])).all()).results || [];
+    for (const row of rows) for (const k of [row.id, row.budget_id]) if (k) liveSources.add(k);
+  }
 
   const byId = new Map();
   const denied = [];
@@ -101,7 +116,7 @@ export async function push(env, req, session) {
   for (const c of cleaned) {
     const bid = recordBudgetId(c);
     const stored = previousById.get(c.id);
-    if (stored && (stored.kind !== c.kind || recordBudgetId(stored) !== bid)) { denied.push(c.id); continue; }
+    if (stored && (stored.kind !== c.kind || (recordBudgetId(stored) !== bid && (!recordBudgetId(stored) || liveSources.has(recordBudgetId(stored)))))) { denied.push(c.id); continue; }
     const isCreate = c.kind === "budget" && !c.deleted && !existingLive.has(c.id) && (!bid || !existingLive.has(bid));
     if (isCreate) {
       if (!canCreateBudget(session)) { denied.push(c.id); continue; }
