@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activityQuery, canManageBudgetAccess } from "../js/account.js?v=170";
-import { activityEmoji } from "../js/activityfmt.js?v=170";
+import { activityQuery, canManageBudgetAccess } from "../js/account.js?v=171";
+import { activityEmoji } from "../js/activityfmt.js?v=171";
 
 test("activity filters use the API query names", () => {
   assert.equal(activityQuery({}), "");

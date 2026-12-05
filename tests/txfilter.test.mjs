@@ -24,7 +24,7 @@ if (!globalThis.indexedDB) {
   globalThis.indexedDB = { open: () => ({ result: null, addEventListener() {}, set onerror(fn) {}, set onsuccess(fn) {}, set onupgradeneeded(fn) {} }) };
 }
 
-const { filterTxRows, needsAttention, UNCONFIRMED_FILTER, blankTxFilters } = await import("../js/views/transactions.js?v=170");
+const { filterTxRows, needsAttention, UNCONFIRMED_FILTER, blankTxFilters } = await import("../js/views/transactions.js?v=171");
 
 const budget = {
   accounts: [{ id: "a1", name: "Checking" }],
@@ -70,4 +70,11 @@ test("the cleared filter shows only cleared or only uncleared rows; reconciled r
   assert.deepEqual(ids("uncleared"), ["t2", "t4"]);
   assert.deepEqual(ids(""), ["t1", "t2", "t3", "t4"]);
   assert.equal(blankTxFilters().cleared, "");
+});
+
+test("an exact-amount chip matches only that amount, in or out", () => {
+  const ids = (value) => filterTxRows(budget, { chips: [{ id: "x", type: "amount_exact", value }], showReconciled: true }).map((t) => t.id);
+  assert.deepEqual(ids("12.34"), ["t1"]);
+  assert.deepEqual(ids("100.00"), ["t4"]);
+  assert.deepEqual(ids("1.23"), []);
 });

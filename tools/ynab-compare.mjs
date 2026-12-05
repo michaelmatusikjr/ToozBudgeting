@@ -15,8 +15,8 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { importData, assemble } from "../js/store.js?v=170";
-import * as C from "../js/calc.js?v=170";
+import { importData, assemble } from "../js/store.js?v=171";
+import * as C from "../js/calc.js?v=171";
 
 const CF_ACCOUNT = "2ab6bcb9fbbf4b0fa91457ec304bc603";
 const D1_DB = "cf6eb4c2-1806-45cd-bca9-b424b0fe49a2";

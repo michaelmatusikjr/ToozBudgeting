@@ -3,7 +3,7 @@
  * slot and slides it to the side; that side's actions (inner, outer) rise in the slot, outer first.
  * A partial swipe holds them open to tap; swiping all the way through runs the outermost one.
  */
-import { h } from "./ui.js?v=170";
+import { h } from "./ui.js?v=171";
 
 const SLOT_W = 74;      // one action well
 const GAP = 6;          // between wells
@@ -45,7 +45,8 @@ export function makeSwipeable(el, actionsFor) {
   const reduced = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
   const back = (t) => { const c = 1.9; t -= 1; return 1 + t * t * ((c + 1) * t + c); }; // ease out with a small overshoot
-  const openW = () => acts.length * SLOT_W + (acts.length - 1) * GAP + 4;
+  const outset = () => (layer ? Math.max(0, (layer.el.offsetWidth - el.offsetWidth) / 2) : 0);
+  const openW = () => acts.length * SLOT_W + (acts.length - 1) * GAP + 4 + outset();
 
   const rise = (w, e, x, wd) => {
     if (!w) return;
@@ -60,11 +61,12 @@ export function makeSwipeable(el, actionsFor) {
   const render = (v) => {
     dx = v;
     if (!layer) return;
-    const W = el.offsetWidth, r = Math.abs(v), dir = v < 0 ? 1 : -1;
+    // The moving card can be wider than the row (css insets), so wells are placed across the layer, not the row.
+    const W = el.offsetWidth, LW = layer.el.offsetWidth || W, r = Math.abs(v), dir = v < 0 ? 1 : -1;
     const calm = reduced();
     const outerW = layer.wells[layer.wells.length - 1], innerW = layer.wells.length > 1 ? layer.wells[0] : null;
     const commit = r > W * 0.55;
-    const pos = (i) => (dir === 1 ? W - (i + 1) * SLOT_W - i * GAP : i * (SLOT_W + GAP));
+    const pos = (i) => (dir === 1 ? LW - (i + 1) * SLOT_W - i * GAP : i * (SLOT_W + GAP));
     const pop = calm ? 0 : clamp01(r / POP_PX);
     const scale = 1 + LIFT * pop;
     el.style.transform = v ? `translateX(${v.toFixed(1)}px)${pop ? ` scale(${scale.toFixed(3)})` : ""}` : "";
@@ -76,12 +78,12 @@ export function makeSwipeable(el, actionsFor) {
     for (const w of layer.wells) rise(w, 0, 0, 0);
     if (calm) {
       rise(innerW, commit ? 0 : 1, pos(1), SLOT_W);
-      if (commit) rise(outerW, 1, dir === 1 ? W - r : 0, r); else rise(outerW, 1, pos(0), SLOT_W);
+      if (commit) rise(outerW, 1, dir === 1 ? LW - r : 0, r); else rise(outerW, 1, pos(0), SLOT_W);
       return;
     }
     const eOut = (r - 14) / (SLOT_W * 0.9), eIn = (r - SLOT_W - GAP - 8) / (SLOT_W * 0.9);
     rise(innerW, commit ? 0 : eIn, pos(1), SLOT_W);
-    if (commit) rise(outerW, 1, dir === 1 ? W - r : 0, r); else rise(outerW, eOut, pos(0), SLOT_W);
+    if (commit) rise(outerW, 1, dir === 1 ? LW - r : 0, r); else rise(outerW, eOut, pos(0), SLOT_W);
   };
   const tweenTo = (to, ms, done) => {
     cancelAnimationFrame(raf);

@@ -2439,3 +2439,6 @@ kbd.sc-key {
 .tx-date-wrap .input { flex: 1 1 auto; }
 .tx-filter-panel .hint { display: block; text-align: left; }
 .tx-payee-drop { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* The lifted card is 10px wider than the row on each side, so the date and amount aren't on its edge. */
+.tx-list > .tx.swiping::after, .tx-list > .tx > .swipe-under { left: -10px; right: -10px; }
+.tx-pill > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

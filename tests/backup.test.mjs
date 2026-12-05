@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importData, exportData } from "../js/store.js?v=170";
-import { buildTestBudget } from "../js/dev/testtools.js?v=170";
+import { importData, exportData } from "../js/store.js?v=171";
+import { buildTestBudget } from "../js/dev/testtools.js?v=171";
 
 
 test("importTemplates in a JSX backup become csvMappings", () => {

@@ -1,13 +1,13 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=170";
-import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=170";
-import { deviceSet } from "../store.js?v=170";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=170";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=170";
-import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=170";
-import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=170";
+import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=171";
+import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=171";
+import { deviceSet } from "../store.js?v=171";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=171";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=171";
+import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=171";
+import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=171";
 export { prepareImportRows };
-import { needsApproval } from "../notify.js?v=170";
-import { makeSwipeable } from "../swipe.js?v=170";
+import { needsApproval } from "../notify.js?v=171";
+import { makeSwipeable } from "../swipe.js?v=171";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";
@@ -113,6 +113,7 @@ export function filterTxRows(budget, { query = "", chips = [], filters = {}, sho
         const txDigits = Math.abs(Number(tx.amount) || 0).toFixed(2).replace(/[^0-9]/g, "");
         if (!txDigits.includes(chip.value)) return false;
       }
+      if (chip.type === "amount_exact" && Math.abs(Math.abs(Number(tx.amount) || 0) - Number(chip.value)) >= 0.005) return false;
       if (chip.type === "month" && !String(tx.date || "").startsWith(chip.value)) return false;
       if (chip.type === "txtype" && tx.type !== chip.value) return false;
     }
@@ -148,7 +149,8 @@ function searchSuggestions(budget, raw) {
   const groups = [];
   const payeeMatches = payeeNames(budget).filter((n) => n.toLowerCase().includes(q)).slice(0, 4);
   if (payeeMatches.length) groups.push({ group: "Payees", icon: "👤", items: payeeMatches.map((n) => ({ type: "payee", label: n, value: n, display: n })) });
-  const catMatches = (budget.categories || []).filter((c) => !c.archived && c.name.toLowerCase().includes(q)).slice(0, 4);
+  // Card payment categories hold money for a card; transactions are never categorized to them, so they aren't offered.
+  const catMatches = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId && c.name.toLowerCase().includes(q)).slice(0, 4);
   if (catMatches.length) groups.push({ group: "Categories", icon: "🏷", items: catMatches.map((c) => ({ type: "category", label: c.name, value: c.id, display: c.name })) });
   const accMatches = [
     ...(budget.accounts || []).filter((a) => !a.archived && a.name.toLowerCase().includes(q)).map((a) => ({ type: "account", label: a.name, value: a.id, display: a.name })),
@@ -156,7 +158,12 @@ function searchSuggestions(budget, raw) {
   ].slice(0, 4);
   if (accMatches.length) groups.push({ group: "Accounts", icon: "🏦", items: accMatches });
   const digitsOnly = value.replace(/[^0-9]/g, "");
-  if (digitsOnly.length > 0 && /^[\d$,. ]+$/.test(value)) {
+  const exact = value.replace(/[$,\s]/g, "").match(/^(\d*)\.(\d{0,2})$/);
+  if (exact && (exact[1] || exact[2])) {
+    // A decimal point means a specific amount: $12.5 finds 12.50 exactly, not every amount with 125 in it.
+    const n = Number(`${exact[1] || "0"}.${exact[2] || "0"}`);
+    groups.push({ group: "Amount", icon: "💰", items: [{ type: "amount_exact", label: `Amount is exactly ${fmt(n)}`, value: n.toFixed(2), display: `= ${fmt(n)}` }] });
+  } else if (digitsOnly.length > 0 && /^[\d$,. ]+$/.test(value)) {
     groups.push({ group: "Amount", icon: "💰", items: [{ type: "amount_digits", label: `Amount containing "${digitsOnly}"`, value: digitsOnly, display: `amt: ${digitsOnly}` }] });
   }
   const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
@@ -192,14 +199,9 @@ export function renderTransactions(root, ctx) {
   const budget = ctx.budget();
   if (!ctx.ui.txFilter) ctx.ui.txFilter = blankTxFilters();
   if (!ctx.ui.txChips) ctx.ui.txChips = [];
-  const f = { ...blankTxFilters(), ...ctx.ui.txFilter };
-  ctx.ui.txFilter = f;
-  const q = ctx.ui.txQuery || "";
+  ctx.ui.txFilter = { ...blankTxFilters(), ...ctx.ui.txFilter };
   const chips = ctx.ui.txChips;
   const showReconciled = !!ctx.ui.showReconciled;
-  const rows = filterTxRows(budget, { query: q, chips, filters: f, showReconciled });
-  const selected = ctx.ui.selected;
-  const attentionAll = (budget.transactions || []).filter(needsAttention);
 
   const addChip = (chip) => {
     const next = (ctx.ui.txChips || []).filter((c) => !(c.type === chip.type && c.value === chip.value));
@@ -207,71 +209,87 @@ export function renderTransactions(root, ctx) {
     ctx.ui.txChips = next;
     ctx.ui.txQuery = "";
     ctx.ui.txSuggestIdx = -1;
+    ctx.ui.txTyping = true;
     ctx.render();
   };
   const removeChip = (id) => { ctx.ui.txChips = (ctx.ui.txChips || []).filter((c) => c.id !== id); ctx.render(); };
-  const clearAllFilters = () => {
-    ctx.ui.txFilter = blankTxFilters();
-    ctx.ui.txChips = [];
-    ctx.ui.txQuery = "";
-    ctx.render();
-  };
 
   root.append(h("div", { class: "tx-toolbar" },
     btn("+ Add Transaction", { kind: "primary small", onClick: () => openTx(ctx, null) }),
     btn("📥 Import", { kind: "ghost small", onClick: () => openImport(ctx) }),
   ));
 
-  const suggestions = searchSuggestions(budget, q);
-  const flatItems = suggestions.flatMap((g) => g.items);
-  const focused = !!ctx.ui.txSearchFocused;
-  const activeIdx = Math.min(ctx.ui.txSuggestIdx ?? -1, flatItems.length - 1);
   const search = h("input", {
     class: "tx-search-input",
     type: "search",
-    placeholder: chips.length ? "Add another filter..." : "Search payees, categories, amounts, dates...",
-    value: q,
+    placeholder: chips.length ? "Add a filter" : "Search",
+    value: ctx.ui.txQuery || "",
     "aria-label": "Search transactions",
     autocomplete: "off",
+    autocorrect: "off",
+    autocapitalize: "off",
+    spellcheck: "false",
   });
   const typing = ctx.ui.txTyping;
+  let flatItems = [];
+  const sugSlot = h("div", { class: "tx-sugs-slot" });
+  const clearSlot = h("span", { class: "tx-search-clear-slot" });
+  const results = h("div", { class: "tx-results" });
+  // Typing repaints only the suggestions and the list. Rebuilding the input itself would make iPhone switch the
+  // keyboard back to letters after every key.
+  const paintSearchExtras = () => {
+    const q = ctx.ui.txQuery || "";
+    const suggestions = searchSuggestions(budget, q);
+    flatItems = suggestions.flatMap((g) => g.items);
+    const activeIdx = Math.min(ctx.ui.txSuggestIdx ?? -1, flatItems.length - 1);
+    clear(sugSlot);
+    if (ctx.ui.txSearchFocused && suggestions.length) {
+      sugSlot.append(h("div", { class: "tx-sugs" }, ...suggestions.map((group) => h("div", { class: "tx-sug-group" },
+        h("div", { class: "tx-sug-h", text: `${group.icon} ${group.group}` }),
+        ...group.items.map((item) => {
+          const idx = flatItems.indexOf(item);
+          return h("div", {
+            class: "tx-sug-item" + (idx === activeIdx ? " on" : ""),
+            onmousedown: (e) => { e.preventDefault(); addChip({ type: item.type, label: item.display || item.label, value: item.value }); },
+          }, h("span", { text: item.label }), h("span", { class: "tx-sug-kind", text: group.group }));
+        }),
+      ))));
+    }
+    clear(clearSlot);
+    if (q) clearSlot.append(h("button", { class: "tx-search-clear", type: "button", text: "×", "aria-label": "Clear search", onmousedown: (e) => e.preventDefault(), onclick: () => { search.value = ""; ctx.ui.txQuery = ""; refresh(); } }));
+  };
+  const refresh = () => {
+    paintSearchExtras();
+    clear(results);
+    renderTxResults(results, ctx, { budget, removeChip });
+  };
   const bumpSearch = () => { ctx.ui.txSearchSeq = (ctx.ui.txSearchSeq || 0) + 1; };
-  search.addEventListener("input", () => { bumpSearch(); ctx.ui.txQuery = search.value; ctx.ui.txTyping = true; ctx.ui.txSearchFocused = true; ctx.ui.txSuggestIdx = -1; ctx.render(); });
-  search.addEventListener("focus", () => { bumpSearch(); if (!ctx.ui.txSearchFocused) { ctx.ui.txSearchFocused = true; ctx.ui.txTyping = true; ctx.render(); } });
+  search.addEventListener("input", () => { bumpSearch(); ctx.ui.txQuery = search.value; ctx.ui.txSearchFocused = true; ctx.ui.txSuggestIdx = -1; refresh(); });
+  search.addEventListener("focus", () => { bumpSearch(); if (!ctx.ui.txSearchFocused) { ctx.ui.txSearchFocused = true; paintSearchExtras(); } });
   search.addEventListener("blur", () => {
     const seq = ctx.ui.txSearchSeq;
     setTimeout(() => {
       if (ctx.ui.txSearchSeq !== seq) return;
-      if (document.activeElement?.classList?.contains("tx-search-input")) return;
-      if (ctx.ui.txSearchFocused) { ctx.ui.txSearchFocused = false; ctx.render(); }
+      if (document.activeElement === search) return;
+      if (ctx.ui.txSearchFocused) { ctx.ui.txSearchFocused = false; paintSearchExtras(); }
     }, 180);
   });
   search.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" && flatItems.length) { e.preventDefault(); ctx.ui.txSuggestIdx = Math.min((ctx.ui.txSuggestIdx ?? -1) + 1, flatItems.length - 1); ctx.ui.txTyping = true; ctx.ui.txSearchFocused = true; ctx.render(); }
-    else if (e.key === "ArrowUp" && flatItems.length) { e.preventDefault(); ctx.ui.txSuggestIdx = Math.max((ctx.ui.txSuggestIdx ?? -1) - 1, -1); ctx.ui.txTyping = true; ctx.ui.txSearchFocused = true; ctx.render(); }
+    if (e.key === "ArrowDown" && flatItems.length) { e.preventDefault(); ctx.ui.txSuggestIdx = Math.min((ctx.ui.txSuggestIdx ?? -1) + 1, flatItems.length - 1); paintSearchExtras(); }
+    else if (e.key === "ArrowUp" && flatItems.length) { e.preventDefault(); ctx.ui.txSuggestIdx = Math.max((ctx.ui.txSuggestIdx ?? -1) - 1, -1); paintSearchExtras(); }
     else if (e.key === "Enter" && (ctx.ui.txSuggestIdx ?? -1) >= 0 && flatItems[ctx.ui.txSuggestIdx]) { e.preventDefault(); addChip(flatItems[ctx.ui.txSuggestIdx]); }
+    else if (e.key === "Enter") { e.preventDefault(); search.blur(); }
     else if (e.key === "Escape") { search.blur(); }
     else if (e.key === "Backspace" && !search.value && chips.length) { removeChip(chips[chips.length - 1].id); }
   });
-
-  const sugBox = (focused && suggestions.length) ? h("div", { class: "tx-sugs" }, ...suggestions.map((group) => h("div", { class: "tx-sug-group" },
-    h("div", { class: "tx-sug-h", text: `${group.icon} ${group.group}` }),
-    ...group.items.map((item) => {
-      const idx = flatItems.indexOf(item);
-      return h("div", {
-        class: "tx-sug-item" + (idx === activeIdx ? " on" : ""),
-        onmousedown: (e) => { e.preventDefault(); addChip({ type: item.type, label: item.display || item.label, value: item.value }); },
-      }, h("span", { text: item.label }), h("span", { class: "tx-sug-kind", text: group.group }));
-    }),
-  ))) : null;
 
   const searchWrap = h("div", { class: "tx-search" },
     h("div", { class: "tx-search-box" },
       h("span", { class: "tx-search-ico", text: "🔍" }),
       search,
-      q ? h("button", { class: "tx-search-clear", type: "button", text: "×", "aria-label": "Clear search", onclick: () => { ctx.ui.txQuery = ""; ctx.render(); } }) : null,
+      clearSlot,
     ),
-    sugBox,
+    sugSlot,
   );
 
   root.append(h("div", { class: "tx-search-row" },
@@ -295,6 +313,27 @@ export function renderTransactions(root, ctx) {
       }),
     ),
   ));
+  root.append(results);
+  refresh();
+  ctx.ui.searchEl = search;
+  if (typing) { ctx.ui.txTyping = false; keepFocus(search); }
+}
+
+/** Everything under the search row: chips, filters, notices, the selection bar and the list. */
+function renderTxResults(root, ctx, { budget, removeChip }) {
+  const f = ctx.ui.txFilter;
+  const q = ctx.ui.txQuery || "";
+  const chips = ctx.ui.txChips || [];
+  const showReconciled = !!ctx.ui.showReconciled;
+  const rows = filterTxRows(budget, { query: q, chips, filters: f, showReconciled });
+  const selected = ctx.ui.selected;
+  const attentionAll = (budget.transactions || []).filter(needsAttention);
+  const clearAllFilters = () => {
+    ctx.ui.txFilter = blankTxFilters();
+    ctx.ui.txChips = [];
+    ctx.ui.txQuery = "";
+    ctx.render();
+  };
 
   if (chips.length) {
     const row = h("div", { class: "tx-chips" });
@@ -417,8 +456,6 @@ export function renderTransactions(root, ctx) {
     root.append(btn("Show more", { kind: "ghost", onClick: () => { ctx.ui.txLimit = limit + PAGE; ctx.render(); } }));
     root.lastElementChild.classList.add("tx-show-more");
   }
-  ctx.ui.searchEl = search;
-  if (typing) { ctx.ui.txTyping = false; keepFocus(search); }
 }
 
 function signedDisplay(budget, tx) {
