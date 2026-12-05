@@ -1,9 +1,9 @@
 /** The money check: bank cash plus card credit must equal what is in the categories plus Ready to Assign. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as M from "../js/mutate.js?v=1110";
-import * as C from "../js/calc.js?v=1110";
-import { RTA } from "../js/util.js?v=1110";
+import * as M from "../js/mutate.js?v=1111";
+import * as C from "../js/calc.js?v=1111";
+import { RTA } from "../js/util.js?v=1111";
 
 function base() {
   const groups = [{ id: "g1", name: "Everyday" }];
@@ -49,7 +49,7 @@ test("the money check names the first month that stops adding up", () => {
 });
 
 test("the money check shows up in the alerts only when the books are off", async () => {
-  const { collectReminders } = await import("../js/notify.js?v=1110");
+  const { collectReminders } = await import("../js/notify.js?v=1111");
   const b = busy();
   assert.ok(!collectReminders(b, TODAY).some((r) => r.kind === "moneycheck"));
   const bad = { ...b, transactions: [...b.transactions, { id: "ghost", date: "2026-10-20", accountId: "gone", type: "income", amount: 50, payee: "Ghost" }] };

@@ -2,12 +2,12 @@
 import {
   uid, toTitleCase, monthKey, todayKey, addDays, nextMonth, prevMonth, isCard, isBank, ccPayCat,
   isPayFrom, payFromId, round2, deepClone, RTA,
-} from "./util.js?v=1110";
-import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, accountBalances, inflowsOf } from "./calc.js?v=1110";
+} from "./util.js?v=1111";
+import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, accountBalances, inflowsOf } from "./calc.js?v=1111";
 import {
   ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName,
   originalsForCanonical, payeeDefaultCategory, payeeSuggestedCategory,
-} from "./payees.js?v=1110";
+} from "./payees.js?v=1111";
 
 const stamp = () => new Date().toISOString();
 

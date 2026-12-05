@@ -1,18 +1,18 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1110";
-import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1110";
-import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1110";
-import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1110";
-import { requestPermission, scheduleLocal } from "../notify.js?v=1110";
-import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js?v=1110";
-import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1110";
-import { openWhatsNew } from "../whatsnew.js?v=1110";
-import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1110";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1110";
-import { openManageAccess } from "./access.js?v=1110";
-import { openActivity } from "./activity.js?v=1110";
-import { bankSection, openBankSheet } from "./bank.js?v=1110";
-import { householdSection, avatar } from "./household.js?v=1110";
-import { getTimeZone, formatTime } from "../time.js?v=1110";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1111";
+import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1111";
+import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1111";
+import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1111";
+import { requestPermission, scheduleLocal } from "../notify.js?v=1111";
+import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js?v=1111";
+import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1111";
+import { openWhatsNew } from "../whatsnew.js?v=1111";
+import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1111";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1111";
+import { openManageAccess } from "./access.js?v=1111";
+import { openActivity } from "./activity.js?v=1111";
+import { bankSection, openBankSheet } from "./bank.js?v=1111";
+import { householdSection, avatar } from "./household.js?v=1111";
+import { getTimeZone, formatTime } from "../time.js?v=1111";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();

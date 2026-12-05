@@ -1,13 +1,13 @@
 /**
- * View details (Transactions: full swipe right): everything about one transaction, the names its payee had before
+ * View details (Transactions: full swipe right): everything about one transaction, its original payee name from before
  * payees were merged, and, for people who may read the budget's activity (household Owners, the budget's Owner),
  * who added and changed it.
  */
-import { h, btn, openSheet, append } from "../ui.js?v=1110";
-import { TYPE_LABEL, payeeNames, detailRows, changeLines } from "../txInfo.js?v=1110";
-import { listActivity, canManageBudgetAccess } from "../account.js?v=1110";
-import { activityEmoji } from "../activityfmt.js?v=1110";
-import { formatTime } from "../time.js?v=1110";
+import { h, btn, openSheet, append } from "../ui.js?v=1111";
+import { TYPE_LABEL, payeeNames, detailRows, changeLines } from "../txInfo.js?v=1111";
+import { listActivity, canManageBudgetAccess } from "../account.js?v=1111";
+import { activityEmoji } from "../activityfmt.js?v=1111";
+import { formatTime } from "../time.js?v=1111";
 
 function historyItem(budget, ev) {
   const via = ev.source === "bank" ? " · bank sync" : "";
@@ -56,18 +56,12 @@ export function openTxDetails(ctx, tx, { onEdit } = {}) {
       const dl = h("dl", { class: "txd-list" });
       for (const [k, v] of rows) dl.append(h("dt", { text: k }), h("dd", { text: v }));
       append(host, h("section", { class: "txd-sec" }, dl));
-      if (!sb && (names.original || names.bank || names.merged.length)) {
+      if (!sb && (names.original || names.bank)) {
         const pl = h("dl", { class: "txd-list" });
         pl.append(h("dt", { text: "Shown as" }), h("dd", { text: names.shown }));
-        if (names.original) pl.append(h("dt", { text: "Saved as" }), h("dd", { text: names.original }));
+        if (names.original) pl.append(h("dt", { text: "Original payee" }), h("dd", { text: names.original }));
         if (names.bank) pl.append(h("dt", { text: "Bank’s name" }), h("dd", { text: names.bank }));
-        const sec = h("section", { class: "txd-sec" }, h("h3", { class: "txd-h", text: "Payee names" }), pl);
-        if (names.merged.length) {
-          sec.append(
-            h("p", { class: "txd-sub muted", text: `${names.merged.length} other name${names.merged.length === 1 ? "" : "s"} merged into ${names.shown}:` }),
-            h("ul", { class: "txd-merged" }, ...names.merged.map((n) => h("li", { text: n }))),
-          );
-        }
+        const sec = h("section", { class: "txd-sec" }, h("h3", { class: "txd-h", text: "Payee" }), pl);
         append(host, sec);
       }
       if (canHistory) {

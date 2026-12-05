@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 const mem = new Map();
 if (!globalThis.localStorage) globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-const { payeeNames, detailRows, changeLines, signedAmount } = await import("../js/txInfo.js?v=1110");
+const { payeeNames, detailRows, changeLines, signedAmount } = await import("../js/txInfo.js?v=1111");
 
 const budget = {
   accounts: [{ id: "chk", name: "Checking" }], creditCards: [{ id: "visa", name: "Visa" }],
@@ -19,12 +19,13 @@ const budget = {
 const tx = { id: "t1", type: "expense", date: "2026-12-04", amount: 12.5, accountId: "chk", categoryId: "food", originalPayee: "KROGER #123", payee: "Kroger", bankId: "p1", bankName: "KROGER #123", bankPfc: "FOOD_AND_DRINK", cleared: true, note: "milk" };
 budget.transactions = [tx, { id: "t2", originalPayee: "KROGER FUEL 88" }];
 
-test("payee names: shown, saved, and every other name merged into it", () => {
+test("payee names: shown and the original name before the merge (not the other merged names)", () => {
   const n = payeeNames(budget, tx);
   assert.equal(n.shown, "Kroger");
   assert.equal(n.original, "KROGER #123");
   assert.equal(n.bank, "", "the bank's name equals the saved one: listed once");
-  assert.deepEqual(n.merged, ["KROGER FUEL 88"]);
+  assert.equal(n.merged, undefined);
+  assert.deepEqual(payeeNames(budget, { originalPayee: "Kroger" }), { shown: "Kroger", original: "", bank: "" }, "never merged: nothing extra");
 });
 
 test("detail rows", () => {

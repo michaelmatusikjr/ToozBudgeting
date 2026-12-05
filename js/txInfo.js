@@ -1,8 +1,8 @@
 /** View details, the pure part: a transaction's fields, its payee's names, and what an edit changed (plain text). */
-import { fmt, RTA } from "./util.js?v=1110";
-import { displayName, originalsForCanonical } from "./payees.js?v=1110";
-import { isLocked } from "./mutate.js?v=1110";
-import { needsApproval } from "./notify.js?v=1110";
+import { fmt, RTA } from "./util.js?v=1111";
+import { displayName } from "./payees.js?v=1111";
+import { isLocked } from "./mutate.js?v=1111";
+import { needsApproval } from "./notify.js?v=1111";
 
 export const TYPE_LABEL = { expense: "Spending", income: "Income", transfer: "Transfer", payment: "Card payment", adjustment: "Balance adjustment" };
 
@@ -33,18 +33,16 @@ export function signedAmount(budget, tx) {
 }
 
 /**
- * The payee's names: what's shown, the name it was saved with, the bank's own name, and every other name merged into
- * the same payee. Each name once, in that order.
+ * The payee's names for this transaction: what's shown now, the original name it had before payees were merged (only
+ * when it differs), and the bank's own name (only when it differs from both).
  */
 export function payeeNames(budget, tx) {
   const original = tx.originalPayee || tx.payee || "";
   const shown = displayName(budget, original) || tx.payee || "";
-  const merged = shown ? originalsForCanonical(budget, shown).filter((n) => n && n !== shown && n !== original && n !== tx.bankName) : [];
   return {
     shown,
     original: original && original !== shown ? original : "",
     bank: tx.bankName && tx.bankName !== shown && tx.bankName !== original ? tx.bankName : "",
-    merged: [...new Set(merged)].sort((a, b) => a.localeCompare(b)),
   };
 }
 

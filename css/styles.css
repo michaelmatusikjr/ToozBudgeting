@@ -2573,8 +2573,6 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .txd-list dt { color: var(--muted); font-size: 14px; }
 .txd-list dd { margin: 0; font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
 .txd-sub { margin: 10px 0 6px; font-size: 14px; }
-.txd-merged { margin: 0; padding: 10px 14px 10px 30px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
-.txd-merged li + li { margin-top: 4px; }
 .txd-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .txd-ev { display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .txd-ev-ico { font-size: 18px; line-height: 1.3; }

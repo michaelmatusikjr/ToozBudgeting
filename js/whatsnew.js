@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, toast } from "./ui.js?v=1110";
-import { APP_VERSION } from "./util.js?v=1110";
-import { deviceGet, deviceSet } from "./store.js?v=1110";
+import { h, openSheet, btn, toast } from "./ui.js?v=1111";
+import { APP_VERSION } from "./util.js?v=1111";
+import { deviceGet, deviceSet } from "./store.js?v=1111";
 
 const RELEASES = [
   {
@@ -201,7 +201,16 @@ const RELEASES = [
       },
       {
         title: "New swipes on Transactions.",
-        body: "Swipe left: Delete, and Clear or Unclear on the outside (swipe all the way to clear). Swipe right: Edit, and Details on the outside. Details shows everything about a transaction: account, category, splits, note, status, where it came from, every payee name merged into it, and, if you own the budget or the household, who added and changed it and what they changed.",
+        body: "Swipe left: Delete, and Clear or Unclear on the outside (swipe all the way to clear). Swipe right: Edit, and Details on the outside. Details shows everything about a transaction: account, category, splits, note, status, where it came from, the payee's original name from before a merge, and, if you own the budget or the household, who added and changed it and what they changed.",
+      },
+    ],
+  },
+  {
+    version: "1.11.1",
+    slides: [
+      {
+        title: "Details shows the original payee.",
+        body: "In a transaction’s Details, the Payee section now shows the name this transaction had before its payee was merged, instead of every name merged into that payee.",
       },
     ],
   },
