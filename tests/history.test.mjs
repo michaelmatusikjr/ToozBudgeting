@@ -24,7 +24,7 @@ if (!globalThis.indexedDB) {
   globalThis.indexedDB = { open: () => ({ result: null, addEventListener() {}, set onerror(fn) {}, set onsuccess(fn) {}, set onupgradeneeded(fn) {} }) };
 }
 
-const { historyView } = await import("../js/views/budget.js?v=1100");
+const { historyView } = await import("../js/views/budget.js?v=1101");
 
 const months = [];
 for (let y = 2023; y <= 2026; y++) for (let m = 1; m <= 12; m++) months.push(`${y}-${String(m).padStart(2, "0")}`);

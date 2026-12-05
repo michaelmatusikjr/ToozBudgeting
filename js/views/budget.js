@@ -1,21 +1,21 @@
-import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=1100";
-import { formatTime } from "../time.js?v=1100";
-import { deviceGet, deviceSet } from "../store.js?v=1100";
-import { openActionMenu, bindActionMenu } from "../actionMenu.js?v=1100";
-import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=1100";
+import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=1101";
+import { formatTime } from "../time.js?v=1101";
+import { deviceGet, deviceSet } from "../store.js?v=1101";
+import { bindActionMenu, DEFAULT_SIDE } from "../actionMenu.js?v=1101";
+import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=1101";
 import {
   budgetSnapshot, getGoalMetrics, trailingAvg, monthAccessible, budgetStart, furthestMonth, readyToAssign,
   overspentMonths, available, globalFree, catReturned, inflowsOf,
-} from "../calc.js?v=1100";
+} from "../calc.js?v=1101";
 import {
   setAssigned, moveMoney, coverOverspending, planClawback, applyClawback,
   computeMonthAssignments, applyAssignments, setCategory, addCategory, archiveCategory,
   deleteCategory, setMonthNote, addGroup, renameGroup, deleteGroup, moveGroup, moveCategory,
   placeGroup, placeCategory, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions,
-} from "../mutate.js?v=1100";
-import { collectReminders } from "../notify.js?v=1100";
-import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=1100";
-import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=1100";
+} from "../mutate.js?v=1101";
+import { collectReminders } from "../notify.js?v=1101";
+import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=1101";
+import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=1101";
 
 function noteOf(budget, month, cat) {
   return budget.categoryNotes?.[month]?.[cat.id] || "";
@@ -100,6 +100,23 @@ function totalGoalNeeded(cats, snap, month) {
   }, 0);
 }
 
+
+let actionsBound = false;
+/** One page-wide listener: a sideways swipe anywhere on the Budget page (not the tab bar, not over a sheet) opens the menu. */
+function bindBudgetActionsOnce(ctx) {
+  if (!ctx.ui.actionSideLoaded) {
+    ctx.ui.actionSideLoaded = true;
+    deviceGet("actionSide").then((v) => { ctx.ui.actionSide = v === "right" || v === "left" ? v : DEFAULT_SIDE; });
+  }
+  if (actionsBound) return;
+  actionsBound = true;
+  bindActionMenu(document, {
+    getSide: () => ctx.ui.actionSide || DEFAULT_SIDE,
+    getItems: () => ctx.ui.budgetActions || [],
+    blocked: (t) => ctx.nav !== "budget" || !!ctx.ui.reorderMode || document.body.classList.contains("modal-open")
+      || !!document.querySelector(".sheet, .modal, .pad-overlay") || !!(t instanceof Element && t.closest(".tabs, input, textarea, select")),
+  });
+}
 
 const ROLLOVER_OPTS = [
   { value: "rollover", title: "Roll Over", desc: "Leftover carries into next month" },
@@ -401,7 +418,7 @@ export function renderBudget(root, ctx) {
   const totalActivity = Object.values(snap.activity).reduce((s, v) => s + Number(v), 0);
   const totalAvailable = (budget.categories || []).reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
 
-  // Actions live in the swipe menu (js/actionMenu.js): swipe across the page, or tap the grip on the screen edge.
+  // Actions live in the swipe menu (js/actionMenu.js): swipe sideways anywhere on the Budget page.
   const actions = [];
   if (!ro) {
     actions.push(
@@ -413,17 +430,8 @@ export function renderBudget(root, ctx) {
     if (showAssign) actions.push({ icon: "✨", label: "Assign", run: () => openAuto(ctx), tone: "accent" });
   }
   if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
-  const side = ctx.ui.actionSide || "right";
-  if (!ctx.ui.actionSideLoaded) {
-    ctx.ui.actionSideLoaded = true;
-    deviceGet("actionSide").then((v) => { if (v && v !== ctx.ui.actionSide) { ctx.ui.actionSide = v; ctx.render(); } });
-  }
-  const grip = actions.length && side !== "off" ? h("button", {
-    class: `am-grip side-${side}`,
-    type: "button",
-    "aria-label": "Budget actions",
-    onclick: () => openActionMenu({ side, items: actions }),
-  }) : null;
+  ctx.ui.budgetActions = actions;
+  bindBudgetActionsOnce(ctx);
 
   const banner = underfunded.length
     ? h("button", {
@@ -544,11 +552,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  const view = h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, banner, cols, groups, archivedBox, totals, reorderDone, reorder ? null : grip);
-  if (actions.length) {
-    bindActionMenu(view, { getSide: () => ctx.ui.actionSide || "right", getItems: () => actions, blocked: () => !!ctx.ui.reorderMode });
-  }
-  root.append(view);
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, banner, cols, groups, archivedBox, totals, reorderDone));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;

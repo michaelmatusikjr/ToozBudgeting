@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, toast } from "./ui.js?v=1100";
-import { APP_VERSION } from "./util.js?v=1100";
-import { deviceGet, deviceSet } from "./store.js?v=1100";
+import { h, openSheet, btn, toast } from "./ui.js?v=1101";
+import { APP_VERSION } from "./util.js?v=1101";
+import { deviceGet, deviceSet } from "./store.js?v=1101";
 
 const RELEASES = [
   {
@@ -188,7 +188,7 @@ const RELEASES = [
       {
         demo: "arcMenu",
         title: "Budget actions, one swipe away.",
-        body: "The row of colored buttons is gone. On the Budget page, swipe left across the screen (or tap the small handle on the edge): Transaction, Category, Group, Goals and Assign fan out. Keep holding and slide up or down to pick, then let go; or let go first and tap. Pick the side in Settings › Appearance.",
+        body: "The row of colored buttons is gone. On the Budget page, swipe right anywhere and the actions open on the left, with nothing picked yet. Keep holding and move your thumb up or down to turn the menu; let go on an action to run it, or let go first and tap one. Settings › Appearance can switch it to swipe left.",
       },
     ],
   },
@@ -242,27 +242,31 @@ function stageBar() {
 
 const demos = {
   arcMenu(host) {
-    const names = [["🗂️", "Group"], ["🏷️", "Category"], ["＋", "Transaction"], ["🎯", "Goals"], ["✨", "Assign"]];
-    const ys = [-58, -32, -8, 30, 56];
-    const xs = [-40, -72, -92, -88, -62];
-    const items = names.map(([i, t], k) => h("span", { class: "wn-am-item", style: `--x:${xs[k]}px;--y:${ys[k]}px` }, h("i", { text: i }), t));
+    const names = [["🗂️", "Group"], ["🏷️", "Category"], ["＋", "Transaction"], null, ["🎯", "Goals"], ["✨", "Assign"]];
+    const slots = names.map((it) => (it ? h("span", { class: "wn-am-item" }, h("i", { text: it[0] }), it[1]) : h("span", { class: "wn-am-item hub", text: "✕" })));
     const finger = h("span", { class: "wn-finger" });
     const page = h("div", { class: "wn-am-page" }, ...[1, 2, 3, 4].map(() => h("div", { class: "wn-am-line" })));
     const label = h("p", { class: "wn-k wn-cap wn-am-cap", text: "" });
-    const stage = h("div", { class: "wn-am" }, page, ...items, finger, label);
+    const stage = h("div", { class: "wn-am" }, page, ...slots, finger, label);
     host.append(stageBar(), stage);
+    const turn = (pos) => slots.forEach((el, i) => {
+      const d = i - pos;
+      el.style.setProperty("--y", `${d * 26}px`);
+      el.style.setProperty("--x", `${8 + 22 * (1 - Math.min(1, (d / 3) ** 2))}px`);
+      el.style.opacity = stage.classList.contains("open") ? String(Math.max(0.25, 1 - Math.abs(d) * 0.22)) : "";
+      el.classList.toggle("hot", Math.round(pos) === i && i !== 3);
+    });
     const f = (x, y) => { finger.style.transform = `translate(${x}px, ${y}px)`; };
-    const hot = (k) => items.forEach((it, i) => it.classList.toggle("hot", i === k));
     return play([
-      { t: 0, run: () => { stage.classList.remove("open"); hot(-1); finger.className = "wn-finger"; f(0, 0); label.textContent = "Swipe left across the page"; } },
+      { t: 0, run: () => { stage.classList.remove("open"); finger.className = "wn-finger"; f(0, 0); turn(3); label.textContent = "Swipe right anywhere"; } },
       { t: 500, run: () => finger.classList.add("down") },
-      { t: 150, run: () => f(-70, 0) },
-      { t: 300, run: () => { stage.classList.add("open"); label.textContent = "Hold and slide to pick"; } },
-      { t: 600, run: () => { f(-76, -18); hot(2); } },
-      { t: 600, run: () => { f(-66, 22); hot(3); } },
-      { t: 700, run: () => { finger.classList.remove("down"); label.textContent = "Let go to open Goals"; } },
-      { t: 900, run: () => { stage.classList.remove("open"); hot(-1); } },
-    ], 5200);
+      { t: 150, run: () => f(70, 0) },
+      { t: 300, run: () => { stage.classList.add("open"); turn(3); label.textContent = "Nothing picked yet"; } },
+      { t: 800, run: () => { f(70, -22); turn(4); label.textContent = "Move your thumb to turn it"; } },
+      { t: 700, run: () => { f(70, 22); turn(2); } },
+      { t: 700, run: () => { finger.classList.remove("down"); label.textContent = "Let go to open Transaction"; } },
+      { t: 900, run: () => { stage.classList.remove("open"); turn(3); } },
+    ], 5400);
   },
 };
 

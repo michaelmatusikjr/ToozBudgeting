@@ -1,26 +1,26 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1100";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1100";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1100";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1100";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1100";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1100";
-import { renderAccounts } from "./views/accounts.js?v=1100";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=1100";
-import { renderSettings } from "./views/settings.js?v=1100";
-import { registerSW, activateWaiting } from "./pwa.js?v=1100";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1100";
-import { pushCleanupOnce } from "./push.js?v=1100";
-import { bankOnOpen } from "./banksync.js?v=1100";
-import { normalizeBudget } from "./mutate.js?v=1100";
-import { announceIfUpdated } from "./whatsnew.js?v=1100";
-import { startThemeClock } from "./theme.js?v=1100";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1100";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1100";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1100";
-import { setTimeZoneOverride } from "./time.js?v=1100";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1101";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1101";
+import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1101";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1101";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1101";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1101";
+import { renderAccounts } from "./views/accounts.js?v=1101";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=1101";
+import { renderSettings } from "./views/settings.js?v=1101";
+import { registerSW, activateWaiting } from "./pwa.js?v=1101";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1101";
+import { pushCleanupOnce } from "./push.js?v=1101";
+import { bankOnOpen } from "./banksync.js?v=1101";
+import { normalizeBudget } from "./mutate.js?v=1101";
+import { announceIfUpdated } from "./whatsnew.js?v=1101";
+import { startThemeClock } from "./theme.js?v=1101";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1101";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1101";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1101";
+import { setTimeZoneOverride } from "./time.js?v=1101";
 // 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
 // to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=1100").catch(() => {});
+if (devToolsWanted()) await import("./dev/testtools.js?v=1101").catch(() => {});
 function devToolsWanted() {
   try {
     const q = new URLSearchParams(location.search).get("devtools");

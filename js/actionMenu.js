@@ -1,54 +1,61 @@
 /**
- * The budget page's action menu: swipe sideways across the page and a fan of actions opens in an arc on one side,
- * the page behind blurring out. Keep holding and slide the thumb up or down the arc to pick, then let go to run it;
- * or let go first and tap. The center of the arc is a neutral spot, so letting go right after the swipe never runs
- * anything by accident.
+ * The budget page's action menu. Swipe sideways anywhere on the page: the menu opens in the same place every time
+ * (middle of the screen, on the side picked in Settings) as a wheel of evenly spaced actions with an empty slot in the
+ * middle. Keep holding and move the thumb up or down: the wheel turns, the action in the middle lights up, and
+ * letting go runs it. Letting go while the middle is empty leaves the menu open; then tap an action, or tap outside
+ * to close.
  */
-import { h } from "./ui.js?v=1100";
+import { h } from "./ui.js?v=1101";
+import { OPEN_AT, START, neutralIndex, slotOf, wheelPos, selectedAt, slotPlace } from "./arc.js?v=1101";
 
-import { arcAngles, pickIndex, RADIUS, OPEN_AT, START } from "./arc.js?v=1100";
+/** Default: swipe right, and the menu opens on the left. */
+export const DEFAULT_SIDE = "left";
 
 let current = null; // the open menu, if any
 
 export function closeActionMenu() { current?.close(); }
+export const actionMenuOpen = () => !!current;
 
-/**
- * Open the menu. side: "left" | "right" (which edge it fans from); y: the arc's center height on screen;
- * items: [{ icon, label, run, tone }].
- */
-export function openActionMenu({ side = "right", y = innerHeight / 2, items }) {
+function buzz(ms) { try { navigator.vibrate?.(ms); } catch { /* not supported */ } }
+
+/** Open the menu. side: "left" | "right"; items: [{ icon, label, run, tone }] top to bottom. */
+export function openActionMenu({ side = DEFAULT_SIDE, items }) {
   current?.close(true);
   if (!items?.length) return null;
-  const angles = arcAngles(items.length);
-  const cy = Math.max(RADIUS + 40, Math.min(innerHeight - RADIUS - 90, y));
-  const cx = side === "right" ? innerWidth : 0;
-  let picked = -1;
-  const cells = items.map((it, i) => {
-    const a = (angles[i] * Math.PI) / 180;
-    const x = Math.cos(a) * RADIUS, yy = Math.sin(a) * RADIUS;
-    const el = h("button", {
-      type: "button",
-      class: `am-item${it.tone ? ` tone-${it.tone}` : ""}`,
-      style: `--x:${side === "right" ? -x : x}px;--y:${yy}px;--i:${i}`,
-      onclick: (e) => { e.stopPropagation(); run(i); },
-    }, h("span", { class: "am-ico", text: it.icon }), h("span", { class: "am-label", text: it.label }));
-    return el;
-  });
-  const hub = h("span", { class: "am-hub", "aria-hidden": "true", text: "✕" });
-  const fan = h("div", { class: `am-fan side-${side}`, style: `top:${cy}px` }, hub, ...cells);
+  const n = items.length;
+  let pos = neutralIndex(n), picked = -1, tapMode = false;
+  const cells = items.map((it, i) => h("button", {
+    type: "button",
+    class: `am-item${it.tone ? ` tone-${it.tone}` : ""}`,
+    onclick: (e) => { e.stopPropagation(); if (tapMode) run(i); },
+  }, h("span", { class: "am-ico", text: it.icon }), h("span", { class: "am-label", text: it.label })));
+  const hub = h("button", { type: "button", class: "am-hub", "aria-label": "Close", text: "✕", onclick: (e) => { e.stopPropagation(); close(); } });
+  const fan = h("div", { class: `am-fan side-${side}` }, hub, ...cells);
   const scrim = h("div", { class: "am-scrim", onclick: () => close() });
   const wrap = h("div", { class: "am-wrap", role: "menu", "aria-label": "Budget actions" }, scrim, fan);
+  const place = () => {
+    const open = wrap.classList.contains("open");
+    cells.forEach((c, i) => {
+      const p = slotPlace(slotOf(i, n), pos);
+      c.style.setProperty("--y", `${p.y.toFixed(1)}px`);
+      c.style.setProperty("--inset", `${p.inset.toFixed(1)}px`);
+      c.style.opacity = open ? p.opacity.toFixed(2) : "";
+    });
+    const hp = slotPlace(neutralIndex(n), pos);
+    hub.style.setProperty("--y", `${hp.y.toFixed(1)}px`);
+    hub.style.setProperty("--inset", `${hp.inset.toFixed(1)}px`);
+  };
   document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("open"));
+  place();
+  requestAnimationFrame(() => { wrap.classList.add("open"); place(); });
   const onKey = (e) => { if (e.key === "Escape") close(); };
   window.addEventListener("keydown", onKey);
-  hub.addEventListener("click", () => close());
 
   function highlight(i) {
     if (i === picked) return;
     picked = i;
     cells.forEach((c, k) => c.classList.toggle("hot", k === i));
-    if (i >= 0) { try { navigator.vibrate?.(8); } catch { /* not supported */ } }
+    buzz(i >= 0 ? 8 : 4);
   }
   function close(now) {
     if (current?.wrap !== wrap) return;
@@ -66,40 +73,57 @@ export function openActionMenu({ side = "right", y = innerHeight / 2, items }) {
   }
   current = {
     wrap, close,
-    track: (fx, fy) => highlight(pickIndex(angles, cx, cy, fx, fy)),
-    release: () => { if (picked >= 0) run(picked); },
+    /** dy: thumb travel since the menu opened (negative = up). */
+    turn: (dy) => {
+      pos = wheelPos(n, dy);
+      wrap.classList.add("turning");
+      place();
+      highlight(selectedAt(n, pos));
+    },
+    release: () => {
+      wrap.classList.remove("turning");
+      if (picked >= 0) { run(picked); return; }
+      // Nothing in the middle: settle back to the empty slot and wait for a tap.
+      pos = neutralIndex(n);
+      place();
+      tapMode = true;
+      wrap.classList.add("tap");
+    },
   };
   return current;
 }
 
 /**
- * Swipe sideways on `el` to open the menu. getSide() → "left" | "right" | "off"; getItems() → items.
- * Swiping toward the middle from the chosen side opens it (side "right": swipe left).
+ * Open the menu with a sideways swipe anywhere on the page. getSide() → "left" | "right" (the menu's side; swiping
+ * away from that side opens it). blocked(target) → true to ignore a touch.
  */
-export function bindActionMenu(el, { getSide, getItems, blocked = () => false }) {
-  let x0 = 0, y0 = 0, lock = null, active = false, menu = null;
-  el.addEventListener("touchstart", (e) => {
+export function bindActionMenu(target, { getSide, getItems, blocked = () => false }) {
+  let x0 = 0, y0 = 0, lock = null, active = false, menu = null, openY = 0;
+  target.addEventListener("touchstart", (e) => {
     active = false; lock = null; menu = null;
-    if (e.touches.length !== 1 || blocked() || getSide() === "off") return;
-    if (e.target.closest("input, textarea, select, .bud-reorder-handle, .sheet")) return;
+    if (e.touches.length !== 1 || current || blocked(e.target)) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; active = true;
   }, { passive: true });
-  el.addEventListener("touchmove", (e) => {
+  target.addEventListener("touchmove", (e) => {
     if (!active) return;
     const t = e.touches[0];
     const dx = t.clientX - x0, dy = t.clientY - y0;
     if (!lock) {
       if (Math.abs(dx) < START && Math.abs(dy) < START) return;
-      const side = getSide();
-      const toward = side === "right" ? dx < 0 : dx > 0;
+      const toward = getSide() === "right" ? dx < 0 : dx > 0;
       if (Math.abs(dx) > Math.abs(dy) * 1.3 && toward) lock = "h"; else { lock = "v"; active = false; return; }
     }
     if (e.cancelable) e.preventDefault();
-    if (!menu && Math.abs(dx) >= OPEN_AT) {
-      menu = openActionMenu({ side: getSide(), y: y0, items: getItems() });
-      try { navigator.vibrate?.(10); } catch { /* not supported */ }
+    if (!menu) {
+      if (Math.abs(dx) < OPEN_AT) return;
+      const items = getItems();
+      if (!items.length) { active = false; return; }
+      menu = openActionMenu({ side: getSide(), items });
+      openY = t.clientY;
+      buzz(10);
+      return;
     }
-    menu?.track(t.clientX, t.clientY);
+    menu.turn(t.clientY - openY);
   }, { passive: false });
   const end = () => {
     if (!active) return;
@@ -107,6 +131,6 @@ export function bindActionMenu(el, { getSide, getItems, blocked = () => false })
     menu?.release();
     menu = null;
   };
-  el.addEventListener("touchend", end);
-  el.addEventListener("touchcancel", () => { active = false; menu = null; });
+  target.addEventListener("touchend", end);
+  target.addEventListener("touchcancel", () => { if (active) menu?.release(); active = false; menu = null; });
 }

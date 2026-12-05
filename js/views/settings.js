@@ -1,17 +1,17 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1100";
-import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1100";
-import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1100";
-import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1100";
-import { requestPermission, scheduleLocal } from "../notify.js?v=1100";
-import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1100";
-import { openWhatsNew } from "../whatsnew.js?v=1100";
-import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1100";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1100";
-import { openManageAccess } from "./access.js?v=1100";
-import { openActivity } from "./activity.js?v=1100";
-import { bankSection, openBankSheet } from "./bank.js?v=1100";
-import { householdSection, avatar } from "./household.js?v=1100";
-import { getTimeZone, formatTime } from "../time.js?v=1100";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1101";
+import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1101";
+import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1101";
+import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1101";
+import { requestPermission, scheduleLocal } from "../notify.js?v=1101";
+import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1101";
+import { openWhatsNew } from "../whatsnew.js?v=1101";
+import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1101";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1101";
+import { openManageAccess } from "./access.js?v=1101";
+import { openActivity } from "./activity.js?v=1101";
+import { bankSection, openBankSheet } from "./bank.js?v=1101";
+import { householdSection, avatar } from "./household.js?v=1101";
+import { getTimeZone, formatTime } from "../time.js?v=1101";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();
@@ -352,11 +352,11 @@ async function appearanceSection(ctx, theme) {
     ));
   }
   const sideSel = h("select", { class: "input", "aria-label": "Budget actions menu side" });
-  for (const [v, t] of [["right", "Swipe left · menu opens on the right"], ["left", "Swipe right · menu opens on the left"]]) sideSel.append(h("option", { value: v, text: t }));
-  sideSel.value = (await deviceGet("actionSide")) || "right";
+  for (const [v, t] of [["left", "Swipe right · menu opens on the left"], ["right", "Swipe left · menu opens on the right"]]) sideSel.append(h("option", { value: v, text: t }));
+  sideSel.value = (await deviceGet("actionSide")) || "left";
   sideSel.addEventListener("change", async () => { await deviceSet("actionSide", sideSel.value); ctx.ui.actionSide = sideSel.value; toast("Saved"); });
   kids.push(h("div", { class: "theme-night-toggle" }, field("Budget actions menu", sideSel),
-    h("p", { class: "hint", text: "On the Budget page, swipe across the screen (or tap the small handle on the edge) for Transaction, Category, Group, Goals and Assign. Keep holding and slide up or down to pick, or let go and tap." })));
+    h("p", { class: "hint", text: "On the Budget page, swipe sideways anywhere for Transaction, Category, Group, Goals and Assign. Keep holding and move your thumb up or down to turn the menu; let go on an action to run it, or let go first and tap." })));
   return setSec("Appearance", h("div", { class: "set-card set-appearance" }, ...kids));
 }
 

@@ -1,8 +1,8 @@
-import { h, field, textInput, btn, toast, devHooks, openAmountPad } from "../ui.js?v=1100";
-import { genUserId, guestSuffix, toTitleCase, uid, fmt, monthKey } from "../util.js?v=1100";
-import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../mutate.js?v=1100";
-import { importData } from "../store.js?v=1100";
-import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL } from "../account.js?v=1100";
+import { h, field, textInput, btn, toast, devHooks, openAmountPad } from "../ui.js?v=1101";
+import { genUserId, guestSuffix, toTitleCase, uid, fmt, monthKey } from "../util.js?v=1101";
+import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../mutate.js?v=1101";
+import { importData } from "../store.js?v=1101";
+import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL } from "../account.js?v=1101";
 
 function logo(title = "ToozBudgeting") {
   return h("div", { class: "gate-brand" },
