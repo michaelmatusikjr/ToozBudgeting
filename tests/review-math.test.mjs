@@ -1,11 +1,11 @@
 /** Regressions for the adversarial review's money findings (income from the ledger, cards, edits, deletes). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as M from "../js/mutate.js?v=162";
-import * as C from "../js/calc.js?v=162";
-import * as S from "../js/store.js?v=162";
-import { newer } from "../js/syncmerge.js?v=162";
-import { RTA } from "../js/util.js?v=162";
+import * as M from "../js/mutate.js?v=163";
+import * as C from "../js/calc.js?v=163";
+import * as S from "../js/store.js?v=163";
+import { newer } from "../js/syncmerge.js?v=163";
+import { RTA } from "../js/util.js?v=163";
 
 function base({ cash = 1000, card = 0 } = {}) {
   const groups = [{ id: "g1", name: "Everyday" }];
@@ -241,7 +241,7 @@ test("a card can't be deleted while a bank payment or transfer still points at i
 });
 
 test("reconciled expense: category can change (also to Ready to Assign), not to a card payment; opening balances never need one", async () => {
-  const { needsApproval } = await import("../js/notify.js?v=162");
+  const { needsApproval } = await import("../js/notify.js?v=163");
   let b = base();
   const acct = "chk";
   const cat = "c0";

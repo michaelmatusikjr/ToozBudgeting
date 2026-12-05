@@ -1,4 +1,4 @@
-import { normalizeMerge, uid } from "./util.js?v=162";
+import { normalizeMerge, uid } from "./util.js?v=163";
 
 export const wordsMatch = (a, b) => {
   if (!a || !b || a.length < 3 || b.length < 3) return false;
@@ -17,10 +17,81 @@ export function getSharedWordsDefault(names) {
 
 let mergeMemo = null;
 
+// Words that say nothing about which merchant it is. They never count as a match, and a name made only of them
+// (like "Cash" or "Transfer") is never suggested.
+const FILLER = new Set(("a an and the of at for in on to by n y de el la " +
+  "payment paymnt pymt pmt transfer xfer ach debit credit pos purchase online card srvc svc deposit withdrawal recurring " +
+  "autopay mobile bill pay cash back bank checking savings chk sav ref id memo fee atm funds cr dr new " +
+  "inc llc co corp company ltd www com net org us usa gov tx").split(" "));
+// Everyday words that are a merchant's name only together with another word. On its own, one of these
+// ("Tacos", "Texas", "Home") can't claim a longer name ("Tacos El Gordo", "Texas Roadhouse", "Home Depot").
+const COMMON = new Set(("texas dallas mckinney plano frisco allen collin american national great united first city county " +
+  "north south east west central royal golden blue red green little big best super happy good old home house " +
+  "taco tacos pizza coffee cafe grill bar burger burgers sushi bbq kitchen restaurant cantina donut donuts bakery " +
+  "market store shop shops center club golf school church park pet pets auto car gas food foods sport sports " +
+  "nails nail salon spa hair beauty dental medical health pharmacy hotel airlines express plus depot outlet " +
+  "supply supplies books book toys fitness gym zoo travel insurance interest wire rewards").split(" "));
+
+// Payment-processor tags in front of the merchant ("TST* Rudy's", "SQ *Coffee", "PY *McKinney Baseball").
+const PROCESSOR = new Set(["tst", "sq", "py", "sp", "cl", "dd", "pp", "paypal", "zelle", "venmo"]);
+
+/** The words that identify the merchant: noise, card masks, reference numbers, dates, filler and processor tags removed. */
+export function merchantWords(name, exclude = new Set()) {
+  const raw = String(name || "").split(/\s+/).filter(Boolean)
+    .filter((t) => !t.includes("**") && !t.startsWith("#") && !/^\$/.test(t));
+  const words = [];
+  for (const t of raw) {
+    const w = normalizeMerge(t.replace(/\.(com|net|org|us|gov|co)\b/gi, ""));
+    if (!w) continue;
+    if ((w.match(/\d/g) || []).length >= 3) continue; // reference numbers, card digits, dates, store numbers
+    if (/^\d+$/.test(w)) continue;
+    for (const part of w.split(" ")) words.push(part);
+  }
+  while (words.length && PROCESSOR.has(words[0])) words.shift();
+  if (words[0] === "apple" && words[1] === "cash") words.splice(0, 2);
+  return words.filter((w) => !FILLER.has(w) && !exclude.has(w));
+}
+
+// A card payment, transfer or paycheck is a different thing from shopping at the same name
+// ("TARGET CARD SRVC PAYMENT" is not "Target").
+const KIND_WORDS = { payment: "pay", paymnt: "pay", pymt: "pay", pmt: "pay", autopay: "pay", transfer: "xfer", xfer: "xfer", payroll: "payroll" };
+function nameKind(name) {
+  const kinds = new Set();
+  for (const w of normalizeMerge(name).split(" ")) if (KIND_WORDS[w]) kinds.add(KIND_WORDS[w]);
+  return [...kinds].sort().join(",");
+}
+
+function editDistanceAtMostOne(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/** Same merchant: equal once noise is gone, one name is the start of the other, or one typo apart on a long name. */
+function sameMerchant(a, b) {
+  if (!a.words.length || !b.words.length) return false;
+  if (a.kind !== b.kind) return false;
+  if (a.compact === b.compact) return true;
+  const [s, l] = a.words.length <= b.words.length ? [a, b] : [b, a];
+  if (s.words.length === 1 && l.words.length > 1 && COMMON.has(s.words[0])) return false;
+  // A cut-off last word ("Well Within Chiroprac") counts only after at least one whole word, so "Apple" never
+  // matches "Applebee's".
+  if (s.words.every((w, i) => w === l.words[i] || (i > 0 && i === s.words.length - 1 && w.length >= 4 && l.words[i]?.startsWith(w)))) return true;
+  return Math.min(a.compact.length, b.compact.length) >= 8 && editDistanceAtMostOne(a.compact, b.compact);
+}
+
 /**
- * Groups of payee names that look like the same merchant. Words "match" when one starts with the other
- * (3+ letters), so two matching words always share their first three letters: names are indexed by those,
- * and only names sharing a three-letter start are compared. The same inputs return the last answer.
+ * Groups of payee names that look like the same merchant (see sameMerchant). Every member of a group matches every
+ * other, so a short name like "Zelle" or "Texas" can't pull unrelated names together. The same inputs return the
+ * last answer.
  */
 export function buildMergeGroups(canonicals, rejected = [], excludeWords = []) {
   if (!canonicals || canonicals.length < 2) return [];
@@ -28,49 +99,34 @@ export function buildMergeGroups(canonicals, rejected = [], excludeWords = []) {
   if (mergeMemo?.key === memoKey) return mergeMemo.groups.map((g) => [...g]);
   const rejectedSet = pairKeys(rejected);
   const isPairRejected = (a, b) => rejectedSet.has([a, b].sort().join("|||"));
-  const excludeNormed = new Set(excludeWords.map((w) => normalizeMerge(w)).filter((w) => w.length > 0));
-  const normed = canonicals.map((n, idx) => {
-    const allWords = normalizeMerge(n).split(" ").filter((w) => w.length >= 3);
-    const words = allWords.filter((w) => !excludeNormed.has(w));
-    return { canonical: n, words, firstWord: words[0] || "", idx };
-  });
-  const byFirst = new Map();
-  const byAny = new Map();
-  const index = (map, key, i) => { let l = map.get(key); if (!l) map.set(key, (l = new Set())); l.add(i); };
-  for (const x of normed) {
-    if (x.firstWord) index(byFirst, x.firstWord.slice(0, 3), x.idx);
-    for (const w of x.words) index(byAny, w.slice(0, 3), x.idx);
+  const exclude = new Set(excludeWords.map((w) => normalizeMerge(w)).filter(Boolean));
+  const items = canonicals.map((n, idx) => {
+    const words = merchantWords(n, exclude);
+    return { canonical: n, words, compact: words.join(""), kind: nameKind(n), idx };
+  }).filter((x) => x.words.length && x.compact.length >= 3);
+  // Matches share their first three letters, so only names with the same start are compared.
+  const byStart = new Map();
+  for (const x of items) {
+    const k = x.compact.slice(0, 3);
+    let l = byStart.get(k); if (!l) byStart.set(k, (l = [])); l.push(x);
   }
-  const candidates = (a, pred) => {
-    const out = new Set();
-    const add = (map, w) => { for (const i of map.get(w.slice(0, 3)) || []) out.add(i); };
-    if (a.firstWord) { add(byFirst, a.firstWord); if (pred === "any") add(byAny, a.firstWord); }
-    if (pred === "any") for (const w of a.words) add(byAny, w);
-    return [...out].sort((x, y) => x - y).map((i) => normed[i]);
-  };
-  const sharesWords = (a, b) =>
-    (a.firstWord && b.firstWord && wordsMatch(a.firstWord, b.firstWord)) ||
-    a.words.some((aw) => b.words.some((bw) => wordsMatch(aw, bw)));
-  const canJoin = (b, group) => !group.some((m) => isPairRejected(m.canonical, b.canonical));
-  const groups = [];
+  // Shorter names first, so "Chipotle" anchors "Chipotle Mexican Grill" rather than the other way round.
+  const order = [...items].sort((a, b) => a.words.length - b.words.length || a.compact.length - b.compact.length || a.idx - b.idx);
   const assigned = new Set();
-  const collect = (pred) => {
-    for (const a of normed) {
-      if (assigned.has(a.canonical) || (pred === "first" && !a.firstWord)) continue;
-      const group = [a];
-      for (const b of candidates(a, pred)) {
-        if (b === a || assigned.has(b.canonical)) continue;
-        const ok = pred === "first" ? b.firstWord && wordsMatch(a.firstWord, b.firstWord) : sharesWords(a, b);
-        if (ok && canJoin(b, group)) group.push(b);
-      }
-      if (group.length > 1) {
-        group.forEach((m) => assigned.add(m.canonical));
-        groups.push(group.map((m) => m.canonical));
-      }
+  const groups = [];
+  for (const a of order) {
+    if (assigned.has(a.idx)) continue;
+    const group = [a];
+    for (const b of byStart.get(a.compact.slice(0, 3)) || []) {
+      if (b === a || assigned.has(b.idx)) continue;
+      if (group.every((m) => sameMerchant(m, b) && !isPairRejected(m.canonical, b.canonical))) group.push(b);
     }
-  };
-  collect("first");
-  collect("any");
+    if (group.length > 1) {
+      group.forEach((m) => assigned.add(m.idx));
+      groups.push(group.sort((x, y) => x.idx - y.idx).map((m) => m.canonical));
+    }
+  }
+  groups.sort((g1, g2) => canonicals.indexOf(g1[0]) - canonicals.indexOf(g2[0]));
   mergeMemo = { key: memoKey, groups };
   return groups.map((g) => [...g]);
 }

@@ -1,10 +1,10 @@
 /**
  * Settings → Budgets → Manage Access for one budget (WU-49).
  */
-import { h, btn, openSheet, field, toast, confirmDialog, btnRow } from "../ui.js?v=162";
+import { h, btn, openSheet, field, toast, confirmDialog, btnRow } from "../ui.js?v=163";
 import {
   listBudgetAccess, setBudgetAccess, ROLE_LABEL, budgetAccessControl,
-} from "../account.js?v=162";
+} from "../account.js?v=163";
 
 const ACCESS_OPTIONS = [
   ["owner", "Owner"],
