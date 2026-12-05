@@ -28,7 +28,7 @@ Stop before each production step and get Mickey's OK.
 5. **Deploy the Worker** (`toozbudgeting-bank` in `worker-bank/`, version 2.2.0). Do not deploy until he says so. Then check `/health` says `"ok": true` and `"version": "2.2.0"`.
 6. **Check each person's access** against the roles mapping. Also sign in once on a real iPhone from the installed app: redirect sign-in now needs a short-lived cookie (`tz_signin`) to match, which closes a login-forgery hole, and only a real iPhone can confirm Safari keeps it across Google's page.
 6b. **Drop the old Daily Tracker link tables:** `worker-bank/migrations/0006_drop_app_links.sql`, after the 2.2.0 Worker is live. This deletes the sealed Daily Tracker sign-in keys stored there. Needs Mickey's OK like the other live steps.
-7. **Merge `parity-build` into `main`**, with a What's New entry and a version bump. GitHub Pages publishes `main`. Current app version is `1.5.4` in `js/util.js`. Cache-bust query is `?v=154`. Service worker cache is `tooz-shell-v18`. Bump those together when this ships (the cache name must change so phones pick up the 4 newly precached files). Every device should update before the import is loaded: older app versions still keep income as a monthly total.
+7. **Merge `parity-build` into `main`**, with a What's New entry and a version bump. GitHub Pages publishes `main`. Shipped as app version `1.6.0` (`js/util.js`), cache-bust `?v=160`, service worker cache `tooz-shell-v19`. Every device should update before the import is loaded: older app versions still keep income as a monthly total.
 
    **Done (Dec 4, Claude):** `main`'s later Worker work (pull requests #4, #5 and #7, through `5739e06`) is merged into this branch, so `main` can merge cleanly (with Mickey's OK).
 

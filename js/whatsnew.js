@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, icon, toast } from "./ui.js?v=154";
-import { APP_VERSION } from "./util.js?v=154";
-import { deviceGet, deviceSet } from "./store.js?v=154";
+import { h, openSheet, btn, icon, toast } from "./ui.js?v=160";
+import { APP_VERSION } from "./util.js?v=160";
+import { deviceGet, deviceSet } from "./store.js?v=160";
 
 const RELEASES = [
   {
@@ -131,6 +131,21 @@ const RELEASES = [
         demo: "inbox",
         title: "Banks for everyone.",
         body: "Bank transactions come in once for the whole household. Owners connect banks and invite people. View-only people can look but not change anything.",
+      },
+    ],
+  },
+  {
+    version: "1.6.0",
+    slides: [
+      {
+        demo: "plan",
+        title: "Your budget, the way YNAB counts it.",
+        body: "Income comes straight from your transactions, so two phones adding income in the same month no longer overwrite each other. Credit card payment categories, Ready to Assign and every category now match YNAB month by month.",
+      },
+      {
+        demo: "lists",
+        title: "See who changed what.",
+        body: "Owners can open a budget's Activity in Settings → Budgets: who added, changed or deleted each item, and when. Access is set per budget, so someone can edit one budget and only view another.",
       },
     ],
   },

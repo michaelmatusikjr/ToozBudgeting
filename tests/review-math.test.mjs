@@ -1,11 +1,11 @@
 /** Regressions for the adversarial review's money findings (income from the ledger, cards, edits, deletes). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as M from "../js/mutate.js?v=154";
-import * as C from "../js/calc.js?v=154";
-import * as S from "../js/store.js?v=154";
-import { newer } from "../js/syncmerge.js?v=154";
-import { RTA } from "../js/util.js?v=154";
+import * as M from "../js/mutate.js?v=160";
+import * as C from "../js/calc.js?v=160";
+import * as S from "../js/store.js?v=160";
+import { newer } from "../js/syncmerge.js?v=160";
+import { RTA } from "../js/util.js?v=160";
 
 function base({ cash = 1000, card = 0 } = {}) {
   const groups = [{ id: "g1", name: "Everyday" }];

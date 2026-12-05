@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { importData, exportData } from "../js/store.js?v=154";
+import { importData, exportData } from "../js/store.js?v=160";
 
 const ref = JSON.parse(readFileSync(new URL("../../ref-testdata.json", import.meta.url), "utf8"));
 
