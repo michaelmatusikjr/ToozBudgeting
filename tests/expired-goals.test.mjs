@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../js/mutate.js?v=191";
+import { expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../js/mutate.js?v=192";
 
 function budget(cats) {
   return { categories: cats, t: 1 };

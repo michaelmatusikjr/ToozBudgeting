@@ -2537,3 +2537,9 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .wn-theme-row.dim { opacity: .75; }
 .wn-theme-btn { display: inline-block; margin-top: 8px; padding: 4px 14px; border-radius: 10px; background: var(--t-accent); color: var(--t-bg); font-weight: 700; font-size: 13px; transition: background-color .5s, color .5s; }
 @media (prefers-reduced-motion: reduce) { .wn-tx, .wn-well, .wn-finger, .wn-pull, .wn-ro, .wn-bar, .wn-theme-stage { transition: none; animation: none; } }
+/* 1.9.2: What's new — older updates as a text list */
+.wn-earlier { max-height: 56dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.wn-ver { margin: 0 0 14px; }
+.wn-ver ul { margin: 6px 0 0; padding-left: 18px; }
+.wn-ver li { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+.wn-ver li strong { color: var(--ink); }
