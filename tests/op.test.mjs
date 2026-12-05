@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { freshBudgetShell, addAccount, addCategory, normalizeBudget, setAssigned, moveMoney } from "../js/mutate.js?v=160";
-import { exportData, recordsForPush } from "../js/store.js?v=160";
-import { fmt, monthKey } from "../js/util.js?v=160";
-import { opMove } from "../js/op.js?v=160";
+import { freshBudgetShell, addAccount, addCategory, normalizeBudget, setAssigned, moveMoney } from "../js/mutate.js?v=161";
+import { exportData, recordsForPush } from "../js/store.js?v=161";
+import { fmt, monthKey } from "../js/util.js?v=161";
+import { opMove } from "../js/op.js?v=161";
 
 function sampleBudget() {
   let b = normalizeBudget(freshBudgetShell("Family", "u1"));
