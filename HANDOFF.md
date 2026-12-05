@@ -132,7 +132,7 @@ A separate delight review of ToozBudgeting is queued for later. Do not start it 
 ## Rules for whoever continues
 
 - Branch: `parity-build` (or a working branch from it). Moving `parity-build` needs Mickey's OK.
-- No push to `main`, no merge, no pull request, without Mickey's OK on that step.
+- Publishing app updates to `main` (fast-forward from `parity-build`, after tests pass and a browser check) no longer needs a separate OK: Mickey said so on Dec 5. Pull requests, server deploys, migrations and live D1 changes still need his OK on that step.
 - No deploy, no migration, no live D1, without Mickey's OK on that step.
 - No database backup. He declined it.
 - Do not load the YNAB import into production until the new app is live and he says to load it.
