@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hasBudgetAccess, isViewOnlyBudget, isHouseholdOwner } from "../js/account.js?v=166";
-import { recordsToDropForAccess, explode } from "../js/store.js?v=166";
+import { hasBudgetAccess, isViewOnlyBudget, isHouseholdOwner } from "../js/account.js?v=167";
+import { recordsToDropForAccess, explode } from "../js/store.js?v=167";
 
 test("guest mode is never view-only and can see every local budget", () => {
   assert.equal(isViewOnlyBudget(null, "Family"), false);

@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, icon, toast } from "./ui.js?v=166";
-import { APP_VERSION } from "./util.js?v=166";
-import { deviceGet, deviceSet } from "./store.js?v=166";
+import { h, openSheet, btn, icon, toast } from "./ui.js?v=167";
+import { APP_VERSION } from "./util.js?v=167";
+import { deviceGet, deviceSet } from "./store.js?v=167";
 
 const RELEASES = [
   {
@@ -146,6 +146,16 @@ const RELEASES = [
         demo: "lists",
         title: "See who changed what.",
         body: "Owners can open a budget's Activity in Settings → Budgets: who added, changed or deleted each item, and when. Access is set per budget, so someone can edit one budget and only view another.",
+      },
+    ],
+  },
+  {
+    version: "1.6.7",
+    slides: [
+      {
+        demo: "plan",
+        title: "A money check that runs itself.",
+        body: "Every dollar in your accounts should be in a category or in Ready to Assign. If they ever stop adding up, a 🧮 alert names the month it started, so a mistake is caught right away instead of weeks later.",
       },
     ],
   },

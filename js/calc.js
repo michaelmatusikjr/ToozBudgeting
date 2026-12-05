@@ -1,5 +1,5 @@
 /** Zero-based budget math. Matches the ToozBudgeting rules: rollover, return, max, date goals, RTA. */
-import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js?v=166";
+import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js?v=167";
 
 const EMPTY = Object.freeze({});
 const spentCache = new WeakMap();
@@ -571,6 +571,62 @@ export function overspentMonths(budget, today = monthKey()) {
     guard++;
   }
   return out;
+}
+
+/**
+ * Money check: every dollar in the bank (plus any credit sitting on a card) must be in a category or in
+ * Ready to Assign. Holds to the cent on every month of the imported YNAB budgets once three known
+ * differences are allowed for: this month's credit overspending (spent on a card, not yet budgeted, so it is
+ * card debt rather than missing cash), spending with no category yet (Fix Transactions lists it), and the
+ * frozen inflowAdjust carried from budgets that stored a monthly total.
+ */
+export function moneyGap(budget, mk, today = monthKey()) {
+  const end = `${mk}-31`;
+  const cards = new Set((budget.creditCards || []).map((c) => c.id));
+  const bal = {};
+  for (const a of budget.accounts || []) bal[a.id] = Number(a.balance) || 0;
+  for (const c of budget.creditCards || []) bal[c.id] = Number(c.balance) || 0;
+  let uncategorized = 0;
+  for (const tx of budget.transactions || []) {
+    if (!tx.date || tx.date > end) continue;
+    if (bal[tx.accountId] !== undefined) bal[tx.accountId] += txBalanceEffect(tx, cards.has(tx.accountId));
+    if (tx.type === "expense" && !tx.categoryId && !tx.splits?.length && !cards.has(tx.accountId)) uncategorized += Number(tx.amount) || 0;
+  }
+  let have = 0;
+  for (const a of budget.accounts || []) have += bal[a.id];
+  for (const c of budget.creditCards || []) have += Math.max(0, -bal[c.id]);
+  const mb = budget.monthlyBudgets || {};
+  const inf = inflowsOf(budget);
+  let inCats = 0;
+  for (const cat of budget.categories || []) inCats += available(budget, cat.id, mk, mb, inf);
+  const overspent = Object.values(creditOverspent(budget, mb)[mk] || {}).reduce((t, v) => t + v, 0);
+  const adjust = Object.entries(budget.inflowAdjust || {}).reduce((t, [k, v]) => (k <= mk ? t + (Number(v) || 0) : t), 0);
+  return round2(have - inCats - readyToAssign(budget, mk, mb, inf, today) - overspent + uncategorized + adjust);
+}
+
+const moneyCheckCache = new WeakMap();
+
+/**
+ * null when the books balance this month; otherwise { month, gap } naming the first month that is off.
+ * Only the current month is checked on a normal render; the full walk back runs only when it is off.
+ */
+export function moneyCheck(budget, today = monthKey()) {
+  if (!budget) return null;
+  const hit = moneyCheckCache.get(budget);
+  if (hit && hit.today === today) return hit.result;
+  const months = dataMonths(budget).filter((m) => m <= today);
+  let result = null;
+  if (months.length) {
+    const last = months[months.length - 1];
+    if (Math.abs(moneyGap(budget, last, today)) > 0.005) {
+      for (const m of months) {
+        const gap = moneyGap(budget, m, today);
+        if (Math.abs(gap) > 0.005) { result = { month: m, gap }; break; }
+      }
+    }
+  }
+  moneyCheckCache.set(budget, { today, result });
+  return result;
 }
 
 export function lastReconciledDate(budget, accId) {

@@ -1,8 +1,8 @@
 /** Local reminders while the app is open. Closed-app delivery is js/push.js. */
-import { deviceGet, deviceSet } from "./store.js?v=166";
-import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js?v=166";
-import { overspentMonths, staleReconcile, ccMismatches } from "./calc.js?v=166";
-import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js?v=166";
+import { deviceGet, deviceSet } from "./store.js?v=167";
+import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js?v=167";
+import { overspentMonths, staleReconcile, ccMismatches, moneyCheck } from "./calc.js?v=167";
+import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js?v=167";
 
 const timers = new Set();
 
@@ -130,6 +130,17 @@ export function collectReminders(budget, month) {
       body: `${count > 1 ? `${count} months have` : `${monthLabel(oldest)} has`} unresolved overspending. Covering overspending moves funds from other categories to bring the overspent categories back to zero. Start with the oldest month first — after covering it the notification will advance to the next.`,
       action: { label: `Cover Overspending in ${monthLabel(oldest)}`, color: "danger" },
       url: `./#budget/${oldest}`, targetMonth: oldest,
+    });
+  }
+  const gap = moneyCheck(budget);
+  if (gap) {
+    const more = gap.gap > 0 ? "more" : "less";
+    push({
+      id: `money-check:${gap.month}`, kind: "moneycheck", icon: "🧮", tag: "Budget",
+      title: `Your money doesn't add up, starting in ${monthLabel(gap.month)}`,
+      body: `At the end of ${monthLabel(gap.month)}, your accounts hold ${fmt(Math.abs(gap.gap))} ${more} than your categories plus Ready to Assign. Nothing is lost: the balances in your accounts are still right. This usually means a transaction in that month was changed in a way the budget math doesn't follow. Check that month's transactions against your bank, and report it if you can't find the cause.`,
+      action: { label: `Open ${monthLabel(gap.month)}`, color: "danger" },
+      url: `./#budget/${gap.month}`, targetMonth: gap.month,
     });
   }
   for (const tx of budget.transactions || []) {

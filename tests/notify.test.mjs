@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectReminders } from "../js/notify.js?v=166";
+import { collectReminders } from "../js/notify.js?v=167";
 
 const month = "2026-11";
 const budget = {
@@ -80,8 +80,8 @@ test("collectReminders includes pending fuzzy duplicates and marks them panel-on
   assert.ok(!collectReminders(dropped, month).some((r) => r.kind === "fuzzy"));
 });
 
-import { needsApproval } from "../js/notify.js?v=166";
-import { confirmCategories, setTxCategory } from "../js/mutate.js?v=166";
+import { needsApproval } from "../js/notify.js?v=167";
+import { confirmCategories, setTxCategory } from "../js/mutate.js?v=167";
 
 test("needsApproval is true for suggested, uncategorized, and no-account expenses", () => {
   assert.equal(needsApproval({ type: "expense", accountId: "chk", categoryId: "rent", categoryConfirmed: false }), true);

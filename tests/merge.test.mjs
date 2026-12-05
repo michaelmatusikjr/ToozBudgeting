@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildMergeGroups, merchantWords } from "../js/payees.js?v=166";
+import { buildMergeGroups, merchantWords } from "../js/payees.js?v=167";
 
 const together = (names, a, b) => buildMergeGroups(names).some((g) => g.includes(a) && g.includes(b));
 

@@ -2,7 +2,7 @@
  * Action labels attached to a budget edit when it is pushed (WU-47).
  * The op sits on the sync record, never in the record body or in backups.
  */
-import { fmt } from "./util.js?v=166";
+import { fmt } from "./util.js?v=167";
 
 export function catName(budget, id) {
   if (!id || id === "__rta__") return "Ready to Assign";

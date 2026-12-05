@@ -24,7 +24,7 @@ if (!globalThis.indexedDB) {
   globalThis.indexedDB = { open: () => ({ result: null, addEventListener() {}, set onerror(fn) {}, set onsuccess(fn) {}, set onupgradeneeded(fn) {} }) };
 }
 
-const { filterTxRows, needsAttention, UNCONFIRMED_FILTER, blankTxFilters } = await import("../js/views/transactions.js?v=166");
+const { filterTxRows, needsAttention, UNCONFIRMED_FILTER, blankTxFilters } = await import("../js/views/transactions.js?v=167");
 
 const budget = {
   accounts: [{ id: "a1", name: "Checking" }],
