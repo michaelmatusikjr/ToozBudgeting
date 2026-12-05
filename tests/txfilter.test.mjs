@@ -24,7 +24,7 @@ if (!globalThis.indexedDB) {
   globalThis.indexedDB = { open: () => ({ result: null, addEventListener() {}, set onerror(fn) {}, set onsuccess(fn) {}, set onupgradeneeded(fn) {} }) };
 }
 
-const { filterTxRows, needsAttention, UNCONFIRMED_FILTER, blankTxFilters } = await import("../js/views/transactions.js?v=167");
+const { filterTxRows, needsAttention, UNCONFIRMED_FILTER, blankTxFilters } = await import("../js/views/transactions.js?v=170");
 
 const budget = {
   accounts: [{ id: "a1", name: "Checking" }],
@@ -61,4 +61,13 @@ test("search chips filter by payee, month, and amount digits", () => {
   assert.deepEqual(month.map((t) => t.id), ["t4"]);
   const amt = filterTxRows(budget, { chips: [{ type: "amount_digits", value: "1234" }] });
   assert.deepEqual(amt.map((t) => t.id), ["t1"]);
+});
+
+test("the cleared filter shows only cleared or only uncleared rows; reconciled rows count as cleared", () => {
+  const b = { ...budget, transactions: budget.transactions.map((t) => (t.id === "t1" ? { ...t, cleared: true } : t)) };
+  const ids = (cleared) => filterTxRows(b, { filters: { cleared }, showReconciled: true }).map((t) => t.id).sort();
+  assert.deepEqual(ids("cleared"), ["t1", "t3"]);
+  assert.deepEqual(ids("uncleared"), ["t2", "t4"]);
+  assert.deepEqual(ids(""), ["t1", "t2", "t3", "t4"]);
+  assert.equal(blankTxFilters().cleared, "");
 });

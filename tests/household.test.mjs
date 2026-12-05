@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { householdRoleOf, ownedBudgets, invitePayload, isHouseholdOwner } from "../js/account.js?v=167";
+import { householdRoleOf, ownedBudgets, invitePayload, isHouseholdOwner } from "../js/account.js?v=170";
 
 test("a household Member has no edit controls; Owners do", () => {
   const owner = { token: "t", me: { householdRole: "owner", role: "owner", access: { Family: "owner" } } };

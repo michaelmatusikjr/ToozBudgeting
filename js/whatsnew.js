@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, icon, toast } from "./ui.js?v=167";
-import { APP_VERSION } from "./util.js?v=167";
-import { deviceGet, deviceSet } from "./store.js?v=167";
+import { h, openSheet, btn, icon, toast } from "./ui.js?v=170";
+import { APP_VERSION } from "./util.js?v=170";
+import { deviceGet, deviceSet } from "./store.js?v=170";
 
 const RELEASES = [
   {
@@ -156,6 +156,21 @@ const RELEASES = [
         demo: "plan",
         title: "A money check that runs itself.",
         body: "Every dollar in your accounts should be in a category or in Ready to Assign. If they ever stop adding up, a 🧮 alert names the month it started, so a mistake is caught right away instead of weeks later.",
+      },
+    ],
+  },
+  {
+    version: "1.7.0",
+    slides: [
+      {
+        demo: "lists",
+        title: "Swipe a transaction.",
+        body: "Swipe right to clear or unclear it, or all the way to edit it. Swipe left to delete. Uncleared rows are dimmed, reconciled amounts get a double underline, and a tap opens a split or a note. The Filters panel can show only cleared or uncleared.",
+      },
+      {
+        demo: "pad",
+        title: "Amounts fill in from the cents.",
+        body: "Type 100 for $1.00 anywhere you enter an amount. Tap − or + to flip money out and money in, and turn on Transfer to pick the other account.",
       },
     ],
   },

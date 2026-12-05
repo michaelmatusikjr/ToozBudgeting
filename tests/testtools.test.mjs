@@ -10,8 +10,8 @@ import {
   applyLoadGuest,
   testBudgetFromState,
   DELETE_TEST_BUDGET_MESSAGE, TEST_TOOLS_HINT, TEST_TOOLS_NOTE,
-} from "../js/dev/testtools.js?v=167";
-import { importData } from "../js/store.js?v=167";
+} from "../js/dev/testtools.js?v=170";
+import { importData } from "../js/store.js?v=170";
 
 function realBudget(id = "real-home") {
   return { id, name: "Home", accounts: [], creditCards: [], categoryGroups: [], categories: [], transactions: [], payees: [] };

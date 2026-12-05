@@ -9,10 +9,10 @@
  *
  * This page always shows a status, a reason code when something fails, and a way back. Never a blank screen.
  */
-import { account, renderGoogleButton, withCode, ApiError } from "./account.js?v=167";
-import { loadPlaidLink, exchangePublicToken, markRepaired, readLocalLink, clearLocalLink, pendingLinkSession, linkSessionEvent } from "./banksync.js?v=167";
+import { account, renderGoogleButton, withCode, ApiError } from "./account.js?v=170";
+import { loadPlaidLink, exchangePublicToken, markRepaired, readLocalLink, clearLocalLink, pendingLinkSession, linkSessionEvent } from "./banksync.js?v=170";
 
-import { APP_VERSION } from "./util.js?v=167";
+import { APP_VERSION } from "./util.js?v=170";
 
 window.__oauthStarted = true;
 document.getElementById("ver") && (document.getElementById("ver").textContent = `ToozBudgeting ${APP_VERSION}`);

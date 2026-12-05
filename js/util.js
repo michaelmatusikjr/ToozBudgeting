@@ -1,7 +1,7 @@
 /** Shared helpers. No DOM. Dates are local calendar dates (YYYY-MM-DD), never UTC slices. */
 
 export const APP_NAME = "ToozBudgeting";
-export const APP_VERSION = "1.6.7";
+export const APP_VERSION = "1.7.0";
 export const SCHEMA_VERSION = 1;
 
 export const uid = () => {
@@ -80,6 +80,45 @@ export const addDays = (key, n) => {
   dt.setDate(dt.getDate() + n);
   return todayKey(dt);
 };
+
+/**
+ * Cash-register amount entry: digits fill in from the right, so the last two typed are the cents ("100" is $1.00).
+ * An entry is digits and + − × ÷. A number after × or ÷ is a plain count ("2500*3" is $75.00), the rest are cents.
+ */
+export function amountDigits(value) {
+  const c = Math.round(Math.abs(Number(value) || 0) * 100);
+  return c ? String(c) : "";
+}
+function amountTokens(entry) {
+  return String(entry ?? "").match(/\d+|[+\-*/]/g) || [];
+}
+export function amountEntryValue(entry) {
+  const toks = amountTokens(entry);
+  if (!toks.length) return 0;
+  const parts = toks.map((t, i) => {
+    if (!/\d/.test(t)) return t;
+    const prev = toks[i - 1];
+    return prev === "*" || prev === "/" ? String(Number(t)) : (Number(t) / 100).toFixed(2);
+  });
+  while (parts.length && /[+\-*/]/.test(parts[parts.length - 1])) parts.pop();
+  if (!parts.length) return 0;
+  const v = evalMath(parts.join(""));
+  return Number.isFinite(v) ? round2(v) : 0;
+}
+export function amountEntryText(entry, { spaced = false } = {}) {
+  const toks = amountTokens(entry);
+  const ops = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+  return toks.map((t, i) => {
+    if (!/\d/.test(t)) return spaced && i > 0 ? ` ${ops[t]} ` : (i === 0 && t === "-" ? "-" : ops[t]);
+    const prev = toks[i - 1];
+    if (prev === "*" || prev === "/") return String(Number(t));
+    return "$" + (Number(t) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }).join("");
+}
+/** What was typed into an amount field, back to an entry: $ , . and spaces dropped, × ÷ − read as operators. */
+export function amountEntryFromText(text) {
+  return String(text ?? "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/[^0-9+\-*/]/g, "");
+}
 
 /** Safe + − * / evaluator. Rejects anything that is not a number expression. */
 export function evalMath(expr) {

@@ -880,11 +880,12 @@ input, textarea, select, [contenteditable="true"] {
 .ssel-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ssel-caret { font-size: 10px; color: var(--muted); margin-left: 6px; flex-shrink: 0; }
 .ssel-overlay { position: fixed; inset: 0; z-index: 9000; background: var(--scrim-select); display: flex; flex-direction: column; }
-.ssel-panel { background: var(--surface); border-bottom: 1.5px solid var(--navy); box-shadow: 0 4px 24px rgba(0,0,0,0.18); display: flex; flex-direction: column; max-height: 60vh; }
+.ssel-panel { background: var(--surface); border-bottom: 1.5px solid var(--navy); box-shadow: 0 4px 24px rgba(0,0,0,0.18); display: flex; flex-direction: column; max-height: calc(100% - 12px); padding-top: env(safe-area-inset-top); box-sizing: border-box; }
 .ssel-search-row { padding: 8px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .ssel-search { flex: 1; padding: 8px 12px; font-size: 14px; }
 .ssel-x { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 0 4px; flex-shrink: 0; }
-.ssel-list { overflow-y: auto; flex: 1; }
+.ssel-list { overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+html.picker-open, html.picker-open body { overflow: hidden; }
 .ssel-empty { padding: 14px 16px; font-size: 14px; color: var(--muted); }
 .ssel-group-label { padding: 8px 14px 3px; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; background: var(--soft); }
 .ssel-option { display: block; width: 100%; text-align: left; padding: 11px 16px; background: none; border: none; border-bottom: 1px solid var(--row-divider); font-size: 14px; color: var(--ink); cursor: pointer; font-family: inherit; border-radius: 0; }
@@ -1708,12 +1709,11 @@ input, textarea, select, [contenteditable="true"] {
 .tx-amt-row .field, .tx-amt-row .amount-input, .tx-amt-box { flex: 1; margin: 0; min-width: 0; }
 .tx-amt-box { position: relative; display: flex; align-items: center; }
 .tx-amt-prefix { position: absolute; left: 12px; color: var(--ink); font-size: 15px; pointer-events: none; z-index: 1; }
-.tx-amt-box .amount-input { padding-left: 28px; width: 100%; }
-.tx-sign { display: flex; border-radius: 8px; overflow: hidden; border: 1.5px solid var(--line); flex-shrink: 0; }
-.tx-sign-btn { padding: 0 14px; height: 44px; background: transparent; color: var(--muted); border: none; cursor: pointer; font-size: 18px; font-weight: 900; font-family: inherit; }
-.tx-sign-btn.minus { border-right: 1px solid var(--line); }
-.tx-sign-btn.minus.on { background: var(--danger); color: #fff; }
-.tx-sign-btn.plus.on { background: var(--good); color: #fff; }
+.tx-amt-box .amount-input { width: 100%; }
+.tx-sign { flex-shrink: 0; width: 52px; height: 44px; border: 0; border-radius: 8px; color: #fff; font-size: 24px; font-weight: 900; font-family: inherit; line-height: 1; cursor: pointer; transition: background-color .15s; }
+.tx-sign.minus { background: var(--danger); }
+.tx-sign.plus { background: var(--good); }
+.tx-sign:disabled { opacity: .5; cursor: default; }
 .tx-split-toggle { background: none; border: none; color: var(--purple); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0 0 14px; font-family: inherit; }
 .tx-split-toggle:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.5; }
 .tx-split-ed { margin-bottom: 14px; }
@@ -2356,3 +2356,86 @@ kbd.sc-key {
 .set-household .who, .sheet .who { margin: 0 0 12px; }
 .wn-stage { background: var(--soft); border-radius: 12px; }
 .wn-note { background: var(--red-bg); border-radius: 8px; }
+
+/* 1.7.0: transaction rows. Top line: date, payee, amount. Bottom line: account, category. No buttons inside the row:
+   tap opens a split or note, swipe right clears or edits, swipe left deletes, long-press selects. */
+.view { overflow-x: clip; }
+.tx-list > .tx {
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  grid-template-areas: "date payee amt" "bot bot bot" "det det det";
+  align-items: baseline;
+  gap: 3px 8px;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.tx-list > .tx.selecting {
+  grid-template-columns: 22px 46px minmax(0, 1fr) auto;
+  grid-template-areas: "chk date payee amt" "chk bot bot bot" "chk det det det";
+}
+.tx-list > .tx > .tx-date { grid-area: date; padding-top: 0; }
+.tx-list > .tx > .tx-payee { grid-area: payee; display: flex; align-items: baseline; gap: 4px; min-width: 0; font-weight: 700; font-size: 14px; white-space: normal; overflow: visible; }
+.tx-payee-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-mark { flex-shrink: 0; font-size: 11px; opacity: .8; }
+.tx-list > .tx > .tx-amt { grid-area: amt; justify-self: end; padding-top: 0; }
+.tx-bot { grid-area: bot; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.tx-acct { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-cat { flex: 0 1 auto; min-width: 0; max-width: 62%; display: flex; justify-content: flex-end; }
+.tx-list > .tx .tx-pill { padding: 1px 8px; }
+.tx-check { grid-area: chk; align-self: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #fff; pointer-events: none; }
+.tx-check.on { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
+.tx-detail { grid-area: det; display: grid; gap: 4px; padding: 6px 0 2px; }
+.tx-note-text { font-size: 13px; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tx-note-text::before { content: "📝 "; }
+.tx-list > .tx.expandable.open { background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 10px; padding-left: 8px; padding-right: 8px; }
+/* Uncleared: the whole row is dimmed (its contents, so the swipe slot behind it stays solid). */
+.tx-list > .tx.unclr > :not(.swipe-under) { opacity: .5; }
+/* Reconciled: a ledger double rule under the amount, like a closed figure in a paper ledger. */
+.tx-amt.rec { text-decoration-line: underline; text-decoration-style: double; text-decoration-thickness: 1px; text-underline-offset: 3px; -webkit-text-decoration-line: underline; -webkit-text-decoration-style: double; }
+
+/* Swipe actions (js/swipe.js), the same lift-out as Daily Tracker. */
+.swipe-row { touch-action: pan-y; position: relative; }
+.swipe-row.swiping { z-index: 2; isolation: isolate; will-change: transform; background: transparent !important; transition: none !important; }
+.swipe-row.swiping::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--sw-bg); border-radius: var(--sw-radius); box-shadow: 0 0 0 1px var(--line); }
+.swipe-under { position: absolute; inset: 0; z-index: -1; border-radius: var(--sw-radius, 12px); will-change: transform; }
+.sw-slot { position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--ink) 9%, var(--bg)); box-shadow: inset 0 3px 7px rgba(0,0,0,.22), inset 0 0 0 1px rgba(0,0,0,.06); opacity: 0; }
+.sw-lift { position: absolute; inset: 0; border-radius: inherit; opacity: 0; box-shadow: 0 14px 30px rgba(20,24,40,.26), 0 3px 8px rgba(20,24,40,.16); will-change: transform, opacity; }
+.sw-shaft { position: absolute; top: 4px; bottom: 4px; border-radius: 12px; background: color-mix(in srgb, #000 55%, var(--bg)); box-shadow: inset 0 3px 8px rgba(0,0,0,.35); opacity: 0; pointer-events: none; }
+.sw-btn {
+  position: absolute; inset: 0; width: 100%; border: none; padding: 0 4px; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: #fff; font-size: 12px; font-weight: 700; font-family: inherit; background: #64748b; white-space: nowrap; transform-origin: 50% 50%; box-shadow: 0 4px 10px rgba(0,0,0,.25);
+}
+.sw-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sw-dim { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 0; }
+.sw-clear { background: #12924a; }
+.sw-unclear { background: #64748b; }
+.sw-edit { background: #d97706; }
+.sw-delete { background: #d92d20; }
+
+/* Edit Transaction: one vertical scroller, never sideways. */
+.sheet { overflow: hidden; }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sheet-body > * { max-width: 100%; box-sizing: border-box; }
+.sheet-body .input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.tx-form-actions { bottom: 0; }
+.tx-xfer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink); }
+.tx-xfer-input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.tx-xfer-track { position: relative; flex-shrink: 0; width: 46px; height: 28px; border-radius: 14px; background: var(--line); transition: background-color .15s; }
+.tx-xfer-knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+.tx-xfer.on .tx-xfer-track { background: var(--good); }
+.tx-xfer.on .tx-xfer-knob { transform: translateX(18px); }
+.tx-xfer-input:focus-visible + .tx-xfer-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tx-xfer-input:disabled ~ .tx-xfer-track { opacity: .5; }
+.sheet.tx-sheet { max-height: calc(100dvh - var(--kb) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px); padding: 16px 16px 10px; }
+.tx-sheet .sheet-head { margin-bottom: 4px; }
+.tx-sheet .field { margin: 8px 0; gap: 3px; }
+.tx-sheet .field-label { margin-bottom: 0; }
+.tx-sheet .tx-xfer { margin: 10px 0 4px; }
+.tx-sheet .tx-split-toggle { padding: 4px 0 8px; }
+.tx-sheet .tx-form-actions { padding: 8px 0 2px; }
+.tx-sheet .btn-row { margin-top: 0; }
+.tx-filter-panel { grid-template-columns: minmax(0, 1fr); }
+.tx-filter-panel .input { width: 100%; min-width: 0; box-sizing: border-box; }
+.tx-filter-row.cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.tx-filter-row > * { min-width: 0; }
+.tx-date-wrap .input { flex: 1 1 auto; }
+.tx-filter-panel .hint { display: block; text-align: left; }
+.tx-payee-drop { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }

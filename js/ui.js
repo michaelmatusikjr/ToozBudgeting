@@ -1,6 +1,6 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
 export const devHooks = {}; // filled by js/dev/testtools.js when test tools are on
-import { evalMath, fmt, hasOp, round2 } from "./util.js?v=167";
+import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js?v=170";
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -381,8 +381,11 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
   let q = "";
   let overlay = null;
 
+  let unfit = null;
   const close = () => {
     open = false;
+    unfit?.();
+    unfit = null;
     overlay?.remove();
     overlay = null;
     paintTrigger();
@@ -428,7 +431,7 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
             type: "button",
             class: `ssel-option${o.value === value ? " on" : ""}`,
             text: o.label,
-            onclick: () => { onChange?.(o.value); close(); },
+            onclick: () => { value = o.value; onChange?.(o.value); close(); },
           }));
         }
         list.append(block);
@@ -441,7 +444,7 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
         e.preventDefault();
         const qLow = q.trim().toLowerCase();
         const first = options.find((o) => !qLow || o.label.toLowerCase().includes(qLow) || (o.group || "").toLowerCase().includes(qLow));
-        if (first) { onChange?.(first.value); close(); }
+        if (first) { value = first.value; onChange?.(first.value); close(); }
       }
     });
     panel.append(
@@ -453,6 +456,7 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
     );
     overlay.append(panel);
     document.body.append(overlay);
+    unfit = fitToViewport(overlay, list);
     paintList();
     paintTrigger();
     queueMicrotask(() => input.focus());
@@ -465,22 +469,47 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
   return wrap(root);
 }
 
+/**
+ * Keeps a full-screen picker inside the part of the screen the keyboard leaves free, so its list scrolls all the way
+ * to the last option, and stops the page behind it from scrolling. Returns the undo.
+ */
+function fitToViewport(overlay, scroller) {
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (!vv) return;
+    overlay.style.top = `${Math.max(0, vv.offsetTop)}px`;
+    overlay.style.height = `${vv.height}px`;
+    overlay.style.bottom = "auto";
+  };
+  fit();
+  vv?.addEventListener("resize", fit);
+  vv?.addEventListener("scroll", fit);
+  // Only the list scrolls: a drag anywhere else on the picker never reaches the page or the sheet behind it.
+  let y0 = 0;
+  const onStart = (e) => { y0 = e.touches[0]?.clientY || 0; };
+  const onMove = (e) => {
+    if (!e.cancelable) return;
+    const inList = scroller.contains(e.target);
+    if (!inList) { e.preventDefault(); return; }
+    const dy = (e.touches[0]?.clientY || 0) - y0;
+    const atTop = scroller.scrollTop <= 0;
+    const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+    y0 = e.touches[0]?.clientY || 0;
+    if ((atTop && dy > 0) || (atEnd && dy < 0) || scroller.scrollHeight <= scroller.clientHeight) e.preventDefault();
+  };
+  overlay.addEventListener("touchstart", onStart, { passive: true });
+  overlay.addEventListener("touchmove", onMove, { passive: false });
+  document.documentElement.classList.add("picker-open");
+  return () => {
+    vv?.removeEventListener("resize", fit);
+    vv?.removeEventListener("scroll", fit);
+    document.documentElement.classList.remove("picker-open");
+  };
+}
+
 /* ---------- WU-05 amount input + docked pad ---------- */
 
 let dockedPad = null;
-
-function formatPlainAmount(s) {
-  if (s === "" || s === "-") return s;
-  const neg = String(s).startsWith("-");
-  const body = neg ? String(s).slice(1) : String(s);
-  const dotIdx = body.indexOf(".");
-  const ip = dotIdx === -1 ? body : body.slice(0, dotIdx);
-  const dp = dotIdx === -1 ? undefined : body.slice(dotIdx + 1);
-  const n = Number(ip || "0");
-  if (!Number.isFinite(n)) return s;
-  const intFmt = Math.abs(n).toLocaleString("en-US");
-  return (neg ? "-" : "") + "$" + intFmt + (dp !== undefined ? "." + dp : "");
-}
 
 export function closePad() {
   dockedPad?.remove();
@@ -489,50 +518,46 @@ export function closePad() {
 
 export function openPad({ title = "Amount", value = 0, onCommit, onChange, allowNegative = false, sign, onToggleSign, fieldEl } = {}) {
   closePad();
-  let expr = value && Number(value) ? String(round2(value)) : "";
+  // Cash-register entry (util.js amountEntryValue): the last two digits typed are the cents.
+  let expr = amountDigits(value);
   let negative = Number(value) < 0 || sign === "−" || sign === "-";
   let replace = expr.length > 0;
   const signed = (n) => (negative ? -Math.abs(n) : Math.abs(n));
+  const MAX_DIGITS = 10;
 
   const display = h("div", { class: "dock-raw" });
   const preview = h("div", { class: "dock-preview" });
   const paint = () => {
-    const shown = hasOp(expr) ? `$${expr}` : (expr ? formatPlainAmount(expr) : "");
-    display.textContent = shown || "0.00";
+    display.textContent = expr ? amountEntryText(expr, { spaced: true }) : "$0.00";
     display.classList.toggle("empty", !expr);
-    const pv = hasOp(expr) && expr.trim() ? evalMath(expr) : null;
-    preview.textContent = pv != null && pv !== (parseFloat(expr) || 0) ? `= ${fmt(pv)}` : "";
+    preview.textContent = hasOp(expr) && /\d$/.test(expr) ? `= ${fmt(amountEntryValue(expr))}` : "";
   };
+  const changed = () => { if (onChange && !hasOp(expr)) onChange(amountEntryValue(expr)); paint(); };
 
   const press = (val) => {
+    const isOp = /^[+\-*/]$/.test(val);
     if (replace) {
-      const isOp = /[+\-*/]/.test(val);
-      expr = isOp ? (expr + val) : (val === "." ? "0." : val);
       replace = false;
-      if (onChange && !hasOp(expr)) onChange(parseFloat(expr) || 0);
+      if (!isOp) expr = "";
+    }
+    if (isOp) {
+      if (!expr) { if (val === "-") expr = "-"; paint(); return; }
+      expr = /[+\-*/]$/.test(expr) ? expr.slice(0, -1) + val : expr + val;
       paint();
       return;
     }
-    if (val === ".") {
-      const opMatch = expr.match(/[+\-*/](?=[^+\-*/]*$)/);
-      const segment = opMatch ? expr.slice(expr.lastIndexOf(opMatch[0]) + 1) : expr;
-      if (segment.includes(".")) return;
-    }
-    if (/[0-9]/.test(val)) {
-      const opMatch = expr.match(/[+\-*/](?=[^+\-*/]*$)/);
-      const segment = opMatch ? expr.slice(expr.lastIndexOf(opMatch[0]) + 1) : expr;
-      const dotIdx = segment.indexOf(".");
-      if (dotIdx !== -1 && segment.length - dotIdx > 2) return;
-    }
-    expr = (expr + val).replace(/[^0-9+\-*/.()]/g, "");
-    if (onChange && !hasOp(expr)) onChange(parseFloat(expr) || 0);
-    paint();
+    const seg = (expr.match(/\d*$/) || [""])[0];
+    if (seg.length + val.length > MAX_DIGITS) return;
+    if (seg === "0") expr = expr.slice(0, -1);
+    if (!seg && /^0+$/.test(val)) { expr += "0"; changed(); return; }
+    expr += val;
+    changed();
   };
 
   const commit = () => {
-    const n = signed(hasOp(expr) ? (evalMath(expr) || 0) : (parseFloat(expr) || 0));
+    const n = signed(amountEntryValue(expr));
     closePad();
-    onCommit?.(round2(n));
+    onCommit?.(n);
   };
 
   const backdrop = h("div", { class: "dock-backdrop", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); commit(); } });
@@ -568,7 +593,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
     [["7", "7"], ["8", "8"], ["9", "9"], ["÷", "/"]],
     [["4", "4"], ["5", "5"], ["6", "6"], ["×", "*"]],
     [["1", "1"], ["2", "2"], ["3", "3"], ["−", "-"]],
-    [[".", "."], ["0", "0"], ["⌫", "BACK"], ["+", "+"]],
+    [["00", "00"], ["0", "0"], ["⌫", "BACK"], ["+", "+"]],
   ];
   const grid = h("div", { class: "dock-grid" });
   for (const row of rows) {
@@ -581,7 +606,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
         onpointerdown: (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (val === "BACK") { replace = false; expr = expr.slice(0, -1); paint(); return; }
+          if (val === "BACK") { replace = false; expr = expr.slice(0, -1); changed(); return; }
           press(val);
         },
       }));
@@ -602,20 +627,19 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
 }
 
 export function amountInput({ value = 0, onCommit, onChange, label, allowNegative = false, disabled, placeholder } = {}) {
-  let raw = value && Number(value) ? String(round2(value)) : "";
+  // Same cash-register entry as the pad: typing 100 shows $1.00.
+  let raw = amountDigits(value);
+  if (Number(value) < 0 && raw) raw = `-${raw}`;
   const input = h("input", {
     class: "input amount-input",
     type: "text",
-    inputmode: "decimal",
+    inputmode: "numeric",
     placeholder: placeholder || "0.00",
-    value: raw ? formatPlainAmount(raw) : "",
+    value: raw ? amountEntryText(raw) : "",
     disabled: !!disabled,
     autocomplete: "off",
   });
-  const commitFromRaw = () => {
-    const n = hasOp(raw) ? (evalMath(raw) || 0) : (parseFloat(raw) || 0);
-    onCommit?.(round2(n));
-  };
+  const commitFromRaw = () => onCommit?.(amountEntryValue(raw));
   input.addEventListener("focus", (e) => {
     if (disabled) return;
     if (isTouchUi()) {
@@ -623,22 +647,25 @@ export function amountInput({ value = 0, onCommit, onChange, label, allowNegativ
       input.blur();
       openPad({
         title: label || "Amount",
-        value: hasOp(raw) ? (evalMath(raw) || 0) : (parseFloat(raw) || 0),
+        value: amountEntryValue(raw),
         allowNegative,
         fieldEl: input,
         onChange,
         onCommit: (n) => {
-          raw = n ? String(round2(n)) : "";
-          input.value = raw ? formatPlainAmount(raw) : "";
+          raw = amountDigits(n);
+          if (n < 0 && raw) raw = `-${raw}`;
+          input.value = raw ? amountEntryText(raw) : "";
           onCommit?.(n);
         },
       });
     }
   });
   input.addEventListener("input", () => {
-    const cleaned = input.value.replace(/[$,]/g, "");
-    raw = hasOp(cleaned) ? cleaned.replace(/[^0-9+\-*/.() ]/g, "") : cleaned.replace(/[^0-9.+\-]/g, "");
-    if (onChange && !hasOp(raw)) onChange(parseFloat(raw) || 0);
+    raw = amountEntryFromText(input.value).replace(/^0+(?=\d)/, "");
+    if (!allowNegative) raw = raw.replace(/^-/, "");
+    input.value = raw ? amountEntryText(raw) : "";
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch { /* not focused */ }
+    if (onChange && !hasOp(raw)) onChange(amountEntryValue(raw));
   });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); commitFromRaw(); }

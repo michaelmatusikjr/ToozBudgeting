@@ -1,18 +1,19 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=167";
-import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=167";
-import { deviceSet } from "../store.js?v=167";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=167";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=167";
-import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=167";
-import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=167";
+import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=170";
+import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=170";
+import { deviceSet } from "../store.js?v=170";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=170";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=170";
+import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=170";
+import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=170";
 export { prepareImportRows };
-import { needsApproval } from "../notify.js?v=167";
+import { needsApproval } from "../notify.js?v=170";
+import { makeSwipeable } from "../swipe.js?v=170";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";
 
 export function blankTxFilters() {
-  return { accountId: "", categoryId: "", categoryIds: null, categoryLabel: "", payee: "", type: "", dateFrom: "", dateTo: "", amountGT: false, amountLT: false, amountEQ: true, amountVal: "" };
+  return { accountId: "", categoryId: "", categoryIds: null, categoryLabel: "", payee: "", type: "", cleared: "", dateFrom: "", dateTo: "", amountGT: false, amountLT: false, amountEQ: true, amountVal: "" };
 }
 
 export function needsAttention(tx) {
@@ -80,6 +81,10 @@ export function filterTxRows(budget, { query = "", chips = [], filters = {}, sho
     }
     if (f.payee && displayName(budget, tx.originalPayee || tx.payee) !== f.payee) return false;
     if (f.type && tx.type !== f.type) return false;
+    if (f.cleared) {
+      const isCleared = !!tx.cleared || isLocked(budget, tx);
+      if (f.cleared === "cleared" ? !isCleared : isCleared) return false;
+    }
     if (f.dateFrom && tx.date < f.dateFrom) return false;
     if (f.dateTo && tx.date > f.dateTo) return false;
     if (f.month && !String(tx.date || "").startsWith(f.month)) return false;
@@ -343,6 +348,8 @@ export function renderTransactions(root, ctx) {
     const allOn = allIds.length > 0 && allIds.every((id) => selected.has(id));
     const selTxs = [...selected].map((id) => (budget.transactions || []).find((tx) => tx.id === id)).filter(Boolean);
     const hasSuggested = selTxs.some((tx) => !tx.splits && tx.categoryConfirmed === false && tx.categoryId && tx.type === "expense");
+    const allCleared = selTxs.length > 0 && selTxs.every((tx) => tx.cleared || isLocked(budget, tx));
+    const endSelection = () => { selected.clear(); renderKeepingPlace(ctx); };
     const bar = h("div", { class: "bulk" },
       h("span", { class: "bulk-count", text: `${selected.size} selected` }),
       h("button", { class: "text-link", type: "button", text: allOn ? "Deselect All" : "Select All", onclick: () => {
@@ -370,10 +377,12 @@ export function renderTransactions(root, ctx) {
     bar.append(
       btn("🏷 Category", { kind: "ghost small", onClick: () => openBulkCat(ctx) }),
       btn("Account", { kind: "ghost small", onClick: () => openBulkAccount(ctx) }),
-      btn("Clear", { kind: "ghost small", onClick: () => {
-        ctx.updateBudget((b) => setTransactionsCleared(b, [...selected], true));
+      btn(allCleared ? "Unclear" : "Clear", { kind: "ghost small", onClick: () => {
+        // Reconciled rows stay cleared.
+        const ids = [...selected].filter((id) => !allCleared || !isLocked(budget, (budget.transactions || []).find((t) => t.id === id)));
         selected.clear();
-        toast("Marked as cleared");
+        ctx.updateBudget((b) => setTransactionsCleared(b, ids, !allCleared));
+        toast(allCleared ? "Marked as uncleared" : "Marked as cleared");
       } }),
       btn("🗑 Delete", { kind: "danger small", onClick: () => confirmDialog({
         title: "Delete Transactions?",
@@ -387,7 +396,7 @@ export function renderTransactions(root, ctx) {
 
         },
       }) }),
-      btn("Cancel", { kind: "quiet small", onClick: () => { selected.clear(); ctx.render(); } }),
+      btn("Cancel", { kind: "quiet small", onClick: endSelection }),
     );
     root.append(bar);
   }
@@ -436,6 +445,24 @@ function shortTxDate(date) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+/**
+ * Re-renders without moving the list under the finger: the row (or the first row on screen) stays where it was,
+ * even when the selection bar appears or goes away above it.
+ */
+function renderKeepingPlace(ctx, anchorId) {
+  const rowTop = (id) => document.querySelector(`.tx-list > .tx[data-txid="${CSS.escape(id)}"]`)?.getBoundingClientRect().top;
+  let id = anchorId;
+  if (!id) {
+    const first = [...document.querySelectorAll(".tx-list > .tx")].find((el) => el.getBoundingClientRect().bottom > 60);
+    id = first?.dataset.txid;
+  }
+  const before = id ? rowTop(id) : null;
+  ctx.render();
+  if (before == null) return;
+  const after = rowTop(id);
+  if (after != null && Math.abs(after - before) > 0.5) window.scrollBy(0, after - before);
+}
+
 function txRow(ctx, tx, selected) {
   const budget = ctx.budget();
   const isSplit = !!(tx.splits && tx.splits.length);
@@ -447,96 +474,111 @@ function txRow(ctx, tx, selected) {
   const isCardPayment = tx.type === "payment" && isCardTx;
   const acct = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === tx.accountId);
   const cat = (budget.categories || []).find((c) => c.id === tx.categoryId);
-  const locked = isLocked(budget, tx);
-  const expanded = ctx.ui.expandedTxId === tx.id;
+  const hasNote = !!String(tx.note || "").trim();
+  const expandable = isSplit || hasNote;
+  const expanded = expandable && ctx.ui.expandedTxId === tx.id;
   const selecting = selected.size > 0;
+  const locked = isLocked(budget, tx);
+  const cleared = !!tx.cleared || locked;
   const payee = isStartingBalance ? (acct?.name || "Account") : (displayName(budget, tx.originalPayee || tx.payee) || tx.payee || "—");
 
   const pill = txPill(ctx, tx, { isSplit, isStartingBalance, isRefundTx, isSuggested, isMissingCat, isCardTx, cat, acct, locked });
 
   const sign = tx.type === "income" || (tx.type === "adjustment" && Number(tx.amount) >= 0) || isRefundTx || isCardPayment ? "+" : "-";
-  const amtClass = amountClass(budget, tx);
   const amtText = `${sign}${fmt(Math.abs(Number(tx.amount) || 0))}`;
 
-  const monthNote = tx.categoryId && budget.categoryNotes?.[String(tx.date || "").slice(0, 7)]?.[tx.categoryId];
-  const noteBits = [];
-  if (tx.note) noteBits.push(tx.note);
-  if (monthNote) {
-    const when = new Date(`${String(tx.date || "").slice(0, 7)}-01T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-    noteBits.push(`Note from category for ${when}: ${monthNote}`);
-  }
-  const row = h("article", { class: `tx${selected.has(tx.id) ? " sel" : ""}${selecting ? " selecting" : ""}` });
-  bindLongPress(row, () => { ctx.ui.selected = new Set([tx.id]); ctx.render(); });
-  row.addEventListener("contextmenu", (e) => { e.preventDefault(); ctx.ui.selected = new Set([tx.id]); ctx.render(); });
+  const cls = ["tx"];
+  if (selected.has(tx.id)) cls.push("sel");
+  if (selecting) cls.push("selecting");
+  if (!cleared) cls.push("unclr");
+  if (locked) cls.push("rec");
+  if (expandable) cls.push("expandable");
+  if (expanded) cls.push("open");
+  const row = h("article", { class: cls.join(" "), "data-txid": tx.id });
+  const startSelecting = () => {
+    if (ctx.readOnly()) return;
+    ctx.ui.selected = new Set([tx.id]);
+    ctx.ui.expandedTxId = null;
+    // The finger lifting after a long-press sends a tap to the row that replaced this one: it must not deselect it.
+    ctx.ui.longPressAt = Date.now();
+    renderKeepingPlace(ctx, tx.id);
+  };
+  bindLongPress(row, startSelecting);
+  row.addEventListener("contextmenu", (e) => { e.preventDefault(); startSelecting(); });
+  // The whole row is one target: in selection mode it toggles the row; otherwise it opens the split or note, if any.
   row.addEventListener("click", () => {
+    if (Date.now() - (ctx.ui.longPressAt || 0) < 800) return;
     if (selecting) {
       if (selected.has(tx.id)) selected.delete(tx.id); else selected.add(tx.id);
-      ctx.render();
+      if (selected.size) ctx.render(); else renderKeepingPlace(ctx, tx.id);
       return;
     }
-    if (isSplit) {
-      ctx.ui.expandedTxId = expanded ? null : tx.id;
-      ctx.render();
-      return;
-    }
-    openTx(ctx, tx);
+    if (!expandable) return;
+    ctx.ui.expandedTxId = expanded ? null : tx.id;
+    ctx.render();
   });
+  if (!selecting) makeSwipeable(row, (side) => swipeActions(ctx, tx, side));
 
-  if (selecting) {
-    const box = h("input", { type: "checkbox", checked: selected.has(tx.id), onclick: (e) => { e.stopPropagation(); if (e.target.checked) selected.add(tx.id); else selected.delete(tx.id); ctx.render(); } });
-    row.append(box);
-  }
+  if (selecting) row.append(h("span", { class: `tx-check${selected.has(tx.id) ? " on" : ""}`, "aria-hidden": "true", text: selected.has(tx.id) ? "✓" : "" }));
   const hasPayee = !!(payee && payee !== "—");
   const title = hasPayee ? payee : (acct?.name || payee);
-  const subKids = [];
-  if (hasPayee && acct) subKids.push(h("span", { text: acct.name }));
-  if (!tx.accountId) subKids.push(h("span", { class: "tx-no-acct", text: "⚠️ no account" }));
-  subKids.push(h("span", { class: "tx-pill-wrap", onclick: (e) => e.stopPropagation() }, pill));
-  if (noteBits.length) subKids.push(h("span", { class: "tx-memo", text: `· ${noteBits.join(" · ")}` }));
-
+  const marks = [];
+  if (hasNote) marks.push(h("span", { class: "tx-mark", title: "Has a note", "aria-label": "Has a note", text: "📝" }));
+  if (isSplit) marks.push(h("span", { class: "tx-mark", title: "Split", "aria-label": "Split", text: "🔀" }));
   row.append(
     h("div", { class: "tx-date", text: shortTxDate(tx.date) }),
-    h("div", { class: "tx-mid" },
-      h("div", { class: "tx-payee", text: title }),
-      h("div", { class: "tx-meta" }, ...subKids),
+    h("div", { class: "tx-payee" }, h("span", { class: "tx-payee-name", text: title }), ...marks),
+    h("div", { class: `${amountClass(budget, tx)}${locked ? " rec" : ""}`, title: locked ? "Reconciled" : null, text: amtText }),
+    h("div", { class: "tx-bot" },
+      h("div", { class: "tx-acct" }, tx.accountId
+        ? h("span", { text: acct?.name || "" })
+        : h("span", { class: "tx-no-acct", text: "⚠️ no account" })),
+      h("div", { class: "tx-cat" }, pill),
     ),
-    h("div", { class: amtClass, text: amtText }),
-    isStartingBalance ? h("span", { class: "tx-cleared-spacer" }) : h("button", {
-      class: "tx-cleared" + (tx.cleared ? " on" : ""),
-      type: "button",
-      title: tx.cleared ? "Cleared — tap to unclear" : "Uncleared — tap to clear",
-      "aria-label": tx.cleared ? "Cleared" : "Uncleared",
-      text: "C",
-      disabled: !!ctx.readOnly() || null,
-      onclick: (e) => {
-        e.stopPropagation();
-        if (ctx.readOnly()) return;
-        ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], !tx.cleared));
-      },
-    }),
-    locked
-      ? h("span", { class: "tx-lock", title: "Locked by reconciliation", text: "🔒" })
-      : h("button", { class: "tx-x", type: "button", text: "×", "aria-label": "Delete transaction", onclick: (e) => { e.stopPropagation(); confirmDeleteTx(ctx, tx); } }),
   );
-  if (expanded && isSplit) {
-    const box = h("div", { class: "tx-splits" });
-    for (const sp of tx.splits) {
-      const spCat = (budget.categories || []).find((c) => c.id === sp.categoryId);
-      box.append(h("div", { class: "tx-split-row" },
-        h("span", { text: spCat?.name || "—" }),
-        h("span", { text: fmt(sp.amount) }),
-      ));
+  if (expanded) {
+    const box = h("div", { class: "tx-detail" });
+    if (isSplit) {
+      for (const sp of tx.splits) {
+        const spCat = (budget.categories || []).find((c) => c.id === sp.categoryId);
+        box.append(h("div", { class: "tx-split-row" },
+          h("span", { text: spCat?.name || "—" }),
+          h("span", { text: fmt(sp.amount) }),
+        ));
+      }
     }
+    if (hasNote) box.append(h("div", { class: "tx-note-text", text: tx.note }));
     row.append(box);
   }
   return row;
 }
 
+/** Swipe right: Clear/Unclear (inner), Edit (outer). Swipe left: Delete. Reconciled rows only offer Edit. */
+function swipeActions(ctx, tx, side) {
+  const budget = ctx.budget();
+  const live = (budget.transactions || []).find((t) => t.id === tx.id) || tx;
+  const ro = !!ctx.readOnly();
+  const locked = isLocked(budget, live);
+  const sb = live.subtype === "starting_balance";
+  if (side === "right") {
+    const out = [];
+    if (!ro && !locked && !sb) {
+      out.push(live.cleared
+        ? { name: "unclear", label: "Unclear", icon: "uncheck", run: () => ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], false)) }
+        : { name: "clear", label: "Clear", icon: "check", run: () => ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], true)) });
+    }
+    out.push({ name: "edit", label: ro ? "View" : "Edit", icon: "edit", run: () => openTx(ctx, live, { approval: !ro && !!live.accountId && needsApproval(live) }) });
+    return out;
+  }
+  if (ro || locked || sb) return [];
+  return [{ name: "delete", label: "Delete", icon: "trash", run: () => confirmDeleteTx(ctx, live) }];
+}
+
 function txPill(ctx, tx, flags) {
-  const { isSplit, isStartingBalance, isRefundTx, isSuggested, isMissingCat, isCardTx, cat, locked } = flags;
+  const { isSplit, isStartingBalance, isRefundTx, isSuggested, isMissingCat, isCardTx, cat } = flags;
   const budget = ctx.budget();
   if (isStartingBalance) return h("span", { class: "tx-pill sb", text: "Starting Balance" });
-  if (isSplit) return h("span", { class: "tx-pill split", text: "🔀 Split" });
+  if (isSplit) return h("span", { class: "tx-pill split", text: `Split (${tx.splits.length})` });
   if (tx.type === "transfer") return h("span", { class: "tx-pill transfer", text: "🔄 Transfer" });
   if (tx.type === "payment") {
     const linkIcon = tx.paymentLinkStatus === "linked" ? "🔗" : tx.paymentLinkStatus === "broken" ? "⛓️‍💥" : "";
@@ -547,28 +589,15 @@ function txPill(ctx, tx, flags) {
     } else {
       label = cat?.name || "Payment";
     }
-    const el = h("span", { class: "tx-pill payment" },
+    return h("span", { class: "tx-pill payment" },
       linkIcon ? h("span", { class: "tx-link-ico", title: tx.paymentLinkStatus === "linked" ? "Matched" : "Waiting for match", text: linkIcon }) : null,
       h("span", { text: label }),
     );
-    if (tx.paymentLinkStatus && tx.paymentLinkStatus !== "linked") {
-      el.style.cursor = "pointer";
-      el.addEventListener("click", (e) => { e.stopPropagation(); openMissingSide(ctx, tx); });
-    }
-    return el;
   }
   if (tx.type === "adjustment") return h("span", { class: "tx-pill adj", text: "⚖️ Adj" });
   if (tx.type === "income") return h("span", { class: "tx-pill income", text: "Income" });
-  if (isMissingCat) {
-    return h("button", { class: "tx-pill missing", type: "button", text: "— No Category", onclick: (e) => { e.stopPropagation(); openInlineCat(ctx, tx); } });
-  }
-  if (isSuggested) {
-    return h("div", { class: "tx-pill suggested" },
-      h("span", { text: cat?.name || "—" }),
-      h("button", { type: "button", class: "tx-sug-yes", title: "Confirm", text: "✓", disabled: !!locked, onclick: (e) => { e.stopPropagation(); ctx.updateBudget((b) => confirmCategories(b, [tx.id]), { op: opApprove(ctx.budget(), tx) }); } }),
-      h("button", { type: "button", class: "tx-sug-no", title: "Change", text: "✕", disabled: !!locked, onclick: (e) => { e.stopPropagation(); openInlineCat(ctx, tx); } }),
-    );
-  }
+  if (isMissingCat) return h("span", { class: "tx-pill missing", text: "No Category" });
+  if (isSuggested) return h("span", { class: "tx-pill suggested", title: "Suggested: confirm it in Edit or with Fix", text: `${cat?.name || "—"}?` });
   if (tx.categoryId === RTA) return h("span", { class: "tx-pill income", text: "Ready to Assign" });
   return h("span", { class: "tx-pill", text: cat?.name || (isRefundTx ? "↩ Refund" : "—") });
 }
@@ -626,24 +655,6 @@ function amountLabel(budget, tx) {
 }
 
 const FIXED_CATEGORY = "Transfers and matched card payments keep their category. Edit or delete the payment instead.";
-
-function openInlineCat(ctx, tx) {
-  const budget = ctx.budget();
-  const sheet = openSheet({
-    title: "Category",
-    body: (host) => {
-      const sel = categorySelect(budget, tx.accountId, true);
-      sel.value = tx.categoryId || (tx.type === "income" ? RTA : "");
-      host.append(sel, btn("Save", { block: true, onClick: () => {
-        const v = sel.value;
-        if (!categoryCanChange(tx)) { toast(FIXED_CATEGORY); sheet.close(); return; }
-        if (v === RTA) ctx.updateBudget((b) => setTxCategory(b, tx.id, RTA), { op: opCategorize(budget, tx, null) });
-        else ctx.updateBudget((b) => setTxCategory(b, tx.id, v), { op: opCategorize(budget, tx, v) });
-        sheet.close();
-      }}));
-    },
-  });
-}
 
 function categorySelect(budget, accountId, includeRta) {
   const sel = h("select", { class: "input" });
@@ -727,15 +738,21 @@ function payeeNames(budget) {
   return [...new Set((budget.transactions || []).map((t) => displayName(budget, t.originalPayee || t.payee)).filter((n) => n && !isAccountPayee(budget, n)))];
 }
 
-function signToggle(isRefund, onChange) {
-  return h("div", { class: "tx-sign" },
-    h("button", { type: "button", class: `tx-sign-btn minus${isRefund ? "" : " on"}`, text: "−", onclick: () => onChange(false) }),
-    h("button", { type: "button", class: `tx-sign-btn plus${isRefund ? " on" : ""}`, text: "+", onclick: () => onChange(true) }),
-  );
+/** One button: − (money out) or + (money in). A tap flips it. */
+function signToggle(isRefund, onChange, { disabled = false } = {}) {
+  return h("button", {
+    type: "button",
+    class: `tx-sign ${isRefund ? "plus" : "minus"}`,
+    text: isRefund ? "+" : "−",
+    disabled: disabled || null,
+    "aria-label": isRefund ? "Money in. Tap for money out" : "Money out. Tap for money in",
+    onclick: () => onChange(!isRefund),
+  });
 }
 
 function formCanSave(form, budget) {
   const isPaymentTx = isPaymentCategory(budget, form.categoryId);
+  if (form.isTransfer && !isPaymentTx && !form.transferAccountId) return false;
   const payeeOk = isPaymentTx || !!form.transferAccountId || !!(form.payee || "").trim();
   if (!form.accountId || !payeeOk || !(Math.abs(Number(form.amount) || 0) > 0)) return false;
   if (form.splits) {
@@ -809,6 +826,7 @@ export function openTx(ctx, existing, opts = {}) {
       return existing?.categoryId || "";
     })(),
     transferAccountId: existing?.transferAccountId || "",
+    isTransfer: !!existing?.transferAccountId || existing?.type === "transfer",
     splits: existing?.splits ? existing.splits.map((s) => ({ ...s, amount: Math.abs(s.amount) })) : null,
     type: existing?.type || "expense",
     categoryConfirmed: existing?.categoryConfirmed,
@@ -846,6 +864,7 @@ export function openTx(ctx, existing, opts = {}) {
           if (form.splits.some((sp) => !sp.categoryId)) { toast("Each split needs a category"); return; }
         }
         const rtaType = form.isRefund ? "income" : "expense";
+        if (!form.isTransfer) form.transferAccountId = "";
         const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? rtaType : (form.type === "income" ? "expense" : form.type)) };
         const saveOp = payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
         ctx.updateBudget((b) => {
@@ -911,15 +930,26 @@ export function openTx(ctx, existing, opts = {}) {
             }}));
           }
           drop.classList.add("open");
+          fitDrop();
         };
+        // Keep the whole list above the keyboard, so its last name can be scrolled into view.
+        const fitDrop = () => {
+          if (!drop.classList.contains("open")) return;
+          const vv = window.visualViewport;
+          const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+          const room = bottom - input.getBoundingClientRect().bottom - 10;
+          drop.style.maxHeight = `${Math.max(96, Math.min(240, room))}px`;
+        };
+
         input.addEventListener("input", () => {
           form.payee = input.value;
           applyPayeeCategory(input.value);
           openDrop();
           refreshActions();
         });
-        input.addEventListener("focus", openDrop);
+        input.addEventListener("focus", () => { window.visualViewport?.addEventListener("resize", fitDrop); openDrop(); });
         input.addEventListener("blur", () => setTimeout(() => {
+          window.visualViewport?.removeEventListener("resize", fitDrop);
           closeDrop();
           const before = form.categoryId;
           applyPayeeCategory(form.payee || "");
@@ -935,7 +965,6 @@ export function openTx(ctx, existing, opts = {}) {
         box.append(field("Total Transaction Amount", h("div", { class: "tx-amt-row" },
           signToggle(form.isRefund, (refund) => { form.isRefund = refund; paint(); }),
           h("div", { class: "tx-amt-box" },
-            h("span", { class: "tx-amt-prefix", text: form.isRefund ? "+" : "−" }),
             amountInput({
               value: Math.abs(form.amount) || 0,
               placeholder: "0.00",
@@ -1008,7 +1037,7 @@ export function openTx(ctx, existing, opts = {}) {
 
       const paint = () => {
         const isPayment = isPaymentCategory(budget, form.categoryId);
-        const isTransfer = !!form.transferAccountId;
+        const isTransfer = !!form.isTransfer;
         const isSpecial = isPayment || isTransfer;
         const kids = [];
         if (opts.approval) kids.push(approvalBox());
@@ -1033,23 +1062,38 @@ export function openTx(ctx, existing, opts = {}) {
             paint();
           },
         }));
-        kids.push(searchableSel({
-          label: "Transfer to",
-          value: form.transferAccountId || "",
-          placeholder: "Search accounts...",
-          disabled: locked,
-          options: transferSelectOptions(budget, form.accountId),
-          onChange: (v) => {
-            form.transferAccountId = v;
-            if (v) {
+        if (!isPayment) {
+          // Transfers have no payee or category: the toggle swaps those for the account the money went to.
+          const sw = h("input", { type: "checkbox", class: "tx-xfer-input", checked: isTransfer, disabled: locked || null });
+          sw.addEventListener("change", () => {
+            form.isTransfer = sw.checked;
+            if (form.isTransfer) {
               form.type = "transfer";
               form.categoryId = "";
               form.splits = null;
-            } else if (form.type === "transfer") form.type = "expense";
+            } else {
+              form.transferAccountId = "";
+              if (form.type === "transfer") form.type = "expense";
+            }
             paint();
-          },
-        }));
-        if (!isPayment) kids.push(payeeField());
+          });
+          kids.push(h("label", { class: `tx-xfer${isTransfer ? " on" : ""}` },
+            h("span", { class: "tx-xfer-text", text: "Transfer between accounts" }),
+            sw,
+            h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
+          ));
+        }
+        if (isTransfer && !isPayment) {
+          kids.push(searchableSel({
+            label: "Transfer to",
+            value: form.transferAccountId || "",
+            placeholder: "Search accounts...",
+            disabled: locked,
+            options: transferSelectOptions(budget, form.accountId),
+            onChange: (v) => { form.transferAccountId = v; paint(); },
+          }));
+        }
+        if (!isPayment && !isTransfer) kids.push(payeeField());
         if (!form.splits && !isTransfer) {
           const openCat = focusCategory;
           focusCategory = false;
@@ -1081,9 +1125,8 @@ export function openTx(ctx, existing, opts = {}) {
             }));
           } else {
             kids.push(field("Amount", h("div", { class: "tx-amt-row" },
-              signToggle(form.isRefund, (refund) => { if (!locked) { form.isRefund = refund; paint(); } }),
+              signToggle(form.isRefund, (refund) => { if (!locked) { form.isRefund = refund; paint(); } }, { disabled: locked }),
               h("div", { class: "tx-amt-box" },
-                h("span", { class: "tx-amt-prefix", text: form.isRefund ? "+" : "−" }),
                 amountInput({
                   value: form.amount ? Math.abs(form.amount) : 0,
                   placeholder: "0.00",
@@ -1112,21 +1155,20 @@ export function openTx(ctx, existing, opts = {}) {
           }));
         }
         if (form.splits) kids.push(splitEditor());
+        if (editing && existing.type === "payment" && existing.paymentLinkStatus && existing.paymentLinkStatus !== "linked" && !ctx.readOnly()) {
+          kids.push(h("button", { type: "button", class: "tx-split-toggle", text: "⛓️ Enter the other side of this payment", onclick: () => { sheet.close(); openMissingSide(ctx, existing); } }));
+        }
         const note = h("input", { class: "input", type: "text", placeholder: "Add a note...", value: form.note || "" });
         note.addEventListener("input", () => { form.note = note.value; });
         kids.push(field("Note (optional)", note));
         if (locked) {
           if (!ctx.readOnly()) {
-            const actions = [btnRow(
-              { label: "Discard", kind: "ghost", onClick: () => sheet.close() },
-              { label: "Save & Close", kind: "primary", onClick: () => {
-                const patch = { note: form.note };
-                if (form.categoryId) patch.categoryId = form.categoryId === RTA ? null : form.categoryId;
-                ctx.updateBudget((b) => updateTransaction(b, existing.id, patch), { op: opEditTx({ ...existing, ...patch }) });
-                sheet.close();
-
-              } },
-            )];
+            const actions = [h("div", { class: "btn-row tx-edit-actions" }, btn("Save & Close", { kind: "primary", onClick: () => {
+              const patch = { note: form.note };
+              if (form.categoryId) patch.categoryId = form.categoryId === RTA ? null : form.categoryId;
+              ctx.updateBudget((b) => updateTransaction(b, existing.id, patch), { op: opEditTx({ ...existing, ...patch }) });
+              sheet.close();
+            } }))];
             actions.push(btn("Unreconcile", { kind: "ghost", block: true, onClick: () => {
               confirmDialog({
                 title: "Unreconcile this transaction?",
@@ -1149,7 +1191,6 @@ export function openTx(ctx, existing, opts = {}) {
           const actions = [];
           if (editing) {
             actions.push(h("div", { class: "btn-row tx-edit-actions" },
-              btn("Discard", { kind: "ghost", onClick: () => sheet.close() }),
               btn("Save & Close", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
               btn("Delete", { kind: "danger", onClick: () => {
                 ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) });
@@ -1158,9 +1199,8 @@ export function openTx(ctx, existing, opts = {}) {
               } }),
             ));
           } else {
-            actions.push(btnRow(
-              { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-              { label: "Save Transaction", kind: "primary", disabled: !formCanSave(form, budget), onClick: save },
+            actions.push(h("div", { class: "btn-row tx-edit-actions" },
+              btn("Save Transaction", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
             ));
           }
           kids.push(h("div", { class: "tx-form-actions" }, ...actions));
@@ -1171,6 +1211,7 @@ export function openTx(ctx, existing, opts = {}) {
       paint();
     },
   });
+  sheet.content.parentElement?.classList.add("tx-sheet");
 }
 
 function txFilterPanel(ctx, budget, f, clearAllFilters) {
@@ -1207,24 +1248,42 @@ function txFilterPanel(ctx, budget, f, clearAllFilters) {
     h("option", { value: "adjustment", text: "Adjustment" }),
   );
   typ.value = f.type || "";
-  const from = h("input", { class: "input", type: "date", value: f.dateFrom || "", onchange: (e) => setF({ dateFrom: e.target.value }) });
-  const to = h("input", { class: "input", type: "date", value: f.dateTo || "", onchange: (e) => setF({ dateTo: e.target.value }) });
+  const clr = h("select", { class: "input", "aria-label": "Cleared", onchange: (e) => setF({ cleared: e.target.value }) },
+    h("option", { value: "", text: "Cleared: All" }),
+    h("option", { value: "cleared", text: "Cleared only" }),
+    h("option", { value: "uncleared", text: "Uncleared only" }),
+  );
+  clr.value = f.cleared || "";
+  // iPhone fills in a date as soon as its picker opens and fires change for every tap in it. Re-rendering then would
+  // close the picker, so the value is kept quietly and the list updates once the picker is closed.
+  const dateInput = (key) => {
+    const el = h("input", { class: "input", type: "date", value: f[key] || "" });
+    const keep = () => { ctx.ui.txFilter = { ...ctx.ui.txFilter, [key]: el.value }; };
+    el.addEventListener("input", keep);
+    el.addEventListener("change", () => { keep(); if (document.activeElement !== el) ctx.render(); });
+    el.addEventListener("blur", () => { keep(); if ((f[key] || "") !== el.value) ctx.render(); });
+    return el;
+  };
+  const from = dateInput("dateFrom");
+  const to = dateInput("dateTo");
   const kids = [];
   if (f.payee) kids.push(h("div", { class: "tx-filter-tag" }, h("span", { text: "Payee:" }), h("span", { text: f.payee }), h("button", { type: "button", text: "×", onclick: () => setF({ payee: "" }) })));
   if (f.categoryIds) kids.push(h("div", { class: "tx-filter-tag" }, h("span", { text: "Group:" }), h("span", { text: f.categoryLabel || "Group" }), h("button", { type: "button", text: "×", onclick: () => setF({ categoryIds: null, categoryLabel: "" }) })));
   kids.push(acct, cat);
-  kids.push(typ);
+  kids.push(h("div", { class: "tx-filter-row cols" }, typ, clr));
   kids.push(h("div", { class: "tx-filter-row cols" },
     h("div", {}, h("label", { class: "hint", text: "From Date" }), h("div", { class: "tx-date-wrap" }, from, f.dateFrom ? h("button", { type: "button", class: "tx-date-x", text: "×", onclick: () => setF({ dateFrom: "" }) }) : null)),
     h("div", {}, h("label", { class: "hint", text: "To Date" }), h("div", { class: "tx-date-wrap" }, to, f.dateTo ? h("button", { type: "button", class: "tx-date-x", text: "×", onclick: () => setF({ dateTo: "" }) }) : null)),
   ));
-  const amt = h("input", { class: "input", type: "number", min: "0", placeholder: "0.00", value: f.amountVal || "", oninput: (e) => {
-    let v = e.target.value;
-    if (v.startsWith("-")) v = v.slice(1);
+  const setAmount = (n) => {
+    const v = n ? String(Math.abs(n)) : "";
+    const cur = ctx.ui.txFilter || f;
+    if (v === (cur.amountVal || "")) return;
     const next = { amountVal: v };
-    if (v && !f.amountGT && !f.amountEQ && !f.amountLT) next.amountEQ = true;
+    if (v && !cur.amountGT && !cur.amountEQ && !cur.amountLT) next.amountEQ = true;
     setF(next);
-  } });
+  };
+  const amt = amountInput({ value: Number(f.amountVal) || 0, placeholder: "Amount", onCommit: setAmount });
   kids.push(h("div", { class: "tx-filter-row amt" },
     h("div", { class: "tx-amt-ops" },
       iconBtn({ text: ">", active: !!f.amountGT, label: "Greater than", onClick: () => setF({ amountGT: !f.amountGT, amountLT: f.amountGT ? f.amountLT : false }) }),
