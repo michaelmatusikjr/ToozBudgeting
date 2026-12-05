@@ -121,6 +121,10 @@ An Opus reviewer tried to break the app. Claude checked each finding with a prob
 
 The first YNAB import (Nov 28) stored Matusik Budget as `ynab-6c8624cc…`; the go-live import uses the real id `6c8624cc…` with the same item ids. The server refuses moving a record between budgets, so about 8,400 items were refused. With Mickey's OK: deleted the 12,139 leftover rows of the already-deleted `ynab-6c8624cc…` copy (its header tombstone kept; D1 time-travel bookmark before the delete: `0000005b-00000000-00005138-c6a4cce0675787bd2233f112cad6f7b8`), and Worker 2.2.1 lets a record move out of a budget that is deleted or has no header (moving out of a live budget is still refused; writing into the new budget is checked as usual).
 
+## Dec 5: D1 free-tier read limit hit
+
+The phone resent ~8,400 refused records every sync for about two hours (about 4.8M rows read), plus about 1M from Claude's own checks, so D1's free 5M daily reads ran out and the database was unavailable until midnight UTC. App 1.6.4 holds refused records back for an hour unless they change. Worker 2.2.2 (deployed Dec 5, with Mickey's OK) makes `/me` check existence instead of counting every record. Migration `0007_records_kind_index.sql` reported success while reads were blocked; confirm the `records_kind` index exists after the reset. Keep ad-hoc queries on `records` small and indexed (by `household_id`, `seq`, `id` or `kind`): a scan of the table reads every row.
+
 ## Tests
 
 ```
