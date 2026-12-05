@@ -9,9 +9,9 @@
  *
  * Always shows a status, a reason code when something fails, and a way back. Never a blank screen.
  */
-import { APP_VERSION } from "./util.js?v=165";
-import { account, renderGoogleButton, withCode, ApiError } from "./account.js?v=165";
-import { listItems, linkToken, openLink, bankAccess } from "./banksync.js?v=165";
+import { APP_VERSION } from "./util.js?v=166";
+import { account, renderGoogleButton, withCode, ApiError } from "./account.js?v=166";
+import { listItems, linkToken, openLink, bankAccess } from "./banksync.js?v=166";
 
 window.__oauthStarted = true;
 const $ = (id) => document.getElementById(id);

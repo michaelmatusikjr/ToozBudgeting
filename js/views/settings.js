@@ -1,17 +1,17 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=165";
-import { APP_VERSION, toTitleCase, uid } from "../util.js?v=165";
-import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=165";
-import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=165";
-import { requestPermission, scheduleLocal } from "../notify.js?v=165";
-import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=165";
-import { openWhatsNew } from "../whatsnew.js?v=165";
-import { THEMES, paintTheme, deriveCustom, resolveTheme, customFrom } from "../theme.js?v=165";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=165";
-import { openManageAccess } from "./access.js?v=165";
-import { openActivity } from "./activity.js?v=165";
-import { bankSection, openBankSheet } from "./bank.js?v=165";
-import { householdSection, openPeople, avatar } from "./household.js?v=165";
-import { getTimeZone, getTimeZoneOverride, setTimeZoneOverride, deviceTimeZone, listTimeZones, detectTimeZoneFromLocation, formatTime } from "../time.js?v=165";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=166";
+import { APP_VERSION, toTitleCase, uid } from "../util.js?v=166";
+import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=166";
+import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=166";
+import { requestPermission, scheduleLocal } from "../notify.js?v=166";
+import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=166";
+import { openWhatsNew } from "../whatsnew.js?v=166";
+import { THEMES, paintTheme, deriveCustom, resolveTheme, customFrom } from "../theme.js?v=166";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=166";
+import { openManageAccess } from "./access.js?v=166";
+import { openActivity } from "./activity.js?v=166";
+import { bankSection, openBankSheet } from "./bank.js?v=166";
+import { householdSection, openPeople, avatar } from "./household.js?v=166";
+import { getTimeZone, getTimeZoneOverride, setTimeZoneOverride, deviceTimeZone, listTimeZones, detectTimeZoneFromLocation, formatTime } from "../time.js?v=166";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();

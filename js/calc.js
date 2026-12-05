@@ -1,5 +1,5 @@
 /** Zero-based budget math. Matches the ToozBudgeting rules: rollover, return, max, date goals, RTA. */
-import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js?v=165";
+import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js?v=166";
 
 const EMPTY = Object.freeze({});
 const spentCache = new WeakMap();
@@ -27,11 +27,13 @@ export function inflowsOf(budget) {
     if (!tx.date) continue;
     const mk = tx.date.slice(0, 7);
     const amt = Number(tx.amount) || 0;
-    // Income on a card (cash back) doesn't reach Ready to Assign, as in YNAB: it lowers the debt, so the payment
-    // category ends up holding that much extra. Only the part beyond the debt comes back, like an overpayment
-    // (fundingLines' overpaid).
-    if (tx.type === "income") { if (!cards.has(tx.accountId)) add(mk, Math.abs(amt)); }
-    else if (tx.type === "adjustment" && !cards.has(tx.accountId)) add(mk, amt);
+    // On a card, Ready to Assign lines (cash back in, or an outflow sent there) only change the debt, as in YNAB:
+    // the payment category keeps what it holds. Only the part that moves a credit balance on the card counts,
+    // and fundingLines' overpaid handles that. Checked against YNAB: USAA PERKS cash back and the Shein lines on
+    // owing cards left Ready to Assign alone; a Target RedCard adjustment against a $64.11 credit took $64.11.
+    if (cards.has(tx.accountId)) continue;
+    if (tx.type === "income") add(mk, Math.abs(amt));
+    else if (tx.type === "adjustment") add(mk, amt);
     else if (tx.type === "expense") {
       if (tx.splits?.length) { for (const sp of tx.splits) if (sp.categoryId === RTA) add(mk, -(Number(sp.amount) || 0)); }
       else if (tx.categoryId === RTA) add(mk, -amt);
@@ -195,11 +197,18 @@ function fundingLines(budget) {
           if (red > 0) e.reversals.push({ card: tx.accountId, amount: red });
         }
       }
+      const toRta = tx.type === "expense" && ln.categoryId === RTA;
       const paid = tx.type === "payment" || tx.type === "income" ? Math.abs(ln.amount)
+        : toRta && ln.amount < 0 ? -ln.amount
         : tx.type === "transfer" && banks.has(tx.transferAccountId) && ln.amount < 0 ? -ln.amount : 0;
       if (paid > 0) {
         const extra = paid - Math.max(0, prev);
         if (extra > 0.005) overpaid[mk] = (overpaid[mk] || 0) + Math.min(paid, extra);
+      }
+      // An outflow sent to Ready to Assign spends the card's credit balance first; that part leaves Ready to Assign.
+      if (toRta && ln.amount > 0 && prev < 0) {
+        const fromCredit = Math.min(ln.amount, -prev);
+        if (fromCredit > 0.005) overpaid[mk] = (overpaid[mk] || 0) - fromCredit;
       }
       owed.set(tx.accountId, prev + txBalanceEffect({ type: tx.type, amount: ln.amount }, true));
     } else if (banks.has(tx.accountId) && tx.type === "expense" && isSpendCat(ln.categoryId)) {

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCSVDate, parseCSVAmount, applyMapping } from "../js/csv.js?v=165";
-import { prepareImportRows } from "../js/csv.js?v=165";
+import { parseCSVDate, parseCSVAmount, applyMapping } from "../js/csv.js?v=166";
+import { prepareImportRows } from "../js/csv.js?v=166";
 
 test("CSV dates: real dates only; day-first only when the first number can't be a month", () => {
   assert.equal(parseCSVDate("2026-02-03"), "2026-02-03");
@@ -30,7 +30,7 @@ test("rows with unreadable dates or amounts are counted, not imported", () => {
 });
 
 test("a backup whose items share ids is refused instead of losing data on save", async () => {
-  const { importData } = await import("../js/store.js?v=165");
+  const { importData } = await import("../js/store.js?v=166");
   const b = { id: "b1", name: "A", accounts: [{ id: "a1", name: "Chk" }], creditCards: [], categoryGroups: [], categories: [], transactions: [{ id: "t1", date: "2026-01-01", type: "expense", amount: 1, accountId: "a1" }], payees: [], monthlyBudgets: {} };
   assert.throws(() => importData({ budgets: [b, { ...b, id: "b2", name: "Twin" }] }), /share an id/);
   assert.throws(() => importData({ budgets: [{ ...b, transactions: [...b.transactions, { ...b.transactions[0], amount: 2 }] }] }), /shares its id/);

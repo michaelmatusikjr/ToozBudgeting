@@ -1,11 +1,11 @@
 /** Regressions for the adversarial review's money findings (income from the ledger, cards, edits, deletes). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as M from "../js/mutate.js?v=165";
-import * as C from "../js/calc.js?v=165";
-import * as S from "../js/store.js?v=165";
-import { newer } from "../js/syncmerge.js?v=165";
-import { RTA } from "../js/util.js?v=165";
+import * as M from "../js/mutate.js?v=166";
+import * as C from "../js/calc.js?v=166";
+import * as S from "../js/store.js?v=166";
+import { newer } from "../js/syncmerge.js?v=166";
+import { RTA } from "../js/util.js?v=166";
 
 function base({ cash = 1000, card = 0 } = {}) {
   const groups = [{ id: "g1", name: "Everyday" }];
@@ -250,7 +250,7 @@ test("a card can't be deleted while a bank payment or transfer still points at i
 });
 
 test("reconciled expense: category can change (also to Ready to Assign), not to a card payment; opening balances never need one", async () => {
-  const { needsApproval } = await import("../js/notify.js?v=165");
+  const { needsApproval } = await import("../js/notify.js?v=166");
   let b = base();
   const acct = "chk";
   const cat = "c0";
@@ -276,4 +276,27 @@ test("reconciled expense: category can change (also to Ready to Assign), not to 
   assert.equal(r2.type, "income");
   assert.equal(r2.reconciled, true);
   assert.equal(C.accountBalances(asIncome).chk, before, "the reconciled balance doesn't move");
+});
+
+test("Ready to Assign lines on a card that owes money only change the debt: a charge and its refund cancel out, as in YNAB", () => {
+  let b = base({ card: 500 });
+  const rta = C.readyToAssign(b, "2026-10");
+  const pay = C.available(b, payCat(b), "2026-10");
+  b = add(b, { date: "2026-10-03", accountId: "visa", amount: 12.67, categoryId: RTA, type: "expense", payee: "Shein" });
+  assert.equal(C.readyToAssign(b, "2026-10"), rta, "a charge sent to Ready to Assign on an owing card leaves it alone");
+  b = add(b, { date: "2026-10-04", accountId: "visa", amount: 12.67, categoryId: RTA, type: "expense", payee: "Shein", isRefund: true });
+  const r2 = (n) => Math.round(n * 100) / 100;
+  assert.equal(r2(C.accountBalances(b).visa), 500);
+  assert.equal(r2(C.readyToAssign(b, "2026-10")), r2(rta));
+  assert.equal(r2(C.available(b, payCat(b), "2026-10")), r2(pay));
+});
+
+test("on a card with a credit balance, a Ready to Assign outflow spends that credit and comes out of Ready to Assign (YNAB's Target RedCard case)", () => {
+  let b = base({ card: 0 });
+  // Overpay the card by 64.11: that credit is back in Ready to Assign.
+  b = add(b, { date: "2026-10-02", accountId: "chk", amount: 64.11, categoryId: payCat(b), payee: "Target Payment" });
+  const rta = C.readyToAssign(b, "2026-10");
+  b = add(b, { date: "2026-10-10", accountId: "visa", amount: 64.11, categoryId: RTA, type: "expense", payee: "Reconciliation Balance Adjustment" });
+  assert.equal(C.accountBalances(b).visa, 0);
+  assert.equal(Math.round(C.readyToAssign(b, "2026-10") * 100) / 100, Math.round((rta - 64.11) * 100) / 100);
 });
