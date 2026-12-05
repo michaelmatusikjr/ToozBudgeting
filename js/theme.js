@@ -97,6 +97,7 @@ const TEXT_PAIRS = [
   ["--amber-ink", ["--amber-bg", "--surface"], 4.5],
   ["--zero", ["--surface"], 3],
   ["--zero-group", ["--group-bg"], 3],
+  ["--navy-ink", ["--surface", "--bg", "--bg-2", "--soft", "--input-bg"], 4.5],
   ["--on-navy", ["--navy"], 4.5],
   ["--good-on-navy", ["--navy"], 4.5],
   ["--rta-neg", ["--navy"], 4.5],
@@ -118,12 +119,21 @@ export function fixContrast(vars) {
     return isHex(s) ? s.toLowerCase() : s;
   };
   for (const k of Object.keys(out)) out[k] = norm(out[k]);
+  // The header color doubles as a text color (links, quiet buttons, the selected tab): give text its own readable copy.
+  if (isHex(out["--navy"])) {
+    if (!isHex(out["--navy-ink"])) out["--navy-ink"] = out["--navy"];
+  }
   for (const [fg, bgs, min] of TEXT_PAIRS) {
     if (!isHex(out[fg])) continue;
     // Two passes, so a fix for one background can't undo another.
     for (let pass = 0; pass < 2; pass++) {
       for (const b of bgs) if (isHex(out[b])) out[fg] = ensureContrast(out[fg], out[b], min);
     }
+  }
+  // Secondary header text (budget name, "Ready to Assign"): softer than --on-navy but still readable.
+  if (isHex(out["--navy"]) && isHex(out["--on-navy"])) {
+    if (!isHex(out["--on-navy-soft"])) out["--on-navy-soft"] = mix(out["--on-navy"], out["--navy"], 0.3);
+    out["--on-navy-soft"] = ensureContrast(out["--on-navy-soft"], out["--navy"], 4.5);
   }
   for (const f of FILLS) {
     const bg = out[`--${f}`];
@@ -203,7 +213,7 @@ const PROPS = [
   "--green-bg", "--green-border", "--green-ink", "--amber-bg", "--amber-ink", "--red-bg",
   "--zero", "--zero-group", "--rta-neg", "--activity-neg-on-navy", "--disabled",
   "--scrim", "--scrim-light", "--scrim-select",
-  "--on-good", "--on-danger", "--on-purple", "--on-amber", "--on-gold",
+  "--on-good", "--on-danger", "--on-purple", "--on-amber", "--on-gold", "--navy-ink", "--on-navy-soft",
 ];
 
 function clearProps(root) {

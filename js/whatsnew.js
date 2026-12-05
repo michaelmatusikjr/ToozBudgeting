@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, icon, toast } from "./ui.js?v=190";
-import { APP_VERSION } from "./util.js?v=190";
-import { deviceGet, deviceSet } from "./store.js?v=190";
+import { h, openSheet, btn, icon, toast } from "./ui.js?v=191";
+import { APP_VERSION } from "./util.js?v=191";
+import { deviceGet, deviceSet } from "./store.js?v=191";
 
 const RELEASES = [
   {
@@ -163,12 +163,12 @@ const RELEASES = [
     version: "1.7.0",
     slides: [
       {
-        demo: "lists",
+        demo: "swipeRow",
         title: "Swipe a transaction.",
         body: "Swipe right to clear or unclear it, or all the way to edit it. Swipe left to delete. Uncleared rows are dimmed, reconciled amounts get a double underline, and a tap opens a split or a note. The Filters panel can show only cleared or uncleared.",
       },
       {
-        demo: "pad",
+        demo: "cents",
         title: "Amounts fill in from the cents.",
         body: "Type 100 for $1.00 anywhere you enter an amount. Tap − or + to flip money out and money in, and turn on Transfer to pick the other account.",
       },
@@ -178,17 +178,17 @@ const RELEASES = [
     version: "1.8.0",
     slides: [
       {
-        demo: "lists",
+        demo: "undoPull",
         title: "Swipe the bottom bar to undo.",
         body: "Swipe the tab bar left to undo your last change, and right to redo it. The Undo and Redo buttons are gone from the bar.",
       },
       {
-        demo: "plan",
+        demo: "reorder",
         title: "Reorder that actually works.",
         body: "Tap ↕ next to Category (or long-press a row and pick Reorder), then drag the ≡ handle. Rows slide out of the way and the list scrolls when you reach the edge. Tap Done when you're finished.",
       },
       {
-        demo: "plan",
+        demo: "history",
         title: "History, as far back as you like.",
         body: "Budget History has range tabs (6M, 1Y, 2Y, All) and can group by Month or Year, so a long history stays easy to read. Jump to Today opens this month's budget.",
       },
@@ -198,12 +198,12 @@ const RELEASES = [
     version: "1.9.0",
     slides: [
       {
-        demo: "lists",
+        demo: "undoPull",
         title: "Undo you can see coming.",
         body: "Swipe the bottom bar and an Undo (or Redo) button grows in from the edge. Let go once it's full to run it, or slide back to cancel.",
       },
       {
-        demo: "plan",
+        demo: "themes",
         title: "Themes that read clearly.",
         body: "Every theme now keeps text readable everywhere, and custom colors adjust their text automatically. Match this phone lets you pick one theme for light mode and one for dark, and you can switch to a night theme for the hours you choose (Settings › Appearance).",
       },
@@ -389,6 +389,125 @@ const demos = {
       { t: 260, run: () => rows[1].classList.add("on") },
       { t: 260, run: () => rows[2].classList.add("on") },
     ], 2600);
+  },
+  swipeRow(host) {
+    const row = h("div", { class: "wn-tx unclr" }, h("span", { class: "wn-tx-l" }, h("b", { text: "Kroger" }), h("i", { text: "Groceries" })), h("span", { class: "wn-tx-amt", text: "−$42.18" }));
+    const clear = h("span", { class: "wn-well good", text: "✓ Clear" });
+    const del = h("span", { class: "wn-well bad", text: "🗑 Delete" });
+    const finger = h("span", { class: "wn-finger" });
+    const lane = h("div", { class: "wn-lane" }, clear, del, row, finger);
+    const label = h("p", { class: "wn-k wn-cap", text: "Swipe right" });
+    host.append(stageBar(), h("div", { class: "wn-stack wn-center" }, lane, label));
+    const at = (x, fx) => { row.style.transform = `translateX(${x}px)`; finger.style.transform = `translateX(${fx}px)`; };
+    return play([
+      { t: 0, run: () => { at(0, 0); row.classList.add("unclr"); clear.classList.remove("on"); del.classList.remove("on"); finger.className = "wn-finger"; label.textContent = "Swipe right to clear"; } },
+      { t: 500, run: () => { finger.classList.add("down"); } },
+      { t: 250, run: () => { at(90, 90); clear.classList.add("on"); } },
+      { t: 700, run: () => { finger.classList.remove("down"); row.classList.remove("unclr"); at(0, 90); clear.classList.remove("on"); label.textContent = "Cleared: no longer dimmed"; } },
+      { t: 1300, run: () => { at(0, 140); label.textContent = "Swipe left to delete"; } },
+      { t: 400, run: () => { finger.classList.add("down"); } },
+      { t: 250, run: () => { at(-90, 50); del.classList.add("on"); } },
+      { t: 900, run: () => { finger.classList.remove("down"); at(0, 50); del.classList.remove("on"); } },
+    ], 5600);
+  },
+  cents(host) {
+    const display = h("div", { class: "wn-pad-num big", text: "$0.00" });
+    const sign = h("span", { class: "wn-sign minus", text: "−" });
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "⌫"].map((k) => h("span", { class: "wn-key", text: k }));
+    host.append(stageBar(), h("div", { class: "wn-stack" },
+      h("div", { class: "wn-pad-top" }, sign, display),
+      h("div", { class: "wn-keys four" }, ...keys),
+    ));
+    const press = (n) => keys.forEach((k) => k.classList.toggle("on", k.textContent === n));
+    const show = (v) => { display.textContent = v; };
+    return play([
+      { t: 0, run: () => { show("$0.00"); press(""); sign.className = "wn-sign minus"; sign.textContent = "−"; } },
+      { t: 600, run: () => { press("1"); show("$0.01"); } },
+      { t: 550, run: () => { press("2"); show("$0.12"); } },
+      { t: 550, run: () => { press("5"); show("$1.25"); } },
+      { t: 550, run: () => { press("00"); show("$125.00"); } },
+      { t: 700, run: () => { press(""); sign.classList.add("tap"); } },
+      { t: 200, run: () => { sign.className = "wn-sign plus"; sign.textContent = "+"; } },
+    ], 4800);
+  },
+  undoPull(host) {
+    const pill = h("span", { class: "wn-pull", text: "↩ Undo" });
+    const finger = h("span", { class: "wn-finger" });
+    const tabs = h("div", { class: "wn-tabs" }, ...["🏦", "📊", "💸", "👥", "⚙️"].map((t) => h("span", { text: t })), finger);
+    const toast = h("span", { class: "wn-toast", text: "↩ Undone" });
+    const label = h("p", { class: "wn-k wn-cap", text: "" });
+    host.append(stageBar(), h("div", { class: "wn-stack wn-bottom" }, label, toast, h("div", { class: "wn-pull-lane" }, pill), tabs));
+    const pull = (p) => { pill.style.setProperty("--p", p); };
+    return play([
+      { t: 0, run: () => { pull(0); pill.classList.remove("armed"); toast.classList.remove("on"); finger.className = "wn-finger"; finger.style.transform = "translateX(0)"; label.textContent = "Swipe the bottom bar left"; } },
+      { t: 500, run: () => finger.classList.add("down") },
+      { t: 200, run: () => { pull(0.35); finger.style.transform = "translateX(-40px)"; } },
+      { t: 250, run: () => { pull(0.7); finger.style.transform = "translateX(-80px)"; } },
+      { t: 250, run: () => { pull(1); pill.classList.add("armed"); finger.style.transform = "translateX(-120px)"; label.textContent = "Full size: let go to undo"; } },
+      { t: 800, run: () => { finger.classList.remove("down"); pull(0); pill.classList.remove("armed"); toast.classList.add("on"); label.textContent = ""; } },
+      { t: 1300, run: () => { toast.classList.remove("on"); finger.style.transform = "translateX(0)"; label.textContent = "Slide back before letting go to cancel"; } },
+      { t: 400, run: () => finger.classList.add("down") },
+      { t: 200, run: () => { pull(0.6); finger.style.transform = "translateX(-70px)"; } },
+      { t: 350, run: () => { pull(0.2); finger.style.transform = "translateX(-20px)"; } },
+      { t: 300, run: () => { finger.classList.remove("down"); pull(0); } },
+    ], 6600);
+  },
+  reorder(host) {
+    const names = ["Groceries", "Gas", "Dining Out"];
+    const rows = names.map((n) => h("div", { class: "wn-ro" }, h("span", { class: "wn-handle", text: "≡" }), h("span", { text: n })));
+    host.append(stageBar(), h("div", { class: "wn-stack" }, h("p", { class: "wn-k", text: "Drag the ≡ handle" }), h("div", { class: "wn-ro-list" }, ...rows)));
+    const H = 38;
+    const place = (order) => order.forEach((r, i) => { r.style.transform = `translateY(${i * H}px)`; });
+    return play([
+      { t: 0, run: () => { rows.forEach((r) => r.classList.remove("lift")); place(rows); } },
+      { t: 600, run: () => rows[0].classList.add("lift") },
+      { t: 300, run: () => { rows[0].style.transform = `translateY(${H * 0.9}px)`; rows[1].style.transform = "translateY(0)"; } },
+      { t: 400, run: () => { rows[0].style.transform = `translateY(${H * 1.9}px)`; rows[2].style.transform = `translateY(${H}px)`; } },
+      { t: 500, run: () => { rows[0].classList.remove("lift"); place([rows[1], rows[2], rows[0]]); } },
+    ], 4200);
+  },
+  history(host) {
+    const ranges = ["6M", "1Y", "2Y", "All"];
+    const tabs = ranges.map((r) => h("span", { class: "wn-seg", text: r }));
+    const chart = h("div", { class: "wn-chart" });
+    host.append(stageBar(), h("div", { class: "wn-stack" }, h("div", { class: "wn-segs" }, ...tabs), chart));
+    const heights = [40, 62, 48, 75, 55, 68, 44, 80, 58, 66, 50, 72, 61, 47, 70, 53, 77, 60, 49, 65, 57, 74, 45, 69];
+    const show = (i, n, by) => {
+      tabs.forEach((t, k) => t.classList.toggle("on", k === i));
+      chart.replaceChildren(...heights.slice(-n).map((v) => h("span", { class: "wn-bar", style: `height:${v}%` })));
+      chart.dataset.by = by;
+    };
+    return play([
+      { t: 0, run: () => show(0, 6, "Month") },
+      { t: 1100, run: () => show(1, 12, "Month") },
+      { t: 1100, run: () => show(2, 24, "Month") },
+      { t: 1100, run: () => show(3, 4, "Year") },
+    ], 4800);
+  },
+  themes(host) {
+    const looks = [
+      ["Standard", "#f0eee9", "#ffffff", "#1a2035", "#1a2b4a", "☀️ 2:00 PM · light mode"],
+      ["Dusk", "#0e141c", "#15202b", "#e8eef6", "#e3a45c", "🌙 phone in dark mode"],
+      ["Ink", "#141210", "#1c1916", "#f4eee6", "#8fcebb", "🕘 9:00 PM · night theme"],
+    ];
+    const name = h("strong", { text: "" });
+    const when = h("p", { class: "wn-k wn-cap", text: "" });
+    const card = h("div", { class: "wn-theme" },
+      h("div", { class: "wn-theme-row" }, h("span", { text: "Groceries" }), h("b", { text: "$120.00" })),
+      h("div", { class: "wn-theme-row dim" }, h("span", { text: "Gas" }), h("b", { text: "$0.00" })),
+      h("span", { class: "wn-theme-btn", text: "Assign" }),
+    );
+    const stack = h("div", { class: "wn-stack wn-theme-stage" }, h("div", { class: "wn-row" }, name, when), card);
+    host.append(stageBar(), stack);
+    const paint = ([n, bg, surface, ink, accent, w]) => {
+      name.textContent = n; when.textContent = w;
+      stack.style.cssText = `--t-bg:${bg};--t-surface:${surface};--t-ink:${ink};--t-accent:${accent}`;
+    };
+    return play([
+      { t: 0, run: () => paint(looks[0]) },
+      { t: 1500, run: () => paint(looks[1]) },
+      { t: 1500, run: () => paint(looks[2]) },
+    ], 4500);
   },
 };
 

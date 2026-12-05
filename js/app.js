@@ -1,26 +1,26 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=190";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=190";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=190";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=190";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=190";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=190";
-import { renderAccounts } from "./views/accounts.js?v=190";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=190";
-import { renderSettings } from "./views/settings.js?v=190";
-import { registerSW, activateWaiting } from "./pwa.js?v=190";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=190";
-import { pushCleanupOnce } from "./push.js?v=190";
-import { bankOnOpen } from "./banksync.js?v=190";
-import { normalizeBudget } from "./mutate.js?v=190";
-import { announceIfUpdated } from "./whatsnew.js?v=190";
-import { startThemeClock } from "./theme.js?v=190";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=190";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=190";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=190";
-import { setTimeZoneOverride } from "./time.js?v=190";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=191";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=191";
+import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=191";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=191";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=191";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=191";
+import { renderAccounts } from "./views/accounts.js?v=191";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=191";
+import { renderSettings } from "./views/settings.js?v=191";
+import { registerSW, activateWaiting } from "./pwa.js?v=191";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=191";
+import { pushCleanupOnce } from "./push.js?v=191";
+import { bankOnOpen } from "./banksync.js?v=191";
+import { normalizeBudget } from "./mutate.js?v=191";
+import { announceIfUpdated } from "./whatsnew.js?v=191";
+import { startThemeClock } from "./theme.js?v=191";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=191";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=191";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=191";
+import { setTimeZoneOverride } from "./time.js?v=191";
 // 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
 // to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=190").catch(() => {});
+if (devToolsWanted()) await import("./dev/testtools.js?v=191").catch(() => {});
 function devToolsWanted() {
   try {
     const q = new URLSearchParams(location.search).get("devtools");
@@ -30,7 +30,8 @@ function devToolsWanted() {
   } catch { return false; }
 }
 
-const root = document.getElementById("app");
+const appRoot = document.getElementById("app");
+let root = appRoot;
 const undoStack = [];
 const redoStack = [];
 
@@ -207,9 +208,30 @@ function renderWhenFree() {
   }, 1000);
 }
 
+let lastPaintedNav = null;
+let lastTap = null;
+document.addEventListener("pointerdown", (e) => { lastTap = e.target instanceof Element ? e.target : null; }, true);
 async function paint() {
   try {
-    await paintInner();
+    // Settings builds asynchronously; painting it in place would blank the page for a moment and jump the scroll to
+    // the top. Repainting the same page builds off-screen, then swaps it in and keeps the scroll position.
+    const stay = ctx.nav === "settings" && lastPaintedNav === "settings" && appRoot.childNodes.length;
+    lastPaintedNav = ctx.nav;
+    if (!stay) { appRoot.style.minHeight = ""; await paintInner(); return; }
+    const y = window.scrollY;
+    // Hold the page height so a shorter page can't pull the scroll position up.
+    appRoot.style.minHeight = `${appRoot.offsetHeight}px`;
+    // Keep the section that was just tapped exactly where it was on screen, even if something above it changed size.
+    const sec = lastTap?.isConnected ? lastTap.closest(".set-sec") : null;
+    const key = sec?.querySelector(".set-sec-h")?.textContent || "";
+    const top = sec ? sec.getBoundingClientRect().top : 0;
+    const next = document.createElement("div");
+    root = next;
+    try { await paintInner(); } finally { root = appRoot; }
+    appRoot.replaceChildren(...next.childNodes);
+    window.scrollTo(0, y);
+    const again = key && [...appRoot.querySelectorAll(".set-sec")].find((el) => el.querySelector(".set-sec-h")?.textContent === key);
+    if (again) window.scrollBy(0, again.getBoundingClientRect().top - top);
   } catch (err) {
     console.error(err);
     showRescue(err);
@@ -262,16 +284,12 @@ function bindUndoSwipe(bar) {
     const can = !pull.classList.contains("none");
     const p = Math.min(1, Math.abs(dx) / UNDO_ARM);
     pull.style.setProperty("--p", p.toFixed(3));
-    bar.style.transform = `translateX(${(dx * 0.18).toFixed(1)}px)`;
     const now = can && p >= 1;
     if (now !== armed) { armed = now; pull.classList.toggle("armed", armed); vib(armed ? 14 : 6); }
   };
   const reset = (animate) => {
     const el = pull;
     pull = null; armed = false; dir = 0;
-    bar.style.transition = animate ? "transform .2s ease" : "";
-    bar.style.transform = "";
-    if (animate) setTimeout(() => { bar.style.transition = ""; }, 220);
     if (!el) return;
     el.classList.add("leaving");
     setTimeout(() => el.remove(), 200);
@@ -334,7 +352,7 @@ async function paintInner() {
   const notes = collectReminders(budget, ctx.month);
   const free = globalFree(budget, ctx.month);
   const ahead = assignedAhead(budget, ctx.month);
-  const rtaColor = free < -0.005 ? "var(--rta-neg)" : Math.abs(free) < 0.005 ? "color-mix(in srgb, var(--on-navy) 35%, transparent)" : "var(--good-on-navy)";
+  const rtaColor = free < -0.005 ? "var(--rta-neg)" : Math.abs(free) < 0.005 ? "var(--on-navy-soft)" : "var(--good-on-navy)";
   const bell = h("button", {
     class: notes.length ? "hdr-bell has" : "hdr-bell",
     type: "button",
