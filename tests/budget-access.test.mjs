@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canManageBudgetAccess, budgetAccessControl, budgetAccessHasOwner } from "../js/account.js?v=163";
+import { canManageBudgetAccess, budgetAccessControl, budgetAccessHasOwner } from "../js/account.js?v=164";
 
 test("people without the right do not see Manage Access", () => {
   const owner = { token: "t", me: { householdRole: "owner", access: { Family: "owner", Private: "owner" } } };

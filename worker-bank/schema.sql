@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS records (
   PRIMARY KEY (household_id, id)
 );
 CREATE INDEX IF NOT EXISTS records_seq ON records (household_id, seq);
+CREATE INDEX IF NOT EXISTS records_kind ON records (household_id, kind, deleted);
 
 -- Bank sync
 CREATE TABLE IF NOT EXISTS items (

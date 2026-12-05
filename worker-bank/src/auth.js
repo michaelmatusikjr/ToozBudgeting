@@ -444,15 +444,17 @@ export async function meView(env, session) {
   const hh = await env.DB.prepare("SELECT id, name, seq FROM households WHERE id = ?").bind(session.householdId).first();
   let count = 0;
   if (householdRole(session) === "owner") {
-    count = (await env.DB.prepare("SELECT COUNT(*) AS n FROM records WHERE household_id = ? AND deleted = 0").bind(session.householdId).first())?.n || 0;
+    // Whether the household has anything yet (the app only checks for zero). EXISTS stops at the first row:
+    // a COUNT read every record on each call.
+    count = (await env.DB.prepare("SELECT EXISTS (SELECT 1 FROM records WHERE household_id = ? AND deleted = 0) AS n").bind(session.householdId).first())?.n || 0;
   } else {
     const ids = Object.keys(session.access || {});
     if (ids.length) {
       const payload = JSON.stringify(ids);
-      count = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM records WHERE household_id = ? AND deleted = 0 AND (
+      count = (await env.DB.prepare(`SELECT EXISTS (SELECT 1 FROM records WHERE household_id = ? AND deleted = 0 AND (
         budget_id IN (SELECT value FROM json_each(?))
         OR (kind = 'budget' AND (id IN (SELECT value FROM json_each(?)) OR id IN (SELECT 'budget:' || value FROM json_each(?))))
-      )`).bind(session.householdId, payload, payload, payload).first())?.n || 0;
+      )) AS n`).bind(session.householdId, payload, payload, payload).first())?.n || 0;
     }
   }
   // Household Owners are Owner of every budget (D2), including ones other people created.

@@ -5,9 +5,9 @@
  * Device-only settings (theme, push credentials, fired reminders, session chrome)
  * live in a separate store and are never part of the budget export.
  */
-import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js?v=163";
-import { emptyApp, normalizeBudget } from "./mutate.js?v=163";
-import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js?v=163";
+import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js?v=164";
+import { emptyApp, normalizeBudget } from "./mutate.js?v=164";
+import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js?v=164";
 
 const DB_NAME = "toozbudgeting";
 const DB_VER = 1;
@@ -406,7 +406,11 @@ export async function pendingRecords() {
     const db = await openDb();
     return await new Promise((resolve, reject) => {
       const req = db.transaction("records", "readonly").objectStore("records").getAll();
-      req.onsuccess = () => resolve((req.result || []).filter((r) => r.dirty && SYNC_KINDS.has(r.kind)).map((r) => {
+      const now = Date.now();
+      // A record the server refused is sent again after REFUSED_RETRY_MS, or as soon as it changes here: resending
+      // thousands of refused records every sync once used up the database's daily reads.
+      const waiting = (r) => r.refusedAt && r.refusedT === r.t && now - r.refusedAt < REFUSED_RETRY_MS;
+      req.onsuccess = () => resolve((req.result || []).filter((r) => r.dirty && SYNC_KINDS.has(r.kind) && !waiting(r)).map((r) => {
         const row = { id: r.id, kind: r.kind, budgetId: r.budgetId ?? null, body: r.deleted ? null : r.body, deleted: !!r.deleted, t: r.t, dev: r.dev };
         if (r.op && (r.op.id || r.op.action)) row.op = { id: r.op.id || "", action: r.op.action || "", label: r.op.label || "" };
         return row;
@@ -414,6 +418,40 @@ export async function pendingRecords() {
       req.onerror = () => reject(req.error);
     });
   } catch { return []; }
+}
+
+export const REFUSED_RETRY_MS = 60 * 60 * 1000;
+
+/** The server refused these. They stay pending, but wait REFUSED_RETRY_MS before being sent again unless they change. */
+export async function markRefused(sent) {
+  if (!sent.length) return;
+  const db = await openDb();
+  const at = Date.now();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("records", "readwrite");
+    const s = tx.objectStore("records");
+    for (const r of sent) {
+      const g = s.get(r.id);
+      g.onsuccess = () => {
+        const cur = g.result;
+        if (cur && cur.dirty && cur.t === r.t) { cur.refusedAt = at; cur.refusedT = r.t; s.put(cur); }
+      };
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/** Records waiting after a refusal (counted in Household as not saved). */
+export async function refusedCount() {
+  try {
+    const db = await openDb();
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction("records", "readonly").objectStore("records").getAll();
+      req.onsuccess = () => resolve((req.result || []).filter((r) => r.dirty && r.refusedAt && r.refusedT === r.t).length);
+      req.onerror = () => reject(req.error);
+    });
+  } catch { return 0; }
 }
 
 /** The server has these. Clear the flag unless the record changed again while the push was in flight. */

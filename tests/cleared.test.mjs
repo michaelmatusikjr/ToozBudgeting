@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { freshBudgetShell, addAccount, addCategory, addTransaction, normalizeBudget, setTransactionsCleared } from "../js/mutate.js?v=163";
-import { importData, exportData } from "../js/store.js?v=163";
-import { applyBankBatch, setBankLink, findBankTx } from "../js/bankmap.js?v=163";
+import { freshBudgetShell, addAccount, addCategory, addTransaction, normalizeBudget, setTransactionsCleared } from "../js/mutate.js?v=164";
+import { importData, exportData } from "../js/store.js?v=164";
+import { applyBankBatch, setBankLink, findBankTx } from "../js/bankmap.js?v=164";
 
 function shell() {
   let b = normalizeBudget(freshBudgetShell("Test", "u1"));

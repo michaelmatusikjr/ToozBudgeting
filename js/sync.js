@@ -7,8 +7,8 @@
  * Conflicts are last-write-wins per record (one transaction, one category, one month's amount for one
  * category), so two people editing different things never collide.
  */
-import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js?v=163";
-import { pendingRecords, markPushed, applyRemote, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js?v=163";
+import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js?v=164";
+import { pendingRecords, markPushed, markRefused, refusedCount, applyRemote, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js?v=164";
 
 const PUSH_BYTES = 350 * 1024;
 const PUSH_MAX = 800;
@@ -95,6 +95,7 @@ async function syncInner(ctx) {
         const back = new Set(current.map((r) => r.id));
         refused += [...no].filter((id) => !back.has(id)).length;
         await markPushed(part.filter((r) => !no.has(r.id) || back.has(r.id)));
+        await markRefused(part.filter((r) => no.has(r.id) && !back.has(r.id)));
         fromPush.push(...current);
         pushed += res.applied || 0;
         // Nobody else wrote since our last pull: skip pulling our own records back.
@@ -102,7 +103,8 @@ async function syncInner(ctx) {
         status.uploaded += part.length; emit();
       }
     }
-    status.refused = refused;
+    // Includes records still waiting after an earlier refusal, so the count doesn't drop to 0 while they wait.
+    status.refused = Math.max(refused, await refusedCount());
     let accessRev = a.accessRev;
     let changed = await applyRemote(fromPush);
     let pulled = 0;
