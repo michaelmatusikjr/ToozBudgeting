@@ -1,5 +1,7 @@
 # Handoff: ToozBudgeting go-live
 
+**Dec 5 (Mickey): `parity-build` is retired.** Work on a feature branch and release by fast-forwarding `main` (GitHub Pages serves it). Ignore the `parity-build` steps below; they are kept for history.
+
 Written Friday, Dec 4, 2026, 11:49 AM CT, for picking this up in Claude.
 
 ## Where the code is
@@ -150,3 +152,5 @@ A separate delight review of ToozBudgeting is queued for later. Do not start it 
 ## Dec 5: 1.7.0 Transactions screen rework (branch `claude/bold-lamport-28isjk`)
 
 Mickey's 13-point list for the Transactions screen. Rows: date, payee, amount on top; account and category underneath; no buttons inside a row. Tap opens a split or note (📝/🔀 marks show which rows have one). Swipe right: Clear/Unclear (inner), Edit (outer; a full swipe edits); swipe left: Delete (with the same confirm as before). Uncleared rows are dimmed; reconciled amounts get a ledger double underline (Mickey picked it over a watermark lock, an edge stripe and an inline lock). Long-press selection keeps the pressed row in place. Filters: Cleared/Uncleared; date pickers no longer close on iPhone; the amount filter uses the app's pad. Edit card: one scroller, no sideways scroll, no bottom Discard, a Transfer switch (on: Transfer to; off: Payee and Category), one tap flips − / +. Every amount entry is cash-register style (`amountEntryValue` in `js/util.js`: 100 is $1.00; a number after × or ÷ is a plain count). Dropdowns fit above the keyboard and lock the page behind them. Swipe code: `js/swipe.js` (ported from Daily Tracker's `js/rowSwipe.js`).
+
+1.7.1 (Dec 5): search keeps the iPhone number keyboard (typing repaints only suggestions and the list), a decimal searches an exact amount, card payment categories are not offered in search, the lifted swipe card is 10px wider than the row on each side.
