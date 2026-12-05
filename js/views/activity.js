@@ -1,11 +1,12 @@
 /**
  * Settings → Budgets → Activity log (WU-50).
  */
-import { h, btn, openSheet, field, toast, btnRow } from "../ui.js?v=1111";
-import { formatTime } from "../time.js?v=1111";
-import { fmt } from "../util.js?v=1111";
-import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js?v=1111";
-import { activityEmoji } from "../activityfmt.js?v=1111";
+import { h, btn, openSheet, field, toast, btnRow } from "../ui.js?v=1120";
+import { formatTime } from "../time.js?v=1120";
+import { fmt } from "../util.js?v=1120";
+import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess, isNoConnection } from "../account.js?v=1120";
+import { offlineSheet, netNote } from "../netui.js?v=1120";
+import { activityEmoji } from "../activityfmt.js?v=1120";
 
 const ACTIONS = [
   ["", "All actions"],
@@ -87,10 +88,7 @@ export function openActivity(ctx, scope) {
     body: (host) => {
       const budgetsInView = () => (filters.budgetId ? allowed.filter((b) => b.id === filters.budgetId) : allowed);
       const paint = async ({ append = false } = {}) => {
-        if (typeof navigator !== "undefined" && navigator.onLine === false) {
-          host.replaceChildren(h("p", { class: "error", text: "Activity needs a connection." }));
-          return;
-        }
+        if (offlineSheet(host, () => paint(), "Offline · Activity is kept on the server, so it needs a connection. It loads by itself when you’re back online.")) return;
         if (!budgetsInView().length) {
           host.replaceChildren(h("p", { class: "hint", text: "You can see activity for budgets you own. A household owner can see every budget." }));
           return;
@@ -110,8 +108,8 @@ export function openActivity(ctx, scope) {
           }));
           events = mergeEvents([append ? events : [], ...pages]);
         } catch (e) {
-          const offline = e.code === "OFFLINE" || /offline|connection/i.test(e.message || "");
-          host.replaceChildren(h("p", { class: "error", text: offline ? "Activity needs a connection." : e.message }));
+          if (isNoConnection(e)) { host.replaceChildren(netNote("blocked", "Couldn’t reach the server · Activity needs a connection.")); return; }
+          host.replaceChildren(h("p", { class: "error", text: e.message }));
           return;
         }
         render();

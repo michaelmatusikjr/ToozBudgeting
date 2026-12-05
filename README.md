@@ -1,6 +1,6 @@
 # ToozBudgeting
 
-A calm, zero-based budget for one person or a whole household. Works offline after the first load. Closed-app reminders are optional.
+A calm, zero-based budget for one person or a whole household. Works offline after the first load: everything you do is saved on the device and syncs when the connection is back. An amber strip shows while offline, ⏳ marks transactions not yet synced, and the parts that need the server (sign-in, People, sharing, Activity, bank connections, transaction notifications) say so and turn off until you are back online. Closed-app reminders are optional.
 
 ## Run it locally
 

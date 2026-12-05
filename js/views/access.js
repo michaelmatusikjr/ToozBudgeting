@@ -1,10 +1,11 @@
 /**
  * Settings → Budgets → Manage Access for one budget (WU-49).
  */
-import { h, btn, openSheet, field, toast, confirmDialog, btnRow } from "../ui.js?v=1111";
+import { h, btn, openSheet, field, toast, confirmDialog, btnRow } from "../ui.js?v=1120";
 import {
   listBudgetAccess, setBudgetAccess, ROLE_LABEL, budgetAccessControl,
-} from "../account.js?v=1111";
+} from "../account.js?v=1120";
+import { offlineSheet } from "../netui.js?v=1120";
 
 const ACCESS_OPTIONS = [
   ["owner", "Owner"],
@@ -30,6 +31,8 @@ export function openManageAccess(ctx, budget) {
     body: (host) => {
       host.replaceChildren(h("p", { class: "hint", text: "Loading…" }));
       const paint = async () => {
+        if (offlineSheet(host, paint, "Offline · Who can see this budget is kept on the server, so changing it needs a connection. This opens by itself when you’re back online.")) return;
+        host.replaceChildren(h("p", { class: "hint", text: "Loading…" }));
         let data;
         try { data = await listBudgetAccess(budget.id); }
         catch (e) { host.replaceChildren(h("p", { class: "error", text: e.message })); return; }

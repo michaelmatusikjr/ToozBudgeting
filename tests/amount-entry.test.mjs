@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "../js/util.js?v=1111";
+import { amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "../js/util.js?v=1120";
 
 test("the last two digits typed are the cents", () => {
   assert.equal(amountEntryValue("100"), 1);

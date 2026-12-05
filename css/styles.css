@@ -2581,3 +2581,31 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .txd-ev-change { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
 .txd-ev-when { font-size: 12px; }
 .txd-btns { display: grid; gap: 8px; margin-top: 8px; }
+
+/* 1.12.0: offline. A strip under the header while offline; labels on what needs a connection (📴, amber) and on
+   what works now and syncs later (☁️, green). Colors are contrast-checked pairs (theme.js TEXT_PAIRS). */
+.net-banner-slot:empty { display: none; }
+.net-banner {
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 5px 12px 6px;
+  background: var(--amber-bg); color: var(--amber-ink);
+  font-size: 12px; line-height: 1.35;
+}
+.net-banner strong { font-weight: 800; }
+.net-banner-ico { flex-shrink: 0; }
+.net-note {
+  display: flex; align-items: flex-start; gap: 6px;
+  margin: 6px 0 8px; padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px; line-height: 1.4;
+}
+.net-note.blocked { background: var(--amber-bg); color: var(--amber-ink); }
+.net-note.later { background: var(--green-bg); color: var(--green-ink); }
+.net-note-ico { flex-shrink: 0; }
+.gsi-host .net-note { width: 100%; }
+.net-off { opacity: .55; }
+.tx-unsynced { opacity: .9; }
+.wn-off { display: flex; flex-direction: column; gap: 6px; padding: 10px; height: 100%; box-sizing: border-box; }
+.wn-off .net-banner { border-radius: 8px; }
+.wn-off-row { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
+.wn-off .wn-cap { margin-top: auto; }

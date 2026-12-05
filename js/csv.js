@@ -1,5 +1,5 @@
 /** CSV parse, date/amount detection, and column guessing. */
-import { toTitleCase } from "./util.js?v=1111";
+import { toTitleCase } from "./util.js?v=1120";
 
 export function parseCSV(text) {
   const rows = [];

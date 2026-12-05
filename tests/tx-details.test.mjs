@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 const mem = new Map();
 if (!globalThis.localStorage) globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-const { payeeNames, detailRows, changeLines, signedAmount } = await import("../js/txInfo.js?v=1111");
+const { payeeNames, detailRows, changeLines, signedAmount } = await import("../js/txInfo.js?v=1120");
 
 const budget = {
   accounts: [{ id: "chk", name: "Checking" }], creditCards: [{ id: "visa", name: "Visa" }],

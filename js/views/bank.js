@@ -1,12 +1,13 @@
 /** Settings > Bank sync: connect banks through Plaid (owners), map accounts, and sync. Uses the household sign-in. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog } from "../ui.js?v=1111";
-import { formatTime } from "../time.js?v=1111";
-import { bankSettings, setBankLink, setBankSettings } from "../bankmap.js?v=1111";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog } from "../ui.js?v=1120";
+import { formatTime } from "../time.js?v=1120";
+import { bankSettings, setBankLink, setBankSettings } from "../bankmap.js?v=1120";
 import {
   bankState, bankConfig, setBankConfig, bankAccess, listItems, linkToken, openLink,
   pendingOAuth, pullBank, requestSync, disconnectItem, rememberItems, plainBankError, bankHealth, BANK_DEFAULTS,
-} from "../banksync.js?v=1111";
-import { isIOS, isStandalone } from "../pwa.js?v=1111";
+} from "../banksync.js?v=1120";
+import { isIOS, isStandalone } from "../pwa.js?v=1120";
+import { isOffline, netNote, needsNet } from "../netui.js?v=1120";
 
 const STATUS = {
   ok: ["Connected", ""],
@@ -30,6 +31,7 @@ export async function bankSection(ctx) {
   }
   return [
     h("p", { class: "hint", text }),
+    access.signedIn && isOffline() ? netNote("blocked", "Offline · New bank transactions come in when you’re back online. Bank options you change here are saved and sync later.") : null,
     btn(access.signedIn && (s.items?.items || []).length ? "Bank sync" : "Set up bank sync", { block: true, kind: access.signedIn ? "ghost" : "primary", disabled: !access.signedIn, onClick: () => openBankSheet(ctx) }),
   ];
 }
@@ -55,19 +57,23 @@ async function paint(ctx, host, repaint, sheet) {
   host.replaceChildren(h("p", { class: "hint", text: "Loading banks…" }));
   let data = s.items || { items: [], used: 0, cap: 10 };
   let offline = null;
-  try {
-    data = await listItems();
-    rememberItems(ctx, data.items);
-  } catch (e) {
-    offline = plainBankError(e);
-    if (!(await bankAccess()).signedIn) { paintSignedOut(host, offline); return; }
+  // Offline: show the banks this device saw last, with everything that needs the server turned off.
+  if (isOffline()) offline = "Offline · Connecting, reconnecting, disconnecting and Sync now need a connection. This shows the banks from the last check.";
+  else {
+    try {
+      data = await listItems();
+      rememberItems(ctx, data.items);
+    } catch (e) {
+      offline = plainBankError(e);
+      if (!(await bankAccess()).signedIn) { paintSignedOut(host, offline); return; }
+    }
   }
   const owner = access.canManage;
   const budget = ctx.budget();
   const settings = bankSettings(budget);
   const kids = [];
   kids.push(h("p", { class: "lede", text: "New transactions from your banks come in on their own, for everyone in the household. Your bank sign-in goes to Plaid, never to this app or the sync server." }));
-  if (offline) kids.push(h("p", { class: "error", text: offline }));
+  if (offline) kids.push(isOffline() ? netNote("blocked", offline) : h("p", { class: "error", text: offline }));
   if (s.error && !offline) kids.push(h("p", { class: "error", text: s.error }));
   if (!owner) kids.push(h("p", { class: "hint", text: access.canApply ? "Only a household owner can connect banks or choose where accounts go. You can sync." : "You have view-only access to bank sync." }));
   if (owner) kids.push(h("p", { class: "hint", text: `${data.used} of ${data.cap} free bank logins used. Each new bank uses one for good, even if it’s disconnected later. Use Reconnect to fix a bank instead of adding it again.` }));
@@ -157,8 +163,8 @@ function itemCard(ctx, item, settings, data, repaint, owner) {
     h("p", { class: "hint", text: when + expires + newAcc }),
     ...rows,
     !owner ? null : h("div", { class: "row gap" },
-      btn("Reconnect", { kind: needs ? "primary" : "quiet", onClick: () => startLink(ctx, item.itemId, data, repaint) }),
-      btn("Disconnect", { kind: "quiet", onClick: () => confirmDialog({
+      needsNet(btn("Reconnect", { kind: needs ? "primary" : "quiet", onClick: () => startLink(ctx, item.itemId, data, repaint) }), "Reconnecting"),
+      needsNet(btn("Disconnect", { kind: "quiet", onClick: () => confirmDialog({
         title: `Disconnect ${item.institution}?`,
         message: "Transactions already in your budget stay. The free bank login it used doesn’t come back, so only do this if you’re done with this bank.",
         confirm: "Disconnect", danger: true,
@@ -166,7 +172,7 @@ function itemCard(ctx, item, settings, data, repaint, owner) {
           try { await disconnectItem(item.itemId); toast("Disconnected"); } catch (e) { toast(plainBankError(e)); }
           repaint();
         },
-      }) }),
+      }) }), "Disconnecting"),
     ),
   );
 }

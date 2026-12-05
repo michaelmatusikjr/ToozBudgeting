@@ -1,14 +1,15 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=1111";
-import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=1111";
-import { deviceSet } from "../store.js?v=1111";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=1111";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=1111";
-import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=1111";
-import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=1111";
+import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=1120";
+import { unsyncedMark, showUnsynced } from "../netui.js?v=1120";
+import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=1120";
+import { deviceSet } from "../store.js?v=1120";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=1120";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=1120";
+import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=1120";
+import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=1120";
 export { prepareImportRows };
-import { needsApproval } from "../notify.js?v=1111";
-import { makeSwipeable } from "../swipe.js?v=1111";
-import { openTxDetails } from "./txDetails.js?v=1111";
+import { needsApproval } from "../notify.js?v=1120";
+import { makeSwipeable } from "../swipe.js?v=1120";
+import { openTxDetails } from "./txDetails.js?v=1120";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";
@@ -565,6 +566,7 @@ function txRow(ctx, tx, selected) {
   const marks = [];
   if (hasNote) marks.push(h("span", { class: "tx-mark", title: "Has a note", "aria-label": "Has a note", text: "📝" }));
   if (isSplit) marks.push(h("span", { class: "tx-mark", title: "Split", "aria-label": "Split", text: "🔀" }));
+  if (showUnsynced(tx.id)) marks.push(unsyncedMark());
   row.append(
     h("div", { class: "tx-date", text: shortTxDate(tx.date) }),
     h("div", { class: "tx-payee" }, h("span", { class: "tx-payee-name", text: title }), ...marks),

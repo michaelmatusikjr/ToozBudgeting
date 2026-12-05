@@ -1,8 +1,18 @@
-import { h, field, textInput, btn, toast, devHooks, openAmountPad } from "../ui.js?v=1111";
-import { genUserId, guestSuffix, toTitleCase, uid, fmt, monthKey } from "../util.js?v=1111";
-import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../mutate.js?v=1111";
-import { importData } from "../store.js?v=1111";
-import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL } from "../account.js?v=1111";
+import { h, field, textInput, btn, toast, devHooks, openAmountPad } from "../ui.js?v=1120";
+import { genUserId, guestSuffix, toTitleCase, uid, fmt, monthKey } from "../util.js?v=1120";
+import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../mutate.js?v=1120";
+import { importData } from "../store.js?v=1120";
+import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL } from "../account.js?v=1120";
+import { offlineSheet } from "../netui.js?v=1120";
+
+/** Sign in with Google, or, offline, why it isn’t there (it shows by itself when the connection is back). */
+function googleButton(gsi, ctx, err, offlineText) {
+  const show = () => renderGoogleButton(gsi, {
+    onSignedIn: (acct) => ctx.accountSignedIn(acct),
+    onError: (m) => { err.textContent = m; },
+  }).catch((e) => { err.textContent = e.message; });
+  if (!offlineSheet(gsi, show, offlineText, { deviceOnly: true })) show();
+}
 
 function logo(title = "ToozBudgeting") {
   return h("div", { class: "gate-brand" },
@@ -31,7 +41,8 @@ function showInvite(host, ctx, id) {
   host.replaceChildren(card, gsi, err,
     btn("Not now", { kind: "quiet", block: true, onClick: async () => { await setPendingInvite(null); ctx.pendingInvite = null; ctx.render(); } }),
   );
-  inviteDetails(id).then(({ invite }) => {
+  if (!navigator.onLine) card.replaceChildren(h("p", { class: "hint", text: "You’re invited to a ToozBudgeting household. Open this again when you’re online to see the details and join." }));
+  else inviteDetails(id).then(({ invite }) => {
     const who = invite.invitedBy || "A household owner";
     card.replaceChildren(
       h("p", { class: "kicker", text: "You’re invited" }),
@@ -41,10 +52,7 @@ function showInvite(host, ctx, id) {
   }).catch((e) => {
     card.replaceChildren(h("p", { class: "error", text: e.message }), h("p", { class: "hint", text: "If you’re already in the household, you can still sign in with Google." }));
   });
-  renderGoogleButton(gsi, {
-    onSignedIn: (acct) => ctx.accountSignedIn(acct),
-    onError: (m) => { err.textContent = m; },
-  }).catch((e) => { err.textContent = e.message; });
+  googleButton(gsi, ctx, err, "Offline · Joining a household needs a connection. Sign in with Google shows here when you’re back online.");
 }
 
 /** Shown while a signed-in device downloads the household budget for the first time. */
@@ -67,10 +75,7 @@ function showChoice(host, ctx) {
     h("p", { class: "gate-or", text: "or use it on this device only" }),
     local,
   );
-  renderGoogleButton(gsi, {
-    onSignedIn: (acct) => ctx.accountSignedIn(acct),
-    onError: (m) => { err.textContent = m; },
-  }).catch((e) => { err.textContent = e.message; });
+  googleButton(gsi, ctx, err, "Offline · Sign in with Google needs a connection, and shows here when you’re back online. You can still use ToozBudgeting on this device below.");
   showLocal(local, ctx);
 }
 

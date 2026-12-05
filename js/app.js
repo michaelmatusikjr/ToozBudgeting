@@ -1,27 +1,29 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1111";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1111";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1111";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1111";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1111";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1111";
-import { renderAccounts } from "./views/accounts.js?v=1111";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=1111";
-import { renderSettings } from "./views/settings.js?v=1111";
-import { registerSW, activateWaiting } from "./pwa.js?v=1111";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1111";
-import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1111";
-import { bankOnOpen } from "./banksync.js?v=1111";
-import { normalizeBudget } from "./mutate.js?v=1111";
-import { announceIfUpdated } from "./whatsnew.js?v=1111";
-import { startThemeClock } from "./theme.js?v=1111";
-import { describeStateChange } from "./changeLabel.js?v=1111";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1111";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1111";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1111";
-import { setTimeZoneOverride } from "./time.js?v=1111";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1120";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1120";
+import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1120";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1120";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1120";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1120";
+import { renderAccounts } from "./views/accounts.js?v=1120";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=1120";
+import { renderSettings } from "./views/settings.js?v=1120";
+import { registerSW, activateWaiting } from "./pwa.js?v=1120";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1120";
+import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1120";
+import { bankOnOpen } from "./banksync.js?v=1120";
+import { normalizeBudget } from "./mutate.js?v=1120";
+import { announceIfUpdated } from "./whatsnew.js?v=1120";
+import { startThemeClock } from "./theme.js?v=1120";
+import { describeStateChange } from "./changeLabel.js?v=1120";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1120";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1120";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1120";
+import { setTimeZoneOverride } from "./time.js?v=1120";
+import { onNetChange, isOffline } from "./net.js?v=1120";
+import { offlineBanner, paintNetBanner, paintPendingMarks } from "./netui.js?v=1120";
 // 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
 // to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=1111").catch(() => {});
+if (devToolsWanted()) await import("./dev/testtools.js?v=1120").catch(() => {});
 function devToolsWanted() {
   try {
     const q = new URLSearchParams(location.search).get("devtools");
@@ -410,6 +412,7 @@ async function paintInner() {
   );
   const top = h("header", { class: "topbar" },
     h("div", { class: "hdr-row" }, bell, center, rtaBox),
+    h("div", { class: "net-banner-slot" }, offlineBanner(ctx)),
     (ctx.nav === "budget" && ahead > 0.001)
       ? h("div", { class: "hdr-ahead", text: `📅 ${fmt(ahead)} assigned in future months` })
       : null,
@@ -729,7 +732,30 @@ async function boot() {
     ctx.account = await account();
     if (before && !ctx.account?.token) ctx.render();
   });
-  onSyncChange((st) => { if (!ctx.budget() && ctx.account?.token) renderWhenFree(); void st; });
+  onSyncChange((st) => {
+    if (!ctx.budget() && ctx.account?.token) renderWhenFree();
+    // What's waiting to sync changed: update the banner's count and the ⏳ marks in place.
+    paintNetBanner(ctx);
+    paintPendingMarks();
+    void st;
+  });
+  // Lost or got back the connection: the banner, and the parts of Settings that need the server.
+  let wasOffline = isOffline();
+  onNetChange((st) => {
+    paintNetBanner(ctx);
+    paintPendingMarks();
+    if (ctx.nav === "settings") renderWhenFree();
+    const back = wasOffline && !st.offline;
+    wasOffline = st.offline;
+    if (!back || !ctx.account?.token) return;
+    // The browser's own "online" event may have started this sync already; count what's left, not what one run pushed.
+    const waiting = syncStatus().pending;
+    syncNow(ctx).then(() => {
+      const done = waiting - syncStatus().pending;
+      if (done > 0) toast(`Back online. Synced ${done} change${done === 1 ? "" : "s"}.`);
+    }).catch(() => { /* shown in Settings */ });
+    if (ctx.budget()) bankOnOpen(ctx, { force: true });
+  });
   themeClock = startThemeClock(loadThemeSettings);
   await themeClock.refresh();
   ctx.ui.showReconciled = !!(await deviceGet("showReconciled"));
@@ -768,7 +794,6 @@ async function boot() {
   navigator.serviceWorker?.addEventListener?.("message", (e) => {
     if (e.data?.type === "bank-tx" && document.visibilityState === "visible" && ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx, { force: true });
   });
-  void syncNow;
   document.title = `ToozBudgeting ${APP_VERSION}`;
   if (ctx.state?.setupComplete) setTimeout(() => announceIfUpdated(ctx), 700);
 }

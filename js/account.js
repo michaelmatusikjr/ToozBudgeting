@@ -2,7 +2,8 @@
  * Household account: Sign in with Google, the session token, and the household API.
  * The server is the toozbudgeting-bank Worker. The session token lives in IndexedDB on this device only.
  */
-import { deviceGet, deviceSet } from "./store.js?v=1111";
+import { deviceGet, deviceSet } from "./store.js?v=1120";
+import { reportNet, fetchWithTimeout } from "./net.js?v=1120";
 
 export const SERVER_DEFAULT = "https://toozbudgeting-bank.michael-matusik-jr.workers.dev";
 const GIS_SRC = "https://accounts.google.com/gsi/client";
@@ -32,6 +33,13 @@ async function saveAccount(next) {
   return next;
 }
 
+/** No answer from the server: the device is offline, or the server can't be reached from here. */
+export function offlineError() {
+  const on = navigator.onLine !== false;
+  return new ApiError(0, on ? "Can’t reach the sync server (NETWORK)" : "You’re offline (OFFLINE)", { code: on ? "NETWORK" : "OFFLINE" });
+}
+export const isNoConnection = (e) => e?.status === 0 || e?.code === "OFFLINE" || e?.code === "NETWORK";
+
 export async function api(method, path, body, { auth = true, token } = {}) {
   const base = await serverUrl();
   const headers = body === undefined ? {} : { "Content-Type": "application/json" };
@@ -40,10 +48,13 @@ export async function api(method, path, body, { auth = true, token } = {}) {
     if (!t) throw new ApiError(401, "Sign in first", { code: "SIGNED_OUT" });
     headers.Authorization = "Bearer " + t;
   }
+  // No network at all: fail at once instead of waiting on a request that can't go out.
+  if (navigator.onLine === false) throw offlineError();
   let res;
   try {
-    res = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), mode: "cors" });
-  } catch { throw new ApiError(0, navigator.onLine ? "Can’t reach the sync server (NETWORK)" : "You’re offline (OFFLINE)", { code: navigator.onLine ? "NETWORK" : "OFFLINE" }); }
+    res = await fetchWithTimeout(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), mode: "cors" });
+  } catch { reportNet(false); throw offlineError(); }
+  reportNet(true);
   let data = null;
   try { data = await res.json(); } catch { /* empty */ }
   if (!res.ok) {
@@ -182,14 +193,16 @@ export async function downloadActivityCsv(budgetId, filters = {}) {
   const base = await serverUrl();
   const a = await account();
   if (!a?.token) throw new ApiError(401, "Sign in first", { code: "SIGNED_OUT" });
+  if (navigator.onLine === false) throw offlineError();
   let res;
   try {
-    res = await fetch(base + `/budgets/${encodeURIComponent(budgetId)}/activity.csv${activityQuery(filters)}`, {
+    res = await fetchWithTimeout(base + `/budgets/${encodeURIComponent(budgetId)}/activity.csv${activityQuery(filters)}`, {
       method: "GET",
       headers: { Authorization: "Bearer " + a.token },
       mode: "cors",
     });
-  } catch { throw new ApiError(0, navigator.onLine ? "Can’t reach the sync server (NETWORK)" : "You’re offline (OFFLINE)", { code: navigator.onLine ? "NETWORK" : "OFFLINE" }); }
+  } catch { reportNet(false); throw offlineError(); }
+  reportNet(true);
   if (!res.ok) {
     let data = null;
     try { data = await res.json(); } catch { /* empty */ }

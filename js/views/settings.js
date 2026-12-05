@@ -1,18 +1,20 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1111";
-import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1111";
-import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1111";
-import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1111";
-import { requestPermission, scheduleLocal } from "../notify.js?v=1111";
-import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js?v=1111";
-import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1111";
-import { openWhatsNew } from "../whatsnew.js?v=1111";
-import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1111";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1111";
-import { openManageAccess } from "./access.js?v=1111";
-import { openActivity } from "./activity.js?v=1111";
-import { bankSection, openBankSheet } from "./bank.js?v=1111";
-import { householdSection, avatar } from "./household.js?v=1111";
-import { getTimeZone, formatTime } from "../time.js?v=1111";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1120";
+import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1120";
+import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1120";
+import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1120";
+import { requestPermission, scheduleLocal } from "../notify.js?v=1120";
+import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js?v=1120";
+import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1120";
+import { openWhatsNew } from "../whatsnew.js?v=1120";
+import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1120";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1120";
+import { openManageAccess } from "./access.js?v=1120";
+import { openActivity } from "./activity.js?v=1120";
+import { bankSection, openBankSheet } from "./bank.js?v=1120";
+import { householdSection, avatar } from "./household.js?v=1120";
+import { getTimeZone, formatTime } from "../time.js?v=1120";
+import { isOffline, deviceOffline, netNote, needsNet } from "../netui.js?v=1120";
+import { syncStatus } from "../sync.js?v=1120";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();
@@ -70,6 +72,7 @@ export async function renderSettings(root, ctx) {
       btn(perm === "granted" ? "Notifications allowed" : "Allow notifications", { block: true, kind: "ghost", disabled: perm === "granted", onClick: async () => { await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render(); } }),
     ];
     if (ctx.account?.token) notifKids.unshift(await bankPushControl(ctx));
+    if (ctx.account?.token && isOffline()) notifKids.unshift(netNote("blocked", "Offline · Turning transaction notifications on or off needs a connection. Budget reminders on this device still work."));
     pane.append(setSec("Notifications", h("div", { class: "set-card" }, ...notifKids.filter(Boolean))));
   }
 
@@ -81,7 +84,9 @@ export async function renderSettings(root, ctx) {
       ),
     ));
     let deleted = [];
-    if (ctx.account?.token) {
+    if (ctx.account?.token && isOffline()) {
+      pane.append(netNote("later", "Offline · Creating, renaming, archiving and deleting budgets work now and reach your household when you’re back online. Manage Access, Activity and Deleted budgets need a connection."));
+    } else if (ctx.account?.token) {
       try { deleted = ((await listDeletedBudgets()).budgets || []).filter((row) => canManageBudgetAccess(ctx.account, row.id)); }
       catch { deleted = []; }
     }
@@ -106,7 +111,7 @@ export async function renderSettings(root, ctx) {
             days ? h("div", { class: "set-budget-meta", text: days }) : null,
           ),
           h("div", { class: "set-budget-actions" },
-            btn("📤 Export Activity", { kind: "ghost small", onClick: async () => {
+            needsNet(btn("📤 Export Activity", { kind: "ghost small", onClick: async () => {
               try {
                 const { blob, filename } = await downloadActivityCsv(row.id);
                 const url = URL.createObjectURL(blob);
@@ -114,7 +119,7 @@ export async function renderSettings(root, ctx) {
                 document.body.append(a); a.click(); a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
               } catch (e) { toast(e.message); }
-            } }),
+            } }), "Exporting activity"),
           ),
         );
         pane.append(card);
@@ -136,6 +141,7 @@ export async function renderSettings(root, ctx) {
       h("strong", { text: "replaces everything" }),
       " currently in ToozBudgeting.",
     ));
+    if (ctx.account?.token && isOffline()) pane.append(netNote("later", "Offline · A restore works now. Your household gets it when you’re back online."));
     const importErr = h("div", { class: "set-budget-err" });
     pane.append(btn("📥 Import Backup", { kind: "navy-out", block: true, onClick: () => importFile(ctx, importErr) }), importErr);
     const clip = h("div", { class: "set-clip" },
@@ -176,6 +182,14 @@ export async function renderSettings(root, ctx) {
   root.append(pane);
 }
 
+/** " 3 changes on this device haven’t synced yet." + tail, or "" when everything has synced. */
+function unsyncedWarning(tail = "", strong = false) {
+  const n = Math.max(0, syncStatus().pending - syncStatus().refused);
+  if (!n) return "";
+  const what = n === 1 ? "1 change on this device hasn’t" : `${n} changes on this device haven’t`;
+  return ` ${strong ? "⚠️ " : ""}${what} synced yet${isOffline() ? " (you’re offline)" : ""}.${tail}`;
+}
+
 function setSec(title, ...kids) {
   return h("div", { class: "set-sec" }, title ? h("div", { class: "set-sec-h", text: title }) : null, ...kids.filter(Boolean));
 }
@@ -214,7 +228,9 @@ function accountCard(ctx, user, signedIn, me) {
     );
     const host = h("div", { class: "gsi-host" });
     const err = h("p", { class: "error", text: ctx.account?.signedOutReason || "" });
-    setTimeout(() => renderGoogleButton(host, {
+    // Signing in needs Google and the server. Offline, say so; Settings repaints when the connection is back.
+    if (deviceOffline()) host.append(netNote("blocked", "Offline · Sign in with Google needs a connection. Everything else works on this device."));
+    else setTimeout(() => renderGoogleButton(host, {
       onSignedIn: (acct) => ctx.accountSignedIn(acct),
       onError: (m) => { err.textContent = m; },
     }), 0);
@@ -233,7 +249,7 @@ function accountCard(ctx, user, signedIn, me) {
     onClick: () => confirmDialog({
       title: signedIn ? "Sign out?" : "Log out?",
       message: signedIn
-        ? "This device stops syncing with your household. The budget stays on this device until you sign in again."
+        ? `This device stops syncing with your household. The budget stays on this device until you sign in again.${unsyncedWarning(" They sync when you sign in again on this device.")}`
         : "This ends the session on this device. The budget stays here so you can log in again.",
       confirm: signedIn ? "Sign out" : "Log Out",
       danger: true,
@@ -658,7 +674,7 @@ function factoryReset(ctx) {
         h("div", { class: "set-factory-warn", text: signedIn
           ? "This signs this device out and erases the budgets on this device, then reopens the setup wizard. Your household’s budget stays safe on the server."
           : "This permanently erases everything in this copy of ToozBudgeting — all budgets, accounts, transactions, and settings — and reopens the setup wizard." }),
-        h("div", { class: "set-factory-note", text: "This cannot be undone. Export a backup first (above) if you want to keep a copy." }),
+        h("div", { class: "set-factory-note", text: `This cannot be undone. Export a backup first (above) if you want to keep a copy.${signedIn ? unsyncedWarning(" Erasing this device loses them.", true) : ""}` }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Erase Everything", kind: "danger", onClick: () => { sheet.close(); ctx.reset(); } },
@@ -691,7 +707,7 @@ void addCreditCard;
 async function bankPushControl(ctx) {
   const st = await bankPushStatus();
   const on = st.kind === "on" || st.kind === "error";
-  const can = on || st.kind === "off";
+  const can = (on || st.kind === "off") && !isOffline();
   const toggle = h("input", { type: "checkbox", class: "tx-xfer-input", checked: on, disabled: !can, "aria-label": "New bank transactions" });
   toggle.addEventListener("change", async () => {
     toggle.disabled = true;
@@ -711,10 +727,10 @@ async function bankPushControl(ctx) {
     ),
   );
   if (st.kind === "on") {
-    wrap.append(btn("Send a test notification", { block: true, kind: "ghost", onClick: async () => {
+    wrap.append(needsNet(btn("Send a test notification", { block: true, kind: "ghost", onClick: async () => {
       const r = await testBankPush();
       toast(r.ok ? "Sent. It should arrive in a few seconds." : (r.message || "No devices got it. Turn notifications off and on again."));
-    } }));
+    } }), "A test notification"));
   }
   return wrap;
 }

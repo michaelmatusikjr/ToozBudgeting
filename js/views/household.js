@@ -1,13 +1,14 @@
 /** Settings > Household: who's signed in, the people in the household, invites, roles, and sync status. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js?v=1111";
-import { formatTime } from "../time.js?v=1111";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js?v=1120";
+import { formatTime } from "../time.js?v=1120";
 import {
   account, listMembers, listHouseholdLog, invite, revokeInvite, setMember, removeMember, setMyName,
   renameHousehold, refreshMe, ROLE_LABEL, ROLE_HINT, shareInvite, inviteMessage,
   isHouseholdOwner, householdRoleOf, ownedBudgets,
-} from "../account.js?v=1111";
-import { syncNow, syncStatus } from "../sync.js?v=1111";
-import { openActivity, activityBudgets } from "./activity.js?v=1111";
+} from "../account.js?v=1120";
+import { syncNow, syncStatus } from "../sync.js?v=1120";
+import { openActivity, activityBudgets } from "./activity.js?v=1120";
+import { isOffline, netNote, needsNet, offlineSheet } from "../netui.js?v=1120";
 
 /** "Share invite link": the share sheet, or copy. If neither works, show the message to copy by hand. */
 function shareButton(inv, householdName, { label = "Share invite link", kind = "ghost", block = false } = {}) {
@@ -48,7 +49,12 @@ export async function householdSection(ctx) {
   const me = a.me || {};
   const st = syncStatus();
   const refused = st.refused ? ` ${st.refused} change${st.refused === 1 ? " wasn’t" : "s weren’t"} accepted by the household (no permission for that budget) and stay${st.refused === 1 ? "s" : ""} on this device only.` : "";
-  const line = (st.error || a.syncError ? `Sync problem: ${st.error || a.syncError}` : `Synced ${when(st.lastSyncAt || a.lastSyncAt)}.`) + refused;
+  const offline = isOffline();
+  const waiting = Math.max(0, (st.pending || 0) - (st.refused || 0));
+  const waitText = waiting ? ` ${waiting === 1 ? "1 change is" : `${waiting} changes are`} saved here, waiting to sync.` : "";
+  const line = offline
+    ? `Offline. Last synced ${when(st.lastSyncAt || a.lastSyncAt)}.${waitText || " Changes you make are saved here and sync when you’re back online."}${refused}`
+    : (st.error || a.syncError ? `Sync problem: ${st.error || a.syncError}` : `Synced ${when(st.lastSyncAt || a.lastSyncAt)}.`) + refused;
   const kids = [
     h("div", { class: "who" },
       avatar(me.user, 44),
@@ -58,15 +64,16 @@ export async function householdSection(ctx) {
       ),
     ),
     h("p", { class: "hint", text: `${me.household?.name || "Household"}. ${line}` }),
-    btn("People", { kind: "ghost", block: true, onClick: () => openPeople(ctx) }),
-    btn("Sync now", { kind: "quiet", block: true, onClick: async (e) => {
+    offline ? netNote("blocked", "Offline · People, invites and Sync now need a connection.") : null,
+    needsNet(btn("People", { kind: "ghost", block: true, onClick: () => openPeople(ctx) }), "People"),
+    needsNet(btn("Sync now", { kind: "quiet", block: true, onClick: async (e) => {
       const b = e.currentTarget; b.disabled = true;
       try { const r = await syncNow(ctx); toast(r?.changed ? "Synced. Updates from your household are in." : "Up to date"); }
       catch (x) { toast(x.message || "Couldn’t sync"); }
       ctx.render();
-    } }),
+    } }), "Syncing"),
   ];
-  return kids;
+  return kids.filter(Boolean);
 }
 
 function householdRoleSelect(value) {
@@ -126,6 +133,7 @@ export function openPeople(ctx) {
   let justInvited = null;
   openSheet({ title: "People", body: (el) => { host = el; } });
   const paint = async () => {
+    if (offlineSheet(host, paint, "Offline · People, invites and roles need a connection. This opens by itself when you’re back online.")) return;
     host.replaceChildren(h("p", { class: "hint", text: "Loading…" }));
     let a; let data; let log = { changes: [] };
     try {

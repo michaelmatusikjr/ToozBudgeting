@@ -5,9 +5,9 @@
  * Device-only settings (theme, push credentials, fired reminders, session chrome)
  * live in a separate store and are never part of the budget export.
  */
-import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js?v=1111";
-import { emptyApp, normalizeBudget } from "./mutate.js?v=1111";
-import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js?v=1111";
+import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js?v=1120";
+import { emptyApp, normalizeBudget } from "./mutate.js?v=1120";
+import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js?v=1120";
 
 const DB_NAME = "toozbudgeting";
 const DB_VER = 1;
@@ -418,6 +418,27 @@ export async function pendingRecords() {
       req.onerror = () => reject(req.error);
     });
   } catch { return []; }
+}
+
+/** Ids of everything changed here that the server doesn't have yet, and how many of those it refused. */
+export async function pendingSummary() {
+  try {
+    const db = await openDb();
+    return await new Promise((resolve, reject) => {
+      const req = db.transaction("records", "readonly").objectStore("records").getAll();
+      req.onsuccess = () => {
+        const ids = new Set();
+        let refused = 0;
+        for (const r of req.result || []) {
+          if (!r.dirty || !SYNC_KINDS.has(r.kind)) continue;
+          ids.add(r.id);
+          if (r.refusedAt && r.refusedT === r.t) refused++;
+        }
+        resolve({ ids, refused });
+      };
+      req.onerror = () => reject(req.error);
+    });
+  } catch { return { ids: new Set(), refused: 0 }; }
 }
 
 export const REFUSED_RETRY_MS = 60 * 60 * 1000;

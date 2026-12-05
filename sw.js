@@ -1,4 +1,7 @@
-const CACHE = "tooz-shell-v37";
+const CACHE = "tooz-shell-v38";
+// On a weak signal, wait this long for the network before opening from the cache (the network copy still
+// refreshes the cache when it arrives).
+const NETWORK_WAIT_MS = 3500;
 const SHELL = [
   "./",
   "./index.html",
@@ -12,6 +15,8 @@ const SHELL = [
   "./js/calc.js",
   "./js/csv.js",
   "./js/mutate.js",
+  "./js/net.js",
+  "./js/netui.js",
   "./js/notify.js",
   "./js/op.js",
   "./js/oauth.js",
@@ -75,29 +80,44 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // The bank-return and Safari connect pages always come straight from the network, never from this cache.
   if (/\/(oauth|connect)\.html$/.test(url.pathname)) return;
-  event.respondWith(networkFirst(req));
+  event.respondWith(networkFirst(req, event));
 });
 
-async function networkFirst(req) {
+async function networkFirst(req, event) {
   const cache = await caches.open(CACHE);
   const cleanUrl = new URL(req.url);
   cleanUrl.search = "";
   const clean = new Request(cleanUrl.toString());
-  try {
-    const res = await fetch(new Request(req, { cache: "no-cache" }));
+  const fromCache = async () => {
+    const hit = (await cache.match(req)) || (await cache.match(clean));
+    if (hit) return hit;
+    if (req.mode === "navigate") return (await cache.match("./index.html")) || (await cache.match("./"));
+    return null;
+  };
+  const network = fetch(new Request(req, { cache: "no-cache" })).then((res) => {
     if (res && res.ok) {
       cache.put(req, res.clone());
       cache.put(clean, res.clone());
     }
     return res;
+  });
+  // Offline or a dead signal: open from the cache instead of waiting. A cached copy only stands in after
+  // NETWORK_WAIT_MS; with nothing cached, keep waiting for the network.
+  let timer = null;
+  const slow = new Promise((resolve) => { timer = setTimeout(resolve, NETWORK_WAIT_MS, "slow"); });
+  try {
+    const first = await Promise.race([network, slow]);
+    if (first !== "slow") return first;
+    const hit = await fromCache();
+    // Let the slow download finish and refresh the cache after the cached copy is shown.
+    if (hit) { event?.waitUntil?.(network.catch(() => {})); return hit; }
+    return await network;
   } catch {
-    const hit = (await cache.match(req)) || (await cache.match(clean));
+    const hit = await fromCache();
     if (hit) return hit;
-    if (req.mode === "navigate") {
-      const home = await cache.match("./index.html");
-      if (home) return home;
-    }
     return new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
+  } finally {
+    clearTimeout(timer);
   }
 }
 

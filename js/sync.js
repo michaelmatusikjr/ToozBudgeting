@@ -7,17 +7,41 @@
  * Conflicts are last-write-wins per record (one transaction, one category, one month's amount for one
  * category), so two people editing different things never collide.
  */
-import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js?v=1111";
-import { pendingRecords, markPushed, markRefused, refusedCount, applyRemote, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js?v=1111";
+import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js?v=1120";
+import { pendingRecords, pendingSummary, markPushed, markRefused, refusedCount, applyRemote, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js?v=1120";
 
 const PUSH_BYTES = 350 * 1024;
 const PUSH_MAX = 800;
 const EVERY_MS = 60000;
 const AFTER_EDIT_MS = 1500;
 
-const status = { busy: false, lastSyncAt: null, error: null, uploaded: 0, total: 0, refused: 0 };
+const status = { busy: false, lastSyncAt: null, error: null, uploaded: 0, total: 0, refused: 0, pending: 0, pendingIds: new Set() };
 const listeners = new Set();
 export const syncStatus = () => ({ ...status });
+
+/**
+ * Count what's saved here but not on the server yet (signed in only: a guest's budget never syncs).
+ * Shown in the offline banner and as a mark on transactions that haven't synced.
+ */
+let pendTimer = null;
+let pendRun = null;
+export function refreshPending({ now = false } = {}) {
+  clearTimeout(pendTimer);
+  const run = async () => {
+    const signedIn = !!(await account())?.token;
+    const sum = signedIn ? await pendingSummary() : { ids: new Set(), refused: 0 };
+    const same = sum.ids.size === status.pendingIds.size && [...sum.ids].every((id) => status.pendingIds.has(id));
+    status.pending = sum.ids.size;
+    status.pendingIds = sum.ids;
+    status.refused = sum.refused;
+    if (!same) emit();
+  };
+  if (now) { pendRun = run(); return pendRun; }
+  pendTimer = setTimeout(() => { pendRun = run(); }, 400);
+  return null;
+}
+/** Is this record (e.g. "tx:<id>") changed here and not yet on the server? */
+export const isPending = (recordId) => status.pendingIds.has(recordId);
 export function onSyncChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 const emit = () => listeners.forEach((fn) => { try { fn(syncStatus()); } catch { /* ignore */ } });
 
@@ -129,6 +153,7 @@ async function syncInner(ctx) {
     await patchAccount({ cursor, accessRev, lastSyncAt: Date.now(), syncError: null });
     if (changed) ctx.applyRemoteState?.(await reloadState());
     status.lastSyncAt = Date.now();
+    await refreshPending({ now: true });
     return { pushed, pulled, changed };
   } catch (e) {
     status.error = e.message;
@@ -145,6 +170,7 @@ let timer = null;
 let editTimer = null;
 export function startAutoSync(ctx) {
   const run = () => syncNow(ctx).catch(() => { /* shown in Settings */ });
+  refreshPending({ now: true });
   run();
   if (started) return;
   started = true;
@@ -167,6 +193,7 @@ export function startAutoSync(ctx) {
 
 /** Called after every local change; pushes a moment later so quick edits go up together. */
 export function syncSoon(ctx) {
+  refreshPending();
   clearTimeout(editTimer);
   editTimer = setTimeout(async () => { if ((await account())?.token) syncNow(ctx).catch(() => {}); }, AFTER_EDIT_MS);
 }

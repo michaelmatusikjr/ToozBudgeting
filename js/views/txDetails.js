@@ -3,11 +3,12 @@
  * payees were merged, and, for people who may read the budget's activity (household Owners, the budget's Owner),
  * who added and changed it.
  */
-import { h, btn, openSheet, append } from "../ui.js?v=1111";
-import { TYPE_LABEL, payeeNames, detailRows, changeLines } from "../txInfo.js?v=1111";
-import { listActivity, canManageBudgetAccess } from "../account.js?v=1111";
-import { activityEmoji } from "../activityfmt.js?v=1111";
-import { formatTime } from "../time.js?v=1111";
+import { h, btn, openSheet, append } from "../ui.js?v=1120";
+import { TYPE_LABEL, payeeNames, detailRows, changeLines } from "../txInfo.js?v=1120";
+import { listActivity, canManageBudgetAccess, isNoConnection } from "../account.js?v=1120";
+import { offlineSheet, netNote } from "../netui.js?v=1120";
+import { activityEmoji } from "../activityfmt.js?v=1120";
+import { formatTime } from "../time.js?v=1120";
 
 function historyItem(budget, ev) {
   const via = ev.source === "bank" ? " · bank sync" : "";
@@ -22,6 +23,8 @@ function historyItem(budget, ev) {
 }
 
 async function loadHistory(ctx, budget, tx, host) {
+  // The history lives on the server. Everything else on this sheet is on the device and shows offline.
+  if (offlineSheet(host, () => loadHistory(ctx, budget, tx, host), "Offline · Who added and changed it needs a connection. It loads by itself when you’re back online.")) return;
   host.replaceChildren(h("p", { class: "muted", text: "Loading who added and changed it…" }));
   try {
     const ids = [tx.id, tx.partnerId].filter(Boolean);
@@ -36,6 +39,7 @@ async function loadHistory(ctx, budget, tx, host) {
     host.replaceChildren(h("ol", { class: "txd-history" }, ...events.map((ev) => historyItem(budget, ev))));
     if (pages.some((p) => p.more)) host.append(h("p", { class: "muted", text: `Showing the latest ${HISTORY_LIMIT} changes; older ones are in Settings › Budgets › Activity.` }));
   } catch (e) {
+    if (isNoConnection(e)) { host.replaceChildren(netNote("blocked", "Couldn’t reach the server · Who added and changed it needs a connection.")); return; }
     host.replaceChildren(h("p", { class: "muted", text: `Couldn’t load the history: ${String(e?.message || e).replace(/\s*\([A-Z_0-9]+\)$/, "")}` }));
   }
 }

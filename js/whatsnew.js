@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, toast } from "./ui.js?v=1111";
-import { APP_VERSION } from "./util.js?v=1111";
-import { deviceGet, deviceSet } from "./store.js?v=1111";
+import { h, openSheet, btn, toast } from "./ui.js?v=1120";
+import { APP_VERSION } from "./util.js?v=1120";
+import { deviceGet, deviceSet } from "./store.js?v=1120";
 
 const RELEASES = [
   {
@@ -186,7 +186,6 @@ const RELEASES = [
     version: "1.10.0",
     slides: [
       {
-        demo: "arcMenu",
         title: "Budget actions, one swipe away.",
         body: "The row of colored buttons is gone. On the Budget page, swipe right anywhere and the actions open on the left, with nothing picked yet. Keep holding and move your thumb up or down to turn the menu; let go on an action to run it, or let go first and tap one. Settings › Appearance can switch it to swipe left.",
       },
@@ -211,6 +210,20 @@ const RELEASES = [
       {
         title: "Details shows the original payee.",
         body: "In a transaction’s Details, the Payee section now shows the name this transaction had before its payee was merged, instead of every name merged into that payee.",
+      },
+    ],
+  },
+  {
+    version: "1.12.0",
+    slides: [
+      {
+        title: "Keep budgeting offline.",
+        demo: "offline",
+        body: "With no signal, everything still works: add and edit transactions, assign money, reconcile. An amber strip under the header says you’re offline and how many changes are waiting, and ⏳ marks transactions that haven’t synced. When the connection is back they sync on their own.",
+      },
+      {
+        title: "Clear about what needs a connection.",
+        body: "Parts that only work online say so and turn off until you’re back: 📴 Sign in with Google, People and invites, Manage Access, Activity, connecting a bank and Sync now, and transaction notifications. Parts that work now and reach your household later are marked ☁️. A dead signal no longer keeps the app from opening.",
       },
     ],
   },
@@ -263,32 +276,30 @@ function stageBar() {
 }
 
 const demos = {
-  arcMenu(host) {
-    const names = [["🗂️", "Group"], ["🏷️", "Category"], ["＋", "Transaction"], null, ["🎯", "Goals"], ["✨", "Assign"]];
-    const slots = names.map((it) => (it ? h("span", { class: "wn-am-item" }, h("i", { text: it[0] }), it[1]) : h("span", { class: "wn-am-item hub", text: "✕" })));
-    const finger = h("span", { class: "wn-finger" });
-    const page = h("div", { class: "wn-am-page" }, ...[1, 2, 3, 4].map(() => h("div", { class: "wn-am-line" })));
-    const label = h("p", { class: "wn-k wn-cap wn-am-cap", text: "" });
-    const stage = h("div", { class: "wn-am" }, page, ...slots, finger, label);
+  offline(host) {
+    const banner = h("div", { class: "net-banner wn-off-banner" }, h("span", { text: "📴" }), h("span", {}, h("strong", { text: "Offline" }), " · ", h("span", { class: "wn-off-text", text: "" })));
+    const text = banner.querySelector(".wn-off-text");
+    const row = (payee, amt) => {
+      const mark = h("span", { class: "tx-mark tx-unsynced", text: "⏳" });
+      mark.hidden = true;
+      const el = h("div", { class: "wn-off-row" }, h("span", {}, payee, " ", mark), h("strong", { text: amt }));
+      el.mark = mark;
+      return el;
+    };
+    const a = row("H‑E‑B", "−$23.14");
+    const b = row("Shell", "−$41.07");
+    b.hidden = true;
+    const cap = h("p", { class: "wn-k wn-cap", text: "" });
+    const stage = h("div", { class: "wn-off" }, banner, b, a, cap);
     host.append(stageBar(), stage);
-    const turn = (pos) => slots.forEach((el, i) => {
-      const d = i - pos;
-      el.style.setProperty("--y", `${d * 26}px`);
-      el.style.setProperty("--x", `${8 + 22 * (1 - Math.min(1, (d / 3) ** 2))}px`);
-      el.style.opacity = stage.classList.contains("open") ? String(Math.max(0.25, 1 - Math.abs(d) * 0.22)) : "";
-      el.classList.toggle("hot", Math.round(pos) === i && i !== 3);
-    });
-    const f = (x, y) => { finger.style.transform = `translate(${x}px, ${y}px)`; };
     return play([
-      { t: 0, run: () => { stage.classList.remove("open"); finger.className = "wn-finger"; f(0, 0); turn(3); label.textContent = "Swipe right anywhere"; } },
-      { t: 500, run: () => finger.classList.add("down") },
-      { t: 150, run: () => f(70, 0) },
-      { t: 300, run: () => { stage.classList.add("open"); turn(3); label.textContent = "Nothing picked yet"; } },
-      { t: 800, run: () => { f(70, -22); turn(4); label.textContent = "Move your thumb to turn it"; } },
-      { t: 700, run: () => { f(70, 22); turn(2); } },
-      { t: 700, run: () => { finger.classList.remove("down"); label.textContent = "Let go to open Transaction"; } },
-      { t: 900, run: () => { stage.classList.remove("open"); turn(3); } },
-    ], 5400);
+      { t: 0, run: () => { banner.hidden = true; b.hidden = true; a.mark.hidden = true; b.mark.hidden = true; cap.textContent = "Signal drops"; } },
+      { t: 700, run: () => { banner.hidden = false; text.textContent = "Keep going: changes are saved on this device."; } },
+      { t: 1100, run: () => { b.hidden = false; b.mark.hidden = false; text.textContent = "1 change waiting to sync."; cap.textContent = "Add a transaction"; } },
+      { t: 1100, run: () => { a.mark.hidden = false; text.textContent = "2 changes waiting to sync."; cap.textContent = "Edit another"; } },
+      { t: 1300, run: () => { banner.hidden = true; cap.textContent = "Back online · Synced 2 changes"; } },
+      { t: 500, run: () => { a.mark.hidden = true; b.mark.hidden = true; } },
+    ], 6400);
   },
 };
 
