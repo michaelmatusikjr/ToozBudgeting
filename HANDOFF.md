@@ -140,6 +140,7 @@ A separate delight review of ToozBudgeting is queued for later. Do not start it 
 ## Rules for whoever continues
 
 - Branch: `parity-build` (or a working branch from it). Moving `parity-build` needs Mickey's OK.
+- Parallel run with YNAB (Dec 5 to about Jan 2): a weekly scheduled task runs `node tools/ynab-compare.mjs` (Sundays 6:39 PM Central) and reports differences: Ready to Assign, every category for this month and last, every account balance, transactions in only one app (last 35 days), and the app's money check. It reads the app's budget from D1 with small indexed queries by kind (about 10k rows) and YNAB through the read-only API; `--file backup.json` reads a backup instead. YNAB's API reports past months' Ready to Assign as 0, so only today's is compared.
 - Publishing app updates to `main` (fast-forward from `parity-build`, after tests pass and a browser check) no longer needs a separate OK: Mickey said so on Dec 5. Pull requests, server deploys, migrations and live D1 changes still need his OK on that step.
 - No deploy, no migration, no live D1, without Mickey's OK on that step.
 - No database backup. He declined it.
