@@ -1,17 +1,17 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=180";
-import { APP_VERSION, toTitleCase, uid } from "../util.js?v=180";
-import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=180";
-import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=180";
-import { requestPermission, scheduleLocal } from "../notify.js?v=180";
-import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=180";
-import { openWhatsNew } from "../whatsnew.js?v=180";
-import { THEMES, paintTheme, deriveCustom, resolveTheme, customFrom } from "../theme.js?v=180";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=180";
-import { openManageAccess } from "./access.js?v=180";
-import { openActivity } from "./activity.js?v=180";
-import { bankSection, openBankSheet } from "./bank.js?v=180";
-import { householdSection, openPeople, avatar } from "./household.js?v=180";
-import { getTimeZone, getTimeZoneOverride, setTimeZoneOverride, deviceTimeZone, listTimeZones, detectTimeZoneFromLocation, formatTime } from "../time.js?v=180";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=190";
+import { APP_VERSION, toTitleCase, uid } from "../util.js?v=190";
+import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=190";
+import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=190";
+import { requestPermission, scheduleLocal } from "../notify.js?v=190";
+import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=190";
+import { openWhatsNew } from "../whatsnew.js?v=190";
+import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=190";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=190";
+import { openManageAccess } from "./access.js?v=190";
+import { openActivity } from "./activity.js?v=190";
+import { bankSection, openBankSheet } from "./bank.js?v=190";
+import { householdSection, openPeople, avatar } from "./household.js?v=190";
+import { getTimeZone, formatTime } from "../time.js?v=190";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();
@@ -62,7 +62,7 @@ export async function renderSettings(root, ctx) {
       ));
     }
     pane.append(await appearanceSection(ctx, theme));
-    pane.append(timeZoneSection(ctx));
+    pane.append(timeZoneSection());
     const notifKids = [
       h("p", { class: "set-profile-hint", text: `Permission: ${perm}.` }),
       isIOS() && !isStandalone() ? h("p", { class: "set-profile-hint", text: "On iPhone, add ToozBudgeting to the Home Screen before notifications can show. iOS 16.4 or later." }) : null,
@@ -275,55 +275,44 @@ function editLocalName(ctx, user, nameBox, current) {
 }
 
 
-function timeZoneSection(ctx) {
-  const current = getTimeZone();
-  const manual = !!getTimeZoneOverride();
-  const options = listTimeZones().map((z) => ({ value: z, label: z.replace(/_/g, " ") }));
-  const picker = searchableSel({
-    value: current,
-    placeholder: "Search time zones...",
-    options,
-    onChange: async (v) => {
-      setTimeZoneOverride(v);
-      await deviceSet("timeZone", v);
-      ctx.render();
-    },
-  });
-  const hint = h("p", { class: "set-profile-hint", text: manual
-    ? `Showing times in ${current.replace(/_/g, " ")} (manual). Times are stored in UTC.`
-    : `Showing times in ${current.replace(/_/g, " ")} (this device). Times are stored in UTC.` });
-  const useDevice = btn("Use this device's time zone", {
-    kind: "ghost", block: true, disabled: !manual,
-    onClick: async () => {
-      setTimeZoneOverride(null);
-      await deviceSet("timeZone", null);
-      toast(`Using ${deviceTimeZone().replace(/_/g, " ")}`);
-      ctx.render();
-    },
-  });
-  const useLocation = btn("Detect from my location", {
-    kind: "ghost", block: true,
-    onClick: () => {
-      toast("Detecting time zone…");
-      detectTimeZoneFromLocation().then(async (tz) => {
-        setTimeZoneOverride(tz);
-        await deviceSet("timeZone", tz);
-        toast(`Using ${tz.replace(/_/g, " ")}`);
-        ctx.render();
-      }).catch((e) => toast(e.message || "Couldn't detect a time zone. Pick one from the list."));
-    },
-  });
-  return setSec("Time zone", h("div", { class: "set-card set-tz" }, picker, hint, useDevice, useLocation));
+function timeZoneSection() {
+  const tz = getTimeZone().replace(/_/g, " ");
+  return setSec("Time zone", h("div", { class: "set-card set-tz" },
+    h("p", { class: "set-profile-line", text: tz }),
+    h("p", { class: "set-profile-hint", text: "Set by this device. Change it in your phone’s Date & Time settings." }),
+  ));
+}
+
+const THEME_LABEL = { standard: "Standard", paper: "Paper", ink: "Ink", dusk: "Dusk", custom: "Custom" };
+
+function themeSelect(value, onChange) {
+  const sel = h("select", { class: "input" });
+  for (const id of PICKABLE) sel.append(h("option", { value: id, text: THEME_LABEL[id] }));
+  sel.value = value;
+  sel.addEventListener("change", () => onChange(sel.value));
+  return sel;
+}
+
+function timeInput(value, onChange) {
+  const input = h("input", { class: "input", type: "time", value });
+  input.addEventListener("change", () => { if (input.value) onChange(input.value); });
+  return input;
 }
 
 async function appearanceSection(ctx, theme) {
-  const stored = resolveTheme(theme);
+  const settings = normalizeThemeSettings({
+    theme,
+    light: await deviceGet("themeLight"),
+    dark: await deviceGet("themeDark"),
+    night: await deviceGet("themeNight"),
+  });
+  const stored = settings.theme;
   const customSaved = await deviceGet("customTheme");
+  const apply = async () => { await ctx.refreshTheme(); ctx.render(); };
   const grid = h("div", { class: "theme-grid" });
   const paintPick = async (id) => {
     await deviceSet("theme", id);
-    paintTheme(id);
-    ctx.render();
+    apply();
   };
   for (const id of ["standard", "paper", "ink", "dusk"]) {
     const t = THEMES[id];
@@ -336,18 +325,51 @@ async function appearanceSection(ctx, theme) {
   }, stored === "custom", async () => {
     const saved = customSaved || (await deviceGet("customTheme"));
     if (!saved) { openCustomTheme(ctx, null); return; }
-    await deviceSet("theme", "custom");
-    paintTheme("custom", saved);
-    ctx.render();
+    paintPick("custom");
   }));
+  const lightT = settings.light === "custom" ? customFace : THEMES[settings.light];
   grid.append(themeSwatch({
-    name: "Match this phone", hint: "Standard in light, Ink in dark",
-    bg: THEMES.standard.bg, surface: THEMES.standard.surface, ink: THEMES.standard.ink, accent: THEMES.standard.accent, band: THEMES.standard.band,
+    name: "Match this phone", hint: `${THEME_LABEL[settings.light]} in light, ${THEME_LABEL[settings.dark]} in dark`,
+    bg: lightT.bg, surface: lightT.surface, ink: lightT.ink, accent: lightT.accent, band: lightT.band,
   }, stored === "system", () => paintPick("system")));
   const kids = [grid];
-  if (stored === "system") kids.push(h("p", { class: "hint theme-note", text: "Following this phone until you pick a theme." }));
-  if (stored === "custom") kids.push(btn("Edit colors", { kind: "ghost", block: true, onClick: () => openCustomTheme(ctx, customSaved) }));
+  if (stored === "system") {
+    kids.push(h("div", { class: "theme-pair" },
+      field("Light mode", themeSelect(settings.light, async (v) => { await deviceSet("themeLight", v); apply(); })),
+      field("Dark mode", themeSelect(settings.dark, async (v) => { await deviceSet("themeDark", v); apply(); })),
+    ));
+  }
+  if (stored === "custom" || settings.light === "custom" || settings.dark === "custom" || (settings.night.on && settings.night.theme === "custom")) {
+    kids.push(btn("Edit custom colors", { kind: "ghost", block: true, onClick: () => openCustomTheme(ctx, customSaved) }));
+  }
+  const night = settings.night;
+  const saveNight = async (patch) => { await deviceSet("themeNight", { ...night, ...patch }); apply(); };
+  const toggle = h("input", { type: "checkbox", class: "tx-xfer-input", checked: night.on, "aria-label": "Change the theme at night" });
+  toggle.addEventListener("change", () => saveNight({ on: toggle.checked }));
+  kids.push(h("label", { class: `tx-xfer theme-night-toggle${night.on ? " on" : ""}` },
+    h("span", { class: "theme-night-label" },
+      h("span", { text: "Change the theme at night" }),
+      h("span", { class: "muted", text: night.on ? `${THEME_LABEL[night.theme]} from ${fmtClock(night.start)} to ${fmtClock(night.end)}` : "A different theme during the hours you pick" }),
+    ),
+    toggle,
+    h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
+  ));
+  if (night.on) {
+    kids.push(h("div", { class: "theme-night" },
+      h("div", { class: "theme-night-times" },
+        field("Starts", timeInput(night.start, (v) => saveNight({ start: v }))),
+        field("Ends", timeInput(night.end, (v) => saveNight({ end: v }))),
+      ),
+      field("Night theme", themeSelect(night.theme, (v) => saveNight({ theme: v }))),
+    ));
+  }
   return setSec("Appearance", h("div", { class: "set-card set-appearance" }, ...kids));
+}
+
+function fmtClock(hhmm) {
+  const [hh, mm] = String(hhmm).split(":").map(Number);
+  const d = new Date(2000, 0, 1, hh, mm);
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
 function themeSwatch(theme, on, onClick) {
@@ -397,9 +419,11 @@ function openCustomTheme(ctx, saved) {
         btn("Use this theme", { block: true, onClick: async () => {
           const next = customFrom(draft);
           await deviceSet("customTheme", next);
-          await deviceSet("theme", "custom");
-          paintTheme("custom", next);
+          const cur = resolveTheme((await deviceGet("theme")) || "system");
+          // Picking colors for the first time (or while on another named theme) switches to them.
+          if (cur !== "system") await deviceSet("theme", "custom");
           sheet.close();
+          await ctx.refreshTheme();
           ctx.render();
         }}),
       );

@@ -1,12 +1,12 @@
 /** Settings > Household: who's signed in, the people in the household, invites, roles, and sync status. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js?v=180";
-import { formatTime } from "../time.js?v=180";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js?v=190";
+import { formatTime } from "../time.js?v=190";
 import {
   account, listMembers, listHouseholdLog, invite, revokeInvite, setMember, removeMember, setMyName,
   renameHousehold, refreshMe, ROLE_LABEL, ROLE_HINT, shareInvite, inviteMessage,
   isHouseholdOwner, householdRoleOf, ownedBudgets,
-} from "../account.js?v=180";
-import { syncNow, syncStatus, preSyncBackup } from "../sync.js?v=180";
+} from "../account.js?v=190";
+import { syncNow, syncStatus } from "../sync.js?v=190";
 
 /** "Share invite link": the share sheet, or copy. If neither works, show the message to copy by hand. */
 function shareButton(inv, householdName, { label = "Share invite link", kind = "ghost", block = false } = {}) {
@@ -65,13 +65,6 @@ export async function householdSection(ctx) {
       ctx.render();
     } }),
   ];
-  const backup = await preSyncBackup();
-  if (backup?.data) {
-    kids.push(btn("Download this device’s old budget", { kind: "quiet", block: true, onClick: () => {
-      const blob = new Blob([JSON.stringify(backup.data, null, 2)], { type: "application/json" });
-      h("a", { href: URL.createObjectURL(blob), download: `toozbudgeting-before-sign-in-${new Date(backup.at).toISOString().slice(0, 10)}.json` }).click();
-    } }));
-  }
   return kids;
 }
 

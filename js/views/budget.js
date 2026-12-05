@@ -1,20 +1,20 @@
-import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=180";
-import { formatTime } from "../time.js?v=180";
-import { deviceGet, deviceSet } from "../store.js?v=180";
-import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=180";
+import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=190";
+import { formatTime } from "../time.js?v=190";
+import { deviceGet, deviceSet } from "../store.js?v=190";
+import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=190";
 import {
   budgetSnapshot, getGoalMetrics, trailingAvg, monthAccessible, budgetStart, furthestMonth, readyToAssign,
   overspentMonths, available, globalFree, catReturned, inflowsOf,
-} from "../calc.js?v=180";
+} from "../calc.js?v=190";
 import {
   setAssigned, moveMoney, coverOverspending, planClawback, applyClawback,
   computeMonthAssignments, applyAssignments, setCategory, addCategory, archiveCategory,
   deleteCategory, setMonthNote, addGroup, renameGroup, deleteGroup, moveGroup, moveCategory,
   placeGroup, placeCategory, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions,
-} from "../mutate.js?v=180";
-import { collectReminders } from "../notify.js?v=180";
-import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=180";
-import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=180";
+} from "../mutate.js?v=190";
+import { collectReminders } from "../notify.js?v=190";
+import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=190";
+import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=190";
 
 function noteOf(budget, month, cat) {
   return budget.categoryNotes?.[month]?.[cat.id] || "";

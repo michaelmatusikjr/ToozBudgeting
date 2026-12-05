@@ -17,7 +17,7 @@ export function deviceTimeZone() {
   catch { return "UTC"; }
 }
 
-/** Manual override, else the device's Intl time zone, else UTC. */
+/** The device's own Intl time zone (an override exists only for tests), else UTC. */
 export function getTimeZone() {
   return override || deviceTimeZone() || "UTC";
 }
@@ -55,36 +55,4 @@ export function formatTime(utc, opts = {}) {
     minute: "2-digit",
   };
   return date.toLocaleString("en-US", { ...defaults, ...opts, timeZone: getTimeZone() });
-}
-
-/**
- * Resolve a time zone from the user's location. Call only after a user gesture.
- * Never throws; callers should still not block the UI on the returned promise.
- */
-export function detectTimeZoneFromLocation() {
-  return new Promise((resolve, reject) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      reject(new Error("This device can't share a location. Pick a time zone instead."));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-      try {
-        const { latitude, longitude } = pos.coords;
-        const url = `https://timeapi.io/api/timezone/coordinate?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}`;
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 8000);
-        const res = await fetch(url, { signal: ctrl.signal });
-        clearTimeout(timer);
-        if (!res.ok) throw new Error("bad response");
-        const data = await res.json();
-        const tz = data.timeZone || data.timezone || data.TimeZone;
-        if (!tz || !String(tz).includes("/")) throw new Error("bad zone");
-        resolve(String(tz));
-      } catch {
-        reject(new Error("Couldn't detect a time zone from your location. Pick one from the list."));
-      }
-    }, () => {
-      reject(new Error("Location wasn't available. You can pick a time zone instead."));
-    }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
-  });
 }

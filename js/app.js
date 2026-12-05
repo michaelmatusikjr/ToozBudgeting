@@ -1,26 +1,26 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=180";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=180";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=180";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=180";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=180";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=180";
-import { renderAccounts } from "./views/accounts.js?v=180";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=180";
-import { renderSettings } from "./views/settings.js?v=180";
-import { registerSW, activateWaiting } from "./pwa.js?v=180";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=180";
-import { pushCleanupOnce } from "./push.js?v=180";
-import { bankOnOpen } from "./banksync.js?v=180";
-import { normalizeBudget } from "./mutate.js?v=180";
-import { announceIfUpdated } from "./whatsnew.js?v=180";
-import { paintTheme, resolveTheme } from "./theme.js?v=180";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=180";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=180";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=180";
-import { setTimeZoneOverride } from "./time.js?v=180";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=190";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=190";
+import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=190";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=190";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=190";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=190";
+import { renderAccounts } from "./views/accounts.js?v=190";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=190";
+import { renderSettings } from "./views/settings.js?v=190";
+import { registerSW, activateWaiting } from "./pwa.js?v=190";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=190";
+import { pushCleanupOnce } from "./push.js?v=190";
+import { bankOnOpen } from "./banksync.js?v=190";
+import { normalizeBudget } from "./mutate.js?v=190";
+import { announceIfUpdated } from "./whatsnew.js?v=190";
+import { startThemeClock } from "./theme.js?v=190";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=190";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=190";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=190";
+import { setTimeZoneOverride } from "./time.js?v=190";
 // 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
 // to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=180").catch(() => {});
+if (devToolsWanted()) await import("./dev/testtools.js?v=190").catch(() => {});
 function devToolsWanted() {
   try {
     const q = new URLSearchParams(location.search).get("devtools");
@@ -172,7 +172,8 @@ const ctx = {
     if (location.hash !== hash) history.replaceState(null, "", hash);
     ctx.render();
   },
-  applyTheme(theme, custom) { paintTheme(theme, custom); },
+  /** Repaint the theme from the saved settings (theme, light/dark picks, night window). */
+  refreshTheme() { return themeClock?.refresh(); },
   render() { paint(); },
   toast,
 };
@@ -226,10 +227,57 @@ function showRescue(err) {
 }
 
 /** Swipe the bottom tab bar: left = Undo, right = Redo. A swipe never also taps the tab it started on. */
+let themeClock = null;
+async function loadThemeSettings() {
+  const [theme, light, dark, night, custom] = await Promise.all(["theme", "themeLight", "themeDark", "themeNight", "customTheme"].map((k) => deviceGet(k)));
+  return { theme: theme || "system", light, dark, night, custom };
+}
+
+const UNDO_ARM = 96; // px of sideways drag before the button is "armed"
+
+/**
+ * Swipe the bottom toolbar: left = undo, right = redo. A button grows in from the edge the finger moves away from;
+ * once it's full size it arms (buzz). Letting go while armed runs it; dragging back before letting go cancels.
+ */
 function bindUndoSwipe(bar) {
-  let x0 = 0, y0 = 0, tracking = false, swiped = 0;
+  let x0 = 0, y0 = 0, tracking = false, lock = null, swiped = 0, pull = null, armed = false, dir = 0;
+  const vib = (p) => { try { navigator.vibrate?.(p); } catch { /* not supported */ } };
+  const available = (undo) => !ctx.readOnly() && (undo ? undoStack.length : redoStack.length) > 0;
+  const makePull = (undo) => {
+    pull?.remove();
+    const can = available(undo);
+    pull = h("div", { class: `undo-pull ${undo ? "from-right" : "from-left"}${can ? "" : " none"}`, "aria-hidden": "true" },
+      h("span", { class: "undo-pull-ico", text: undo ? "↩" : "↪" }),
+      h("span", { class: "undo-pull-label", text: can ? (undo ? "Undo" : "Redo") : (ctx.readOnly() ? "View only" : undo ? "Nothing to undo" : "Nothing to redo") }),
+    );
+    const r = bar.getBoundingClientRect();
+    pull.style.bottom = `${Math.max(0, innerHeight - r.top) + 10}px`;
+    document.body.append(pull);
+    return can;
+  };
+  const paint = (dx) => {
+    const undo = dx < 0;
+    const d = undo ? -1 : 1;
+    if (d !== dir) { dir = d; armed = false; makePull(undo); }
+    const can = !pull.classList.contains("none");
+    const p = Math.min(1, Math.abs(dx) / UNDO_ARM);
+    pull.style.setProperty("--p", p.toFixed(3));
+    bar.style.transform = `translateX(${(dx * 0.18).toFixed(1)}px)`;
+    const now = can && p >= 1;
+    if (now !== armed) { armed = now; pull.classList.toggle("armed", armed); vib(armed ? 14 : 6); }
+  };
+  const reset = (animate) => {
+    const el = pull;
+    pull = null; armed = false; dir = 0;
+    bar.style.transition = animate ? "transform .2s ease" : "";
+    bar.style.transform = "";
+    if (animate) setTimeout(() => { bar.style.transition = ""; }, 220);
+    if (!el) return;
+    el.classList.add("leaving");
+    setTimeout(() => el.remove(), 200);
+  };
   bar.addEventListener("touchstart", (e) => {
-    tracking = e.touches.length === 1;
+    tracking = e.touches.length === 1; lock = null;
     x0 = e.touches[0]?.clientX || 0;
     y0 = e.touches[0]?.clientY || 0;
   }, { passive: true });
@@ -237,24 +285,27 @@ function bindUndoSwipe(bar) {
     if (!tracking) return;
     const dx = (e.touches[0]?.clientX || 0) - x0;
     const dy = (e.touches[0]?.clientY || 0) - y0;
-    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault();
+    if (!lock) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      lock = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
+      if (lock === "v") { tracking = false; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+    if (Math.abs(dx) < 4) { if (pull) pull.style.setProperty("--p", "0"); return; }
+    paint(dx);
   }, { passive: false });
-  bar.addEventListener("touchend", (e) => {
+  bar.addEventListener("touchend", () => {
     if (!tracking) return;
     tracking = false;
-    const t = e.changedTouches[0];
-    if (!t) return;
-    const dx = t.clientX - x0, dy = t.clientY - y0;
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (lock !== "h") { reset(false); return; }
     swiped = Date.now();
-    const undo = dx < 0;
-    const can = undo ? undoStack.length : redoStack.length;
-    try { navigator.vibrate?.(can ? 12 : [6, 40, 6]); } catch { /* not supported */ }
-    if (ctx.readOnly()) { toast("View only: nothing to undo"); return; }
-    if (!can) { toast(undo ? "Nothing to undo" : "Nothing to redo"); return; }
+    const run = armed, undo = dir < 0;
+    reset(true);
+    if (!run) return;
     if (undo) ctx.undo(); else ctx.redo();
     toast(undo ? "↩ Undone · swipe right to redo" : "↪ Redone");
   });
+  bar.addEventListener("touchcancel", () => { tracking = false; reset(true); });
   bar.addEventListener("click", (e) => {
     if (Date.now() - swiped < 400) { e.preventDefault(); e.stopPropagation(); }
   }, true);
@@ -625,7 +676,9 @@ async function captureInvite() {
 }
 
 async function boot() {
-  setTimeZoneOverride((await deviceGet("timeZone")) || null);
+  // Times always follow this device's own time zone; drop any zone picked by hand in older versions.
+  setTimeZoneOverride(null);
+  if (await deviceGet("timeZone")) await deviceSet("timeZone", null);
   ctx.state = await loadState();
   await captureInvite();
   ctx.pendingInvite = await pendingInvite();
@@ -642,14 +695,9 @@ async function boot() {
     if (before && !ctx.account?.token) ctx.render();
   });
   onSyncChange((st) => { if (!ctx.budget() && ctx.account?.token) renderWhenFree(); void st; });
-  const theme = await deviceGet("theme");
-  const custom = await deviceGet("customTheme");
-  ctx.applyTheme(theme || "system", custom);
+  themeClock = startThemeClock(loadThemeSettings);
+  await themeClock.refresh();
   ctx.ui.showReconciled = !!(await deviceGet("showReconciled"));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", async () => {
-    const current = await deviceGet("theme");
-    if (!current || resolveTheme(current) === "system") ctx.applyTheme("system", await deviceGet("customTheme"));
-  });
   applyHash();
   subscribe(() => {});
   if (redirected) await ctx.accountSignedIn(redirected);

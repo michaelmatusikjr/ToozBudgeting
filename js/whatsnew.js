@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, icon, toast } from "./ui.js?v=180";
-import { APP_VERSION } from "./util.js?v=180";
-import { deviceGet, deviceSet } from "./store.js?v=180";
+import { h, openSheet, btn, icon, toast } from "./ui.js?v=190";
+import { APP_VERSION } from "./util.js?v=190";
+import { deviceGet, deviceSet } from "./store.js?v=190";
 
 const RELEASES = [
   {
@@ -191,6 +191,21 @@ const RELEASES = [
         demo: "plan",
         title: "History, as far back as you like.",
         body: "Budget History has range tabs (6M, 1Y, 2Y, All) and can group by Month or Year, so a long history stays easy to read. Jump to Today opens this month's budget.",
+      },
+    ],
+  },
+  {
+    version: "1.9.0",
+    slides: [
+      {
+        demo: "lists",
+        title: "Undo you can see coming.",
+        body: "Swipe the bottom bar and an Undo (or Redo) button grows in from the edge. Let go once it's full to run it, or slide back to cancel.",
+      },
+      {
+        demo: "plan",
+        title: "Themes that read clearly.",
+        body: "Every theme now keeps text readable everywhere, and custom colors adjust their text automatically. Match this phone lets you pick one theme for light mode and one for dark, and you can switch to a night theme for the hours you choose (Settings › Appearance).",
       },
     ],
   },

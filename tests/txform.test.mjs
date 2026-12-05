@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { freshBudgetShell, addAccount, addCategory, addTransaction, normalizeBudget } from "../js/mutate.js?v=180";
-import { accountBalances } from "../js/calc.js?v=180";
+import { freshBudgetShell, addAccount, addCategory, addTransaction, normalizeBudget } from "../js/mutate.js?v=190";
+import { accountBalances } from "../js/calc.js?v=190";
 
 function fixture() {
   let b = normalizeBudget(freshBudgetShell("Test", "u1"));
@@ -67,7 +67,7 @@ test("a transfer made from the form shows on both accounts", () => {
   assert.equal(after[sav], before[sav] + 75);
 });
 
-import { unreconcileTransaction, isLocked, reconcileAccount } from "../js/mutate.js?v=180";
+import { unreconcileTransaction, isLocked, reconcileAccount } from "../js/mutate.js?v=190";
 
 test("unreconcile unlocks a reconciled transaction", () => {
   const { b, chk, groceries } = fixture();

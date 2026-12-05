@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { freshBudgetShell, addAccount, addCategory, addTransaction, normalizeBudget, resolveDuplicatePair, isLocked } from "../js/mutate.js?v=180";
-import { accountBalances } from "../js/calc.js?v=180";
+import { freshBudgetShell, addAccount, addCategory, addTransaction, normalizeBudget, resolveDuplicatePair, isLocked } from "../js/mutate.js?v=190";
+import { accountBalances } from "../js/calc.js?v=190";
 
 function fixture() {
   let b = normalizeBudget(freshBudgetShell("Test", "u1"));
