@@ -1108,7 +1108,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
   color: var(--on-navy);
   position: sticky;
   bottom: var(--tabs-h, calc(var(--tabh) + env(safe-area-inset-bottom)));
-  z-index: 6;
+  z-index: 25; /* above everything on the budget (note icons are 10); below the tab bar (30) and the action menu (70) */
   margin-top: 8px;
 }
 .bud-totals-row {
@@ -2551,3 +2551,12 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .wn-am .wn-finger { left: 60px; right: auto; top: calc(50% - 14px); z-index: 2; }
 .wn-am.open .wn-am-page { filter: blur(1.5px); opacity: .7; }
 .wn-am-cap { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; }
+.undo-pull { max-width: 86vw; }
+.undo-pull-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card.person.tappable { cursor: pointer; }
+.card.person .who { align-items: center; }
+.person-go { margin-left: auto; color: var(--navy-ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
+/* 1.10.2: every other transaction is shaded (opaque, so the swipe card lifts cleanly) */
+.tx-list > .tx { padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+.tx-list > .tx:nth-child(even of .tx) { background: color-mix(in srgb, var(--ink) 4.5%, var(--bg)); }
+.tx-list > .tx.sel { background: color-mix(in srgb, var(--navy-ink) 14%, var(--bg)); }

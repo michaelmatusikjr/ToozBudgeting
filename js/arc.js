@@ -23,9 +23,16 @@ export function slotOf(i, n) {
  * comes to the middle), moving it down brings the item above. Clamped to the ends.
  */
 export function wheelPos(n, dy) {
-  const s = neutralIndex(n) - dy / DRAG_STEP;
-  return Math.max(0, Math.min(n, s));
+  return wheelFrom(n, neutralIndex(n), dy);
 }
+
+/** Same, starting from wheel position `start` (a drag after the menu is already open). */
+export function wheelFrom(n, start, dy) {
+  return Math.max(0, Math.min(n, start - dy / DRAG_STEP));
+}
+
+/** px of sideways thumb travel back toward the menu's edge that puts the menu away. */
+export const DISMISS_AT = 60;
 
 /** The item index in the middle at wheel position s, or -1 for the neutral slot. */
 export function selectedAt(n, s) {

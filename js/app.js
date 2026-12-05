@@ -1,26 +1,27 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1101";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1101";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1101";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1101";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1101";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1101";
-import { renderAccounts } from "./views/accounts.js?v=1101";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=1101";
-import { renderSettings } from "./views/settings.js?v=1101";
-import { registerSW, activateWaiting } from "./pwa.js?v=1101";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1101";
-import { pushCleanupOnce } from "./push.js?v=1101";
-import { bankOnOpen } from "./banksync.js?v=1101";
-import { normalizeBudget } from "./mutate.js?v=1101";
-import { announceIfUpdated } from "./whatsnew.js?v=1101";
-import { startThemeClock } from "./theme.js?v=1101";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1101";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1101";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1101";
-import { setTimeZoneOverride } from "./time.js?v=1101";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1102";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1102";
+import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1102";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1102";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1102";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1102";
+import { renderAccounts } from "./views/accounts.js?v=1102";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=1102";
+import { renderSettings } from "./views/settings.js?v=1102";
+import { registerSW, activateWaiting } from "./pwa.js?v=1102";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1102";
+import { pushCleanupOnce } from "./push.js?v=1102";
+import { bankOnOpen } from "./banksync.js?v=1102";
+import { normalizeBudget } from "./mutate.js?v=1102";
+import { announceIfUpdated } from "./whatsnew.js?v=1102";
+import { startThemeClock } from "./theme.js?v=1102";
+import { describeStateChange } from "./changeLabel.js?v=1102";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1102";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1102";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1102";
+import { setTimeZoneOverride } from "./time.js?v=1102";
 // 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
 // to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=1101").catch(() => {});
+if (devToolsWanted()) await import("./dev/testtools.js?v=1102").catch(() => {});
 function devToolsWanted() {
   try {
     const q = new URLSearchParams(location.search).get("devtools");
@@ -66,7 +67,7 @@ const ctx = {
       return;
     }
     if (undo && ctx.state?.setupComplete) {
-      undoStack.push(deepClone(ctx.state));
+      undoStack.push({ state: deepClone(ctx.state), label: op?.label || describeStateChange(ctx.state, next) || "" });
       if (undoStack.length > 30) undoStack.shift();
       redoStack.length = 0;
     }
@@ -144,18 +145,20 @@ const ctx = {
     if (wasAccount) { await signOut(); ctx.account = null; }
     ctx.commit({ sv: 1, setupComplete: false, activeBudgetId: null, activeUserId: wasAccount ? null : ctx.state.activeUserId, users: ctx.state.users, budgets: [] }, { undo: false });
   },
+  /** What Undo / Redo would do, e.g. "Cleared Kroger" ("" if unknown). */
+  undoLabel(redo = false) { const st = redo ? redoStack : undoStack; return st[st.length - 1]?.label || ""; },
   undo() {
     if (!undoStack.length || ctx.readOnly()) return;
-    redoStack.push(deepClone(ctx.state));
     const prev = undoStack.pop();
-    ctx.state = prev;
+    redoStack.push({ state: deepClone(ctx.state), label: prev.label });
+    ctx.state = prev.state;
     saveState(ctx.state).then(() => { ctx.render(); syncSoon(ctx); });
   },
   redo() {
     if (!redoStack.length || ctx.readOnly()) return;
-    undoStack.push(deepClone(ctx.state));
     const next = redoStack.pop();
-    ctx.state = next;
+    undoStack.push({ state: deepClone(ctx.state), label: next.label });
+    ctx.state = next.state;
     saveState(ctx.state).then(() => { ctx.render(); syncSoon(ctx); });
   },
   setMonth(m) { ctx.month = m; closeAllModals(); if (location.hash.startsWith("#budget")) history.replaceState(null, "", `#budget/${m}`); ctx.render(); },
@@ -263,6 +266,10 @@ async function loadThemeSettings() {
   return { theme: theme || "system", light, dark, night, custom };
 }
 
+const pullText = (undo) => {
+  const what = ctx.undoLabel(!undo);
+  return `${undo ? "Undo" : "Redo"}${what ? ` · ${what}` : ""}`;
+};
 const UNDO_ARM = 96; // px of sideways drag before the button is "armed"
 
 /**
@@ -278,7 +285,7 @@ function bindUndoSwipe(bar) {
     const can = available(undo);
     pull = h("div", { class: `undo-pull ${undo ? "from-right" : "from-left"}${can ? "" : " none"}`, "aria-hidden": "true" },
       h("span", { class: "undo-pull-ico", text: undo ? "↩" : "↪" }),
-      h("span", { class: "undo-pull-label", text: can ? (undo ? "Undo" : "Redo") : (ctx.readOnly() ? "View only" : undo ? "Nothing to undo" : "Nothing to redo") }),
+      h("span", { class: "undo-pull-label", text: can ? pullText(undo) : (ctx.readOnly() ? "View only" : undo ? "Nothing to undo" : "Nothing to redo") }),
     );
     const r = bar.getBoundingClientRect();
     pull.style.bottom = `${Math.max(0, innerHeight - r.top) + 10}px`;
@@ -328,8 +335,9 @@ function bindUndoSwipe(bar) {
     const run = armed, undo = dir < 0;
     reset(true);
     if (!run) return;
+    const what = ctx.undoLabel(!undo);
     if (undo) ctx.undo(); else ctx.redo();
-    toast(undo ? "↩ Undone · swipe right to redo" : "↪ Redone");
+    toast(`${undo ? "↩ Undone" : "↪ Redone"}${what ? ` · ${what}` : ""}`);
   });
   bar.addEventListener("touchcancel", () => { tracking = false; reset(true); });
   bar.addEventListener("click", (e) => {
@@ -429,8 +437,8 @@ async function paintInner() {
     }, h("span", { class: "nav-emoji", text: emoji }), h("span", { class: "nav-label", text: label }), badge);
   };
   const undoRedo = () => h("div", { class: "nav-undo" },
-    h("button", { class: "ico-btn", type: "button", "aria-label": "Undo", title: "Undo", disabled: !undoStack.length, onclick: () => ctx.undo() }, "↩"),
-    h("button", { class: "ico-btn", type: "button", "aria-label": "Redo", title: "Redo", disabled: !redoStack.length, onclick: () => ctx.redo() }, "↪"),
+    h("button", { class: "ico-btn", type: "button", "aria-label": "Undo", title: ctx.undoLabel() ? `Undo: ${ctx.undoLabel()}` : "Undo", disabled: !undoStack.length, onclick: () => ctx.undo() }, "↩"),
+    h("button", { class: "ico-btn", type: "button", "aria-label": "Redo", title: ctx.undoLabel(true) ? `Redo: ${ctx.undoLabel(true)}` : "Redo", disabled: !redoStack.length, onclick: () => ctx.redo() }, "↪"),
   );
   side.append(h("div", { class: "side-brand", text: "Tooz" }));
   for (const [id, emoji, label] of items) {

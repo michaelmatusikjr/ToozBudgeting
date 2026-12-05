@@ -1,17 +1,17 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1101";
-import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1101";
-import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1101";
-import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1101";
-import { requestPermission, scheduleLocal } from "../notify.js?v=1101";
-import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1101";
-import { openWhatsNew } from "../whatsnew.js?v=1101";
-import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1101";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1101";
-import { openManageAccess } from "./access.js?v=1101";
-import { openActivity } from "./activity.js?v=1101";
-import { bankSection, openBankSheet } from "./bank.js?v=1101";
-import { householdSection, avatar } from "./household.js?v=1101";
-import { getTimeZone, formatTime } from "../time.js?v=1101";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1102";
+import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1102";
+import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1102";
+import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1102";
+import { requestPermission, scheduleLocal } from "../notify.js?v=1102";
+import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1102";
+import { openWhatsNew } from "../whatsnew.js?v=1102";
+import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1102";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1102";
+import { openManageAccess } from "./access.js?v=1102";
+import { openActivity } from "./activity.js?v=1102";
+import { bankSection, openBankSheet } from "./bank.js?v=1102";
+import { householdSection, avatar } from "./household.js?v=1102";
+import { getTimeZone, formatTime } from "../time.js?v=1102";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();
@@ -84,7 +84,8 @@ export async function renderSettings(root, ctx) {
       catch { deleted = []; }
     }
     const visible = (ctx.state.budgets || []).filter((b) => hasBudgetAccess(ctx.account, b.id));
-    const activeBudgets = visible.filter((b) => !b.archived);
+    // The budget in use comes first; the rest keep their order.
+    const activeBudgets = visible.filter((b) => !b.archived).sort((a, b) => (b.id === ctx.state.activeBudgetId) - (a.id === ctx.state.activeBudgetId));
     const archivedBudgets = visible.filter((b) => b.archived);
     pane.append(h("div", { class: "set-sec-h", text: "Active Budgets" }));
     for (const b of activeBudgets) pane.append(budgetCard(ctx, b, false));
@@ -461,7 +462,7 @@ function budgetCard(ctx, b, archived) {
     const items = [{ label: "✏️ Rename", edit: true, onClick: () => renameBudget(ctx, b.id) }];
     if (canManageBudgetAccess(ctx.account, b.id)) {
       items.push({ label: "👥 Manage Access", onClick: () => openManageAccess(ctx, b) });
-      items.push({ label: "📜 Activity", onClick: () => openActivity(ctx, b) });
+      items.push({ label: "📜 Activity", onClick: () => openActivity(ctx, { budget: b }) });
     }
     return items;
   }, { readOnly: ro });

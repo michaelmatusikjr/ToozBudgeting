@@ -1,21 +1,21 @@
-import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=1101";
-import { formatTime } from "../time.js?v=1101";
-import { deviceGet, deviceSet } from "../store.js?v=1101";
-import { bindActionMenu, DEFAULT_SIDE } from "../actionMenu.js?v=1101";
-import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=1101";
+import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=1102";
+import { formatTime } from "../time.js?v=1102";
+import { deviceGet, deviceSet } from "../store.js?v=1102";
+import { bindActionMenu, DEFAULT_SIDE } from "../actionMenu.js?v=1102";
+import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=1102";
 import {
   budgetSnapshot, getGoalMetrics, trailingAvg, monthAccessible, budgetStart, furthestMonth, readyToAssign,
   overspentMonths, available, globalFree, catReturned, inflowsOf,
-} from "../calc.js?v=1101";
+} from "../calc.js?v=1102";
 import {
   setAssigned, moveMoney, coverOverspending, planClawback, applyClawback,
   computeMonthAssignments, applyAssignments, setCategory, addCategory, archiveCategory,
   deleteCategory, setMonthNote, addGroup, renameGroup, deleteGroup, moveGroup, moveCategory,
   placeGroup, placeCategory, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions,
-} from "../mutate.js?v=1101";
-import { collectReminders } from "../notify.js?v=1101";
-import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=1101";
-import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=1101";
+} from "../mutate.js?v=1102";
+import { collectReminders } from "../notify.js?v=1102";
+import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=1102";
+import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=1102";
 
 function noteOf(budget, month, cat) {
   return budget.categoryNotes?.[month]?.[cat.id] || "";
@@ -1481,11 +1481,14 @@ function openAddCategory(ctx) {
     body: (host) => {
       const paint = () => {
         const nm = textInput({ placeholder: "e.g. Coffee", value: name });
-        nm.addEventListener("input", () => { name = nm.value; nameError = ""; });
+        // The Add button follows the name as it's typed (it used to wait for a repaint).
+        let addBtn = null;
+        const syncAdd = () => { if (addBtn) addBtn.disabled = !name.trim() || !groupId; };
+        nm.addEventListener("input", () => { name = nm.value; nameError = ""; syncAdd(); });
         const group = h("select", { class: "input" });
         for (const g of budget.categoryGroups || []) if (g.name !== "Credit Card Payments") group.append(h("option", { value: g.id, text: g.name }));
         group.value = groupId || "";
-        group.addEventListener("change", () => { groupId = group.value; });
+        group.addEventListener("change", () => { groupId = group.value; syncAdd(); });
         const picker = h("div");
         for (const opt of ROLLOVER_OPTS) {
           picker.append(optCard({
@@ -1518,6 +1521,8 @@ function openAddCategory(ctx) {
           }},
         ));
         host.replaceChildren(...kids.filter(Boolean));
+        addBtn = [...host.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add Category") || null;
+        syncAdd();
         nm.focus();
       };
       paint();

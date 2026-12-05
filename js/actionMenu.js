@@ -5,8 +5,8 @@
  * letting go runs it. Letting go while the middle is empty leaves the menu open; then tap an action, or tap outside
  * to close.
  */
-import { h } from "./ui.js?v=1101";
-import { OPEN_AT, START, neutralIndex, slotOf, wheelPos, selectedAt, slotPlace } from "./arc.js?v=1101";
+import { h } from "./ui.js?v=1102";
+import { OPEN_AT, START, DISMISS_AT, neutralIndex, slotOf, wheelPos, wheelFrom, selectedAt, slotPlace } from "./arc.js?v=1102";
 
 /** Default: swipe right, and the menu opens on the left. */
 export const DEFAULT_SIDE = "left";
@@ -51,6 +51,47 @@ export function openActionMenu({ side = DEFAULT_SIDE, items }) {
   const onKey = (e) => { if (e.key === "Escape") close(); };
   window.addEventListener("keydown", onKey);
 
+  // While open: dragging up or down anywhere turns the menu (the page behind never scrolls); swiping back toward
+  // the menu's edge puts it away; a mouse wheel turns it too.
+  let tx0 = 0, ty0 = 0, tlock = null, tStart = 0;
+  wrap.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; tlock = null; tStart = pos;
+  }, { passive: true });
+  wrap.addEventListener("touchmove", (e) => {
+    if (e.cancelable) e.preventDefault();
+    const t = e.touches[0];
+    const dx = t.clientX - tx0, dy = t.clientY - ty0;
+    if (!tlock) {
+      if (Math.abs(dx) < START && Math.abs(dy) < START) return;
+      tlock = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
+    }
+    if (tlock === "h") {
+      if ((side === "left" ? -dx : dx) >= DISMISS_AT) close();
+      return;
+    }
+    turnTo(wheelFrom(n, tStart, dy));
+  }, { passive: false });
+  wrap.addEventListener("touchend", () => { if (tlock === "v") settle(); tlock = null; });
+  wrap.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    turnTo(wheelFrom(n, pos, e.deltaY * 0.6));
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(settle, 140);
+  }, { passive: false });
+  let wheelTimer = 0;
+  function turnTo(p) {
+    pos = p;
+    wrap.classList.add("turning");
+    place();
+    highlight(selectedAt(n, pos));
+  }
+  function settle() {
+    wrap.classList.remove("turning");
+    pos = Math.round(pos);
+    place();
+  }
+
   function highlight(i) {
     if (i === picked) return;
     picked = i;
@@ -74,12 +115,7 @@ export function openActionMenu({ side = DEFAULT_SIDE, items }) {
   current = {
     wrap, close,
     /** dy: thumb travel since the menu opened (negative = up). */
-    turn: (dy) => {
-      pos = wheelPos(n, dy);
-      wrap.classList.add("turning");
-      place();
-      highlight(selectedAt(n, pos));
-    },
+    turn: (dy) => turnTo(wheelPos(n, dy)),
     release: () => {
       wrap.classList.remove("turning");
       if (picked >= 0) { run(picked); return; }
@@ -98,7 +134,7 @@ export function openActionMenu({ side = DEFAULT_SIDE, items }) {
  * away from that side opens it). blocked(target) → true to ignore a touch.
  */
 export function bindActionMenu(target, { getSide, getItems, blocked = () => false }) {
-  let x0 = 0, y0 = 0, lock = null, active = false, menu = null, openY = 0;
+  let x0 = 0, y0 = 0, lock = null, active = false, menu = null, openY = 0, far = 0;
   target.addEventListener("touchstart", (e) => {
     active = false; lock = null; menu = null;
     if (e.touches.length !== 1 || current || blocked(e.target)) return;
@@ -119,8 +155,16 @@ export function bindActionMenu(target, { getSide, getItems, blocked = () => fals
       const items = getItems();
       if (!items.length) { active = false; return; }
       menu = openActionMenu({ side: getSide(), items });
-      openY = t.clientY;
+      openY = t.clientY; far = t.clientX;
       buzz(10);
+      return;
+    }
+    // Swiping back toward the menu's edge (by DISMISS_AT past the furthest point) puts it away.
+    const side = getSide();
+    far = side === "left" ? Math.max(far, t.clientX) : Math.min(far, t.clientX);
+    if (Math.abs(far - t.clientX) >= DISMISS_AT && Math.abs(t.clientX - far) > Math.abs(t.clientY - openY) * 0.8) {
+      menu.close();
+      menu = null; active = false;
       return;
     }
     menu.turn(t.clientY - openY);

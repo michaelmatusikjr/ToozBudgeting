@@ -1,12 +1,13 @@
 /** Settings > Household: who's signed in, the people in the household, invites, roles, and sync status. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js?v=1101";
-import { formatTime } from "../time.js?v=1101";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js?v=1102";
+import { formatTime } from "../time.js?v=1102";
 import {
   account, listMembers, listHouseholdLog, invite, revokeInvite, setMember, removeMember, setMyName,
   renameHousehold, refreshMe, ROLE_LABEL, ROLE_HINT, shareInvite, inviteMessage,
   isHouseholdOwner, householdRoleOf, ownedBudgets,
-} from "../account.js?v=1101";
-import { syncNow, syncStatus } from "../sync.js?v=1101";
+} from "../account.js?v=1102";
+import { syncNow, syncStatus } from "../sync.js?v=1102";
+import { openActivity, activityBudgets } from "./activity.js?v=1102";
 
 /** "Share invite link": the share sheet, or copy. If neither works, show the message to copy by hand. */
 function shareButton(inv, householdName, { label = "Share invite link", kind = "ghost", block = false } = {}) {
@@ -145,14 +146,23 @@ export function openPeople(ctx) {
     for (const m of data.members || []) {
       const isMe = m.userId === me.user.id;
       const role = householdRoleOf(m);
-      const row = h("div", { class: "card person" },
+      // Tap a person to see what they did, in the budgets you're allowed to see (household Owner: all; budget Owner: theirs).
+      const canSee = activityBudgets(ctx).length > 0;
+      const row = h("div", { class: `card person${canSee ? " tappable" : ""}` },
         h("div", { class: "who" }, avatar(m, 36), h("span", {},
           h("strong", { text: `${m.name}${isMe ? " (you)" : ""}` }),
           h("span", { class: "muted", text: `${m.email} · ${ROLE_LABEL[role]}` }),
-        )),
+        ), canSee ? h("span", { class: "person-go", "aria-hidden": "true", text: "📜 ›" }) : null),
       );
+      if (canSee) {
+        row.setAttribute("role", "button");
+        row.tabIndex = 0;
+        row.addEventListener("click", (e) => { if (!e.target.closest("button")) openActivity(ctx, { person: m }); });
+        row.addEventListener("keydown", (e) => { if (e.key === "Enter") openActivity(ctx, { person: m }); });
+      }
       if (owner && !isMe) {
         bindContextMenu(row, () => [
+          ...(canSee ? [{ label: "📜 Activity", onClick: () => openActivity(ctx, { person: m }) }] : []),
           { label: "✏️ Change Role", onClick: () => changeRoleSheet(m, paint) },
           { label: "🗑 Remove", onClick: () => confirmDialog({
             title: `Remove ${m.name}?`,

@@ -1,11 +1,11 @@
 /**
  * Settings → Budgets → Activity log (WU-50).
  */
-import { h, btn, openSheet, field, toast, btnRow } from "../ui.js?v=1101";
-import { formatTime } from "../time.js?v=1101";
-import { fmt } from "../util.js?v=1101";
-import { listActivity, downloadActivityCsv, listMembers } from "../account.js?v=1101";
-import { activityEmoji } from "../activityfmt.js?v=1101";
+import { h, btn, openSheet, field, toast, btnRow } from "../ui.js?v=1102";
+import { formatTime } from "../time.js?v=1102";
+import { fmt } from "../util.js?v=1102";
+import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js?v=1102";
+import { activityEmoji } from "../activityfmt.js?v=1102";
 
 const ACTIONS = [
   ["", "All actions"],
@@ -59,29 +59,56 @@ function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function openActivity(ctx, budget) {
-  const filters = { action: "", user: "", from: "", to: "", category: "", account: "" };
+/** Budgets whose activity this person may read: household Owners see every budget, budget Owners see theirs. */
+export function activityBudgets(ctx) {
+  return (ctx.state?.budgets || []).filter((b) => canManageBudgetAccess(ctx.account, b.id));
+}
+
+/** Merge pages from several budgets, newest first. */
+export function mergeEvents(lists) {
+  return lists.flat().sort((x, y) => Number(y.at || 0) - Number(x.at || 0));
+}
+
+/**
+ * The activity sheet. scope: { budget } (from Settings › Budgets: that budget, every person) or
+ * { person } (from People: that person, in every budget the viewer may read). Same sheet, different starting filter.
+ */
+export function openActivity(ctx, scope) {
+  const budget = scope?.budget || (scope?.id ? scope : null);
+  const person = scope?.person || null;
+  const allowed = activityBudgets(ctx);
+  const filters = { action: "", user: person?.userId || "", from: "", to: "", category: "", account: "", budgetId: budget?.id || "" };
   let events = [];
-  let more = false;
-  let next = null;
+  let cursors = {}; // budgetId → { next, more }
   let people = [];
-  const sheet = openSheet({
-    title: `📜 Activity — ${budget.name}`,
+  const title = person ? `📜 Activity — ${person.name || person.email}` : `📜 Activity — ${budget?.name || "Budget"}`;
+  openSheet({
+    title,
     body: (host) => {
+      const budgetsInView = () => (filters.budgetId ? allowed.filter((b) => b.id === filters.budgetId) : allowed);
       const paint = async ({ append = false } = {}) => {
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
           host.replaceChildren(h("p", { class: "error", text: "Activity needs a connection." }));
           return;
         }
-        if (!append) host.replaceChildren(h("p", { class: "hint", text: "Loading…" }));
+        if (!budgetsInView().length) {
+          host.replaceChildren(h("p", { class: "hint", text: "You can see activity for budgets you own. A household owner can see every budget." }));
+          return;
+        }
+        if (!append) { host.replaceChildren(h("p", { class: "hint", text: "Loading…" })); cursors = {}; }
         try {
           if (!people.length) {
             try { people = (await listMembers()).members || []; } catch { people = []; }
           }
-          const page = await listActivity(budget.id, { ...filters, before: append ? next : undefined });
-          events = append ? events.concat(page.events || []) : (page.events || []);
-          more = !!page.more;
-          next = page.next || null;
+          const targets = budgetsInView().filter((b) => !append || cursors[b.id]?.more);
+          const { budgetId: _b, ...q } = filters;
+          void _b;
+          const pages = await Promise.all(targets.map(async (b) => {
+            const page = await listActivity(b.id, { ...q, before: append ? cursors[b.id]?.next : undefined });
+            cursors[b.id] = { next: page.next || null, more: !!page.more };
+            return (page.events || []).map((ev) => ({ ...ev, budgetId: b.id, budgetName: b.name }));
+          }));
+          events = mergeEvents([append ? events : [], ...pages]);
         } catch (e) {
           const offline = e.code === "OFFLINE" || /offline|connection/i.test(e.message || "");
           host.replaceChildren(h("p", { class: "error", text: offline ? "Activity needs a connection." : e.message }));
@@ -91,63 +118,74 @@ export function openActivity(ctx, budget) {
       };
 
       const render = () => {
-        const cats = (ctx.budget()?.id === budget.id ? ctx.budget()?.categories : budget.categories) || [];
-        const accs = [
-          ...((ctx.budget()?.id === budget.id ? ctx.budget()?.accounts : budget.accounts) || []),
-          ...((ctx.budget()?.id === budget.id ? ctx.budget()?.creditCards : budget.creditCards) || []),
-        ];
+        const one = filters.budgetId ? allowed.find((b) => b.id === filters.budgetId) : null;
+        const live = one && ctx.budget()?.id === one.id ? ctx.budget() : one;
+        const cats = live?.categories || [];
+        const accs = [...(live?.accounts || []), ...(live?.creditCards || [])];
         const kids = [];
         const actionSel = h("select", { class: "input" });
         for (const [v, label] of ACTIONS) actionSel.append(h("option", { value: v, text: label }));
         actionSel.value = filters.action || "";
         actionSel.addEventListener("change", () => { filters.action = actionSel.value; paint(); });
-        const personSel = h("select", { class: "input" });
-        personSel.append(h("option", { value: "", text: "All people" }));
-        for (const p of people) personSel.append(h("option", { value: p.userId, text: p.name || p.email }));
-        personSel.value = filters.user || "";
-        personSel.addEventListener("change", () => { filters.user = personSel.value; paint(); });
-        const fromEl = h("input", { class: "input", type: "date", value: filters.from || "" });
+        kids.push(field("Action", actionSel));
+        if (person) {
+          // Opened for a person: choose which of your budgets to look in.
+          const budgetSel = h("select", { class: "input" });
+          budgetSel.append(h("option", { value: "", text: allowed.length > 1 ? "All budgets you can see" : "This budget" }));
+          for (const b of allowed) budgetSel.append(h("option", { value: b.id, text: b.name }));
+          budgetSel.value = filters.budgetId || "";
+          budgetSel.addEventListener("change", () => { filters.budgetId = budgetSel.value; filters.category = ""; filters.account = ""; paint(); });
+          if (allowed.length > 1) kids.push(field("Budget", budgetSel));
+        } else {
+          const personSel = h("select", { class: "input" });
+          personSel.append(h("option", { value: "", text: "All people" }));
+          for (const p of people) personSel.append(h("option", { value: p.userId, text: p.name || p.email }));
+          personSel.value = filters.user || "";
+          personSel.addEventListener("change", () => { filters.user = personSel.value; paint(); });
+          kids.push(field("Person", personSel));
+        }
+        const fromEl = h("input", { class: "input", type: "date", value: filters.from ? new Date(Number(filters.from)).toLocaleDateString("en-CA") : "" });
         fromEl.addEventListener("change", () => { filters.from = fromEl.value ? new Date(fromEl.value + "T00:00:00").getTime() : ""; paint(); });
-        const toEl = h("input", { class: "input", type: "date", value: filters.to ? new Date(Number(filters.to)).toISOString().slice(0, 10) : "" });
+        const toEl = h("input", { class: "input", type: "date", value: filters.to ? new Date(Number(filters.to)).toLocaleDateString("en-CA") : "" });
         toEl.addEventListener("change", () => { filters.to = toEl.value ? new Date(toEl.value + "T23:59:59").getTime() : ""; paint(); });
-        const catSel = h("select", { class: "input" });
-        catSel.append(h("option", { value: "", text: "All categories" }));
-        for (const c of cats) catSel.append(h("option", { value: c.id, text: c.name }));
-        catSel.value = filters.category || "";
-        catSel.addEventListener("change", () => { filters.category = catSel.value; paint(); });
-        const accSel = h("select", { class: "input" });
-        accSel.append(h("option", { value: "", text: "All accounts" }));
-        for (const a of accs.filter((x) => !x.archived)) accSel.append(h("option", { value: a.id, text: a.name }));
-        accSel.value = filters.account || "";
-        accSel.addEventListener("change", () => { filters.account = accSel.value; paint(); });
-        kids.push(
-          field("Action", actionSel),
-          field("Person", personSel),
-          field("From", fromEl),
-          field("To", toEl),
-        );
-        if (cats.length) kids.push(field("Category", catSel));
-        if (accs.length) kids.push(field("Account", accSel));
-        kids.push(btn("📤 Export CSV", { kind: "ghost", block: true, onClick: async () => {
-          try {
-            const { blob, filename } = await downloadActivityCsv(budget.id, filters);
-            triggerDownload(blob, filename);
-          } catch (e) { toast(e.message); }
-        } }));
+        kids.push(field("From", fromEl), field("To", toEl));
+        if (one) {
+          const catSel = h("select", { class: "input" });
+          catSel.append(h("option", { value: "", text: "All categories" }));
+          for (const c of cats) catSel.append(h("option", { value: c.id, text: c.name }));
+          catSel.value = filters.category || "";
+          catSel.addEventListener("change", () => { filters.category = catSel.value; paint(); });
+          const accSel = h("select", { class: "input" });
+          accSel.append(h("option", { value: "", text: "All accounts" }));
+          for (const a of accs.filter((x) => !x.archived)) accSel.append(h("option", { value: a.id, text: a.name }));
+          accSel.value = filters.account || "";
+          accSel.addEventListener("change", () => { filters.account = accSel.value; paint(); });
+          if (cats.length) kids.push(field("Category", catSel));
+          if (accs.length) kids.push(field("Account", accSel));
+          kids.push(btn("📤 Export CSV", { kind: "ghost", block: true, onClick: async () => {
+            try {
+              const { budgetId: _b, ...q } = filters;
+              void _b;
+              const { blob, filename } = await downloadActivityCsv(one.id, q);
+              triggerDownload(blob, filename);
+            } catch (e) { toast(e.message); }
+          } }));
+        }
         if (!events.length) kids.push(h("p", { class: "hint", text: "No activity matches these filters." }));
+        const showBudget = !one;
         const list = h("div", { class: "act-list" });
         for (const ev of events) {
           const row = h("button", { type: "button", class: "act-row line" });
           row.append(
             h("span", { class: "avatar", style: "width:28px;height:28px", text: initial(ev.person) }),
             h("span", { class: "act-emoji", text: activityEmoji(ev.action, ev.source) }),
-            h("span", { class: "act-text", text: activityLine(ev) }),
+            h("span", { class: "act-text", text: activityLine(ev) + (showBudget && ev.budgetName ? ` · ${ev.budgetName}` : "") }),
           );
           row.addEventListener("click", () => openEvent(ev));
           list.append(row);
         }
         kids.push(list);
-        if (more) kids.push(btn("Show more", { kind: "ghost", block: true, onClick: () => paint({ append: true }) }));
+        if (Object.values(cursors).some((c) => c.more)) kids.push(btn("Show more", { kind: "ghost", block: true, onClick: () => paint({ append: true }) }));
         host.replaceChildren(...kids);
       };
 
