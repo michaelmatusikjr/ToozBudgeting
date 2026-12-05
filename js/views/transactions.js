@@ -1,13 +1,13 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=171";
-import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=171";
-import { deviceSet } from "../store.js?v=171";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=171";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=171";
-import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=171";
-import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=171";
+import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=180";
+import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=180";
+import { deviceSet } from "../store.js?v=180";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=180";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=180";
+import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=180";
+import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=180";
 export { prepareImportRows };
-import { needsApproval } from "../notify.js?v=171";
-import { makeSwipeable } from "../swipe.js?v=171";
+import { needsApproval } from "../notify.js?v=180";
+import { makeSwipeable } from "../swipe.js?v=180";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";
@@ -54,7 +54,8 @@ export function applyTxNav(ctx, patch = {}) {
   ctx.ui.txFilter = f;
   ctx.ui.txChips = chips;
   ctx.ui.txQuery = "";
-  ctx.ui.showTxFilters = true;
+  ctx.ui.showTxFilters = false;
+  ctx.ui.showReconciled = true;
 }
 
 export function filterTxRows(budget, { query = "", chips = [], filters = {}, showReconciled = false } = {}) {
@@ -307,7 +308,8 @@ export function renderTransactions(root, ctx) {
       }),
       iconBtn({
         text: "⚙️",
-        active: !!ctx.ui.showTxFilters,
+        // Lit while the panel is open, or while it is closed with a filter set in it.
+        active: !!ctx.ui.showTxFilters || filtersAreActive("", [], ctx.ui.txFilter),
         label: "Filters",
         onClick: () => { ctx.ui.showTxFilters = !ctx.ui.showTxFilters; ctx.render(); },
       }),

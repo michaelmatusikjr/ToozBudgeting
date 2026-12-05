@@ -1,8 +1,8 @@
 /** Local reminders while the app is open. Closed-app delivery is js/push.js. */
-import { deviceGet, deviceSet } from "./store.js?v=171";
-import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js?v=171";
-import { overspentMonths, staleReconcile, ccMismatches, moneyCheck } from "./calc.js?v=171";
-import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js?v=171";
+import { deviceGet, deviceSet } from "./store.js?v=180";
+import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js?v=180";
+import { overspentMonths, staleReconcile, ccMismatches, moneyCheck } from "./calc.js?v=180";
+import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js?v=180";
 
 const timers = new Set();
 

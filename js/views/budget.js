@@ -1,19 +1,20 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=171";
-import { formatTime } from "../time.js?v=171";
-import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=171";
+import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=180";
+import { formatTime } from "../time.js?v=180";
+import { deviceGet, deviceSet } from "../store.js?v=180";
+import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=180";
 import {
   budgetSnapshot, getGoalMetrics, trailingAvg, monthAccessible, budgetStart, furthestMonth, readyToAssign,
   overspentMonths, available, globalFree, catReturned, inflowsOf,
-} from "../calc.js?v=171";
+} from "../calc.js?v=180";
 import {
   setAssigned, moveMoney, coverOverspending, planClawback, applyClawback,
   computeMonthAssignments, applyAssignments, setCategory, addCategory, archiveCategory,
   deleteCategory, setMonthNote, addGroup, renameGroup, deleteGroup, moveGroup, moveCategory,
   placeGroup, placeCategory, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions,
-} from "../mutate.js?v=171";
-import { collectReminders } from "../notify.js?v=171";
-import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=171";
-import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=171";
+} from "../mutate.js?v=180";
+import { collectReminders } from "../notify.js?v=180";
+import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=180";
+import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=180";
 
 function noteOf(budget, month, cat) {
   return budget.categoryNotes?.[month]?.[cat.id] || "";
@@ -1522,7 +1523,7 @@ function budgetHistoryData(budget, today = monthKey()) {
   const months = [];
   let mk = start;
   let guard = 0;
-  while (mk <= end && guard < 120) {
+  while (mk <= end && guard < 600) {
     months.push(mk);
     mk = nextMonth(mk);
     guard++;
@@ -1536,6 +1537,43 @@ function budgetHistoryData(budget, today = monthKey()) {
     const trulyFree = readyToAssign(budget, mk, mb, inf, today);
     return { month: mk, label: monthLabelShort(mk), income, budgeted, spent, trulyFree };
   });
+}
+
+export const HISTORY_RANGES = [["6", "6M"], ["12", "1Y"], ["24", "2Y"], ["all", "All"]];
+
+/**
+ * The months the chart shows: the last `range` months up to today, plus any future months already planned.
+ * By "year", each bar is a calendar year: income, budgeted and spent add up; Truly Free is the year's last month.
+ */
+export function historyView(series, { range = "12", by = "month", today = monthKey() } = {}) {
+  let rows = series;
+  if (range !== "all") {
+    const n = Number(range) || 12;
+    let from = today;
+    for (let i = 1; i < n; i++) from = prevMonth(from);
+    rows = series.filter((r) => r.month >= from);
+  }
+  if (by !== "year") {
+    return rows.map((r, i) => ({ ...r, label: monthShortName(r.month, i === 0 || r.month.endsWith("-01")) }));
+  }
+  const years = [];
+  for (const r of rows) {
+    const y = r.month.slice(0, 4);
+    let g = years[years.length - 1];
+    if (!g || g.year !== y) { g = { year: y, month: r.month, label: y, income: 0, budgeted: 0, spent: 0, trulyFree: 0 }; years.push(g); }
+    g.income += r.income;
+    g.budgeted += r.budgeted;
+    g.spent += r.spent;
+    g.trulyFree = r.trulyFree;
+    g.month = r.month;
+  }
+  return years.map((g) => ({ ...g, income: round2(g.income), budgeted: round2(g.budgeted), spent: round2(g.spent) }));
+}
+
+function monthShortName(mk, withYear) {
+  const [y, m] = mk.split("-").map(Number);
+  const name = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short" });
+  return withYear ? `${name} ’${String(y).slice(2)}` : name;
 }
 
 function niceAxisStep(span, intervals) {
@@ -1575,6 +1613,7 @@ function historyChart(series) {
   const n = series.length;
   const slot = plotW / n;
   const barW = Math.min(14, slot * 0.28);
+  const labelEvery = Math.max(1, Math.ceil(n / 6));
   const ticks = 4;
   const kids = [];
   for (let i = 0; i <= ticks; i++) {
@@ -1593,7 +1632,8 @@ function historyChart(series) {
     const sy = y(Math.max(0, s.spent));
     kids.push(svgEl("rect", { x: cx - barW - 1, y: iy, width: barW, height: Math.max(0, B - iy), fill: "var(--good)" }));
     kids.push(svgEl("rect", { x: cx + 1, y: sy, width: barW, height: Math.max(0, B - sy), fill: "var(--danger)" }));
-    kids.push(svgEl("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": "10", fill: "var(--ink-2)", text: s.label }));
+    // Only every few labels when there are many bars, always including the last one.
+    if ((n - 1 - i) % labelEvery === 0) kids.push(svgEl("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": "10", fill: "var(--ink-2)", text: s.label }));
   });
   const pts = series.map((s, i) => {
     const cx = L + (i + 0.5) * slot;
@@ -1614,46 +1654,74 @@ export function openHistory(ctx) {
   const budget = ctx.budget();
   const today = monthKey();
   const series = budgetHistoryData(budget, today);
-  const sheet = openSheet({
+  const ranges = HISTORY_RANGES.map(([v]) => v);
+  let range = ranges.includes(ctx.ui.historyRange) ? ctx.ui.historyRange : "12";
+  let by = ctx.ui.historyBy === "year" ? "year" : "month";
+  let repaint = null;
+  if (ctx.ui.historyRange === undefined) {
+    // First open since the app started: use the choice saved on this device.
+    Promise.all([deviceGet("historyRange"), deviceGet("historyBy")]).then(([r, b]) => {
+      ctx.ui.historyRange = ranges.includes(r) ? r : "12";
+      ctx.ui.historyBy = b === "year" ? "year" : "month";
+      if (ctx.ui.historyRange !== range || ctx.ui.historyBy !== by) { range = ctx.ui.historyRange; by = ctx.ui.historyBy; repaint?.(); }
+    }).catch(() => {});
+  }
+  openSheet({
     title: "📈 Budget History",
     body: (host) => {
-      host.append(btn(`📍 Jump to Today (${monthLabelShort(today)})`, {
-        kind: "primary",
-        block: true,
-        onClick: () => {
-          const card = host.querySelector("[data-hist-today]");
-          if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        },
-      }));
-      if (series.length > 1) {
-        host.append(
-          h("div", { class: "hist-chart-wrap" }, historyChart(series)),
-          h("div", { class: "legend" },
-            h("span", {}, h("i", { style: "background:var(--good)" }), "Income"),
-            h("span", {}, h("i", { style: "background:var(--danger)" }), "Spent"),
-            h("span", {}, h("i", { style: "background:var(--navy)" }), "Truly Free"),
-          ),
-        );
-      }
-      for (const row of [...series].reverse()) {
-        const isToday = row.month === today;
-        host.append(h("button", {
-          class: "hist-card" + (isToday ? " today" : ""),
-          type: "button",
-          "data-hist-today": isToday ? "1" : null,
-          onclick: () => { ctx.setMonth(row.month); sheet.close(); },
-        },
-          h("div", { class: "hist-card-h" },
-            h("span", { text: monthLabel(row.month) + (isToday ? " (Today)" : "") }),
-            h("span", { class: "hist-free", text: fmt(row.trulyFree) }),
-          ),
-          h("div", { class: "hist-card-meta" },
-            h("span", { text: `Income: ${fmt(row.income)}` }),
-            h("span", { text: `Budgeted: ${fmt(row.budgeted)}` }),
-            h("span", { text: `Spent: ${fmt(row.spent)}` }),
-          ),
+      const paint = () => {
+        clear(host);
+        // Jump to Today opens this month's budget.
+        host.append(btn(`📍 Jump to Today (${monthLabelShort(today)})`, {
+          kind: "primary",
+          block: true,
+          onClick: () => ctx.setMonth(today),
+        }));
+        const tabs = (opts, cur, set, label) => h("div", { class: "seg hist-seg", role: "tablist", "aria-label": label },
+          ...opts.map(([v, text]) => h("button", {
+            type: "button",
+            role: "tab",
+            class: `seg-btn${v === cur ? " on" : ""}`,
+            "aria-selected": v === cur ? "true" : "false",
+            text,
+            onclick: () => { set(v); paint(); },
+          })));
+        host.append(h("div", { class: "hist-controls" },
+          tabs(HISTORY_RANGES, range, (v) => { range = v; ctx.ui.historyRange = v; deviceSet("historyRange", v); }, "How far back"),
+          tabs([["month", "Month"], ["year", "Year"]], by, (v) => { by = v; ctx.ui.historyBy = v; deviceSet("historyBy", v); }, "Group by"),
         ));
-      }
+        const shown = historyView(series, { range, by, today });
+        if (shown.length > 1) {
+          host.append(
+            h("div", { class: "hist-chart-wrap" }, historyChart(shown)),
+            h("div", { class: "legend" },
+              h("span", {}, h("i", { style: "background:var(--good)" }), "Income"),
+              h("span", {}, h("i", { style: "background:var(--danger)" }), "Spent"),
+              h("span", {}, h("i", { style: "background:var(--navy)" }), by === "year" ? "Truly Free (year end)" : "Truly Free"),
+            ),
+          );
+        }
+        for (const row of [...historyView(series, { range, by: "month", today })].reverse()) {
+          const isToday = row.month === today;
+          host.append(h("button", {
+            class: "hist-card" + (isToday ? " today" : ""),
+            type: "button",
+            onclick: () => ctx.setMonth(row.month),
+          },
+            h("div", { class: "hist-card-h" },
+              h("span", { text: monthLabel(row.month) + (isToday ? " (Today)" : "") }),
+              h("span", { class: "hist-free", text: fmt(row.trulyFree) }),
+            ),
+            h("div", { class: "hist-card-meta" },
+              h("span", { text: `Income: ${fmt(row.income)}` }),
+              h("span", { text: `Budgeted: ${fmt(row.budgeted)}` }),
+              h("span", { text: `Spent: ${fmt(row.spent)}` }),
+            ),
+          ));
+        }
+      };
+      repaint = () => { if (host.isConnected) paint(); };
+      paint();
     },
   });
 }

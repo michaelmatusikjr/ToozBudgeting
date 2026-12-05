@@ -24,8 +24,8 @@ if (!globalThis.indexedDB) {
   globalThis.indexedDB = { open: () => ({ result: null, addEventListener() {}, set onerror(fn) {}, set onsuccess(fn) {}, set onupgradeneeded(fn) {} }) };
 }
 
-const { prepareImportRows } = await import("../js/views/transactions.js?v=171");
-const { guessColumnMapping } = await import("../js/csv.js?v=171");
+const { prepareImportRows } = await import("../js/views/transactions.js?v=180");
+const { guessColumnMapping } = await import("../js/csv.js?v=180");
 
 const headers = ["Date", "Description", "Amount"];
 const mapping = { dateCol: "Date", payeeCol: "Description", amountCol: "Amount", amountMode: "single", signConvention: "neg-expense", debitCol: "", creditCol: "" };

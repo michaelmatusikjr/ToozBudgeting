@@ -2442,3 +2442,10 @@ kbd.sc-key {
 /* The lifted card is 10px wider than the row on each side, so the date and amount aren't on its edge. */
 .tx-list > .tx.swiping::after, .tx-list > .tx > .swipe-under { left: -10px; right: -10px; }
 .tx-pill > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The bottom bar takes horizontal swipes (Undo / Redo), never page scrolls. */
+.tabs { touch-action: none; }
+/* Budget History: range and grouping tabs. */
+.hist-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 12px 0 4px; }
+.hist-seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 2px; gap: 2px; }
+.hist-seg .seg-btn { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 700; padding: 6px 11px; border-radius: 8px; cursor: pointer; min-width: 40px; }
+.hist-seg .seg-btn.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }

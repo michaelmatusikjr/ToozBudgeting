@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, icon, toast } from "./ui.js?v=171";
-import { APP_VERSION } from "./util.js?v=171";
-import { deviceGet, deviceSet } from "./store.js?v=171";
+import { h, openSheet, btn, icon, toast } from "./ui.js?v=180";
+import { APP_VERSION } from "./util.js?v=180";
+import { deviceGet, deviceSet } from "./store.js?v=180";
 
 const RELEASES = [
   {
@@ -171,6 +171,21 @@ const RELEASES = [
         demo: "pad",
         title: "Amounts fill in from the cents.",
         body: "Type 100 for $1.00 anywhere you enter an amount. Tap − or + to flip money out and money in, and turn on Transfer to pick the other account.",
+      },
+    ],
+  },
+  {
+    version: "1.8.0",
+    slides: [
+      {
+        demo: "lists",
+        title: "Swipe the bottom bar to undo.",
+        body: "Swipe the tab bar left to undo your last change, and right to redo it. The Undo and Redo buttons are gone from the bar.",
+      },
+      {
+        demo: "plan",
+        title: "History, as far back as you like.",
+        body: "Budget History has range tabs (6M, 1Y, 2Y, All) and can group by Month or Year, so a long history stays easy to read. Jump to Today opens this month's budget.",
       },
     ],
   },

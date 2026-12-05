@@ -1,26 +1,26 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=171";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=171";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=171";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=171";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=171";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=171";
-import { renderAccounts } from "./views/accounts.js?v=171";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=171";
-import { renderSettings } from "./views/settings.js?v=171";
-import { registerSW, activateWaiting } from "./pwa.js?v=171";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=171";
-import { pushCleanupOnce } from "./push.js?v=171";
-import { bankOnOpen } from "./banksync.js?v=171";
-import { normalizeBudget } from "./mutate.js?v=171";
-import { announceIfUpdated } from "./whatsnew.js?v=171";
-import { paintTheme, resolveTheme } from "./theme.js?v=171";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=171";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=171";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=171";
-import { setTimeZoneOverride } from "./time.js?v=171";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=180";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=180";
+import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=180";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=180";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=180";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=180";
+import { renderAccounts } from "./views/accounts.js?v=180";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=180";
+import { renderSettings } from "./views/settings.js?v=180";
+import { registerSW, activateWaiting } from "./pwa.js?v=180";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=180";
+import { pushCleanupOnce } from "./push.js?v=180";
+import { bankOnOpen } from "./banksync.js?v=180";
+import { normalizeBudget } from "./mutate.js?v=180";
+import { announceIfUpdated } from "./whatsnew.js?v=180";
+import { paintTheme, resolveTheme } from "./theme.js?v=180";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=180";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=180";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=180";
+import { setTimeZoneOverride } from "./time.js?v=180";
 // 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
 // to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=171").catch(() => {});
+if (devToolsWanted()) await import("./dev/testtools.js?v=180").catch(() => {});
 function devToolsWanted() {
   try {
     const q = new URLSearchParams(location.search).get("devtools");
@@ -159,6 +159,11 @@ const ctx = {
   },
   setMonth(m) { ctx.month = m; closeAllModals(); if (location.hash.startsWith("#budget")) history.replaceState(null, "", `#budget/${m}`); ctx.render(); },
   go(nav, filter) {
+    // Arriving on Transactions from another page: every transaction, reconciled ones too, with the filter panel closed.
+    if (nav === "transactions" && ctx.nav !== "transactions") {
+      ctx.ui.showReconciled = true;
+      ctx.ui.showTxFilters = false;
+    }
     ctx.nav = nav;
     closeAllModals();
     if (nav === "transactions" && filter) applyTxNav(ctx, filter);
@@ -218,6 +223,41 @@ function showRescue(err) {
     h("p", { class: "hint", text: err?.message || "Something in the saved budget failed." }),
     btn("Reset this device", { block: true, onClick: () => ctx.reset() }),
   ));
+}
+
+/** Swipe the bottom tab bar: left = Undo, right = Redo. A swipe never also taps the tab it started on. */
+function bindUndoSwipe(bar) {
+  let x0 = 0, y0 = 0, tracking = false, swiped = 0;
+  bar.addEventListener("touchstart", (e) => {
+    tracking = e.touches.length === 1;
+    x0 = e.touches[0]?.clientX || 0;
+    y0 = e.touches[0]?.clientY || 0;
+  }, { passive: true });
+  bar.addEventListener("touchmove", (e) => {
+    if (!tracking) return;
+    const dx = (e.touches[0]?.clientX || 0) - x0;
+    const dy = (e.touches[0]?.clientY || 0) - y0;
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  bar.addEventListener("touchend", (e) => {
+    if (!tracking) return;
+    tracking = false;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    swiped = Date.now();
+    const undo = dx < 0;
+    const can = undo ? undoStack.length : redoStack.length;
+    try { navigator.vibrate?.(can ? 12 : [6, 40, 6]); } catch { /* not supported */ }
+    if (ctx.readOnly()) { toast("View only: nothing to undo"); return; }
+    if (!can) { toast(undo ? "Nothing to undo" : "Nothing to redo"); return; }
+    if (undo) ctx.undo(); else ctx.redo();
+    toast(undo ? "↩ Undone · swipe right to redo" : "↪ Redone");
+  });
+  bar.addEventListener("click", (e) => {
+    if (Date.now() - swiped < 400) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 }
 
 async function paintInner() {
@@ -320,9 +360,9 @@ async function paintInner() {
     side.append(navBtn(id, emoji, label));
     tabs.append(navBtn(id, emoji, label));
   }
-  // Desktop: Undo/Redo sit at the bottom of the sidebar. Phone: right end of the bottom nav.
+  // Desktop: Undo/Redo sit at the bottom of the sidebar. Phone: swipe the bottom bar left to undo, right to redo.
   side.append(undoRedo());
-  tabs.append(undoRedo());
+  bindUndoSwipe(tabs);
   main.append(top, view);
   shell.append(side, main, tabs);
   root.append(shell);
