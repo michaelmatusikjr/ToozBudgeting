@@ -37,8 +37,8 @@ try {
 }
 globalThis.fetch = async () => new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
 
-const { pushCleanupOnce } = await import("../js/push.js?v=161");
-const { deviceSet } = await import("../js/store.js?v=161");
+const { pushCleanupOnce } = await import("../js/push.js?v=162");
+const { deviceSet } = await import("../js/store.js?v=162");
 
 test("pushCleanupOnce unsubscribes once and then never again", async () => {
   await deviceSet("pushRemoved", null);

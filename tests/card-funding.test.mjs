@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {
   freshBudgetShell, addAccount, addCreditCard, addCategory, addTransaction, normalizeBudget,
   setAssigned, replaceTransaction, deleteTransactions, reconcileAccount,
-} from "../js/mutate.js?v=161";
-import { available, readyToAssign, accountBalances, budgetSnapshot } from "../js/calc.js?v=161";
-import { makePayFrom, RTA, todayKey } from "../js/util.js?v=161";
+} from "../js/mutate.js?v=162";
+import { available, readyToAssign, accountBalances, budgetSnapshot } from "../js/calc.js?v=162";
+import { makePayFrom, RTA, todayKey } from "../js/util.js?v=162";
 
 const M = "2026-11";
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.005, `${msg || ""} expected ${b}, got ${a}`);

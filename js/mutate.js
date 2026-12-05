@@ -2,12 +2,12 @@
 import {
   uid, toTitleCase, monthKey, todayKey, addDays, nextMonth, prevMonth, isCard, isBank, ccPayCat,
   isPayFrom, payFromId, round2, deepClone, RTA,
-} from "./util.js?v=161";
-import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, accountBalances, inflowsOf } from "./calc.js?v=161";
+} from "./util.js?v=162";
+import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, accountBalances, inflowsOf } from "./calc.js?v=162";
 import {
   ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName,
   originalsForCanonical, payeeDefaultCategory, payeeSuggestedCategory,
-} from "./payees.js?v=161";
+} from "./payees.js?v=162";
 
 const stamp = () => new Date().toISOString();
 
@@ -503,7 +503,21 @@ export function rescaleSplits(splits, total) {
 
 export function setTxCategory(budget, txId, categoryId) {
   const tx = (budget.transactions || []).find((t) => t.id === txId);
-  if (!tx || isLocked(budget, tx) || tx.subtype === "starting_balance") return budget;
+  if (!tx || tx.subtype === "starting_balance") return budget;
+  if (isLocked(budget, tx)) {
+    // Reconciled: the account's balance is fixed, but which category the money counts against can still change
+    // (YNAB allows this too). Turning it into a card payment needs it unlocked first.
+    const ok = tx.type === "expense" && !tx.splits && categoryCanChange(tx) && !isPayFrom(categoryId)
+      && !(budget.categories || []).some((c) => c.id === categoryId && c.creditCardId);
+    if (!ok) return budget;
+    if (categoryId === RTA && Number(tx.amount) < 0) {
+      // Money in (a refund or cash back) sent to Ready to Assign becomes income. The account moves the same way
+      // either way (an expense of -X and income of X both add X), so the reconciled balance is unchanged.
+      const next = { ...tx, type: "income", categoryId: null, amount: Math.abs(Number(tx.amount)), categoryConfirmed: true };
+      return touch(budget, { transactions: budget.transactions.map((t) => t.id === txId ? next : t) });
+    }
+    return updateTransaction(budget, txId, { categoryId, categoryConfirmed: true });
+  }
   // A transfer has no category, and one side of a matched card payment can't become something else on its own
   // (the other side would keep moving money). Edit or delete the payment instead. Callers see the budget unchanged.
   if (!categoryCanChange(tx)) return budget;

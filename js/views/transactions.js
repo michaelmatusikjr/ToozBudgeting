@@ -1,12 +1,12 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=161";
-import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=161";
-import { deviceSet } from "../store.js?v=161";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=161";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=161";
-import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=161";
-import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=161";
+import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=162";
+import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=162";
+import { deviceSet } from "../store.js?v=162";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=162";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=162";
+import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=162";
+import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=162";
 export { prepareImportRows };
-import { needsApproval } from "../notify.js?v=161";
+import { needsApproval } from "../notify.js?v=162";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";
@@ -1610,6 +1610,7 @@ function fixAccountSelect(budget, tx) {
 function fixCategorySelect(budget, tx) {
   const sel = h("select", { class: "input" });
   sel.append(h("option", { value: "", text: "Select a category..." }));
+  sel.append(h("option", { value: RTA, text: "Ready to Assign (income)" }));
   for (const g of budget.categoryGroups || []) {
     const og = h("optgroup", { label: g.name });
     for (const c of (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived)) {
@@ -1659,7 +1660,15 @@ export function openFixTransactions(ctx) {
             sel.disabled = !!ctx.readOnly();
             sel.addEventListener("change", () => {
               if (!sel.value || ctx.readOnly()) return;
-              ctx.updateBudget((b) => setTxCategory(b, tx.id, sel.value), { op: opCategorize(budget, tx, sel.value) });
+              const before = ctx.budget();
+              if (setTxCategory(before, tx.id, sel.value) === before) {
+                toast(isLocked(before, tx)
+                  ? "This transaction is reconciled, so it can't become a card payment. To change that, open it and tap Unreconcile first."
+                  : FIXED_CATEGORY);
+                sel.value = tx.categoryId || "";
+                return;
+              }
+              ctx.updateBudget((b) => setTxCategory(b, tx.id, sel.value), { op: opCategorize(budget, tx, sel.value === RTA ? null : sel.value) });
               ctx.render();
               paint();
             });

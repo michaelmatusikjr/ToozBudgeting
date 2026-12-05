@@ -1,11 +1,11 @@
 /** Regressions for the adversarial review's money findings (income from the ledger, cards, edits, deletes). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as M from "../js/mutate.js?v=161";
-import * as C from "../js/calc.js?v=161";
-import * as S from "../js/store.js?v=161";
-import { newer } from "../js/syncmerge.js?v=161";
-import { RTA } from "../js/util.js?v=161";
+import * as M from "../js/mutate.js?v=162";
+import * as C from "../js/calc.js?v=162";
+import * as S from "../js/store.js?v=162";
+import { newer } from "../js/syncmerge.js?v=162";
+import { RTA } from "../js/util.js?v=162";
 
 function base({ cash = 1000, card = 0 } = {}) {
   const groups = [{ id: "g1", name: "Everyday" }];
@@ -238,4 +238,33 @@ test("a card can't be deleted while a bank payment or transfer still points at i
   b = add(b, { date: "2026-10-05", accountId: "chk", amount: 50, categoryId: pc, payee: "Store Card Payment" });
   b = M.deleteTransactions(b, b.transactions.filter((t) => t.accountId === card && t.type === "payment").map((t) => t.id), { withPaymentPartner: false });
   assert.equal(M.deleteAccount(b, card, true), b);
+});
+
+test("reconciled expense: category can change (also to Ready to Assign), not to a card payment; opening balances never need one", async () => {
+  const { needsApproval } = await import("../js/notify.js?v=162");
+  let b = base();
+  const acct = "chk";
+  const cat = "c0";
+  const visaPay = payCat(b);
+  const tx = { id: "r1", date: "2026-01-13", payee: "Shein", originalPayee: "Shein", type: "expense", amount: 12.67, accountId: acct, categoryId: null, reconciled: true, cleared: true };
+  const refund = { ...tx, id: "r2", amount: -12.67 };
+  const opening = { id: "sb", date: "2026-01-01", payee: "Starting Balance", originalPayee: "Starting Balance", type: "expense", subtype: "starting_balance", amount: 0, accountId: acct, categoryId: null };
+  b = M.normalizeBudget({ ...b, transactions: [...b.transactions, tx, refund, opening] });
+  assert.ok(M.isLocked(b, tx));
+  assert.equal(needsApproval(opening), false);
+  assert.equal(M.setTxCategory(b, "r1", visaPay), b, "a reconciled bank line can't become a card payment");
+  let next = M.setTxCategory(b, "r1", cat);
+  const r1 = next.transactions.find((t) => t.id === "r1");
+  assert.equal(r1.categoryId, cat);
+  assert.equal(r1.amount, 12.67);
+  assert.equal(r1.reconciled, true);
+  assert.equal(needsApproval(r1), false);
+  next = M.setTxCategory(next, "r2", cat);
+  assert.equal(next.transactions.find((t) => t.id === "r2").amount, -12.67, "refund keeps its direction");
+  const before = C.accountBalances(b).chk;
+  const asIncome = M.setTxCategory(b, "r2", RTA);
+  const r2 = asIncome.transactions.find((t) => t.id === "r2");
+  assert.equal(r2.type, "income");
+  assert.equal(r2.reconciled, true);
+  assert.equal(C.accountBalances(asIncome).chk, before, "the reconciled balance doesn't move");
 });

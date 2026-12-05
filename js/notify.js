@@ -1,8 +1,8 @@
 /** Local reminders while the app is open. Closed-app delivery is js/push.js. */
-import { deviceGet, deviceSet } from "./store.js?v=161";
-import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js?v=161";
-import { overspentMonths, staleReconcile, ccMismatches } from "./calc.js?v=161";
-import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js?v=161";
+import { deviceGet, deviceSet } from "./store.js?v=162";
+import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js?v=162";
+import { overspentMonths, staleReconcile, ccMismatches } from "./calc.js?v=162";
+import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js?v=162";
 
 const timers = new Set();
 
@@ -67,6 +67,8 @@ function dateLabel(date) {
 export function needsApproval(tx) {
   if (!tx) return false;
   if (!tx.accountId) return true;
+  // An opening balance never needs a category: it goes to Ready to Assign (cash) or is debt you already owe (a card).
+  if (tx.subtype === "starting_balance") return false;
   return tx.type === "expense" && !tx.splits && (!tx.categoryId || tx.categoryConfirmed === false);
 }
 

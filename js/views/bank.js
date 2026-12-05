@@ -1,12 +1,12 @@
 /** Settings > Bank sync: connect banks through Plaid (owners), map accounts, and sync. Uses the household sign-in. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog } from "../ui.js?v=161";
-import { formatTime } from "../time.js?v=161";
-import { bankSettings, setBankLink, setBankSettings } from "../bankmap.js?v=161";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog } from "../ui.js?v=162";
+import { formatTime } from "../time.js?v=162";
+import { bankSettings, setBankLink, setBankSettings } from "../bankmap.js?v=162";
 import {
   bankState, bankConfig, setBankConfig, bankAccess, listItems, linkToken, openLink,
   pendingOAuth, pullBank, requestSync, disconnectItem, rememberItems, plainBankError, bankHealth, BANK_DEFAULTS,
-} from "../banksync.js?v=161";
-import { isIOS, isStandalone } from "../pwa.js?v=161";
+} from "../banksync.js?v=162";
+import { isIOS, isStandalone } from "../pwa.js?v=162";
 
 const STATUS = {
   ok: ["Connected", ""],

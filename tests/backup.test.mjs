@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { importData, exportData } from "../js/store.js?v=161";
-import { buildTestBudget } from "../js/dev/testtools.js?v=161";
+import { importData, exportData } from "../js/store.js?v=162";
+import { buildTestBudget } from "../js/dev/testtools.js?v=162";
 
 // ref-testdata.json is a sample household kept next to the repo, not in it. Without it, its test is skipped.
 const REF = new URL("../../ref-testdata.json", import.meta.url);
