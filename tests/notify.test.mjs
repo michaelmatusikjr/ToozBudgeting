@@ -82,8 +82,6 @@ test("collectReminders includes pending fuzzy duplicates and marks them panel-on
 
 import { needsApproval } from "../js/notify.js?v=165";
 import { confirmCategories, setTxCategory } from "../js/mutate.js?v=165";
-import { importData } from "../js/store.js?v=165";
-import { readFileSync, existsSync } from "node:fs";
 
 test("needsApproval is true for suggested, uncategorized, and no-account expenses", () => {
   assert.equal(needsApproval({ type: "expense", accountId: "chk", categoryId: "rent", categoryConfirmed: false }), true);
@@ -158,14 +156,3 @@ test("the alert follows confirmCategories and setting a category", () => {
   assert.ok(!collectReminders(b, month).some((r) => r.id === "unconfirmed-transactions"));
 });
 
-// ref-testdata.json is a sample household kept next to the repo, not in it. Without it, this test is skipped.
-const REF = new URL("../../ref-testdata.json", import.meta.url);
-test("ref-testdata.json has no transactions needing attention", { skip: !existsSync(REF) && "ref-testdata.json is not in the folder above the repo" }, () => {
-  const ref = JSON.parse(readFileSync(REF, "utf8"));
-  const state = importData(ref);
-  const budget = state.budgets.find((x) => x.id === state.activeBudgetId) || state.budgets[0];
-  const refAlert = collectReminders(budget, month).find((r) => r.id === "unconfirmed-transactions");
-  const refCount = (budget.transactions || []).filter(needsApproval).length;
-  assert.equal(refCount, 0);
-  assert.equal(refAlert, undefined);
-});

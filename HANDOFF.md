@@ -131,7 +131,7 @@ The phone resent ~8,400 refused records every sync for about two hours (about 4.
 npm test
 ```
 
-Last result (Dec 5, after the 1.6.0 fixes): 246 tests (app and Worker), 244 passed, 0 failed, 2 skipped. The 2 skipped tests read `ref-testdata.json` from the folder above the repo; that sample file only existed on the earlier machine, and they run again when it is there. `npm test` also lints the code (`eslint.config.mjs`): no undefined names, no const used before its line runs. Run `npm install` once first.
+Last result (Dec 5, after the 1.6.0 fixes): All tests pass, none skipped. The two tests that needed `ref-testdata.json` (a sample file that only existed on the earlier machine) were removed on Dec 5 at Mickey's request; the round-trip check runs on the built-in sample budget instead. `npm test` also lints the code (`eslint.config.mjs`): no undefined names, no const used before its line runs. Run `npm install` once first.
 
 ## Not part of go-live
 
