@@ -5,9 +5,9 @@
  * Device-only settings (theme, push credentials, fired reminders, session chrome)
  * live in a separate store and are never part of the budget export.
  */
-import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js?v=192";
-import { emptyApp, normalizeBudget } from "./mutate.js?v=192";
-import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js?v=192";
+import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js?v=1100";
+import { emptyApp, normalizeBudget } from "./mutate.js?v=1100";
+import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js?v=1100";
 
 const DB_NAME = "toozbudgeting";
 const DB_VER = 1;

@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, toast } from "./ui.js?v=192";
-import { APP_VERSION } from "./util.js?v=192";
-import { deviceGet, deviceSet } from "./store.js?v=192";
+import { h, openSheet, btn, toast } from "./ui.js?v=1100";
+import { APP_VERSION } from "./util.js?v=1100";
+import { deviceGet, deviceSet } from "./store.js?v=1100";
 
 const RELEASES = [
   {
@@ -173,14 +173,22 @@ const RELEASES = [
     version: "1.9.0",
     slides: [
       {
-        demo: "undoPull",
         title: "Undo you can see coming.",
         body: "Swipe the bottom bar and an Undo (or Redo) button grows in from the edge. Let go once it's full to run it, or slide back to cancel.",
       },
       {
-        demo: "themes",
         title: "Themes that read clearly.",
         body: "Every theme now keeps text readable everywhere, and custom colors adjust their text automatically. Match this phone lets you pick one theme for light mode and one for dark, and you can switch to a night theme for the hours you choose (Settings › Appearance).",
+      },
+    ],
+  },
+  {
+    version: "1.10.0",
+    slides: [
+      {
+        demo: "arcMenu",
+        title: "Budget actions, one swipe away.",
+        body: "The row of colored buttons is gone. On the Budget page, swipe left across the screen (or tap the small handle on the edge): Transaction, Category, Group, Goals and Assign fan out. Keep holding and slide up or down to pick, then let go; or let go first and tap. Pick the side in Settings › Appearance.",
       },
     ],
   },
@@ -233,52 +241,28 @@ function stageBar() {
 }
 
 const demos = {
-  undoPull(host) {
-    const pill = h("span", { class: "wn-pull", text: "↩ Undo" });
+  arcMenu(host) {
+    const names = [["🗂️", "Group"], ["🏷️", "Category"], ["＋", "Transaction"], ["🎯", "Goals"], ["✨", "Assign"]];
+    const ys = [-58, -32, -8, 30, 56];
+    const xs = [-40, -72, -92, -88, -62];
+    const items = names.map(([i, t], k) => h("span", { class: "wn-am-item", style: `--x:${xs[k]}px;--y:${ys[k]}px` }, h("i", { text: i }), t));
     const finger = h("span", { class: "wn-finger" });
-    const tabs = h("div", { class: "wn-tabs" }, ...["🏦", "📊", "💸", "👥", "⚙️"].map((t) => h("span", { text: t })), finger);
-    const toast = h("span", { class: "wn-toast", text: "↩ Undone" });
-    const label = h("p", { class: "wn-k wn-cap", text: "" });
-    host.append(stageBar(), h("div", { class: "wn-stack wn-bottom" }, label, toast, h("div", { class: "wn-pull-lane" }, pill), tabs));
-    const pull = (p) => { pill.style.setProperty("--p", p); };
+    const page = h("div", { class: "wn-am-page" }, ...[1, 2, 3, 4].map(() => h("div", { class: "wn-am-line" })));
+    const label = h("p", { class: "wn-k wn-cap wn-am-cap", text: "" });
+    const stage = h("div", { class: "wn-am" }, page, ...items, finger, label);
+    host.append(stageBar(), stage);
+    const f = (x, y) => { finger.style.transform = `translate(${x}px, ${y}px)`; };
+    const hot = (k) => items.forEach((it, i) => it.classList.toggle("hot", i === k));
     return play([
-      { t: 0, run: () => { pull(0); pill.classList.remove("armed"); toast.classList.remove("on"); finger.className = "wn-finger"; finger.style.transform = "translateX(0)"; label.textContent = "Swipe the bottom bar left"; } },
+      { t: 0, run: () => { stage.classList.remove("open"); hot(-1); finger.className = "wn-finger"; f(0, 0); label.textContent = "Swipe left across the page"; } },
       { t: 500, run: () => finger.classList.add("down") },
-      { t: 200, run: () => { pull(0.35); finger.style.transform = "translateX(-40px)"; } },
-      { t: 250, run: () => { pull(0.7); finger.style.transform = "translateX(-80px)"; } },
-      { t: 250, run: () => { pull(1); pill.classList.add("armed"); finger.style.transform = "translateX(-120px)"; label.textContent = "Full size: let go to undo"; } },
-      { t: 800, run: () => { finger.classList.remove("down"); pull(0); pill.classList.remove("armed"); toast.classList.add("on"); label.textContent = ""; } },
-      { t: 1300, run: () => { toast.classList.remove("on"); finger.style.transform = "translateX(0)"; label.textContent = "Slide back before letting go to cancel"; } },
-      { t: 400, run: () => finger.classList.add("down") },
-      { t: 200, run: () => { pull(0.6); finger.style.transform = "translateX(-70px)"; } },
-      { t: 350, run: () => { pull(0.2); finger.style.transform = "translateX(-20px)"; } },
-      { t: 300, run: () => { finger.classList.remove("down"); pull(0); } },
-    ], 6600);
-  },
-  themes(host) {
-    const looks = [
-      ["Standard", "#f0eee9", "#ffffff", "#1a2035", "#1a2b4a", "☀️ 2:00 PM · light mode"],
-      ["Dusk", "#0e141c", "#15202b", "#e8eef6", "#e3a45c", "🌙 phone in dark mode"],
-      ["Ink", "#141210", "#1c1916", "#f4eee6", "#8fcebb", "🕘 9:00 PM · night theme"],
-    ];
-    const name = h("strong", { text: "" });
-    const when = h("p", { class: "wn-k wn-cap", text: "" });
-    const card = h("div", { class: "wn-theme" },
-      h("div", { class: "wn-theme-row" }, h("span", { text: "Groceries" }), h("b", { text: "$120.00" })),
-      h("div", { class: "wn-theme-row dim" }, h("span", { text: "Gas" }), h("b", { text: "$0.00" })),
-      h("span", { class: "wn-theme-btn", text: "Assign" }),
-    );
-    const stack = h("div", { class: "wn-stack wn-theme-stage" }, h("div", { class: "wn-row" }, name, when), card);
-    host.append(stageBar(), stack);
-    const paint = ([n, bg, surface, ink, accent, w]) => {
-      name.textContent = n; when.textContent = w;
-      stack.style.cssText = `--t-bg:${bg};--t-surface:${surface};--t-ink:${ink};--t-accent:${accent}`;
-    };
-    return play([
-      { t: 0, run: () => paint(looks[0]) },
-      { t: 1500, run: () => paint(looks[1]) },
-      { t: 1500, run: () => paint(looks[2]) },
-    ], 4500);
+      { t: 150, run: () => f(-70, 0) },
+      { t: 300, run: () => { stage.classList.add("open"); label.textContent = "Hold and slide to pick"; } },
+      { t: 600, run: () => { f(-76, -18); hot(2); } },
+      { t: 600, run: () => { f(-66, 22); hot(3); } },
+      { t: 700, run: () => { finger.classList.remove("down"); label.textContent = "Let go to open Goals"; } },
+      { t: 900, run: () => { stage.classList.remove("open"); hot(-1); } },
+    ], 5200);
   },
 };
 

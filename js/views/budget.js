@@ -1,20 +1,21 @@
-import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=192";
-import { formatTime } from "../time.js?v=192";
-import { deviceGet, deviceSet } from "../store.js?v=192";
-import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=192";
+import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=1100";
+import { formatTime } from "../time.js?v=1100";
+import { deviceGet, deviceSet } from "../store.js?v=1100";
+import { openActionMenu, bindActionMenu } from "../actionMenu.js?v=1100";
+import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=1100";
 import {
   budgetSnapshot, getGoalMetrics, trailingAvg, monthAccessible, budgetStart, furthestMonth, readyToAssign,
   overspentMonths, available, globalFree, catReturned, inflowsOf,
-} from "../calc.js?v=192";
+} from "../calc.js?v=1100";
 import {
   setAssigned, moveMoney, coverOverspending, planClawback, applyClawback,
   computeMonthAssignments, applyAssignments, setCategory, addCategory, archiveCategory,
   deleteCategory, setMonthNote, addGroup, renameGroup, deleteGroup, moveGroup, moveCategory,
   placeGroup, placeCategory, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions,
-} from "../mutate.js?v=192";
-import { collectReminders } from "../notify.js?v=192";
-import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=192";
-import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=192";
+} from "../mutate.js?v=1100";
+import { collectReminders } from "../notify.js?v=1100";
+import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=1100";
+import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=1100";
 
 function noteOf(budget, month, cat) {
   return budget.categoryNotes?.[month]?.[cat.id] || "";
@@ -97,13 +98,6 @@ function totalGoalNeeded(cats, snap, month) {
     if (m.type === "date") return s + Math.max(0, m.monthlyNeeded - Number(snap.budgeted[cat.id] || 0));
     return s;
   }, 0);
-}
-
-function tile(kind, icon, label, onClick) {
-  return h("button", { class: `bud-tile ${kind}`, type: "button", onclick: onClick },
-    h("span", { class: "bud-tile-ico", text: icon }),
-    h("span", { class: "bud-tile-lbl", text: label }),
-  );
 }
 
 
@@ -407,22 +401,39 @@ export function renderBudget(root, ctx) {
   const totalActivity = Object.values(snap.activity).reduce((s, v) => s + Number(v), 0);
   const totalAvailable = (budget.categories || []).reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
 
-  const tiles = h("div", { class: "bud-tiles" });
+  // Actions live in the swipe menu (js/actionMenu.js): swipe across the page, or tap the grip on the screen edge.
+  const actions = [];
   if (!ro) {
-    tiles.append(
-      tile("txn", "＋", "Txn", () => openTx(ctx, null)),
-      tile("cat", "＋", "Category", () => openAddCategory(ctx)),
-      tile("grp", "＋", "Group", () => openAddGroup(ctx)),
-      tile("goals", "🎯", "Goals", () => openAllGoals(ctx)),
+    actions.push(
+      { icon: "🗂️", label: "Group", run: () => openAddGroup(ctx) },
+      { icon: "🏷️", label: "Category", run: () => openAddCategory(ctx) },
+      { icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" },
+      { icon: "🎯", label: "Goals", run: () => openAllGoals(ctx) },
     );
-    if (showAssign) tiles.append(tile("assign", "✨", "Assign", () => openAuto(ctx)));
+    if (showAssign) actions.push({ icon: "✨", label: "Assign", run: () => openAuto(ctx), tone: "accent" });
   }
-  if (showHistory) tiles.append(tile("history", "📋", "History", () => openLog(ctx)));
+  if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
+  const side = ctx.ui.actionSide || "right";
+  if (!ctx.ui.actionSideLoaded) {
+    ctx.ui.actionSideLoaded = true;
+    deviceGet("actionSide").then((v) => { if (v && v !== ctx.ui.actionSide) { ctx.ui.actionSide = v; ctx.render(); } });
+  }
+  const grip = actions.length && side !== "off" ? h("button", {
+    class: `am-grip side-${side}`,
+    type: "button",
+    "aria-label": "Budget actions",
+    onclick: () => openActionMenu({ side, items: actions }),
+  }) : null;
 
   const banner = underfunded.length
-    ? h("div", { class: "bud-underfund" },
-      h("strong", { text: `⚠️ ${underfunded.length} goal${underfunded.length !== 1 ? "s" : ""} need${underfunded.length === 1 ? "s" : ""} funding` }),
-      h("span", { class: "bud-needed", text: `· ${fmt(needed)} still needed` }),
+    ? h("button", {
+      class: "bud-underfund",
+      type: "button",
+      disabled: ro,
+      onclick: () => openAllGoals(ctx),
+    },
+      h("span", { class: "bud-underfund-t", text: `${underfunded.length} goal${underfunded.length !== 1 ? "s" : ""} need${underfunded.length === 1 ? "s" : ""} ${fmt(needed)}` }),
+      ro ? null : h("span", { class: "bud-underfund-go", text: "Goals ›" }),
     )
     : null;
 
@@ -533,7 +544,11 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, tiles, banner, cols, groups, archivedBox, totals, reorderDone));
+  const view = h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, banner, cols, groups, archivedBox, totals, reorderDone, reorder ? null : grip);
+  if (actions.length) {
+    bindActionMenu(view, { getSide: () => ctx.ui.actionSide || "right", getItems: () => actions, blocked: () => !!ctx.ui.reorderMode });
+  }
+  root.append(view);
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;

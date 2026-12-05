@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeBudget, placeGroup, placeCategory, moveGroup, moveCategory } from "../js/mutate.js?v=192";
-import { importData, exportData, explode, assemble } from "../js/store.js?v=192";
+import { normalizeBudget, placeGroup, placeCategory, moveGroup, moveCategory } from "../js/mutate.js?v=1100";
+import { importData, exportData, explode, assemble } from "../js/store.js?v=1100";
 
 function sample() {
   return normalizeBudget({

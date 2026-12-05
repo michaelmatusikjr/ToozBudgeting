@@ -1,7 +1,7 @@
 /** Closed-app Web Push. Rules are encrypted on device; the server only stores ciphertext. */
-import { deviceGet, deviceSet } from "./store.js?v=192";
-import { b64url, b64urlToBytes, timeZone } from "./util.js?v=192";
-import { isIOS, isStandalone } from "./pwa.js?v=192";
+import { deviceGet, deviceSet } from "./store.js?v=1100";
+import { b64url, b64urlToBytes, timeZone } from "./util.js?v=1100";
+import { isIOS, isStandalone } from "./pwa.js?v=1100";
 
 export const DEFAULTS = {
   serverUrl: "https://toozbudgeting-push.michael-matusik-jr.workers.dev",

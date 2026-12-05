@@ -1,26 +1,26 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=192";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=192";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=192";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=192";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=192";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=192";
-import { renderAccounts } from "./views/accounts.js?v=192";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=192";
-import { renderSettings } from "./views/settings.js?v=192";
-import { registerSW, activateWaiting } from "./pwa.js?v=192";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=192";
-import { pushCleanupOnce } from "./push.js?v=192";
-import { bankOnOpen } from "./banksync.js?v=192";
-import { normalizeBudget } from "./mutate.js?v=192";
-import { announceIfUpdated } from "./whatsnew.js?v=192";
-import { startThemeClock } from "./theme.js?v=192";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=192";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=192";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=192";
-import { setTimeZoneOverride } from "./time.js?v=192";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1100";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1100";
+import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1100";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1100";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1100";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1100";
+import { renderAccounts } from "./views/accounts.js?v=1100";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=1100";
+import { renderSettings } from "./views/settings.js?v=1100";
+import { registerSW, activateWaiting } from "./pwa.js?v=1100";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1100";
+import { pushCleanupOnce } from "./push.js?v=1100";
+import { bankOnOpen } from "./banksync.js?v=1100";
+import { normalizeBudget } from "./mutate.js?v=1100";
+import { announceIfUpdated } from "./whatsnew.js?v=1100";
+import { startThemeClock } from "./theme.js?v=1100";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1100";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1100";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1100";
+import { setTimeZoneOverride } from "./time.js?v=1100";
 // 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
 // to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=192").catch(() => {});
+if (devToolsWanted()) await import("./dev/testtools.js?v=1100").catch(() => {});
 function devToolsWanted() {
   try {
     const q = new URLSearchParams(location.search).get("devtools");
@@ -250,6 +250,14 @@ function showRescue(err) {
 
 /** Swipe the bottom tab bar: left = Undo, right = Redo. A swipe never also taps the tab it started on. */
 let themeClock = null;
+let tabsObserver = null;
+/** Publish the tab bar's real height (safe area included) as --tabs-h, so bars docked above it sit flush. */
+function trackTabsHeight(tabs) {
+  tabsObserver?.disconnect();
+  const set = () => { if (tabs.offsetHeight) document.documentElement.style.setProperty("--tabs-h", `${tabs.offsetHeight}px`); };
+  if (typeof ResizeObserver === "function") { tabsObserver = new ResizeObserver(set); tabsObserver.observe(tabs); }
+  requestAnimationFrame(set);
+}
 async function loadThemeSettings() {
   const [theme, light, dark, night, custom] = await Promise.all(["theme", "themeLight", "themeDark", "themeNight", "customTheme"].map((k) => deviceGet(k)));
   return { theme: theme || "system", light, dark, night, custom };
@@ -432,6 +440,7 @@ async function paintInner() {
   // Desktop: Undo/Redo sit at the bottom of the sidebar. Phone: swipe the bottom bar left to undo, right to redo.
   side.append(undoRedo());
   bindUndoSwipe(tabs);
+  trackTabsHeight(tabs);
   main.append(top, view);
   shell.append(side, main, tabs);
   root.append(shell);
