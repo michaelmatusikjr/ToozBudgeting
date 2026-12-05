@@ -123,7 +123,7 @@ An Opus reviewer tried to break the app. Claude checked each finding with a prob
 npm test
 ```
 
-Last result (Dec 5, after both reviews): 243 tests (app and Worker), 241 passed, 2 failed. The 2 failures are `tests/backup.test.mjs` and one test in `tests/notify.test.mjs`, which read `ref-testdata.json` from the folder above the repo. That file only existed on the earlier machine; with it present they passed.
+Last result (Dec 5, after the 1.6.0 fixes): 246 tests (app and Worker), 244 passed, 0 failed, 2 skipped. The 2 skipped tests read `ref-testdata.json` from the folder above the repo; that sample file only existed on the earlier machine, and they run again when it is there. `npm test` also lints the code (`eslint.config.mjs`): no undefined names, no const used before its line runs. Run `npm install` once first.
 
 ## Not part of go-live
 

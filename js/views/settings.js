@@ -1,4 +1,4 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel } from "../ui.js?v=160";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=160";
 import { APP_VERSION, toTitleCase, uid } from "../util.js?v=160";
 import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=160";
 import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=160";
@@ -521,8 +521,6 @@ function newBudget(ctx) {
     body: (host) => {
       const sel = h("select", { class: "input" }, h("option", { value: "", text: "Select a budget..." }));
       for (const b of (ctx.state.budgets || []).filter((x) => !x.archived)) sel.append(h("option", { value: b.id, text: b.name }));
-      sel.addEventListener("change", () => { copyFrom = sel.value; sync(); });
-      input.addEventListener("input", sync);
       const blank = btn("Start Completely Blank", { kind: "primary", block: true, disabled: true, onClick: () => create(true) });
       const copy = btn("Copy & Create", { kind: "good", block: true, disabled: true, onClick: () => create(false) });
       const sync = () => {
@@ -530,6 +528,8 @@ function newBudget(ctx) {
         blank.disabled = !named;
         copy.disabled = !named || !copyFrom;
       };
+      sel.addEventListener("change", () => { copyFrom = sel.value; sync(); });
+      input.addEventListener("input", sync);
       const create = (blankStart) => {
         const name = input.value.trim();
         err.textContent = "";
