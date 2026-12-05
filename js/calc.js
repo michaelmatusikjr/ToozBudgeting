@@ -1,5 +1,5 @@
 /** Zero-based budget math. Matches the ToozBudgeting rules: rollover, return, max, date goals, RTA. */
-import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js?v=164";
+import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js?v=165";
 
 const EMPTY = Object.freeze({});
 const spentCache = new WeakMap();
@@ -27,7 +27,10 @@ export function inflowsOf(budget) {
     if (!tx.date) continue;
     const mk = tx.date.slice(0, 7);
     const amt = Number(tx.amount) || 0;
-    if (tx.type === "income") add(mk, Math.abs(amt));
+    // Income on a card (cash back) doesn't reach Ready to Assign, as in YNAB: it lowers the debt, so the payment
+    // category ends up holding that much extra. Only the part beyond the debt comes back, like an overpayment
+    // (fundingLines' overpaid).
+    if (tx.type === "income") { if (!cards.has(tx.accountId)) add(mk, Math.abs(amt)); }
     else if (tx.type === "adjustment" && !cards.has(tx.accountId)) add(mk, amt);
     else if (tx.type === "expense") {
       if (tx.splits?.length) { for (const sp of tx.splits) if (sp.categoryId === RTA) add(mk, -(Number(sp.amount) || 0)); }
@@ -123,11 +126,6 @@ export function spentByMonthCat(budget, mb = budget?.monthlyBudgets || EMPTY) {
   um.set(mb, unfunded);
   const out = {};
   for (const [mk, bucket] of Object.entries(base)) out[mk] = { ...bucket };
-  // Income on a card leaves the payment category like a payment would (Ready to Assign got the income).
-  for (const [mk, bucket] of Object.entries(fundingLines(budget).incomeRelease)) {
-    const dest = (out[mk] ||= {});
-    for (const [catId, amt] of Object.entries(bucket)) dest[catId] = (dest[catId] || 0) + amt;
-  }
   for (const [mk, bucket] of Object.entries(moves)) {
     const dest = (out[mk] ||= {});
     for (const [catId, net] of Object.entries(bucket)) {
@@ -165,11 +163,9 @@ function fundingLines(budget) {
   lines.sort(cmpLine);
   const owed = new Map([...cards.values()].map((c) => [c.id, Number(c.balance) || 0]));
   const months = {};
-  // The part of a card payment beyond what the card owes leaves the card in credit. That money is still
-  // the household's, and the payment category was charged the whole payment, so it goes back to Ready to Assign.
+  // The part of a card payment (or of cash back on the card) beyond what the card owes leaves the card in credit.
+  // That money is still the household's, so it goes back to Ready to Assign.
   const overpaid = {};
-  // Income on a card that cuts debt the payment category was holding money for: that money is free again.
-  const incomeRelease = {};
   const entry = (mk, catId) => {
     const m = (months[mk] ||= new Map());
     let e = m.get(catId);
@@ -199,12 +195,7 @@ function fundingLines(budget) {
           if (red > 0) e.reversals.push({ card: tx.accountId, amount: red });
         }
       }
-      if (tx.type === "income" && prev > 0) {
-        const red = Math.min(Math.abs(ln.amount), prev);
-        const pay = payCatOf.get(tx.accountId);
-        if (pay && red > 0) { const m = (incomeRelease[mk] ||= {}); m[pay] = (m[pay] || 0) + red; }
-      }
-      const paid = tx.type === "payment" ? Math.abs(ln.amount)
+      const paid = tx.type === "payment" || tx.type === "income" ? Math.abs(ln.amount)
         : tx.type === "transfer" && banks.has(tx.transferAccountId) && ln.amount < 0 ? -ln.amount : 0;
       if (paid > 0) {
         const extra = paid - Math.max(0, prev);
@@ -219,7 +210,7 @@ function fundingLines(budget) {
   const spendCats = [...new Set(Object.values(months).flatMap((m) => [...m.keys()]))];
   const first = lines.length ? lines[0].date.slice(0, 7) : null;
   const last = lines.length ? lines[lines.length - 1].date.slice(0, 7) : null;
-  const out = { months, spendCats, payCatOf, first, last, overpaid, incomeRelease };
+  const out = { months, spendCats, payCatOf, first, last, overpaid };
   linesCache.set(budget, out);
   return out;
 }

@@ -1,6 +1,6 @@
 /** Isolated test tools. Loaded only when js/app.js includes the TEST TOOLS import. */
-import { uid } from "../util.js?v=164";
-import { importData } from "../store.js?v=164";
+import { uid } from "../util.js?v=165";
+import { importData } from "../store.js?v=165";
 
 export function isTestBudget(b) {
   return !!b && String(b.id).startsWith("test-");
@@ -389,7 +389,7 @@ function signedIn(ctx) {
 
 async function installHooks() {
   if (typeof document === "undefined") return;
-  const { devHooks, h, btn, toast, confirmModal } = await import("../ui.js?v=164");
+  const { devHooks, h, btn, toast, confirmModal } = await import("../ui.js?v=165");
 
   function card(host, title, body, buttons) {
     const box = h("div", { class: "card", style: "background:var(--amber-bg, #fff6e5);border-color:var(--gold,#c4a35a);color:var(--amber-ink, #5a3d00);" },

@@ -1,11 +1,11 @@
 /** Regressions for the adversarial review's money findings (income from the ledger, cards, edits, deletes). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as M from "../js/mutate.js?v=164";
-import * as C from "../js/calc.js?v=164";
-import * as S from "../js/store.js?v=164";
-import { newer } from "../js/syncmerge.js?v=164";
-import { RTA } from "../js/util.js?v=164";
+import * as M from "../js/mutate.js?v=165";
+import * as C from "../js/calc.js?v=165";
+import * as S from "../js/store.js?v=165";
+import { newer } from "../js/syncmerge.js?v=165";
+import { RTA } from "../js/util.js?v=165";
 
 function base({ cash = 1000, card = 0 } = {}) {
   const groups = [{ id: "g1", name: "Everyday" }];
@@ -55,11 +55,11 @@ test("older budgets: stored income totals move into the ledger once, Ready to As
   assert.equal(C.inflowsOf(back)["2026-10"], 420);
 });
 
-test("income on a credit card lowers what's owed and counts toward Ready to Assign", () => {
+test("income on a credit card lowers what's owed; like YNAB, it doesn't add to Ready to Assign while the card owes money", () => {
   let b = base({ card: 200 });
   b = add(b, { date: "2026-10-05", accountId: "visa", amount: 50, categoryId: RTA, payee: "Cashback" });
   assert.equal(C.accountBalances(b).visa, 150);
-  assert.equal(C.readyToAssign(b, "2026-10"), 1050);
+  assert.equal(C.readyToAssign(b, "2026-10"), 1000);
 });
 
 test("an outflow sent to Ready to Assign stays an outflow; a refund sent there becomes income", () => {
@@ -187,15 +187,24 @@ test("closing and deleting an account takes its balance out of Ready to Assign",
 });
 function U_MONTH() { return new Date().toISOString().slice(0, 7); }
 
-test("income on a card frees the payment money it no longer needs, so no money is made up", () => {
+test("cash back on a card works like YNAB: Ready to Assign doesn't change, the payment category keeps the extra", () => {
   let b = base({ card: 0 });
   b = add(b, { date: "2026-10-02", accountId: "visa", amount: 100, categoryId: "c0", payee: "Shop" });
   b = M.setAssigned(b, "2026-10", "c0", 100);
   assert.equal(C.available(b, payCat(b), "2026-10"), 100);
+  const rta = C.readyToAssign(b, "2026-10");
   b = add(b, { date: "2026-10-05", accountId: "visa", amount: 30, categoryId: RTA, payee: "Cashback" });
   assert.equal(C.accountBalances(b).visa, 70);
-  assert.equal(C.available(b, payCat(b), "2026-10"), 70);
-  assert.equal(C.readyToAssign(b, "2026-10"), 930);
+  assert.equal(C.available(b, payCat(b), "2026-10"), 100, "YNAB leaves the payment category alone");
+  assert.equal(C.readyToAssign(b, "2026-10"), rta, "and Ready to Assign");
+  // Paying the card off leaves the $30 in the payment category, so nothing is lost or made up.
+  b = add(b, { date: "2026-10-20", accountId: "chk", amount: 70, categoryId: payCat(b), payee: "Visa Payment" });
+  assert.equal(C.accountBalances(b).visa, 0);
+  assert.equal(C.available(b, payCat(b), "2026-10"), 30);
+  // Cash back beyond what the card owes leaves it in credit; that part comes back to Ready to Assign.
+  const before = C.readyToAssign(b, "2026-10");
+  b = add(b, { date: "2026-10-25", accountId: "visa", amount: 5, categoryId: RTA, payee: "Cashback" });
+  assert.equal(C.readyToAssign(b, "2026-10"), before + 5);
 });
 
 test("matched payments: editing one side keeps the other; the bank dropping one side keeps the other", async () => {
@@ -241,7 +250,7 @@ test("a card can't be deleted while a bank payment or transfer still points at i
 });
 
 test("reconciled expense: category can change (also to Ready to Assign), not to a card payment; opening balances never need one", async () => {
-  const { needsApproval } = await import("../js/notify.js?v=164");
+  const { needsApproval } = await import("../js/notify.js?v=165");
   let b = base();
   const acct = "chk";
   const cat = "c0";
