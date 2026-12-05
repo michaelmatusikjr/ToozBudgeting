@@ -37,12 +37,12 @@ test("defaults: cutover 2026-11-27, posted only", () => {
   assert.equal(bankSettings(b).includePending, false);
 });
 
-test("a purchase on checking becomes an expense with a plaid- id", () => {
+test("a purchase on checking becomes an expense with a budget-scoped plaid- id", () => {
   const { b, chk } = fixture();
   const r = applyBankBatch(b, batch({ added: [T("a1", "p-chk", 42.1, { merchant_name: "KROGER" })] }));
   const t = tx(r.budget, "a1");
-  assert.equal(t.id, bankTxId("a1"));
-  assert.equal(t.id, "plaid-a1");
+  assert.equal(t.id, bankTxId("a1", b.id));
+  assert.equal(t.id, `plaid-${b.id}-a1`, "scoped to the budget, so a bank linked into two budgets never clashes");
   assert.equal(t.type, "expense");
   assert.equal(t.amount, 42.1);
   assert.equal(t.accountId, chk);
@@ -203,7 +203,7 @@ test("modified updates amount and date; removed deletes", () => {
 test("reconciled transactions are never changed or removed", () => {
   const { b, chk } = fixture();
   let r = applyBankBatch(b, batch({ added: [T("l1", "p-chk", 10), T("l2", "p-chk", 20)] }));
-  let locked = reconcileAccount(r.budget, chk, "2026-11-30", 0, [bankTxId("l1"), bankTxId("l2")]);
+  let locked = reconcileAccount(r.budget, chk, "2026-11-30", 0, [bankTxId("l1", r.budget.id), bankTxId("l2", r.budget.id)]);
   r = applyBankBatch(locked, batch({ modified: [T("l1", "p-chk", 99)], removed: [{ transaction_id: "l2", account_id: "p-chk" }] }));
   assert.equal(tx(r.budget, "l1").amount, 10);
   assert.ok(tx(r.budget, "l2"));

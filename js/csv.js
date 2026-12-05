@@ -34,16 +34,28 @@ function ymd(y, m, d) {
   return `${Y}-${String(M).padStart(2, "0")}-${String(D).padStart(2, "0")}`;
 }
 
-/** A bank export date as YYYY-MM-DD, or null when it isn't a real date. Day-first is used only when the first number can't be a month. */
-export function parseCSVDate(s) {
+/** A two-digit year: up to 10 years ahead is this century, the rest the last one. */
+function fullYear(y) {
+  if (String(y).length !== 2) return y;
+  const n = Number(y);
+  const now = new Date().getFullYear() % 100;
+  return n <= now + 10 ? 2000 + n : 1900 + n;
+}
+
+/**
+ * A bank export date as YYYY-MM-DD, or null when it isn't a real date. With dayFirst, 03/04/2026 is 3 April;
+ * without it, day-first is used only when the first number can't be a month. A file is read one way
+ * throughout (see csvDayFirst).
+ */
+export function parseCSVDate(s, { dayFirst = false } = {}) {
   s = (s || "").trim();
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s])/);
   if (m) return ymd(m[1], m[2], m[3]);
   m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/);
   if (m) {
-    const y = m[3].length === 2 ? 2000 + Number(m[3]) : m[3];
+    const y = fullYear(m[3]);
     const a = Number(m[1]); const b = Number(m[2]);
-    return a > 12 && b <= 12 ? ymd(y, b, a) : ymd(y, a, b);
+    return dayFirst || (a > 12 && b <= 12) ? ymd(y, b, a) : ymd(y, a, b);
   }
   m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
   if (m) return ymd(m[1], m[2], m[3]);
@@ -69,11 +81,12 @@ export function parseCSVAmount(s) {
   t = t.replace(/^(USD|US\$)\s*/i, "").replace(/\s*USD$/i, "");
   if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1).trim(); }
   if (t.endsWith("-")) { neg = true; t = t.slice(0, -1).trim(); }
-  t = t.replace(/^\$/, "");
-  if (t.startsWith("-")) { neg = true; t = t.slice(1); }
+  t = t.replace(/^\$\s*/, "");
+  if (t.startsWith("-")) { neg = true; t = t.slice(1).trim(); }
   else if (t.startsWith("+")) t = t.slice(1);
   t = t.replace(/^\$/, "").replace(/\s/g, "");
-  if (/^\d{1,3}(\.\d{3})*,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  // A comma with one or two digits after it is a decimal comma (1.234,56 / 1234,56 / 1 234,56).
+  if (/^(\d{1,3}(\.\d{3})+|\d+),\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
   else t = t.replace(/,/g, "");
   if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
   const v = Number(t);
@@ -103,10 +116,20 @@ export function guessColumnMapping(headers) {
   return { dateCol, payeeCol, amountMode: "single", amountCol, signConvention: "neg-expense", debitCol: "", creditCol: "" };
 }
 
-export function applyMapping(row, headers, mapping) {
+/** True when any date in the column can only be day-first (13/02/2026), so the whole file is read that way. */
+export function csvDayFirst(rows, headers, dateCol) {
+  const i = headers.indexOf(dateCol);
+  if (i < 0) return false;
+  return (rows || []).some((r) => {
+    const m = String(r[i] || "").trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
+    return !!m && Number(m[1]) > 12 && Number(m[2]) <= 12;
+  });
+}
+
+export function applyMapping(row, headers, mapping, opts = {}) {
   const idx = (name) => headers.indexOf(name);
   const cell = (name) => (idx(name) >= 0 ? row[idx(name)] : "");
-  const date = parseCSVDate(cell(mapping.dateCol));
+  const date = parseCSVDate(cell(mapping.dateCol), opts);
   const payee = (cell(mapping.payeeCol) || "").trim();
   let amount = 0;
   if (mapping.amountMode === "split") {
@@ -125,8 +148,9 @@ export function prepareImportRows(rows, headers, mapping, existingTxs, accountId
   const parsed = [];
   // Rows whose date or amount can't be read are counted and reported, never imported as a guess.
   parsed.rejected = 0;
+  const dayFirst = csvDayFirst((rows || []).slice(1), headers, mapping.dateCol);
   for (const row of (rows || []).slice(1)) {
-    const mapped = applyMapping(row, headers, mapping);
+    const mapped = applyMapping(row, headers, mapping, { dayFirst });
     if (!mapped.date || Number.isNaN(mapped.amount)) { parsed.rejected++; continue; }
     const payee = (mapped.payee || "").trim();
     const amount = Number(mapped.amount) || 0;

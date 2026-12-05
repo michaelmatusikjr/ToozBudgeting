@@ -10,7 +10,12 @@ import { addTransaction, updateTransaction, deleteTransactions, isLocked, touch 
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "./payees.js?v=154";
 
 export const BANK_CUTOVER_DEFAULT = "2026-11-27";
-export const bankTxId = (plaidId) => "plaid-" + plaidId;
+/**
+ * App id for a bank transaction. Scoped to the budget, so the same bank account linked into a second budget
+ * (or a deleted budget's bank re-linked to a new one) never collides with records that budget already has.
+ * Lookups go by bankId (findBankTx), never by this id.
+ */
+export const bankTxId = (plaidId, budgetId) => (budgetId ? `plaid-${budgetId}-${plaidId}` : "plaid-" + plaidId);
 
 /** The budget's bank settings with defaults filled in. */
 export function bankSettings(budget) {
@@ -204,7 +209,7 @@ const bankFields = (t) => () => ({
 export function formFor(budget, target, t, batchCardSide = []) {
   const named = payeeFromPlaid(t);
   const amount = round2(Math.abs(t.amount));
-  const base = { id: bankTxId(t.transaction_id), date: t.date, payee: named, amount, accountId: target.id, cleared: true };
+  const base = { id: bankTxId(t.transaction_id, budget.id), date: t.date, payee: named, amount, accountId: target.id, cleared: true };
   if (target.card) {
     if (t.amount > 0) {
       const s = suggestCategory(budget, named, t);
@@ -296,13 +301,13 @@ export function applyBankBatch(budget, batch, opts = {}) {
       && r.target.id !== o.target.id && Math.abs(Math.abs(r.t.amount) - o.t.amount) < 0.005 && dateDiffDays(r.t.date, o.t.date) <= 3);
     if (!i || used.has(o)) continue;
     const res = addTransaction(b, {
-      type: "transfer", id: bankTxId(o.t.transaction_id), partnerId: bankTxId(i.t.transaction_id),
+      type: "transfer", id: bankTxId(o.t.transaction_id, b.id), partnerId: bankTxId(i.t.transaction_id, b.id),
       accountId: o.target.id, transferAccountId: i.target.id, amount: Math.abs(o.t.amount), date: o.t.date, payee: "Transfer",
       cleared: true,
     });
     if (res.error) continue;
-    b = annotate(res.budget, [bankTxId(o.t.transaction_id)], bankFields(o.t));
-    b = annotate(b, [bankTxId(i.t.transaction_id)], bankFields(i.t));
+    b = annotate(res.budget, [bankTxId(o.t.transaction_id, b.id)], bankFields(o.t));
+    b = annotate(b, [bankTxId(i.t.transaction_id, b.id)], bankFields(i.t));
     used.add(o); used.add(i);
     stats.added += 2; stats.transfers++;
   }
@@ -321,17 +326,17 @@ export function applyBankBatch(budget, batch, opts = {}) {
     if (!target.card && isTransferPfc(t)) {
       const partner = transferPartner(b, target.id, t);
       if (partner) {
-        const out = t.amount > 0 ? { id: bankTxId(t.transaction_id), acct: target.id, t } : { id: partner.id, acct: partner.accountId, t: null };
-        const inn = t.amount > 0 ? { id: partner.id, acct: partner.accountId, t: null } : { id: bankTxId(t.transaction_id), acct: target.id, t };
+        const out = t.amount > 0 ? { id: bankTxId(t.transaction_id, b.id), acct: target.id, t } : { id: partner.id, acct: partner.accountId, t: null };
+        const inn = t.amount > 0 ? { id: partner.id, acct: partner.accountId, t: null } : { id: bankTxId(t.transaction_id, b.id), acct: target.id, t };
         const partnerFields = { bankId: partner.bankId, bankAccountId: partner.bankAccountId, bankPending: partner.bankPending, bankName: partner.bankName, bankPfc: partner.bankPfc };
-        const cleared = deleteTransactions(b, [partner.id]);
+        const cleared = deleteTransactions(b, [partner.id], { withPaymentPartner: false });
         const res = addTransaction(cleared, {
           type: "transfer", id: out.id, partnerId: inn.id, accountId: out.acct, transferAccountId: inn.acct,
           amount: Math.abs(t.amount), date: t.amount > 0 ? t.date : partner.date, payee: "Transfer",
           cleared: true,
         });
         if (!res.error) {
-          b = annotate(res.budget, [bankTxId(t.transaction_id)], bankFields(t));
+          b = annotate(res.budget, [bankTxId(t.transaction_id, b.id)], bankFields(t));
           b = annotate(b, [partner.id], () => partnerFields);
           stats.added++; stats.transfers++;
           continue;
@@ -340,7 +345,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
     }
     const res = addTransaction(b, formFor(b, target, t, cardSide));
     if (res.error) { stats.skipped++; continue; }
-    b = annotate(res.budget, [bankTxId(t.transaction_id)], bankFields(t));
+    b = annotate(res.budget, [bankTxId(t.transaction_id, b.id)], bankFields(t));
     stats.added++;
   }
 
@@ -375,7 +380,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
   }
   if (toRemove.length) {
     const before = (b.transactions || []).length;
-    b = deleteTransactions(b, toRemove);
+    b = deleteTransactions(b, toRemove, { withPaymentPartner: false });
     stats.removed += before - (b.transactions || []).length;
   }
 

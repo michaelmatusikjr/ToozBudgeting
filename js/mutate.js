@@ -331,7 +331,11 @@ export function addTransaction(budget, form) {
   return { budget: touch(budget, updates) };
 }
 
-export function deleteTransactions(budget, ids) {
+/**
+ * Delete transactions. A transfer always takes its other side along. A matched card payment does too
+ * when a person deletes it (withPaymentPartner), but not when the bank drops one side or an edit replaces it.
+ */
+export function deleteTransactions(budget, ids, { withPaymentPartner = true } = {}) {
   const idset = new Set(ids);
   const toDelete = (budget.transactions || []).filter((t) => idset.has(t.id) && t.subtype !== "starting_balance" && !isLocked(budget, t));
   const remove = new Set();
@@ -342,7 +346,7 @@ export function deleteTransactions(budget, ids) {
       if (partner && !isLocked(budget, partner)) remove.add(partner.id);
     }
     // Both sides of a card payment go together, like a transfer.
-    if (tx.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) {
+    if (withPaymentPartner && tx.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) {
       const partner = (budget.transactions || []).find((t) => t.id === tx.paymentLinkId && t.type === "payment");
       if (partner && !isLocked(budget, partner)) remove.add(partner.id);
     }
@@ -367,7 +371,7 @@ export function resolveDuplicatePair(budget, pair, keep) {
   if (!tx) return { budget: touch(budget, { pendingDuplicates: pending }) };
   if (tx.subtype === "starting_balance") return { budget, error: "Starting balances can’t be deleted." };
   if (isLocked(budget, tx)) return { budget, error: "That transaction is locked (reconciled) and can’t be deleted." };
-  const next = deleteTransactions(budget, [deleteId]);
+  const next = deleteTransactions(budget, [deleteId], { withPaymentPartner: false });
   return { budget: touch(next, { pendingDuplicates: pending }) };
 }
 
@@ -391,7 +395,13 @@ export function replaceTransaction(budget, id, form) {
     if (!sameMoney) return { budget, error: `The other side of this ${old.type === "transfer" ? "transfer" : "payment"} is reconciled. Unlock it before changing the amount, date or accounts.` };
     return { budget: updateTransaction(budget, id, { payee: form.payee, note: form.note, cleared: form.cleared ?? old.cleared }) };
   }
-  const cleared = deleteTransactions(budget, [id]);
+  // A matched payment edited into something else (a purchase, income) takes its other side with it,
+  // so no one-sided payment is left moving money.
+  const stillPayment = !form.transferAccountId && (isCard(budget, form.accountId)
+    ? isPayFrom(form.categoryId)
+    : (budget.categories || []).some((c) => c.id === form.categoryId && c.creditCardId));
+  const drop = payPartner && !stillPayment ? [id, payPartner.id] : [id];
+  const cleared = deleteTransactions(budget, drop, { withPaymentPartner: false });
   return addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared });
 }
 
@@ -450,6 +460,8 @@ export function updateTransaction(budget, txId, patch) {
       ? (b.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id && isLocked(b, t))
       : null;
   if (lockedPartner && (next.type !== tx.type || next.date !== tx.date || next.accountId !== tx.accountId
+    || (next.categoryId || null) !== (tx.categoryId || null) || (next.paymentFromAccountId || null) !== (tx.paymentFromAccountId || null)
+    || (next.transferAccountId || null) !== (tx.transferAccountId || null)
     || round2(Math.abs(Number(next.amount) || 0)) !== round2(Math.abs(Number(tx.amount) || 0)))) return budget;
   let txs = (b.transactions || []).map((t) => t.id === txId ? next : t);
   if (next.type === "payment" || tx.type === "payment") {
@@ -471,6 +483,11 @@ export function updateTransaction(budget, txId, patch) {
   return touch(b, { transactions: txs, payees: prunePayees(payees, txs) });
 }
 
+/** False for transfers and matched card payments, whose category can't be changed on one side. */
+export function categoryCanChange(tx) {
+  return !!tx && tx.type !== "transfer" && !(tx.type === "payment" && tx.paymentLinkStatus === "linked");
+}
+
 /** Split lines scaled to a new total, in cents; the largest line takes the rounding. */
 export function rescaleSplits(splits, total) {
   const old = splits.reduce((t, sp) => t + (Number(sp.amount) || 0), 0);
@@ -487,6 +504,9 @@ export function rescaleSplits(splits, total) {
 export function setTxCategory(budget, txId, categoryId) {
   const tx = (budget.transactions || []).find((t) => t.id === txId);
   if (!tx || isLocked(budget, tx) || tx.subtype === "starting_balance") return budget;
+  // A transfer has no category, and one side of a matched card payment can't become something else on its own
+  // (the other side would keep moving money). Edit or delete the payment instead. Callers see the budget unchanged.
+  if (!categoryCanChange(tx)) return budget;
   if (isCard(budget, tx.accountId) && isPayFrom(categoryId)) {
     return updateTransaction(budget, txId, {
       type: "payment", categoryId: null, categoryConfirmed: true,
@@ -606,10 +626,14 @@ export function addCreditCard(budget, { name, balance }) {
 }
 
 export function deleteAccount(budget, id, card) {
-  const has = (budget.transactions || []).some((t) => t.accountId === id && t.subtype !== "starting_balance");
+  const cat = card ? ccPayCat(budget, id) : null;
+  // Refused while anything else still points at it: its own transactions, a transfer's other side,
+  // or a bank-side payment or split line charged to its payment category.
+  const has = (budget.transactions || []).some((t) => (t.accountId === id && t.subtype !== "starting_balance")
+    || t.transferAccountId === id || t.paymentFromAccountId === id
+    || (cat && (t.categoryId === cat.id || (t.splits || []).some((sp) => sp.categoryId === cat.id))));
   if (has) return budget;
   if (card) {
-    const cat = ccPayCat(budget, id);
     // Money assigned to the card's payment category goes back to Ready to Assign.
     const mb = {};
     for (const [mk, row] of Object.entries(budget.monthlyBudgets || {})) {
@@ -1051,7 +1075,7 @@ export function ledgerIncomeMigration(b, transactions) {
   const stored = b.inflows || {};
   const adjust = { ...(b.inflowAdjust || {}) };
   if (b.incomeFromLedger || !Object.keys(stored).length) return { transactions, inflowAdjust: adjust };
-  const derived = inflowsOf({ accounts: b.accounts, transactions, inflowAdjust: {} });
+  const derived = inflowsOf({ accounts: b.accounts, creditCards: b.creditCards, transactions, inflowAdjust: {} });
   const months = new Set([...Object.keys(stored), ...Object.keys(derived)]);
   const convert = new Set();
   for (const mk of months) {
@@ -1085,7 +1109,13 @@ export function ledgerIncomeMigration(b, transactions) {
 }
 
 export function normalizeBudget(b) {
-  const migrated = ledgerIncomeMigration(b, (b.transactions || []).map((tx) => ({ ...tx, originalPayee: tx.originalPayee !== undefined ? tx.originalPayee : tx.payee, cleared: !!tx.cleared })));
+  const txs = (b.transactions || []).map((tx) => {
+    const t = { ...tx, originalPayee: tx.originalPayee !== undefined ? tx.originalPayee : tx.payee, cleared: !!tx.cleared };
+    // Older versions saved an overdrawn opening balance as negative income, which showed as positive.
+    if (t.type === "income" && Number(t.amount) < 0) return { ...t, type: "expense", categoryId: RTA, amount: -Number(t.amount) };
+    return t;
+  });
+  const migrated = ledgerIncomeMigration(b, txs);
   const budget = {
     id: b.id || uid(),
     name: b.name || "Budget",

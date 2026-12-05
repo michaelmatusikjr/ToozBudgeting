@@ -3,7 +3,7 @@
 /** Record kinds that belong to the shared household budget. "app" and "user" stay on the device. */
 export const SYNC_KINDS = new Set([
   "budget", "account", "creditCard", "categoryGroup", "category", "transaction", "payee",
-  "assignment", "assignmentCell", "inflow", "note", "reminder",
+  "assignment", "assignmentCell", "inflow", "ledgerIncome", "note", "reminder",
 ]);
 
 export const cellId = (budgetId, month, categoryId) => `mbc:${budgetId}:${month}:${categoryId}`;

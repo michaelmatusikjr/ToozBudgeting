@@ -155,3 +155,87 @@ test("a card payment can't be a split line", () => {
   const r = M.addTransaction(b, { date: "2026-10-05", accountId: "chk", amount: 100, payee: "Mixed", splits: [{ categoryId: "c0", amount: 30 }, { categoryId: payCat(b), amount: 70 }] });
   assert.match(r.error, /split/);
 });
+
+/* ---------- second review ---------- */
+
+test("an older device that rewrites the budget header can't drop the ledger-income marker or its fixed amounts", () => {
+  const b = { ...base(), incomeFromLedger: true, inflowAdjust: { "2026-10": -50 } };
+  const recs = S.explode(state(b), new Map());
+  assert.ok(recs.has(`li:${b.id}`));
+  // What an older version pushes: the header without the new fields, and its own monthly totals.
+  const hdr = recs.get(`budget:${b.id}`);
+  const { incomeFromLedger: _a, inflowAdjust: _b, ...oldBody } = hdr.body;
+  recs.set(hdr.id, { ...hdr, body: oldBody, t: hdr.t + 10 });
+  recs.set(`in:${b.id}:2026-10`, { id: `in:${b.id}:2026-10`, kind: "inflow", budgetId: b.id, body: { month: "2026-10", amount: 1 }, t: 1, dev: "old", deleted: false });
+  const back = S.assemble(recs).budgets[0];
+  assert.equal(back.incomeFromLedger, true);
+  assert.deepEqual(back.inflowAdjust, { "2026-10": -50 });
+  // And a newer device never deletes the older devices' monthly totals.
+  const next = S.explode(state(back), recs);
+  assert.equal(S.changedRecords(next, recs).filter((r) => r.kind === "inflow").length, 0);
+});
+
+test("closing and deleting an account takes its balance out of Ready to Assign", () => {
+  let b = base();
+  b = M.addAccount(b, { name: "Old Savings", balance: 300 });
+  const sav = b.accounts.find((a) => a.name === "Old Savings").id;
+  const before = C.readyToAssign(b, U_MONTH());
+  const r = M.closeAccountBalance(b, { accountId: sav, action: "delete", selections: [{ key: "rta", amount: 300 }], absBalance: 300 });
+  assert.ok(r.covered);
+  assert.ok(!r.budget.accounts.some((a) => a.id === sav));
+  assert.equal(C.readyToAssign(r.budget, U_MONTH()), before - 300);
+});
+function U_MONTH() { return new Date().toISOString().slice(0, 7); }
+
+test("income on a card frees the payment money it no longer needs, so no money is made up", () => {
+  let b = base({ card: 0 });
+  b = add(b, { date: "2026-10-02", accountId: "visa", amount: 100, categoryId: "c0", payee: "Shop" });
+  b = M.setAssigned(b, "2026-10", "c0", 100);
+  assert.equal(C.available(b, payCat(b), "2026-10"), 100);
+  b = add(b, { date: "2026-10-05", accountId: "visa", amount: 30, categoryId: RTA, payee: "Cashback" });
+  assert.equal(C.accountBalances(b).visa, 70);
+  assert.equal(C.available(b, payCat(b), "2026-10"), 70);
+  assert.equal(C.readyToAssign(b, "2026-10"), 930);
+});
+
+test("matched payments: editing one side keeps the other; the bank dropping one side keeps the other", async () => {
+  let b = base({ card: 100 });
+  b = add(b, { date: "2026-10-05", accountId: "chk", amount: 100, categoryId: payCat(b), payee: "Visa Payment" });
+  const bank = b.transactions.find((t) => t.type === "payment" && t.accountId === "chk");
+  const card = b.transactions.find((t) => t.type === "payment" && t.accountId === "visa");
+  b = { ...b, transactions: b.transactions.map((t) => (t.id === card.id ? { ...t, bankId: "abc", note: "theirs" } : t)) };
+  const r = M.replaceTransaction(b, bank.id, { date: "2026-10-05", accountId: "chk", amount: 100, categoryId: payCat(b), payee: "Visa Payment", note: "mine" });
+  const kept = r.budget.transactions.find((t) => t.id === card.id);
+  assert.ok(kept, "the card side keeps its id");
+  assert.equal(kept.bankId, "abc");
+  assert.equal(kept.note, "theirs");
+  // Turning the payment into a purchase removes the other side, so nothing is left one-sided.
+  const p = M.replaceTransaction(b, bank.id, { date: "2026-10-05", accountId: "chk", amount: 100, categoryId: "c0", payee: "Shop", type: "expense" });
+  assert.equal(p.budget.transactions.filter((t) => t.type === "payment").length, 0);
+  // A bank removing one side only deletes that side.
+  assert.equal(M.deleteTransactions(b, [card.id], { withPaymentPartner: false }).transactions.filter((t) => t.type === "payment").length, 1);
+});
+
+test("transfers and matched payments keep their category; a recategorize is refused", () => {
+  let b = base({ card: 100 });
+  b = add(b, { date: "2026-10-05", accountId: "chk", amount: 100, categoryId: payCat(b), payee: "Visa Payment" });
+  const card = b.transactions.find((t) => t.type === "payment" && t.accountId === "visa");
+  assert.equal(M.setTxCategory(b, card.id, RTA), b);
+  assert.equal(M.setTxCategory(b, card.id, "c0"), b);
+  b = M.addAccount(b, { name: "Savings", balance: 0 });
+  const sav = b.accounts.find((a) => a.name === "Savings").id;
+  b = add(b, { date: "2026-10-06", accountId: "chk", transferAccountId: sav, amount: 200, type: "transfer" });
+  const inn = b.transactions.find((t) => t.type === "transfer" && t.accountId === sav);
+  assert.equal(M.setTxCategory(b, inn.id, RTA), b);
+  assert.equal(M.categoryCanChange(inn), false);
+});
+
+test("a card can't be deleted while a bank payment or transfer still points at it", () => {
+  let b = base();
+  b = M.addCreditCard(b, { name: "Store Card", balance: 0 });
+  const card = b.creditCards.find((c) => c.name === "Store Card").id;
+  const pc = b.categories.find((c) => c.creditCardId === card).id;
+  b = add(b, { date: "2026-10-05", accountId: "chk", amount: 50, categoryId: pc, payee: "Store Card Payment" });
+  b = M.deleteTransactions(b, b.transactions.filter((t) => t.accountId === card && t.type === "payment").map((t) => t.id), { withPaymentPartner: false });
+  assert.equal(M.deleteAccount(b, card, true), b);
+});

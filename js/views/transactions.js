@@ -2,7 +2,7 @@ import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog,
 import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=154";
 import { deviceSet } from "../store.js?v=154";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=154";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=154";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=154";
 import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=154";
 import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=154";
 export { prepareImportRows };
@@ -626,6 +626,8 @@ function amountLabel(budget, tx) {
   return fmt(tx.amount);
 }
 
+const FIXED_CATEGORY = "Transfers and matched card payments keep their category. Edit or delete the payment instead.";
+
 function openInlineCat(ctx, tx) {
   const budget = ctx.budget();
   const sheet = openSheet({
@@ -635,6 +637,7 @@ function openInlineCat(ctx, tx) {
       sel.value = tx.categoryId || (tx.type === "income" ? RTA : "");
       host.append(sel, btn("Save", { block: true, onClick: () => {
         const v = sel.value;
+        if (!categoryCanChange(tx)) { toast(FIXED_CATEGORY); sheet.close(); return; }
         if (v === RTA) ctx.updateBudget((b) => setTxCategory(b, tx.id, RTA), { op: opCategorize(budget, tx, null) });
         else ctx.updateBudget((b) => setTxCategory(b, tx.id, v), { op: opCategorize(budget, tx, v) });
         sheet.close();
@@ -1684,11 +1687,13 @@ function openBulkCat(ctx) {
         sel, btn("Apply", { block: true, onClick: () => {
         const ids = [...ctx.ui.selected];
         const first = (budget.transactions || []).find((item) => ids.includes(item.id));
+        const fixed = (budget.transactions || []).filter((t) => ids.includes(t.id) && !categoryCanChange(t)).length;
         ctx.updateBudget((b) => {
           let cur = b;
           for (const id of ids) cur = setTxCategory(cur, id, sel.value);
           return cur;
         }, { op: opCategorize(budget, first || {}, sel.value) });
+        if (fixed) toast(`${fixed} left unchanged. ${FIXED_CATEGORY}`);
         ctx.ui.selected.clear();
         sheet.close();
       }}));

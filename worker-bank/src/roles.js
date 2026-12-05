@@ -23,7 +23,7 @@ const HOUSEHOLD_ACTIONS = {
 
 export const SYNC_KINDS = new Set([
   "budget", "account", "creditCard", "categoryGroup", "category", "transaction", "payee",
-  "assignment", "assignmentCell", "inflow", "note", "reminder",
+  "assignment", "assignmentCell", "inflow", "ledgerIncome", "note", "reminder",
 ]);
 
 /** Fields on a budget header that only household Owners may change. The server keeps the stored value otherwise. */

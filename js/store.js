@@ -121,10 +121,13 @@ export function explode(state, prevMap = memoryRecords) {
       csvMappings: b.csvMappings || {},
       bankLinks: b.bankLinks || {},
       pendingDuplicates: b.pendingDuplicates || [],
-      incomeFromLedger: !!b.incomeFromLedger,
-      inflowAdjust: b.inflowAdjust || {},
     };
     put(rec("budget", "budget:" + b.id, b.id, header, prevMap.get("budget:" + b.id)));
+    // Its own record, so an older app version (which rewrites the header without it) can't drop it.
+    if (b.incomeFromLedger) {
+      const id = `li:${b.id}`;
+      put(rec("ledgerIncome", id, b.id, { adjust: b.inflowAdjust || {} }, prevMap.get(id)));
+    }
     for (const a of b.accounts || []) put(rec("account", "account:" + a.id, b.id, a, prevMap.get("account:" + a.id)));
     for (const c of b.creditCards || []) put(rec("creditCard", "card:" + c.id, b.id, c, prevMap.get("card:" + c.id)));
     for (const g of b.categoryGroups || []) put(rec("categoryGroup", "group:" + g.id, b.id, g, prevMap.get("group:" + g.id)));
@@ -175,6 +178,9 @@ export function assemble(records) {
     }
     // Monthly income totals from older versions; read once, to move them into the ledger (normalizeBudget).
     for (const x of kids.filter((k) => k.kind === "inflow")) b.inflows[x.body.month] = x.body.amount || 0;
+    const li = kids.find((k) => k.kind === "ledgerIncome");
+    if (li) { b.incomeFromLedger = true; b.inflowAdjust = { ...(li.body.adjust || {}) }; }
+    else { delete b.incomeFromLedger; delete b.inflowAdjust; }
     for (const x of kids.filter((k) => k.kind === "note")) b.categoryNotes[x.body.month] = x.body.notes || {};
     return normalizeBudget(b);
   });
@@ -281,6 +287,8 @@ export function changedRecords(nextMap, prevMap) {
   }
   for (const [id, prev] of prevMap) {
     if (prev.deleted) continue;
+    // Monthly income totals from older versions are left alone: older devices still read them.
+    if (prev.kind === "inflow") continue;
     if (!nextMap.has(id)) {
       changed.push({ ...prev, deleted: true, t: Date.now(), dev: deviceId, sv: SCHEMA_VERSION, body: prev.body });
     }
@@ -354,8 +362,22 @@ export function importData(parsed) {
   const raw = parsed.budgets || parsed.data?.budgets;
   if (!Array.isArray(raw)) throw new Error("This doesn't look like a budget backup.");
   // JSX backups store CSV templates as importTemplates; ToozBudgeting uses csvMappings (DATA-01).
+  // Exact copies of one item inside a budget (an old export glitch) are dropped; real clashes are refused below.
+  const once = (list) => {
+    if (!Array.isArray(list)) return list;
+    const seen = new Map();
+    return list.filter((x) => {
+      if (!x || x.id == null) return true;
+      const json = JSON.stringify(x);
+      if (seen.get(x.id) === json) return false;
+      if (!seen.has(x.id)) seen.set(x.id, json);
+      return true;
+    });
+  };
   const budgets = raw.map((b) => ({
     ...b,
+    accounts: once(b.accounts), creditCards: once(b.creditCards), categoryGroups: once(b.categoryGroups),
+    categories: once(b.categories), transactions: once(b.transactions), payees: once(b.payees), reminders: once(b.reminders),
     csvMappings: b.csvMappings || b.importTemplates || {},
   }));
   const users = Array.isArray(parsed.users) ? parsed.users : [];

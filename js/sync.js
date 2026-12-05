@@ -87,10 +87,15 @@ async function syncInner(ctx) {
         const res = await api("POST", "/sync/push", { records: part });
         // Records the server refused stay pending here (and are counted), so a change is never shown as saved when it wasn't.
         const no = new Set([...(res.denied || []), ...(res.invalidIds || [])]);
-        const back = new Set((res.current || []).map((r) => r.id));
+        // The server's copy replaces a refused record only when it is the same thing (same kind, same budget).
+        // A copy from another budget (an id that clashes) must never overwrite this budget's record.
+        const sentById = new Map(part.map((r) => [r.id, r]));
+        const same = (r) => { const s = sentById.get(r.id); return !s || (s.kind === r.kind && (s.budgetId ?? null) === (r.budgetId ?? null)); };
+        const current = (res.current || []).filter(same);
+        const back = new Set(current.map((r) => r.id));
         refused += [...no].filter((id) => !back.has(id)).length;
         await markPushed(part.filter((r) => !no.has(r.id) || back.has(r.id)));
-        fromPush.push(...(res.current || []));
+        fromPush.push(...current);
         pushed += res.applied || 0;
         // Nobody else wrote since our last pull: skip pulling our own records back.
         if (res.from === cursor) cursor = res.seq;

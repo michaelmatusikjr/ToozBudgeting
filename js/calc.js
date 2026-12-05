@@ -20,13 +20,15 @@ export function inflowsOf(budget) {
   if (hit) return hit;
   const out = {};
   const add = (mk, v) => { if (v) out[mk] = (out[mk] || 0) + v; };
-  const banks = new Set((budget.accounts || []).map((a) => a.id));
+  // Card adjustments change debt, not Ready to Assign. Anything else counts, even on an account since deleted
+  // (closing one leaves its opening income and its closing adjustment behind).
+  const cards = new Set((budget.creditCards || []).map((c) => c.id));
   for (const tx of budget.transactions || []) {
     if (!tx.date) continue;
     const mk = tx.date.slice(0, 7);
     const amt = Number(tx.amount) || 0;
     if (tx.type === "income") add(mk, Math.abs(amt));
-    else if (tx.type === "adjustment" && banks.has(tx.accountId)) add(mk, amt);
+    else if (tx.type === "adjustment" && !cards.has(tx.accountId)) add(mk, amt);
     else if (tx.type === "expense") {
       if (tx.splits?.length) { for (const sp of tx.splits) if (sp.categoryId === RTA) add(mk, -(Number(sp.amount) || 0)); }
       else if (tx.categoryId === RTA) add(mk, -amt);
@@ -121,6 +123,11 @@ export function spentByMonthCat(budget, mb = budget?.monthlyBudgets || EMPTY) {
   um.set(mb, unfunded);
   const out = {};
   for (const [mk, bucket] of Object.entries(base)) out[mk] = { ...bucket };
+  // Income on a card leaves the payment category like a payment would (Ready to Assign got the income).
+  for (const [mk, bucket] of Object.entries(fundingLines(budget).incomeRelease)) {
+    const dest = (out[mk] ||= {});
+    for (const [catId, amt] of Object.entries(bucket)) dest[catId] = (dest[catId] || 0) + amt;
+  }
   for (const [mk, bucket] of Object.entries(moves)) {
     const dest = (out[mk] ||= {});
     for (const [catId, net] of Object.entries(bucket)) {
@@ -161,6 +168,8 @@ function fundingLines(budget) {
   // The part of a card payment beyond what the card owes leaves the card in credit. That money is still
   // the household's, and the payment category was charged the whole payment, so it goes back to Ready to Assign.
   const overpaid = {};
+  // Income on a card that cuts debt the payment category was holding money for: that money is free again.
+  const incomeRelease = {};
   const entry = (mk, catId) => {
     const m = (months[mk] ||= new Map());
     let e = m.get(catId);
@@ -190,6 +199,11 @@ function fundingLines(budget) {
           if (red > 0) e.reversals.push({ card: tx.accountId, amount: red });
         }
       }
+      if (tx.type === "income" && prev > 0) {
+        const red = Math.min(Math.abs(ln.amount), prev);
+        const pay = payCatOf.get(tx.accountId);
+        if (pay && red > 0) { const m = (incomeRelease[mk] ||= {}); m[pay] = (m[pay] || 0) + red; }
+      }
       const paid = tx.type === "payment" ? Math.abs(ln.amount)
         : tx.type === "transfer" && banks.has(tx.transferAccountId) && ln.amount < 0 ? -ln.amount : 0;
       if (paid > 0) {
@@ -205,7 +219,7 @@ function fundingLines(budget) {
   const spendCats = [...new Set(Object.values(months).flatMap((m) => [...m.keys()]))];
   const first = lines.length ? lines[0].date.slice(0, 7) : null;
   const last = lines.length ? lines[lines.length - 1].date.slice(0, 7) : null;
-  const out = { months, spendCats, payCatOf, first, last, overpaid };
+  const out = { months, spendCats, payCatOf, first, last, overpaid, incomeRelease };
   linesCache.set(budget, out);
   return out;
 }

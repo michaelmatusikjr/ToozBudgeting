@@ -33,6 +33,19 @@ test("a backup whose items share ids is refused instead of losing data on save",
   const { importData } = await import("../js/store.js?v=154");
   const b = { id: "b1", name: "A", accounts: [{ id: "a1", name: "Chk" }], creditCards: [], categoryGroups: [], categories: [], transactions: [{ id: "t1", date: "2026-01-01", type: "expense", amount: 1, accountId: "a1" }], payees: [], monthlyBudgets: {} };
   assert.throws(() => importData({ budgets: [b, { ...b, id: "b2", name: "Twin" }] }), /share an id/);
-  assert.throws(() => importData({ budgets: [{ ...b, transactions: [...b.transactions, { ...b.transactions[0] }] }] }), /shares its id/);
+  assert.throws(() => importData({ budgets: [{ ...b, transactions: [...b.transactions, { ...b.transactions[0], amount: 2 }] }] }), /shares its id/);
+  assert.equal(importData({ budgets: [{ ...b, transactions: [...b.transactions, { ...b.transactions[0] }] }] }).budgets[0].transactions.length, 1, "an exact copy is dropped");
   assert.equal(importData({ budgets: [b] }).budgets.length, 1);
+});
+
+test("a day-first file is read day-first throughout; decimal commas and '$ -' amounts", () => {
+  const headers = ["Date", "Description", "Amount"];
+  const mapping = { dateCol: "Date", payeeCol: "Description", amountMode: "single", amountCol: "Amount", signConvention: "neg-expense" };
+  const rows = [headers, ["11/11/2026", "A", "-1"], ["12/11/2026", "B", "-1"], ["13/11/2026", "C", "-1"]];
+  assert.deepEqual(prepareImportRows(rows, headers, mapping, [], "chk").map((r) => r.date), ["2026-11-11", "2026-11-12", "2026-11-13"]);
+  assert.equal(parseCSVAmount("1234,56"), 1234.56);
+  assert.equal(parseCSVAmount("1 234,56"), 1234.56);
+  assert.equal(parseCSVAmount("$ -12.00"), -12);
+  assert.equal(parseCSVAmount("1,234"), 1234);
+  assert.equal(parseCSVDate("12-31-99"), "1999-12-31");
 });
