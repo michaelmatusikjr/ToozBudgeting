@@ -141,8 +141,7 @@ function searchSuggestions(budget, raw) {
   if (!value) return [];
   const q = value.toLowerCase();
   const groups = [];
-  const payeeNames = [...new Set((budget.transactions || []).map((tx) => displayName(budget, tx.originalPayee || tx.payee)).filter(Boolean))];
-  const payeeMatches = payeeNames.filter((n) => n.toLowerCase().includes(q)).slice(0, 4);
+  const payeeMatches = payeeNames(budget).filter((n) => n.toLowerCase().includes(q)).slice(0, 4);
   if (payeeMatches.length) groups.push({ group: "Payees", icon: "👤", items: payeeMatches.map((n) => ({ type: "payee", label: n, value: n, display: n })) });
   const catMatches = (budget.categories || []).filter((c) => !c.archived && c.name.toLowerCase().includes(q)).slice(0, 4);
   if (catMatches.length) groups.push({ group: "Categories", icon: "🏷", items: catMatches.map((c) => ({ type: "category", label: c.name, value: c.id, display: c.name })) });
