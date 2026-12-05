@@ -10,7 +10,7 @@ import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, li
 import { openManageAccess } from "./access.js?v=190";
 import { openActivity } from "./activity.js?v=190";
 import { bankSection, openBankSheet } from "./bank.js?v=190";
-import { householdSection, openPeople, avatar } from "./household.js?v=190";
+import { householdSection, avatar } from "./household.js?v=190";
 import { getTimeZone, formatTime } from "../time.js?v=190";
 
 export async function renderSettings(root, ctx) {
@@ -219,18 +219,6 @@ function accountCard(ctx, user, signedIn, me) {
     wrap.append(guest);
   }
 
-  const share = h("div", { class: "set-card set-share" });
-  share.append(
-    h("div", {},
-      h("div", { class: "set-share-title", text: "🔒 Share Budget" }),
-      h("div", { class: "set-share-sub", text: signedIn ? "Invite someone to this household" : "Sign in to share budgets" }),
-    ),
-    btn("Share", { kind: "ghost small", onClick: () => {
-      if (signedIn) openPeople(ctx);
-      else toast("Sign in with Google to invite people.");
-    }}),
-  );
-  wrap.append(share);
 
   if (user?.userId || me.id) {
     wrap.append(h("div", { class: "set-uid", text: `User ID: ${me.id || user?.userId}` }));
