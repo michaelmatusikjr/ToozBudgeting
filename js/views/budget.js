@@ -228,143 +228,165 @@ function sortKey(a, b) {
   return String(a.id || "").localeCompare(String(b.id || ""));
 }
 
-const drag = { pending: null, info: null, drop: null, preCollapsed: null, ctx: null, bound: false };
+/*
+ * Reorder (drag handles). Nothing is re-rendered while a finger is down: the row (or group) itself floats with the
+ * finger, a placeholder moves through the list to show where it will land, and the page scrolls near the edges.
+ * The budget is changed once, when the finger lifts.
+ */
+const SLIDE_MS = 150;
+const visible = (el) => el.getClientRects().length > 0;
 
-function clearDragStyle() {
-  document.documentElement.style.touchAction = "";
-  document.body.style.touchAction = "";
-  document.body.style.userSelect = "";
-  document.body.style.webkitUserSelect = "";
+function slideFrom(items, before) {
+  for (const el of items) {
+    const was = before.get(el);
+    if (was == null) continue;
+    const d = was - el.getBoundingClientRect().top;
+    if (Math.abs(d) < 1) continue;
+    el.style.transition = "none";
+    el.style.transform = `translateY(${d}px)`;
+    void el.offsetHeight;
+    el.style.transition = `transform ${SLIDE_MS}ms ease`;
+    el.style.transform = "";
+  }
 }
 
-function clearDrag() {
-  drag.pending = null;
-  drag.info = null;
-  drag.drop = null;
-  drag.preCollapsed = null;
-  clearDragStyle();
-}
-
-function bindReorderListeners(ctx) {
-  drag.ctx = ctx;
-  if (drag.bound) return;
-  drag.bound = true;
-  const THRESH = 8;
-  const pointOf = (e) => (e.touches ? e.touches[0] : e);
-  const onMove = (e) => {
-    const ctxNow = drag.ctx;
-    if (!ctxNow) return;
-    if (drag.info) {
-      e.preventDefault?.();
-      const point = pointOf(e);
-      if (!point) return;
-      const el = document.elementFromPoint(point.clientX, point.clientY);
-      const budget = ctxNow.budget();
-      if (drag.info.type === "category") {
-        const catEl = el?.closest("[data-dnd-cat]");
-        const hdrEl = el?.closest("[data-dnd-grouphdr]");
-        if (catEl) {
-          const rect = catEl.getBoundingClientRect();
-          const groupId = catEl.dataset.dndGroup;
-          const catId = catEl.dataset.dndCat;
-          let beforeId = catId;
-          if (point.clientY > rect.top + rect.height / 2) {
-            const groupCats = (budget.categories || []).filter((c) => c.groupId === groupId && !c.archived).sort(sortKey);
-            const idx = groupCats.findIndex((c) => c.id === catId);
-            beforeId = groupCats[idx + 1]?.id || null;
-          }
-          const next = { groupId, beforeId };
-          if (drag.drop?.groupId !== next.groupId || drag.drop?.beforeId !== next.beforeId) {
-            drag.drop = next;
-            ctxNow.render();
-          }
-        } else if (hdrEl) {
-          const groupId = hdrEl.dataset.dndGrouphdr;
-          const groupCats = (budget.categories || []).filter((c) => c.groupId === groupId && !c.archived).sort(sortKey);
-          const next = { groupId, beforeId: groupCats[0]?.id || null };
-          if (drag.drop?.groupId !== next.groupId || drag.drop?.beforeId !== next.beforeId) {
-            drag.drop = next;
-            ctxNow.render();
-          }
-        }
-      } else if (drag.info.type === "group") {
-        const hdrEl = el?.closest("[data-dnd-grouphdr]");
-        if (hdrEl) {
-          const rect = hdrEl.getBoundingClientRect();
-          const groupId = hdrEl.dataset.dndGrouphdr;
-          let beforeGroupId = groupId;
-          if (point.clientY > rect.top + rect.height / 2) {
-            const groups = [...(budget.categoryGroups || [])].sort(sortKey);
-            const idx = groups.findIndex((g) => g.id === groupId);
-            beforeGroupId = groups[idx + 1]?.id || null;
-          }
-          if (drag.drop?.beforeGroupId !== beforeGroupId) {
-            drag.drop = { beforeGroupId };
-            ctxNow.render();
-          }
-        }
-      }
-    } else if (drag.pending) {
-      e.preventDefault?.();
-      const point = pointOf(e);
-      if (!point) return;
-      const dx = Math.abs(point.clientX - drag.pending.startX);
-      const dy = Math.abs(point.clientY - drag.pending.startY);
-      if (dx > THRESH || dy > THRESH) {
-        const { type, id } = drag.pending;
-        if (type === "group") {
-          drag.preCollapsed = { ...ctxNow.ui.collapsed };
-          const all = {};
-          for (const g of ctxNow.budget().categoryGroups || []) all[g.id] = true;
-          ctxNow.ui.collapsed = all;
-        }
-        document.body.style.userSelect = "none";
-        document.body.style.webkitUserSelect = "none";
-        drag.info = { type, id };
-        drag.pending = null;
-        ctxNow.render();
-      }
-    }
-  };
-  const onUp = () => {
-    const ctxNow = drag.ctx;
-    if (drag.info && ctxNow) {
-      const { type, id } = drag.info;
-      const dt = drag.drop;
-      if (dt) {
-        if (type === "category") ctxNow.updateBudget((b) => placeCategory(b, id, dt.groupId, dt.beforeId));
-        else ctxNow.updateBudget((b) => placeGroup(b, id, dt.beforeGroupId));
-      }
-      if (type === "group" && drag.preCollapsed) ctxNow.ui.collapsed = drag.preCollapsed;
-      const again = drag.ctx;
-      clearDrag();
-      drag.ctx = again;
-      ctxNow.render();
-    } else {
-      clearDragStyle();
-      drag.pending = null;
-    }
-  };
-  window.addEventListener("mousemove", onMove);
-  window.addEventListener("mouseup", onUp);
-  window.addEventListener("touchmove", onMove, { passive: false });
-  window.addEventListener("touchend", onUp);
-}
-
-function bindDragHandle(el, type, id) {
-  const start = (e) => {
-    if (e.button != null && e.button !== 0) return;
+function bindReorderHandle(ctx, handle, kind, id) {
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
     e.stopPropagation();
-    const pt = e.touches ? e.touches[0] : e;
-    if (!pt) return;
-    drag.pending = { type, id, startX: pt.clientX, startY: pt.clientY };
-    if (e.touches) {
-      document.documentElement.style.touchAction = "none";
-      document.body.style.touchAction = "none";
+    startReorderDrag(ctx, e, handle, kind, id);
+  });
+  handle.addEventListener("click", (e) => e.stopPropagation());
+}
+
+function startReorderDrag(ctx, e, handle, kind, id) {
+  const groupsEl = handle.closest(".bud-groups");
+  const item = kind === "category" ? handle.closest(".bud-cat") : handle.closest(".bud-group");
+  if (!groupsEl || !item) return;
+  if (kind === "group") groupsEl.classList.add("dragging-groups");
+  const startParent = item.parentNode;
+  const startNext = item.nextElementSibling;
+  const rect = item.getBoundingClientRect();
+  const ph = h("div", { class: kind === "category" ? "bud-ph cat" : "bud-ph group" });
+  ph.style.height = `${rect.height}px`;
+  startParent.insertBefore(ph, item);
+  // Folding the groups moves the dragged one, so it is put back under the finger.
+  const offsetY = kind === "group" ? rect.height / 2 : e.clientY - rect.top;
+  Object.assign(item.style, { position: "fixed", left: `${rect.left}px`, top: `${e.clientY - offsetY}px`, width: `${rect.width}px`, zIndex: "60" });
+  item.classList.add("bud-lifted");
+  document.documentElement.classList.add("bud-dragging");
+  try { handle.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+  try { navigator.vibrate?.(10); } catch { /* not supported */ }
+  let lastY = e.clientY;
+  let raf = 0;
+  let done = false;
+
+  const candidates = () => (kind === "category"
+    ? [...groupsEl.querySelectorAll(".bud-cat, .bud-group-h")].filter((el) => el !== item && !item.contains(el) && visible(el))
+    : [...groupsEl.children].filter((el) => el !== item && el.matches(".bud-group")));
+
+  const place = () => {
+    const list = candidates();
+    const before = new Map(list.map((el) => [el, el.getBoundingClientRect().top]));
+    const hit = list.find((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 > lastY; });
+    let parent;
+    let next;
+    if (kind === "group") {
+      parent = groupsEl;
+      next = hit || null;
+    } else if (!hit) {
+      parent = [...groupsEl.querySelectorAll(".bud-group")].filter((g) => g !== item).pop();
+      next = null;
+    } else if (hit.matches(".bud-cat")) {
+      parent = hit.parentNode;
+      next = hit;
+    } else {
+      // Just above a group header: the end of the group before it (or the top of the first group).
+      const sec = hit.closest(".bud-group");
+      const prev = sec.previousElementSibling?.matches(".bud-group") ? sec.previousElementSibling : null;
+      if (prev) { parent = prev; next = null; } else { parent = sec; next = hit.nextElementSibling; }
+    }
+    if (next === ph) return;
+    if (ph.parentNode === parent && (next ? ph.nextElementSibling === next : !ph.nextElementSibling)) return;
+    if (next === item) next = item.nextElementSibling;
+    parent.insertBefore(ph, next);
+    slideFrom(list, before);
+  };
+
+  const edgeSpeed = () => {
+    const top = (document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0) + 70;
+    const tabs = document.querySelector("nav.tabs");
+    const bottom = (tabs && visible(tabs) ? tabs.getBoundingClientRect().top : window.innerHeight) - 70;
+    if (lastY < top) return -Math.min(16, (top - lastY) / 4 + 2);
+    if (lastY > bottom) return Math.min(16, (lastY - bottom) / 4 + 2);
+    return 0;
+  };
+  const tick = () => {
+    raf = 0;
+    if (done) return;
+    const v = edgeSpeed();
+    if (v) {
+      window.scrollBy(0, v);
+      place();
+      raf = requestAnimationFrame(tick);
     }
   };
-  el.addEventListener("mousedown", start);
-  el.addEventListener("touchstart", start, { passive: true });
+
+  const onMove = (ev) => {
+    if (ev.pointerId !== e.pointerId) return;
+    ev.preventDefault();
+    lastY = ev.clientY;
+    item.style.top = `${lastY - offsetY}px`;
+    place();
+    if (!raf && edgeSpeed()) raf = requestAnimationFrame(tick);
+  };
+
+  const finish = (commit) => {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(raf);
+    handle.removeEventListener("pointermove", onMove);
+    handle.removeEventListener("pointerup", onUp);
+    handle.removeEventListener("pointercancel", onCancel);
+    let target = null;
+    if (commit) {
+      if (kind === "category") {
+        const sec = ph.closest(".bud-group");
+        let next = ph.nextElementSibling;
+        while (next && (next === item || !next.matches(".bud-cat"))) next = next.nextElementSibling;
+        target = { groupId: sec?.dataset.groupId, beforeId: next?.dataset.dndCat || null };
+      } else {
+        let next = ph.nextElementSibling;
+        while (next && (next === item || !next.matches(".bud-group"))) next = next.nextElementSibling;
+        target = { beforeGroupId: next?.dataset.groupId || null };
+      }
+    }
+    const moved = !(ph.parentNode === startParent && (ph.nextElementSibling === item ? item.nextElementSibling : ph.nextElementSibling) === startNext);
+    ph.remove();
+    item.classList.remove("bud-lifted");
+    for (const k of ["position", "left", "top", "width", "zIndex"]) item.style[k] = "";
+    groupsEl.classList.remove("dragging-groups");
+    document.documentElement.classList.remove("bud-dragging");
+    if (commit && moved && target) {
+      if (kind === "category" && target.groupId) ctx.updateBudget((b) => placeCategory(b, id, target.groupId, target.beforeId));
+      else if (kind === "group") ctx.updateBudget((b) => placeGroup(b, id, target.beforeGroupId));
+      else ctx.render();
+    } else {
+      ctx.render();
+    }
+  };
+  const onUp = (ev) => { if (ev.pointerId === e.pointerId) finish(true); };
+  const onCancel = (ev) => { if (ev.pointerId === e.pointerId) finish(false); };
+  handle.addEventListener("pointermove", onMove);
+  handle.addEventListener("pointerup", onUp);
+  handle.addEventListener("pointercancel", onCancel);
+}
+
+function reorderHandle(ctx, kind, id, name) {
+  const el = h("span", { class: "bud-handle", role: "button", "aria-label": `Drag to move ${name}`, title: "Drag to move", text: "≡" });
+  bindReorderHandle(ctx, el, kind, id);
+  return el;
 }
 
 export function renderBudget(root, ctx) {
@@ -374,8 +396,7 @@ export function renderBudget(root, ctx) {
   const today = monthKey();
   const snap = budgetSnapshot(budget, month, today);
   const collapsed = ctx.ui.collapsed;
-  const reorder = !!ctx.ui.reorderMode;
-  if (reorder) bindReorderListeners(ctx);
+  const reorder = !!ctx.ui.reorderMode && !ctx.readOnly();
   const ro = ctx.readOnly();
   const showAct = showActivityCol();
   const showAssign = snap.free > 0 && openGoalCategories(budget, snap, month).length > 0;
@@ -405,22 +426,23 @@ export function renderBudget(root, ctx) {
     )
     : null;
 
-  const reorderBar = ro ? null : h("div", { class: "bud-reorder-bar" },
-    h("button", {
-      class: reorder ? "bud-reorder on" : "bud-reorder",
-      type: "button",
-      text: reorder ? "✓ Done" : "↕ Reorder",
-      onclick: () => {
-        ctx.ui.reorderMode = !ctx.ui.reorderMode;
-        ctx.ui.avgHintCatId = null;
-        if (!ctx.ui.reorderMode) clearDrag();
-        ctx.render();
-      },
-    }),
-  );
+  const setReorder = (on) => {
+    ctx.ui.reorderMode = on;
+    ctx.ui.avgHintCatId = null;
+    ctx.render();
+  };
+  // Reorder lives in the column header (↕) and in each row's long-press menu; while on, Done floats above the tabs.
+  const reorderDone = reorder ? h("button", { class: "bud-reorder-done", type: "button", text: "✓ Done reordering", onclick: () => setReorder(false) }) : null;
 
   const cols = h("div", { class: budgetGridClass() + " bud-cols" },
-    h("span", { text: "Category" }),
+    h("span", { class: "bud-cols-cat" }, "Category", ro ? null : h("button", {
+      class: `bud-reorder-ico${reorder ? " on" : ""}`,
+      type: "button",
+      "aria-label": reorder ? "Done reordering" : "Reorder categories and groups",
+      title: reorder ? "Done reordering" : "Reorder",
+      text: "↕",
+      onclick: () => setReorder(!reorder),
+    })),
     h("span", { text: "Budgeted" }),
     showAct ? h("span", { text: "Activity" }) : null,
     h("span", { text: "Available" }),
@@ -434,18 +456,9 @@ export function renderBudget(root, ctx) {
     const gB = cats.reduce((s, c) => s + Number(snap.budgeted[c.id] || 0), 0);
     const gA = cats.reduce((s, c) => s + Number(snap.activity[c.id] || 0), 0);
     const gAv = cats.reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
-    const sec = h("section", { class: "bud-group" });
-    const isDraggedGroup = reorder && drag.info?.type === "group" && drag.info.id === g.id;
-    const groupDropBefore = reorder && drag.info?.type === "group" && drag.drop?.beforeGroupId === g.id;
-    const visibleGroups = [...(budget.categoryGroups || [])].sort(sortKey).filter((gg) => {
-      const c2 = (budget.categories || []).filter((c) => c.groupId === gg.id && !c.archived);
-      return !(c2.length === 0 && gg.name === "Uncategorized");
-    });
-    const lastG = visibleGroups[visibleGroups.length - 1]?.id;
-    const groupDropAfter = reorder && drag.info?.type === "group" && drag.drop?.beforeGroupId == null && g.id === lastG;
-    const catDropInEmpty = reorder && drag.info?.type === "category" && drag.drop?.groupId === g.id && cats.length === 0;
+    const sec = h("section", { class: "bud-group", "data-group-id": g.id });
     const gHead = h("div", {
-      class: "bud-group-h " + budgetGridClass() + (reorder ? " reorder" : "") + (isDraggedGroup ? " dragging" : "") + (groupDropBefore || catDropInEmpty ? " drop-before" : "") + (groupDropAfter ? " drop-after" : ""),
+      class: "bud-group-h " + budgetGridClass() + (reorder ? " reorder" : ""),
       "data-dnd-grouphdr": g.id,
     });
     const nameBtn = h("button", {
@@ -467,9 +480,10 @@ export function renderBudget(root, ctx) {
       gHead.append(actEl);
     }
     gHead.append(h("div", { class: `bud-gval avail ${availableClass(gAv)}`, text: fmt(gAv) }));
-    if (reorder) bindDragHandle(gHead, "group", g.id);
+    if (reorder) gHead.append(reorderHandle(ctx, "group", g.id, g.name));
     else bindContextMenu(gHead, () => [
       { label: "✏️ Edit Group", edit: true, onClick: () => openGroup(ctx, g) },
+      { label: "↕ Reorder", edit: true, onClick: () => setReorder(true) },
     ], { readOnly: ro });
     sec.append(gHead);
     if (open) {
@@ -519,7 +533,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: "bud-view" }, tiles, banner, reorderBar, cols, groups, archivedBox, totals));
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, tiles, banner, cols, groups, archivedBox, totals, reorderDone));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;
@@ -589,14 +603,9 @@ function categoryRow(ctx, cat, snap, month, today) {
   const showAct = showActivityCol();
   const hintOn = ctx.ui.avgHintCatId === cat.id;
   const reorder = !!ctx.ui.reorderMode;
-  const isDragged = reorder && drag.info?.type === "category" && drag.info.id === cat.id;
-  const groupCats = (ctx.budget().categories || []).filter((c) => c.groupId === cat.groupId && !c.archived).sort(sortKey);
-  const isLast = groupCats[groupCats.length - 1]?.id === cat.id;
-  const dropBefore = reorder && drag.info?.type === "category" && drag.drop?.groupId === cat.groupId && drag.drop?.beforeId === cat.id;
-  const dropAfter = reorder && drag.info?.type === "category" && drag.drop?.groupId === cat.groupId && drag.drop?.beforeId == null && isLast;
 
   const wrap = h("div", {
-    class: "bud-cat" + (reorder ? " reorder" : "") + (isDragged ? " dragging" : "") + (dropBefore ? " drop-before" : "") + (dropAfter ? " drop-after" : ""),
+    class: "bud-cat" + (reorder ? " reorder" : ""),
     "data-dnd-cat": cat.id,
     "data-dnd-group": cat.groupId,
   });
@@ -708,8 +717,9 @@ function categoryRow(ctx, cat, snap, month, today) {
     }
   }
 
-  if (reorder) bindDragHandle(wrap, "category", cat.id);
+  if (reorder) wrap.append(reorderHandle(ctx, "category", cat.id, cat.name));
   else bindContextMenu(wrap, () => [
+    { label: "↕ Reorder", edit: true, onClick: () => { ctx.ui.reorderMode = true; ctx.ui.avgHintCatId = null; ctx.render(); } },
     { label: "⚙️ Category Settings", edit: true, onClick: () => openCategory(ctx, cat) },
     { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)) },
     { label: "📝 Add Note for This Month", edit: true, onClick: () => openNote(ctx, cat) },

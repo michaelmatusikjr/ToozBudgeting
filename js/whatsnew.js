@@ -184,6 +184,11 @@ const RELEASES = [
       },
       {
         demo: "plan",
+        title: "Reorder that actually works.",
+        body: "Tap ↕ next to Category (or long-press a row and pick Reorder), then drag the ≡ handle. Rows slide out of the way and the list scrolls when you reach the edge. Tap Done when you're finished.",
+      },
+      {
+        demo: "plan",
         title: "History, as far back as you like.",
         body: "Budget History has range tabs (6M, 1Y, 2Y, All) and can group by Month or Year, so a long history stays easy to read. Jump to Today opens this month's budget.",
       },
