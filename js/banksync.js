@@ -6,11 +6,11 @@
  * claims them, applies them to the shared budget, pushes the result, and acks. Transaction ids come from
  * Plaid (plaid-<id>), so applying the same batch twice never makes a duplicate.
  */
-import { deviceGet, deviceSet } from "./store.js?v=1102";
-import { applyBankBatch, rememberBankAccounts, sumStats, statsLine } from "./bankmap.js?v=1102";
-import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js?v=1102";
-import { opBankImport } from "./op.js?v=1102";
-import { syncNow } from "./sync.js?v=1102";
+import { deviceGet, deviceSet } from "./store.js?v=1110";
+import { applyBankBatch, rememberBankAccounts, sumStats, statsLine } from "./bankmap.js?v=1110";
+import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js?v=1110";
+import { opBankImport } from "./op.js?v=1110";
+import { syncNow } from "./sync.js?v=1110";
 
 export const BANK_DEFAULTS = { serverUrl: SERVER_DEFAULT };
 export const PLAID_LINK_SRC = "https://cdn.plaid.com/link/v2/stable/link-initialize.js";
@@ -164,8 +164,8 @@ export async function rememberItems(ctx, items) {
 
 /** Quietly check for new bank transactions when the app opens or comes back. */
 let lastAuto = 0;
-export async function bankOnOpen(ctx) {
-  if (Date.now() - lastAuto < 5 * 60000) return;
+export async function bankOnOpen(ctx, { force = false } = {}) {
+  if (!force && Date.now() - lastAuto < 5 * 60000) return;
   lastAuto = Date.now();
   const access = await bankAccess();
   if (!access.signedIn || !navigator.onLine) return;

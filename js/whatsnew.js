@@ -1,7 +1,7 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, toast } from "./ui.js?v=1102";
-import { APP_VERSION } from "./util.js?v=1102";
-import { deviceGet, deviceSet } from "./store.js?v=1102";
+import { h, openSheet, btn, toast } from "./ui.js?v=1110";
+import { APP_VERSION } from "./util.js?v=1110";
+import { deviceGet, deviceSet } from "./store.js?v=1110";
 
 const RELEASES = [
   {
@@ -189,6 +189,15 @@ const RELEASES = [
         demo: "arcMenu",
         title: "Budget actions, one swipe away.",
         body: "The row of colored buttons is gone. On the Budget page, swipe right anywhere and the actions open on the left, with nothing picked yet. Keep holding and move your thumb up or down to turn the menu; let go on an action to run it, or let go first and tap one. Settings › Appearance can switch it to swipe left.",
+      },
+    ],
+  },
+  {
+    version: "1.11.0",
+    slides: [
+      {
+        title: "A notification for each new transaction.",
+        body: "Turn on Settings › Notifications › New bank transactions. Each new bank transaction sends a notification with the payee, amount and account, even with the app closed, and the app icon counts them until you open the app. You only hear about accounts in budgets you can see. Needs the Home Screen app on iPhone.",
       },
     ],
   },

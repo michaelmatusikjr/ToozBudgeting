@@ -417,7 +417,12 @@ export function requireAction(session, action, message) {
 }
 
 export async function signOut(env, session, all = false) {
-  if (all) await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(session.user.id).run();
+  if (all) {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(session.user.id),
+      env.DB.prepare("DELETE FROM push_subs WHERE user_id = ?").bind(session.user.id),
+    ]);
+  }
   else await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(session.sessionId).run();
   return { ok: true };
 }
@@ -627,6 +632,7 @@ export async function removeMember(env, session, userId) {
     env.DB.prepare("DELETE FROM memberships WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId),
     env.DB.prepare("DELETE FROM sessions WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId),
     env.DB.prepare("DELETE FROM budget_access WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId),
+    env.DB.prepare("DELETE FROM push_subs WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId),
   ]);
   await writeHouseholdLog(env, session, { action: "member.remove", targetUser: userId, before: { role: row.role } });
   return self ? { ok: true } : listMembers(env, session);

@@ -37,15 +37,22 @@ try {
 }
 globalThis.fetch = async () => new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
 
-const { pushCleanupOnce } = await import("../js/push.js?v=1102");
-const { deviceSet } = await import("../js/store.js?v=1102");
+const { pushCleanupOnce } = await import("../js/push.js?v=1110");
+const { deviceSet } = await import("../js/store.js?v=1110");
 
-test("pushCleanupOnce unsubscribes once and then never again", async () => {
+test("pushCleanupOnce unregisters from the old server once and then never again", async () => {
   await deviceSet("pushRemoved", null);
+  await deviceSet("pushState", { on: true, token: "old-token", deviceId: "d1" });
   unsubCount = 0;
   await pushCleanupOnce();
   assert.equal(unsubCount, 1);
   await pushCleanupOnce();
   await pushCleanupOnce();
   assert.equal(unsubCount, 1, "already cleaned up");
+});
+
+test("the old server's register key is gone from the app", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../js/push.js", import.meta.url), "utf8");
+  assert.ok(!/registerKey|TNZXD8/.test(src));
 });

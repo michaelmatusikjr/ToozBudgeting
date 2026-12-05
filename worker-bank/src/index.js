@@ -21,8 +21,9 @@ import {
 import { push, pull } from "./sync.js";
 import { purgeDeletedBudgets, listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
 import { householdRole, budgetRole, canTakeBankBatch } from "./roles.js";
+import { pushKey, pushStatus, pushSubscribe, pushUnsubscribe, pushTest, notifyNewTransactions } from "./notify.js";
 
-const VERSION = "2.2.2";
+const VERSION = "2.3.0";
 const DEFAULT_CAP = 10;
 const CHUNK = 400;
 const SYNC_LOCK_MS = 5 * 60000;
@@ -531,15 +532,16 @@ export async function syncItem(env, plaid, itemId) {
       }
       const changes = added.length + modified.length + removed.length;
       let delivered = 1;
-      if (changes) {
-        delivered = await deliver(env, row, { accounts: accounts || JSON.parse(row.accounts || "[]"), added, modified, removed });
-      }
+      const payload = { accounts: accounts || JSON.parse(row.accounts || "[]"), added, modified, removed };
+      if (changes) delivered = await deliver(env, row, payload);
       const nextCursor = delivered ? cursor : start;
       await env.DB.prepare(`UPDATE items SET cursor = ?, last_sync_at = ?, accounts = COALESCE(?, accounts),
           status = CASE WHEN status IN ('login_required', 'error') THEN 'ok' ELSE status END,
           error = CASE WHEN status IN ('login_required', 'error') THEN NULL ELSE error END, sync_lock = NULL WHERE item_id = ?`)
         .bind(nextCursor || "", now(), accounts ? JSON.stringify(accounts) : null, itemId).run();
-      return { itemId, added: added.length, modified: modified.length, removed: removed.length, delivered: !!delivered };
+      // A first sync (no cursor yet) is the account's history: no notifications for it.
+      const notified = delivered && added.length && start ? (await notifyNewTransactions(env, row, payload, { accountIndex: plaidAccountIndex })).sent : 0;
+      return { itemId, added: added.length, modified: modified.length, removed: removed.length, delivered: !!delivered, notified };
     }
   } catch (e) {
     const code = e instanceof PlaidError ? e.code : "ERROR";
@@ -667,6 +669,7 @@ export function makeHandler({ fetchImpl } = {}) {
       if (path === "/auth/google" && m === "POST") return json(await signInGoogle(env, req, doFetch), 200, cors);
       if (path === "/auth/redeem" && m === "POST") return json(await redeemCode(env, req), 200, cors);
       if (/^\/auth\/invite\/[^/]+$/.test(path) && m === "GET") return json(await inviteInfo(env, decodeURIComponent(path.split("/")[3])), 200, cors);
+      if (path === "/push/key" && m === "GET") return json(pushKey(env), 200, cors);
       if (path === "/bank/pair") throw new HttpError(410, "Pairing was replaced by Sign in with Google. Update the app.");
       const s = await authSession(env, req);
       let out;
@@ -701,6 +704,10 @@ export function makeHandler({ fetchImpl } = {}) {
       else if (path === "/bank/sync" && m === "POST") out = await syncNow(env, req, plaid, s);
       else if (path === "/bank/inbox" && m === "GET") out = await inbox(env, s);
       else if (path === "/bank/ack" && m === "POST") out = await ack(env, req, s);
+      else if (path === "/push/status" && m === "POST") out = await pushStatus(env, req, s);
+      else if (path === "/push/subscribe" && m === "POST") out = await pushSubscribe(env, req, s);
+      else if (path === "/push/unsubscribe" && m === "POST") out = await pushUnsubscribe(env, req, s);
+      else if (path === "/push/test" && m === "POST") out = await pushTest(env, s, env.PUSH_FETCH);
       else throw new HttpError(404, "Not found");
       return json(out, 200, cors);
     } catch (e) {

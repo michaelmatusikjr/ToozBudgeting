@@ -127,6 +127,10 @@ The first YNAB import (Nov 28) stored Matusik Budget as `ynab-6c8624cc…`; the 
 
 The phone resent ~8,400 refused records every sync for about two hours (about 4.8M rows read), plus about 1M from Claude's own checks, so D1's free 5M daily reads ran out and the database was unavailable until midnight UTC. App 1.6.4 holds refused records back for an hour unless they change. Worker 2.2.2 (deployed Dec 5, with Mickey's OK) makes `/me` check existence instead of counting every record. Migration `0007_records_kind_index.sql` reported success while reads were blocked; confirm the `records_kind` index exists after the reset. Keep ad-hoc queries on `records` small and indexed (by `household_id`, `seq`, `id` or `kind`): a scan of the table reads every row.
 
+## Dec 5: transaction notifications (app 1.11.0, Worker 2.3.0)
+
+Closed-app Web Push from the bank Worker: one notification per new posted bank transaction dated in the last 4 days (payee, amount, account), at most 5 one by one per sync and then a summary; the app icon's badge counts them (sw.js keeps the count in IndexedDB `toozbudgeting-push` › kv › `badge`; the app clears it when opened or made visible). A first sync of a new bank (no cursor yet) sends nothing. Recipients follow the roles: household Owners get every account; others only accounts linked to a budget they have access to; signed-out people (no live session) and removed members get nothing. Code: `worker-bank/src/notify.js` (+ `webpush.js`, `b64.js` copied from Daily-tracker), routes `GET /push/key`, `POST /push/status|subscribe|unsubscribe|test`, table `push_subs` (migration `0008_push_subs.sql`). App: `js/push.js` (the old reminder push server's register key was removed; it stays in git history), Settings › Notifications › New bank transactions. `VAPID_PRIVATE_KEY` was set as a Worker secret on Dec 5 (with Mickey's OK, part of this feature); the public key is in `wrangler.toml`. Migration 0008, the Worker deploy and the app release were scheduled for Dec 6, 6 AM Central (after the D1 reset).
+
 ## Tests
 
 ```

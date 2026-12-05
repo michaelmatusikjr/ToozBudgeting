@@ -2,7 +2,7 @@
  * Household account: Sign in with Google, the session token, and the household API.
  * The server is the toozbudgeting-bank Worker. The session token lives in IndexedDB on this device only.
  */
-import { deviceGet, deviceSet } from "./store.js?v=1102";
+import { deviceGet, deviceSet } from "./store.js?v=1110";
 
 export const SERVER_DEFAULT = "https://toozbudgeting-bank.michael-matusik-jr.workers.dev";
 const GIS_SRC = "https://accounts.google.com/gsi/client";
@@ -143,6 +143,14 @@ export async function refreshMe() {
 export async function patchAccount(patch) { return saveAccount({ ...(await account()), ...patch }); }
 
 export async function signOut() {
+  // Stop this device's bank-transaction notifications first (they belong to the person signing out).
+  try {
+    if ((await deviceGet("bankPush"))?.on) {
+      const sub = await (await navigator.serviceWorker?.getRegistration?.())?.pushManager?.getSubscription?.();
+      if (sub) { try { await api("POST", "/push/unsubscribe", { endpoint: sub.endpoint }); } catch { /* offline */ } await sub.unsubscribe(); }
+      await deviceSet("bankPush", { on: false, at: Date.now() });
+    }
+  } catch { /* ignore */ }
   try { await api("POST", "/auth/logout", {}); } catch { /* already gone */ }
   await saveAccount(null);
 }

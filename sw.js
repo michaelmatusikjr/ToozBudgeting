@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v35";
+const CACHE = "tooz-shell-v36";
 const SHELL = [
   "./",
   "./index.html",
@@ -154,11 +154,56 @@ function safeUrl(url) {
   } catch { return self.registration.scope; }
 }
 
+async function kvGet(key) {
+  const db = await openKeyDb();
+  try {
+    return await new Promise((resolve) => {
+      const req = db.transaction("kv", "readonly").objectStore("kv").get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(undefined);
+    });
+  } finally { db.close(); }
+}
+async function kvSet(key, value) {
+  const db = await openKeyDb();
+  try {
+    await new Promise((resolve) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(value, key);
+      tx.oncomplete = resolve; tx.onerror = resolve;
+    });
+  } finally { db.close(); }
+}
+
+/** A new bank transaction (from the bank server): one notification each, counted on the app icon's badge. */
+async function showBankTx(data) {
+  const count = Math.max(0, Math.min(500, Number(data.count) || 0));
+  const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const visible = clients.some((c) => c.visibilityState === "visible");
+  if (count && !visible) {
+    try {
+      const n = (Number(await kvGet("badge")) || 0) + count;
+      await kvSet("badge", n);
+      await self.navigator.setAppBadge?.(n);
+    } catch { /* badges not supported */ }
+  }
+  // An open app fetches the new transactions right away.
+  for (const c of clients) { try { c.postMessage({ type: "bank-tx" }); } catch { /* ignore */ } }
+  await self.registration.showNotification(String(data.title || "New transaction").slice(0, 120), {
+    body: String(data.body || "").slice(0, 240),
+    tag: String(data.tag || "bank-tx").slice(0, 128),
+    data: { url: safeUrl(data.url || "./#transactions"), kind: "bank-tx" },
+    icon: "./icons/icon-192.png",
+    badge: "./icons/icon-192.png",
+  });
+}
+
 self.addEventListener("push", (event) => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; }
     catch { try { data = { body: event.data?.text() || "" }; } catch { data = {}; } }
+    if (data.type === "bank-tx") { await showBankTx(data); return; }
     let title = "ToozBudgeting";
     let body = "Open your budget.";
     if (data.enc && data.id) {

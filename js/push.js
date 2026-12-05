@@ -1,271 +1,146 @@
-/** Closed-app Web Push. Rules are encrypted on device; the server only stores ciphertext. */
-import { deviceGet, deviceSet } from "./store.js?v=1102";
-import { b64url, b64urlToBytes, timeZone } from "./util.js?v=1102";
-import { isIOS, isStandalone } from "./pwa.js?v=1102";
+/**
+ * Closed-app notifications for new bank transactions. The bank server (worker-bank, /push/*) sends one Web Push per
+ * new transaction to each device that turned this on; sw.js shows it and counts it on the app icon's badge, and the
+ * app clears the badge when it's opened.
+ *
+ * Also: a one-time clean-up of the old reminder push server (retired), which unsubscribed devices that used it.
+ */
+import { deviceGet, deviceSet } from "./store.js?v=1110";
+import { b64urlToBytes } from "./util.js?v=1110";
+import { isIOS, isStandalone } from "./pwa.js?v=1110";
+import { api, account } from "./account.js?v=1110";
 
-export const DEFAULTS = {
-  serverUrl: "https://toozbudgeting-push.michael-matusik-jr.workers.dev",
-  publicKey: "BDQvhK5lTtYsNcCnwLFypiHs1tv0AY0gQhqWvn7_SpIJlJS9gjnM-3qJ6iJ7KyVWVP2y6-moAB7lP4ITb2iIk20",
-  registerKey: "TNZXD8EErlnZJAmsnT38xMOIHEh9u695",
-};
+/** The retired reminder push server; only used to unregister old devices. */
+const OLD_SERVER = "https://toozbudgeting-push.michael-matusik-jr.workers.dev";
+const BADGE_DB = "toozbudgeting-push"; // shared with sw.js: store "kv", key "badge"
 
-const KEY_DB = "toozbudgeting-push";
-const listeners = new Set();
-let mem = null;
+export const pushSupported = () => typeof navigator !== "undefined" && "serviceWorker" in navigator
+  && typeof window !== "undefined" && "PushManager" in window && "Notification" in window;
 
-export function onPushChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-const changed = () => listeners.forEach((fn) => { try { fn(); } catch { /* ignore */ } });
-
-export async function pushConfig() {
-  const o = (await deviceGet("pushConfig")) || {};
-  return {
-    serverUrl: String(o.serverUrl || DEFAULTS.serverUrl).trim().replace(/\/+$/, ""),
-    publicKey: String(o.publicKey || DEFAULTS.publicKey).trim(),
-    registerKey: String(o.registerKey || DEFAULTS.registerKey).trim(),
-  };
-}
-export async function setPushConfig(patch) {
-  const cur = await pushConfig();
-  const next = { ...cur, ...patch };
-  next.serverUrl = String(next.serverUrl || "").trim().replace(/\/+$/, "");
-  await deviceSet("pushConfig", next);
-  changed();
-}
-async function loadState() { return (await deviceGet("pushState")) || {}; }
-async function saveState(patch) {
-  const s = { ...(await loadState()), ...patch };
-  await deviceSet("pushState", s);
-  changed();
-  return s;
+async function swRegistration() {
+  try { return await navigator.serviceWorker?.getRegistration?.(); } catch { return null; }
 }
 
-function openKeyDb() {
+/**
+ * State of "New bank transactions" on this device:
+ * { kind: "on" | "off" | "ios" | "unsupported" | "blocked" | "signed-out" | "error", text }
+ */
+export async function bankPushStatus() {
+  if (!(await account())?.token) return { kind: "signed-out", text: "Sign in to get a notification for each new bank transaction." };
+  if (isIOS() && !isStandalone()) return { kind: "ios", text: "On iPhone, add ToozBudgeting to the Home Screen first (iOS 16.4 or later)." };
+  if (!pushSupported()) return { kind: "unsupported", text: "This browser can’t receive notifications when the app is closed." };
+  if (Notification.permission === "denied") return { kind: "blocked", text: "Notifications are blocked for this app. Allow them in system settings." };
+  const on = !!(await deviceGet("bankPush"))?.on;
+  if (!on) return { kind: "off", text: "Get a notification for each new bank transaction, even with the app closed." };
+  const sub = await (await swRegistration())?.pushManager?.getSubscription?.();
+  if (!sub) return { kind: "error", text: "This device lost its notification sign-up. Turn it off and on again." };
+  return { kind: "on", text: "On. One notification per new transaction; the app icon shows how many are new." };
+}
+
+function plain(e) {
+  const m = String(e?.message || e || "");
+  if (e?.status === 0) return navigator.onLine ? "Can’t reach the server" : "You’re offline";
+  if (e?.status === 503) return "Notifications aren’t set up on the server yet. Try again later.";
+  return m.replace(/\s*\([A-Z_0-9]+\)$/, "") || "Something went wrong";
+}
+
+/** Turn on: permission, a push subscription with the server's key, and the server sign-up. */
+export async function enableBankPush() {
+  if (isIOS() && !isStandalone()) return { ok: false, message: "Add ToozBudgeting to your Home Screen first (iOS 16.4 or later)." };
+  if (!pushSupported()) return { ok: false, message: "This browser can’t receive notifications when the app is closed." };
+  let perm = Notification.permission;
+  if (perm === "default") perm = await Notification.requestPermission();
+  if (perm !== "granted") return { ok: false, message: "Notification permission was not granted." };
+  try {
+    const { publicKey } = await api("GET", "/push/key", undefined, { auth: false });
+    if (!publicKey) return { ok: false, message: "Notifications aren’t set up on the server yet. Try again later." };
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    const want = b64urlToBytes(publicKey);
+    const have = sub?.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+    if (sub && have && (have.length !== want.length || have.some((b, i) => b !== want[i]))) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+    await api("POST", "/push/subscribe", { subscription: sub.toJSON() });
+    await deviceSet("bankPush", { on: true, at: Date.now() });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: plain(e) };
+  }
+}
+
+/** Turn off on this device (server row and the browser subscription). */
+export async function disableBankPush({ server = true } = {}) {
+  let sub = null;
+  try { sub = await (await swRegistration())?.pushManager?.getSubscription?.(); } catch { /* ignore */ }
+  if (server && sub) { try { await api("POST", "/push/unsubscribe", { endpoint: sub.endpoint }); } catch { /* signed out or offline */ } }
+  try { await sub?.unsubscribe(); } catch { /* ignore */ }
+  await deviceSet("bankPush", { on: false, at: Date.now() });
+  await clearBadge();
+  return { ok: true };
+}
+
+/** Send a sample notification to this person's devices. */
+export async function testBankPush() {
+  try { const r = await api("POST", "/push/test", {}); return { ok: !!r?.sent, sent: r?.sent || 0 }; }
+  catch (e) { return { ok: false, message: plain(e) }; }
+}
+
+/** Keep the server's copy of this device's subscription fresh (iOS can rotate it). Quiet on failure. */
+export async function refreshBankPush() {
+  try {
+    if (!(await deviceGet("bankPush"))?.on || !(await account())?.token) return;
+    const sub = await (await swRegistration())?.pushManager?.getSubscription?.();
+    if (!sub) return;
+    const st = await api("POST", "/push/status", { endpoint: sub.endpoint });
+    if (!st?.subscribed) await api("POST", "/push/subscribe", { subscription: sub.toJSON() });
+  } catch { /* try again next time */ }
+}
+
+function badgeDb() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(KEY_DB, 1);
+    const req = indexedDB.open(BADGE_DB, 1);
     req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains("kv")) req.result.createObjectStore("kv"); };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
-async function idb(mode, fn) {
-  const db = await openKeyDb();
+
+/** The app is open: the new transactions are seen, so the icon badge goes back to zero. */
+export async function clearBadge() {
+  try { await navigator.clearAppBadge?.(); } catch { /* not supported */ }
   try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction("kv", mode);
-      const out = fn(tx.objectStore("kv"));
-      tx.oncomplete = () => resolve(out?.result);
-      tx.onerror = () => reject(tx.error);
+    if (typeof indexedDB === "undefined") return;
+    const db = await badgeDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(0, "badge");
+      tx.oncomplete = resolve; tx.onerror = resolve;
     });
-  } finally { db.close(); }
-}
-export async function ensureKey() {
-  if (mem?.key) return mem;
-  const rec = await idb("readonly", (s) => s.get("reminder"));
-  if (rec?.key) { mem = rec; return rec; }
-  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  mem = { key, kid: b64url(crypto.getRandomValues(new Uint8Array(8))), created: Date.now() };
-  await idb("readwrite", (s) => s.put(mem, "reminder"));
-  return mem;
-}
-export async function encryptJson(rec, ruleId, obj) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(ruleId) },
-    rec.key, new TextEncoder().encode(JSON.stringify(obj)),
-  ));
-  const out = new Uint8Array(12 + ct.length);
-  out.set(iv); out.set(ct, 12);
-  return rec.kid + b64url(out);
-}
-
-class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
-async function api(method, path, body, { auth = true } = {}) {
-  const cfg = await pushConfig();
-  const state = await loadState();
-  const headers = body === undefined ? {} : { "Content-Type": "application/json" };
-  if (auth) { headers.Authorization = "Bearer " + state.token; headers["X-Device"] = state.deviceId; }
-  if (path === "/api/register" && cfg.registerKey) headers["X-Register-Key"] = cfg.registerKey;
-  let res;
-  try {
-    res = await fetch(cfg.serverUrl + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), mode: "cors" });
-  } catch { throw new ApiError(0, navigator.onLine ? "network error" : "offline"); }
-  let data = null;
-  try { data = await res.json(); } catch { /* empty */ }
-  if (!res.ok) throw new ApiError(res.status, data?.error || `HTTP ${res.status}`);
-  return data;
-}
-
-function plainError(e) {
-  const m = String(e?.message || e || "");
-  if (e?.status === 0) return navigator.onLine ? "Can’t reach your server" : "You’re offline";
-  if (/Origin not allowed/.test(m)) return "This server doesn’t allow this app’s address yet.";
-  if (/Wrong register key/.test(m)) return "The register key doesn’t match the server.";
-  if (/must be encrypted|title\/body/.test(m)) return "The server refused plaintext reminders.";
-  if (/kind must be/.test(m)) return m;
-  return m || "Something went wrong";
-}
-
-export function healthProblem(h, cfg) {
-  if (!h) return null;
-  if (!h.reachable) return "Can’t reach the push server right now.";
-  if (h.db === false) return "The push server’s database isn’t ready.";
-  if (!h.vapidPublic) return "The push server has no public key.";
-  if (!h.vapidPrivate) return "The push server is missing its private key.";
-  if (!h.registerKey) return "The push server has no register key.";
-  if (h.vapidPublicKey && cfg?.publicKey && h.vapidPublicKey !== cfg.publicKey) return "The public key in Advanced doesn’t match the server.";
-  if (h.lastCronError) return `The server timer reported an error: ${h.lastCronError}`;
-  if (!h.lastCronAt) return "The server timer hasn’t run yet.";
-  if (h.time && h.time - h.lastCronAt > 5 * 60000) return "The server timer isn’t running.";
-  return null;
-}
-
-export const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-
-export async function pushStatus() {
-  const s = await loadState();
-  const perm = "Notification" in window ? Notification.permission : "denied";
-  if (isIOS() && !isStandalone()) return { kind: "ios", text: "On iPhone and iPad, closed-app reminders need ToozBudgeting on your Home Screen (Share, then Add to Home Screen) and iOS 16.4 or later." };
-  if (!pushSupported()) return { kind: "unsupported", text: "This browser can’t receive push notifications." };
-  if (!s.on) return { kind: "off", text: "Off. Local reminders still fire while the app is open." };
-  if (perm === "denied") return { kind: "blocked", text: "Notifications are blocked for this app. Allow them in system settings." };
-  if (s.pending && !navigator.onLine) return { kind: "offline", text: "Waiting to sync. You’re offline." };
-  if (s.error) return { kind: "error", text: s.error };
-  const hp = healthProblem(s.health, await pushConfig());
-  if (hp) return { kind: "error", text: hp };
-  if (s.pending || !s.lastOk) return { kind: "pending", text: "Syncing reminder rules…" };
-  return { kind: "on", text: `On. Last synced ${new Date(s.lastOk).toLocaleString()}.` };
-}
-
-async function registration() {
-  const reg = await navigator.serviceWorker.ready;
-  return reg;
-}
-async function currentSubscription(cfg) {
-  const reg = await registration();
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(cfg.publicKey) });
-  return sub;
-}
-
-/** Map budgeting reminders onto the server's rule shape. Kinds the server rejects are retried as task/habit. */
-export function buildRules(budget) {
-  const rules = [];
-  const tz = timeZone();
-  for (const r of budget?.reminders || []) {
-    if (r.enabled === false) continue;
-    const recurType = r.recur?.type || (r.date ? "none" : "monthly");
-    const kind = r.serverKind || (recurType === "none" ? "task" : "habit");
-    const rule = {
-      id: String(r.id).replace(/[^\w:.-]/g, "_").slice(0, 128),
-      kind,
-      url: r.url || "./",
-      tag: (r.tag || r.id).slice(0, 128),
-      time: r.time || "09:00",
-      offsetDays: Math.max(-7, Math.min(0, r.offsetDays || 0)),
-      recur: recurType === "none" ? { type: "none" } : {
-        type: recurType === "monthly" ? "monthly" : recurType,
-        start: r.recur?.start || r.date || new Date().toISOString().slice(0, 10),
-        ...(recurType === "weekly" ? { days: r.recur?.days || [] } : {}),
-        ...(recurType === "interval" ? { interval: r.recur?.interval || 1 } : {}),
-      },
-      exceptions: r.exceptions || [],
-      skipDates: r.skipDates || [],
-      title: r.title || "ToozBudgeting",
-      body: r.body || "Open ToozBudgeting",
-    };
-    if (recurType === "none") rule.date = r.date;
-    rules.push(rule);
-  }
-  return { tz, rules };
-}
-
-async function seal(rules) {
-  const rec = await ensureKey();
-  const sealed = [];
-  for (const { title, body, serverKind, ...rest } of rules) {
-    const enc = await encryptJson(rec, rest.id, { title: String(title || "").slice(0, 180), body: String(body || "").slice(0, 400) });
-    sealed.push({ ...rest, enc });
-  }
-  return sealed;
-}
-
-export async function syncSchedule(budget) {
-  const s = await loadState();
-  if (!s.on || !s.token) return;
-  const { tz, rules } = buildRules(budget);
-  let payloadRules = await seal(rules);
-  try {
-    await api("PUT", "/api/schedule", { tz, rules: payloadRules });
-  } catch (e) {
-    if (/kind must be/.test(String(e.message))) {
-      payloadRules = payloadRules.map((r) => ({ ...r, kind: r.recur?.type === "none" ? "task" : "habit" }));
-      await api("PUT", "/api/schedule", { tz, rules: payloadRules });
-    } else throw e;
-  }
-  await saveState({ lastOk: Date.now(), pending: false, error: null });
-}
-
-export async function checkHealth() {
-  try {
-    const data = await api("GET", "/api/health", undefined, { auth: false });
-    const h = { ...data, reachable: true, at: Date.now() };
-    await saveState({ health: h });
-    return h;
-  } catch {
-    const h = { reachable: false, at: Date.now() };
-    await saveState({ health: h });
-    return h;
-  }
-}
-
-export async function enablePush() {
-  const cfg = await pushConfig();
-  if (isIOS() && !isStandalone()) return { ok: false, message: "Add ToozBudgeting to your Home Screen first (iOS 16.4 or later)." };
-  if (!pushSupported()) return { ok: false, message: "This browser can’t receive push notifications." };
-  let perm = Notification.permission;
-  if (perm === "default") perm = await Notification.requestPermission();
-  if (perm !== "granted") return { ok: false, message: "Notification permission was not granted." };
-  try {
-    const sub = await currentSubscription(cfg);
-    const { deviceId, token } = await api("POST", "/api/register", { subscription: sub.toJSON() }, { auth: false });
-    await saveState({ on: true, deviceId, token, endpoint: sub.endpoint, pending: true, error: null });
-    await checkHealth();
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, message: plainError(e) };
-  }
-}
-
-export async function disablePush() {
-  const s = await loadState();
-  try { if (s.token) await api("DELETE", "/api/device"); } catch { /* already gone */ }
-  try {
-    const reg = await navigator.serviceWorker.getRegistration();
-    const sub = await reg?.pushManager?.getSubscription();
-    await sub?.unsubscribe();
+    db.close();
   } catch { /* ignore */ }
-  await saveState({ on: false, token: null, deviceId: null, pending: false, error: null, lastOk: null });
+  try {
+    const reg = await swRegistration();
+    for (const n of (await reg?.getNotifications?.()) || []) if (n.data?.kind === "bank-tx") n.close();
+  } catch { /* ignore */ }
 }
 
-export async function pushOnOpen(budget) {
-  return pushCleanupOnce();
-}
-
-/** One-time cleanup: unregister with the old push server and unsubscribe this device. */
+/** One-time clean-up: unregister this device from the retired reminder push server. */
 export async function pushCleanupOnce() {
   try {
     if (await deviceGet("pushRemoved")) return false;
-    const s = await loadState();
-    let sub = null;
-    try {
-      const reg = await navigator.serviceWorker?.getRegistration?.();
-      sub = await reg?.pushManager?.getSubscription();
-    } catch { /* ignore */ }
-    if (!sub && !s.on && !s.token) {
-      await deviceSet("pushRemoved", true);
-      return false;
+    const s = (await deviceGet("pushState")) || {};
+    if (!s.on && !s.token) { await deviceSet("pushRemoved", true); return false; }
+    if (s.token) {
+      try {
+        await fetch(OLD_SERVER + "/api/device", { method: "DELETE", headers: { Authorization: "Bearer " + s.token, "X-Device": s.deviceId || "" }, mode: "cors" });
+      } catch { /* already gone */ }
     }
-    await disablePush();
+    // Only drop the browser subscription if it isn't the new bank-transaction one.
+    if (!(await deviceGet("bankPush"))?.on) {
+      try { await (await (await swRegistration())?.pushManager?.getSubscription?.())?.unsubscribe(); } catch { /* ignore */ }
+    }
+    await deviceSet("pushState", { on: false });
+    await deviceSet("pushConfig", null);
     await deviceSet("pushRemoved", true);
     return true;
   } catch {

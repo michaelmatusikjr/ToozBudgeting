@@ -27,8 +27,11 @@ ITEM_CAP = "10"
 # This Worker's own address: Plaid webhooks (/plaid/webhook) and the Google sign-in redirect.
 PUBLIC_URL = "https://toozbudgeting-bank.michael-matusik-jr.workers.dev"
 # Public OAuth Web client ID (Google Cloud project matusik-apps). Not a secret.
+# Public VAPID key for transaction notifications (Web Push). Not a secret; VAPID_PRIVATE_KEY is.
+VAPID_PUBLIC_KEY = "BP3w_-BV60bgEpKdNO5974xNvcvFlzmWhjCbtJpq1jfEXArtQY9ixucIMGrN0vAW_HVBrCO3ALuW-xvDhIT6lCU"
 GOOGLE_CLIENT_ID = "288618019760-h116l0ov0v3c5l6apiq2bofeo5u7r83o.apps.googleusercontent.com"
 
 # Secrets (never committed):
 #   PLAID_CLIENT_ID, PLAID_SECRET, TOKEN_ENC_KEY (32 random bytes, base64url),
+#   VAPID_PRIVATE_KEY (base64url P-256 scalar, pairs with VAPID_PUBLIC_KEY above),
 #   ALLOWED_OWNER_EMAILS  comma-separated Google emails that become owners on first sign-in.

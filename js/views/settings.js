@@ -1,17 +1,18 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1102";
-import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1102";
-import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1102";
-import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1102";
-import { requestPermission, scheduleLocal } from "../notify.js?v=1102";
-import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1102";
-import { openWhatsNew } from "../whatsnew.js?v=1102";
-import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1102";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1102";
-import { openManageAccess } from "./access.js?v=1102";
-import { openActivity } from "./activity.js?v=1102";
-import { bankSection, openBankSheet } from "./bank.js?v=1102";
-import { householdSection, avatar } from "./household.js?v=1102";
-import { getTimeZone, formatTime } from "../time.js?v=1102";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1110";
+import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1110";
+import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1110";
+import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1110";
+import { requestPermission, scheduleLocal } from "../notify.js?v=1110";
+import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js?v=1110";
+import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1110";
+import { openWhatsNew } from "../whatsnew.js?v=1110";
+import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1110";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1110";
+import { openManageAccess } from "./access.js?v=1110";
+import { openActivity } from "./activity.js?v=1110";
+import { bankSection, openBankSheet } from "./bank.js?v=1110";
+import { householdSection, avatar } from "./household.js?v=1110";
+import { getTimeZone, formatTime } from "../time.js?v=1110";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();
@@ -65,9 +66,10 @@ export async function renderSettings(root, ctx) {
     pane.append(timeZoneSection());
     const notifKids = [
       h("p", { class: "set-profile-hint", text: `Permission: ${perm}.` }),
-      isIOS() && !isStandalone() ? h("p", { class: "set-profile-hint", text: "On iPhone, add ToozBudgeting to the Home Screen before notifications can show. iOS 16.4 or later." }) : null,
+      isIOS() && !isStandalone() && !ctx.account?.token ? h("p", { class: "set-profile-hint", text: "On iPhone, add ToozBudgeting to the Home Screen before notifications can show. iOS 16.4 or later." }) : null,
       btn(perm === "granted" ? "Notifications allowed" : "Allow notifications", { block: true, kind: "ghost", disabled: perm === "granted", onClick: async () => { await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render(); } }),
     ];
+    if (ctx.account?.token) notifKids.unshift(await bankPushControl(ctx));
     pane.append(setSec("Notifications", h("div", { class: "set-card" }, ...notifKids.filter(Boolean))));
   }
 
@@ -684,3 +686,35 @@ function upgrade(ctx, user) {
 
 void addAccount;
 void addCreditCard;
+
+/** Settings › Notifications: "New bank transactions" (closed-app Web Push from the bank server, per device). */
+async function bankPushControl(ctx) {
+  const st = await bankPushStatus();
+  const on = st.kind === "on" || st.kind === "error";
+  const can = on || st.kind === "off";
+  const toggle = h("input", { type: "checkbox", class: "tx-xfer-input", checked: on, disabled: !can, "aria-label": "New bank transactions" });
+  toggle.addEventListener("change", async () => {
+    toggle.disabled = true;
+    const r = toggle.checked ? await enableBankPush() : await disableBankPush();
+    if (!r.ok) toast(r.message || "Couldn’t change notifications");
+    else toast(toggle.checked ? "You’ll get a notification for each new transaction" : "Transaction notifications are off");
+    ctx.render();
+  });
+  const wrap = h("div", { class: "bank-push" },
+    h("label", { class: `tx-xfer theme-night-toggle${on ? " on" : ""}` },
+      h("span", { class: "theme-night-label" },
+        h("span", { text: "New bank transactions" }),
+        h("span", { class: "muted", text: st.text }),
+      ),
+      toggle,
+      h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
+    ),
+  );
+  if (st.kind === "on") {
+    wrap.append(btn("Send a test notification", { block: true, kind: "ghost", onClick: async () => {
+      const r = await testBankPush();
+      toast(r.ok ? "Sent. It should arrive in a few seconds." : (r.message || "No devices got it. Turn notifications off and on again."));
+    } }));
+  }
+  return wrap;
+}

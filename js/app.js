@@ -1,27 +1,27 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1102";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1102";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1102";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1102";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1102";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1102";
-import { renderAccounts } from "./views/accounts.js?v=1102";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=1102";
-import { renderSettings } from "./views/settings.js?v=1102";
-import { registerSW, activateWaiting } from "./pwa.js?v=1102";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1102";
-import { pushCleanupOnce } from "./push.js?v=1102";
-import { bankOnOpen } from "./banksync.js?v=1102";
-import { normalizeBudget } from "./mutate.js?v=1102";
-import { announceIfUpdated } from "./whatsnew.js?v=1102";
-import { startThemeClock } from "./theme.js?v=1102";
-import { describeStateChange } from "./changeLabel.js?v=1102";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1102";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1102";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1102";
-import { setTimeZoneOverride } from "./time.js?v=1102";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1110";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1110";
+import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1110";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1110";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1110";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1110";
+import { renderAccounts } from "./views/accounts.js?v=1110";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=1110";
+import { renderSettings } from "./views/settings.js?v=1110";
+import { registerSW, activateWaiting } from "./pwa.js?v=1110";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1110";
+import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1110";
+import { bankOnOpen } from "./banksync.js?v=1110";
+import { normalizeBudget } from "./mutate.js?v=1110";
+import { announceIfUpdated } from "./whatsnew.js?v=1110";
+import { startThemeClock } from "./theme.js?v=1110";
+import { describeStateChange } from "./changeLabel.js?v=1110";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1110";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1110";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1110";
+import { setTimeZoneOverride } from "./time.js?v=1110";
 // 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
 // to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=1102").catch(() => {});
+if (devToolsWanted()) await import("./dev/testtools.js?v=1110").catch(() => {});
 function devToolsWanted() {
   try {
     const q = new URLSearchParams(location.search).get("devtools");
@@ -755,11 +755,18 @@ async function boot() {
   ctx.render();
   if (ctx.budget()) {
     scheduleLocal(ctx.budget(), ctx.month);
-    pushCleanupOnce();
+    pushCleanupOnce().then(refreshBankPush);
     bankOnOpen(ctx);
   }
+  clearBadge();
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx);
+    if (document.visibilityState !== "visible") return;
+    clearBadge();
+    if (ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx);
+  });
+  // A new-transaction notification arrived while the app is open: fetch it now.
+  navigator.serviceWorker?.addEventListener?.("message", (e) => {
+    if (e.data?.type === "bank-tx" && document.visibilityState === "visible" && ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx, { force: true });
   });
   void syncNow;
   document.title = `ToozBudgeting ${APP_VERSION}`;
