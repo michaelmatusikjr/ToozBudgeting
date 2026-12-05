@@ -9,7 +9,7 @@ Written Friday, Dec 4, 2026, 11:49 AM CT, for picking this up in Claude.
 - Repo: `https://github.com/michaelmatusikjr/ToozBudgeting` (public).
 - The go-live branch is `parity-build`. Claude's Dec 4 work is on `claude/serene-pasteur-17zpww`, which is `parity-build` plus the fixes below. Moving `parity-build` up to it needs Mickey's OK.
 - This branch includes the YNAB-style credit-card change, commit `19e1f5b`.
-- `main` is the live GitHub Pages site and is untouched. Do not push to `main`, merge into `main`, or open a pull request unless Mickey approves that exact step.
+- `main` is the live GitHub Pages site. App releases go to `main` as soon as tests pass (see the rules at the end); pull requests still need Mickey's OK.
 
 ## What Mickey wants next
 
