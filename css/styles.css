@@ -908,6 +908,8 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .dock-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
 .dock-keys.dock-actions { grid-template-columns: 1fr 1fr; }
 .dock-key { height: 56px; border: none; cursor: pointer; font-family: inherit; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: #AEB6C4; color: var(--navy-ink); border-radius: 0; }
+:root[data-theme="ink"] .dock-key:not(.op):not(.back):not(.done),
+:root[data-theme="dusk"] .dock-key:not(.op):not(.back):not(.done) { color: #111111; }
 .dock-key.op { background: var(--navy); color: var(--on-navy); }
 .dock-key.back { background: #8A93A6; color: #fff; font-size: 20px; }
 .dock-key.done { background: var(--good); color: var(--on-good); font-size: 17px; font-weight: 800; }
