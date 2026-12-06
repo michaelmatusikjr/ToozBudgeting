@@ -11,6 +11,7 @@
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35);
   --shadow: 0 18px 50px rgba(28, 25, 21, 0.08); --btn-shadow: 0 1px 0 rgba(28, 25, 21, 0.05), 0 1px 2px rgba(28, 25, 21, 0.06); --card-shadow: 0 1px 2px rgba(28, 25, 21, 0.05);
   --radius: 16px; --tap: 44px; --font: -apple-system, BlinkMacSystemFont, sans-serif; --display: "Fraunces", Georgia, serif; --tabh: 76px; --kb: 0px; color-scheme: light; --on-good: #ffffff; --on-danger: #ffffff; --on-purple: #ffffff; --on-amber: #ffffff; --on-gold: #ffffff; --navy-ink: #1a2b4a; --on-navy-soft: #babfc9;
+  --pad-bg: #8A93A6; --pad-key-bg: #C5CBD6; --pad-key-ink: #1A2035; --pad-back-bg: #8A93A6; --pad-back-ink: #ffffff;
 }
 :root[data-theme="standard"] {
   --navy: #1A2B4A; --good: #1c7c45; --good-on-navy: #5DDF9A; --danger: #c13f32; --gold: #846834; --purple: #7156d5; --amber: #96610b;
@@ -22,6 +23,7 @@
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35);
   --shadow: 0 18px 50px rgba(28, 25, 21, 0.08); --btn-shadow: 0 1px 0 rgba(28, 25, 21, 0.05), 0 1px 2px rgba(28, 25, 21, 0.06); --card-shadow: 0 1px 2px rgba(28, 25, 21, 0.05);
   --radius: 16px; --tap: 44px; --font: -apple-system, BlinkMacSystemFont, sans-serif; --display: "Fraunces", Georgia, serif; --tabh: 76px; --kb: 0px; color-scheme: light; --on-good: #ffffff; --on-danger: #ffffff; --on-purple: #ffffff; --on-amber: #ffffff; --on-gold: #ffffff; --navy-ink: #1a2b4a; --on-navy-soft: #babfc9;
+  --pad-bg: #8A93A6; --pad-key-bg: #C5CBD6; --pad-key-ink: #1A2035; --pad-back-bg: #8A93A6; --pad-back-ink: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
@@ -32,6 +34,7 @@
   --green-bg: #1e3725; --green-border: #215c37; --green-ink: #8ed4ae; --amber-bg: #473315; --amber-ink: #f5b14a; --red-bg: #3a2420;
   --zero: #7b746b; --zero-group: #938a80; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35); --on-good: #0d0b09; --on-danger: #0d0b09; --on-purple: #0d0b09; --on-amber: #0d0b09; --on-gold: #0d0b09; --navy-ink: #8fcebb; --on-navy-soft: #c9bfb3;
+  --pad-bg: #1c1916; --pad-key-bg: #2c2824; --pad-key-ink: #f4eee6; --pad-back-bg: #3a342c; --pad-back-ink: #f4eee6;
 }
 }
 :root[data-theme="dark"], :root[data-theme="ink"] {
@@ -42,6 +45,7 @@
   --green-bg: #1e3725; --green-border: #215c37; --green-ink: #8ed4ae; --amber-bg: #473315; --amber-ink: #f5b14a; --red-bg: #3a2420;
   --zero: #7b746b; --zero-group: #938a80; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35); --on-good: #0d0b09; --on-danger: #0d0b09; --on-purple: #0d0b09; --on-amber: #0d0b09; --on-gold: #0d0b09; --navy-ink: #8fcebb; --on-navy-soft: #c9bfb3;
+  --pad-bg: #1c1916; --pad-key-bg: #2c2824; --pad-key-ink: #f4eee6; --pad-back-bg: #3a342c; --pad-back-ink: #f4eee6;
 }
 :root[data-theme="light"], :root[data-theme="paper"] {
   --bg: #f3efe6; --bg-2: #e7e0d2; --surface: #fffdf8; --ink: #1c1915; --muted: #675f54; --line: #e0d6c6; --band: #e4d9c6; --accent: #1f6b56; --accent-ink: #f7f4ee; --brass: #8a6232; --brass-ink: #3d3426; --danger: #a33b32; --danger-soft: #f8e8e5; --good: #1b7a4a; --good-soft: #e5f3eb;
@@ -51,6 +55,7 @@
   --green-bg: #EAF6F0; --green-border: #A8DFBF; --green-ink: #1A5C36; --amber-bg: #FFF8E7; --amber-ink: #7A5800; --red-bg: #FDEDEC;
   --zero: #95929c; --zero-group: #87838d; --rta-neg: #ffcdcd; --activity-neg-on-navy: #ffcdcd; --disabled: #cccccc;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35); --on-navy-soft: #d6e6df; --navy-ink: #1f6b56;
+  --pad-bg: #b8b0a4; --pad-key-bg: #d4cfc4; --pad-key-ink: #1c1915; --pad-back-bg: #b8b0a4; --pad-back-ink: #ffffff;
 }
 :root[data-theme="dusk"] {
   --bg: #0e141c; --bg-2: #17202c; --surface: #15202b; --ink: #e8eef6; --muted: #9aabc0; --line: #2c3d52; --band: #243446; --accent: #e3a45c; --accent-ink: #1c140c; --brass: #e3a45c; --brass-ink: #1c140c; --danger: #f0a097; --danger-soft: #3a2428; --good: #7dcec0; --good-soft: #14302c;
@@ -60,6 +65,7 @@
   --green-bg: #193c36; --green-border: #1d6043; --green-ink: #7dcec0; --amber-bg: #413926; --amber-ink: #f5b14a; --red-bg: #3a2428;
   --zero: #697687; --zero-group: #7e8d9f; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35); --on-good: #0d0b09; --on-danger: #0d0b09; --on-purple: #0d0b09; --on-amber: #0d0b09; --on-gold: #0d0b09; --navy-ink: #e3a45c; --on-navy-soft: #b9c6d6;
+  --pad-bg: #15202b; --pad-key-bg: #243446; --pad-key-ink: #e8eef6; --pad-back-bg: #2c3d52; --pad-back-ink: #e8eef6;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0px; padding: 0px; min-height: 100%; }
@@ -894,7 +900,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 /* WU-05 docked number pad */
 .dock-host { position: fixed; inset: 0; z-index: 9998; pointer-events: none; }
 .dock-backdrop { position: absolute; inset: 0; background: transparent; pointer-events: auto; }
-.dock-pad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9999; background: #8A93A6; padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -2px 12px rgba(0,0,0,0.18); pointer-events: auto; }
+.dock-pad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9999; background: var(--pad-bg, #8A93A6); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -2px 12px rgba(0,0,0,0.18); pointer-events: auto; }
 .dock-mirror { background: var(--surface); padding: 8px 16px 10px; border-bottom: 1px solid var(--line); }
 .dock-label { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
 .dock-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -907,11 +913,9 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .dock-grid { display: grid; gap: 1px; }
 .dock-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
 .dock-keys.dock-actions { grid-template-columns: 1fr 1fr; }
-.dock-key { height: 56px; border: none; cursor: pointer; font-family: inherit; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: #AEB6C4; color: var(--navy-ink); border-radius: 0; }
-:root[data-theme="ink"] .dock-key:not(.op):not(.back):not(.done),
-:root[data-theme="dusk"] .dock-key:not(.op):not(.back):not(.done) { color: #111111; }
+.dock-key { height: 56px; border: none; cursor: pointer; font-family: inherit; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: var(--pad-key-bg, #AEB6C4); color: var(--pad-key-ink, var(--navy-ink)); border-radius: 0; }
 .dock-key.op { background: var(--navy); color: var(--on-navy); }
-.dock-key.back { background: #8A93A6; color: #fff; font-size: 20px; }
+.dock-key.back { background: var(--pad-back-bg, #8A93A6); color: var(--pad-back-ink, #fff); font-size: 20px; }
 .dock-key.done { background: var(--good); color: var(--on-good); font-size: 17px; font-weight: 800; }
 .dock-actions .dock-key.back { font-size: 17px; }
 
