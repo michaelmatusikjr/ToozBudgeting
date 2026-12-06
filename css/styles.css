@@ -1986,7 +1986,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .wiz-choice { display: flex; flex-direction: column; gap: 10px; }
 .wiz-choice .btn { width: 100%; margin: 0; }
 .wiz-tip { background: var(--green-bg); border: 1px solid var(--green-border); border-radius: 10px; padding: 12px; font-size: 13px; color: var(--green-ink); margin-bottom: 16px; text-align: left; }
-.wiz-next { background: #F0FAF5; border: 1px solid var(--good); border-radius: 10px; padding: 14px; font-size: 13px; color: var(--green-ink); text-align: left; }
+.wiz-next { background: var(--green-bg); border: 1px solid var(--green-border, var(--good)); border-radius: 10px; padding: 14px; font-size: 13px; color: var(--green-ink); text-align: left; }
 .wiz-err { background: var(--red-bg); border: 1px solid var(--danger); border-radius: 8px; padding: 10px; font-size: 12px; color: var(--danger); margin: 12px 0 0; }
 .wiz-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
 .wiz-item-name { font-weight: 700; }
