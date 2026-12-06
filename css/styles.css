@@ -2389,9 +2389,9 @@ kbd.sc-key {
 .tx-xfer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink); }
 .tx-xfer-input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .tx-xfer-track { position: relative; flex-shrink: 0; width: 46px; height: 28px; border-radius: 14px; background: var(--line); transition: background-color .15s; }
-.tx-xfer-knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+.tx-xfer-knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s, background-color .15s; }
 .tx-xfer.on .tx-xfer-track { background: var(--good); }
-.tx-xfer.on .tx-xfer-knob { transform: translateX(18px); }
+.tx-xfer.on .tx-xfer-knob { transform: translateX(18px); background: var(--on-good); }
 .tx-xfer-input:focus-visible + .tx-xfer-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tx-xfer-input:disabled ~ .tx-xfer-track { opacity: .5; }
 .sheet.tx-sheet { max-height: calc(100dvh - var(--kb) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px); padding: 16px 16px 10px; }
@@ -2442,6 +2442,8 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .theme-night-label .muted { font-weight: 400; font-size: 13px; }
 .theme-night { margin-top: 4px; }
 .theme-night-times { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+.theme-night-times > .field { min-width: 0; overflow: hidden; }
+.theme-night .input[type="time"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
 .theme-night .input, .theme-pair .input { width: 100%; box-sizing: border-box; min-width: 0; }
 /* 1.9.0: toolbar swipe — the undo/redo button grows in from the edge, arms at full size */
 .undo-pull {
