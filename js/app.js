@@ -1,24 +1,24 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1120";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1120";
-import { h, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1120";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1120";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1120";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1120";
-import { renderAccounts } from "./views/accounts.js?v=1120";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=1120";
-import { renderSettings } from "./views/settings.js?v=1120";
-import { registerSW, activateWaiting } from "./pwa.js?v=1120";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1120";
-import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1120";
-import { bankOnOpen } from "./banksync.js?v=1120";
-import { normalizeBudget } from "./mutate.js?v=1120";
-import { announceIfUpdated } from "./whatsnew.js?v=1120";
-import { startThemeClock } from "./theme.js?v=1120";
-import { describeStateChange } from "./changeLabel.js?v=1120";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1120";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1120";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1120";
-import { setTimeZoneOverride } from "./time.js?v=1120";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1130";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1130";
+import { h, art, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1130";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1130";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1130";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1130";
+import { renderAccounts } from "./views/accounts.js?v=1130";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=1130";
+import { renderSettings } from "./views/settings.js?v=1130";
+import { registerSW, activateWaiting } from "./pwa.js?v=1130";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1130";
+import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1130";
+import { bankOnOpen } from "./banksync.js?v=1130";
+import { normalizeBudget } from "./mutate.js?v=1130";
+import { announceIfUpdated } from "./whatsnew.js?v=1130";
+import { startThemeClock } from "./theme.js?v=1130";
+import { describeStateChange } from "./changeLabel.js?v=1130";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1130";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1130";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1130";
+import { setTimeZoneOverride } from "./time.js?v=1130";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
@@ -369,7 +369,7 @@ async function paintInner() {
       ctx.ui.expandedNotifId = ctx.ui.notifOpen ? ctx.ui.expandedNotifId : null;
       ctx.render();
     },
-  }, notes.length ? `🔔 ${notes.length}` : "🔔");
+  }, art("bell"), notes.length ? h("span", { class: "hdr-bell-n", text: String(notes.length) }) : null);
   let center;
   if (ctx.nav === "budget") {
     const prevMk = prevMonth(ctx.month);
@@ -402,17 +402,17 @@ async function paintInner() {
   const top = h("header", { class: "topbar" },
     h("div", { class: "hdr-row" }, bell, center, rtaBox),
     (ctx.nav === "budget" && ahead > 0.001)
-      ? h("div", { class: "hdr-ahead", text: `📅 ${fmt(ahead)} assigned in future months` })
+      ? h("div", { class: "hdr-ahead" }, art("calendar"), ` ${fmt(ahead)} assigned in future months`)
       : null,
   );
   const view = h("div", { class: "view", id: "view" });
   const tabs = h("nav", { class: "tabs", "aria-label": "Primary" });
   const items = [
-    ["accounts", "🏦", "Accounts"],
-    ["budget", "📊", "Budget"],
-    ["transactions", "💸", "Transactions"],
-    ["payees", "👥", "Payees"],
-    ["settings", "⚙️", "Settings"],
+    ["accounts", "accounts", "Accounts"],
+    ["budget", "budget", "Budget"],
+    ["transactions", "tx", "Transactions"],
+    ["payees", "payees", "Payees"],
+    ["settings", "settings", "Settings"],
   ];
   const openCount = (budget.transactions || []).filter(needsApproval).length;
   const navBtn = (id, emoji, label) => {
@@ -425,7 +425,7 @@ async function paintInner() {
       type: "button",
       "aria-current": current ? "page" : null,
       onclick: () => ctx.go(id),
-    }, h("span", { class: "nav-emoji", text: emoji }), h("span", { class: "nav-label", text: label }), badge);
+    }, h("span", { class: "nav-emoji" }, art(emoji)), h("span", { class: "nav-label", text: label }), badge);
   };
   const undoRedo = () => h("div", { class: "nav-undo" },
     h("button", { class: "ico-btn", type: "button", "aria-label": "Undo", title: ctx.undoLabel() ? `Undo: ${ctx.undoLabel()}` : "Undo", disabled: !undoStack.length, onclick: () => ctx.undo() }, "↩"),

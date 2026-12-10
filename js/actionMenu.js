@@ -5,8 +5,8 @@
  * letting go runs it. Letting go while the middle is empty leaves the menu open; then tap an action, or tap outside
  * to close.
  */
-import { h } from "./ui.js?v=1120";
-import { OPEN_AT, START, DISMISS_AT, neutralIndex, slotOf, wheelPos, wheelFrom, selectedAt, slotPlace } from "./arc.js?v=1120";
+import { h, artLabel } from "./ui.js?v=1130";
+import { OPEN_AT, START, DISMISS_AT, neutralIndex, slotOf, wheelPos, wheelFrom, selectedAt, slotPlace } from "./arc.js?v=1130";
 
 /** Default: swipe right, and the menu opens on the left. */
 export const DEFAULT_SIDE = "left";
@@ -28,7 +28,7 @@ export function openActionMenu({ side = DEFAULT_SIDE, items }) {
     type: "button",
     class: `am-item${it.tone ? ` tone-${it.tone}` : ""}`,
     onclick: (e) => { e.stopPropagation(); if (tapMode) run(i); },
-  }, h("span", { class: "am-ico", text: it.icon }), h("span", { class: "am-label", text: it.label })));
+  }, h("span", { class: "am-ico" }, ...artLabel(it.icon || "").filter((x) => x !== "")), h("span", { class: "am-label", text: it.label })));
   // The empty middle slot is a "Close" pill, the same size and shape as the actions around it.
   const hub = h("button", { type: "button", class: "am-item am-hub", "aria-label": "Close menu", onclick: (e) => { e.stopPropagation(); close(); } },
     h("span", { class: "am-ico", text: "✕" }), h("span", { class: "am-label", text: "Close" }));

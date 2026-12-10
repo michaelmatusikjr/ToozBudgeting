@@ -1,8 +1,8 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, toast } from "./ui.js?v=1120";
-import { APP_VERSION } from "./util.js?v=1120";
-import { deviceGet, deviceSet } from "./store.js?v=1120";
-import { ART } from "./wnArt.js?v=1120";
+import { h, art, openSheet, btn, toast } from "./ui.js?v=1130";
+import { APP_VERSION } from "./util.js?v=1130";
+import { deviceGet, deviceSet } from "./store.js?v=1130";
+import { ART } from "./wnArt.js?v=1130";
 
 const RELEASES = [
   {
@@ -136,7 +136,7 @@ const RELEASES = [
     slides: [
       {
         title: "A money check that runs itself.",
-        body: "Every dollar in your accounts should be in a category or in Ready to Assign. If they ever stop adding up, a 🧮 alert names the month it started, so a mistake is caught right away instead of weeks later.",
+        body: "Every dollar in your accounts should be in a category or in Ready to Assign. If they ever stop adding up, a money-check alert names the month it started, so a mistake is caught right away instead of weeks later.",
       },
     ],
   },
@@ -239,6 +239,21 @@ const RELEASES = [
       },
     ],
   },
+  {
+    version: "1.13.0",
+    slides: [
+      {
+        art: "iconSet",
+        title: "New icons everywhere.",
+        body: "The emoji are gone. Tabs, menus, buttons and alerts now use one set of drawings in your theme's colors, so they match whichever theme you pick.",
+      },
+      {
+        art: "padDone",
+        title: "A steadier number pad.",
+        body: "The amount area of the number pad no longer jumps in size when you type the first digit.",
+      },
+    ],
+  },
 ];
 
 function versionCmp(a, b) {
@@ -268,6 +283,11 @@ export function slidesAfter(seen) {
 
 /** A page's illustration: its own scene, or the default one, so no page is ever blank. */
 function illustrate(host, name) {
+  if (name === "iconSet") {
+    host.append(h("div", { class: "wn-art wn-art-icons" },
+      ...["accounts", "budget", "tx", "payees", "settings", "goal", "note", "split", "calendar"].map((n, i) => h("span", { class: "wn-ico", style: `--i:${i}` }, art(n)))));
+    return () => {};
+  }
   host.append(h("div", { class: `wn-art wn-art-${ART[name] ? name : "spot"}`, html: ART[name] || ART.spot }));
   return () => {};
 }

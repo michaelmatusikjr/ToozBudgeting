@@ -5,10 +5,10 @@
  *
  * Also: a one-time clean-up of the old reminder push server (retired), which unsubscribed devices that used it.
  */
-import { deviceGet, deviceSet } from "./store.js?v=1120";
-import { b64urlToBytes } from "./util.js?v=1120";
-import { isIOS, isStandalone } from "./pwa.js?v=1120";
-import { api, account } from "./account.js?v=1120";
+import { deviceGet, deviceSet } from "./store.js?v=1130";
+import { b64urlToBytes } from "./util.js?v=1130";
+import { isIOS, isStandalone } from "./pwa.js?v=1130";
+import { api, account } from "./account.js?v=1130";
 
 /** The retired reminder push server; only used to unregister old devices. */
 const OLD_SERVER = "https://toozbudgeting-push.michael-matusik-jr.workers.dev";

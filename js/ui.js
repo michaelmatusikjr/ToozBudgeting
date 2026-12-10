@@ -1,5 +1,7 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
-import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js?v=1120";
+import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js?v=1130";
+import { art, artLabel, stripEmoji } from "./art.js?v=1130";
+export { art, artLabel, stripEmoji };
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -8,7 +10,7 @@ export function h(tag, attrs, ...kids) {
     for (const [k, v] of Object.entries(attrs)) {
       if (v == null || v === false) continue;
       if (k === "class") el.className = v;
-      else if (k === "text") el.textContent = String(v);
+      else if (k === "text") setText(el, v);
       else if (k === "html") el.innerHTML = v; // trusted static markup only
       else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
       else if (k === "value") valueToSet = v;
@@ -26,6 +28,21 @@ export function h(tag, attrs, ...kids) {
   return el;
 }
 
+/**
+ * Sets an element's text. A leading emoji ("📝 Note") becomes its illustration; places that hold only text
+ * (<option>, <textarea>, <title>) just lose the emoji.
+ */
+export function setText(el, v) {
+  const s = String(v ?? "");
+  const tag = el.tagName;
+  if (tag === "OPTION" || tag === "TEXTAREA" || tag === "TITLE") { el.textContent = stripEmoji(s); return el; }
+  const [a, t] = artLabel(s);
+  if (t === undefined) { el.textContent = s; return el; }
+  el.textContent = "";
+  el.append(a, document.createTextNode(t));
+  return el;
+}
+
 export function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
 
 export function append(node, ...kids) {
@@ -37,13 +54,11 @@ export function append(node, ...kids) {
   return node;
 }
 
-const ICON_EMOJI = {
-  budget: "📊", tx: "💸", accounts: "🏦", payees: "👥", settings: "⚙️",
-  bell: "🔔", plus: "＋", undo: "↩", redo: "↪", check: "✅", close: "✕", chev: "▶",
-};
+/** Names drawn as illustrations (js/art.js); everything else is a plain line icon. */
+const ART_ICONS = new Set(["budget", "tx", "accounts", "payees", "settings", "bell", "goal", "note", "split", "lock", "unlock", "calendar", "edit", "import", "export", "trash", "assign", "history", "tag", "group", "archive", "person", "people", "coins", "data", "tip", "warning", "flag", "refresh", "card", "scale", "link", "chart", "pin", "question", "block"]);
 
 export function icon(name) {
-  if (ICON_EMOJI[name]) return h("span", { class: "ico-emoji", "aria-hidden": "true", text: ICON_EMOJI[name] });
+  if (ART_ICONS.has(name)) return art(name);
   const paths = {
     budget: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     tx: '<path d="M4 7h16M4 12h16M4 17h10"/><path d="M15 15l3 3 3-3"/>',
@@ -75,7 +90,8 @@ export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;
   clear(host);
-  const el = h("div", { class: "toast", role: "status" }, h("span", { text: message }));
+  const [mArt, mText] = artLabel(message);
+  const el = h("div", { class: "toast", role: "status" }, h("span", null, mText === undefined ? mArt : [mArt, mText]));
   if (action) el.append(h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }));
   host.append(el);
   clearTimeout(toastTimer);
@@ -113,7 +129,7 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false }
     text: closeLabel || "✕",
   });
   const head = h("div", { class: "sheet-head" },
-    h("h2", { class: "sheet-title", text: title || "" }),
+    h("h2", { class: "sheet-title" }, ...artLabel(title || "")),
     closeBtn,
   );
   const content = h("div", { class: "sheet-body" });
@@ -204,7 +220,13 @@ export function textInput(opts = {}) {
 }
 
 export function btn(label, opts = {}) {
-  return h("button", { class: `btn ${opts.kind || "primary"} ${opts.block ? "block" : ""}`, type: "button", disabled: !!opts.disabled, onclick: opts.onClick }, opts.icon ? icon(opts.icon) : null, h("span", { text: label }));
+  return h("button", { class: `btn ${opts.kind || "primary"} ${opts.block ? "block" : ""}`, type: "button", disabled: !!opts.disabled, onclick: opts.onClick }, opts.icon ? icon(opts.icon) : null, ...labelKids(label));
+}
+
+/** A label's illustration (from a leading emoji) and its words in a span. */
+function labelKids(label) {
+  const [a, t] = artLabel(label);
+  return t === undefined ? [h("span", { text: a })] : [a, h("span", { text: t })];
 }
 
 let padState = null;
@@ -292,8 +314,7 @@ export function openContextMenu(items = [], { readOnly = false } = {}) {
       role: "menuitem",
       disabled: !!item.disabled,
       onclick: () => { if (item.disabled) return; dismissCtx(); item.onClick?.(); },
-      text: item.label,
-    }));
+    }, ...labelKids(item.label)));
   }
   menu.append(h("button", { type: "button", class: "ctx-cancel", text: "Cancel", onclick: () => dismissCtx() }));
   scrim.append(menu);
@@ -564,7 +585,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
   const preview = h("div", { class: "dock-preview" });
   const paint = () => {
     display.textContent = expr ? amountEntryText(expr, { spaced: true }) : "$0.00";
-    display.classList.toggle("empty", !expr);
+    display.classList.toggle("is-zero", !expr);
     preview.textContent = hasOp(expr) && /\d$/.test(expr) ? `= ${fmt(amountEntryValue(expr))}` : "";
   };
   const changed = () => { if (onChange && !hasOp(expr)) onChange(amountEntryValue(expr)); paint(); };

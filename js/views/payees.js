@@ -1,6 +1,6 @@
-import { h, btn, openSheet, field, textInput, toast, keepFocus, confirmDialog, btnRow, bindContextMenu, isTouchUi, secHead, infoBtn } from "../ui.js?v=1120";
-import { displayName, originalsForCanonical, buildMergeGroups, getSharedWordsDefault, payeeCategoryState, payeeDirectory, isAccountPayee } from "../payees.js?v=1120";
-import { setCanonical, unmergeOriginal, unmergeAll, setPayeeCategory, rejectMerge, clearPayeeCategories } from "../mutate.js?v=1120";
+import { h, setText, btn, openSheet, field, textInput, toast, keepFocus, confirmDialog, btnRow, bindContextMenu, isTouchUi, secHead, infoBtn } from "../ui.js?v=1130";
+import { displayName, originalsForCanonical, buildMergeGroups, getSharedWordsDefault, payeeCategoryState, payeeDirectory, isAccountPayee } from "../payees.js?v=1130";
+import { setCanonical, unmergeOriginal, unmergeAll, setPayeeCategory, rejectMerge, clearPayeeCategories } from "../mutate.js?v=1130";
 
 export function renderPayees(root, ctx) {
   const budget = ctx.budget();
@@ -30,7 +30,7 @@ export function renderPayees(root, ctx) {
     action: ro ? null : h("button", { type: "button", class: "link-btn", text: "Options", onclick: () => { ctx.ui.settingsTab = "budgets"; ctx.go("settings"); } }),
   }));
 
-  const search = h("input", { class: "input", type: "search", placeholder: "🔍 Search payees...", value: ctx.ui.payeeQuery || "", "aria-label": "Search payees" });
+  const search = h("input", { class: "input", type: "search", placeholder: "Search payees", value: ctx.ui.payeeQuery || "", "aria-label": "Search payees" });
   const typing = ctx.ui.payeeTyping;
   search.addEventListener("input", () => { ctx.ui.payeeQuery = search.value; ctx.ui.payeeTyping = true; ctx.render(); });
   view.append(search);
@@ -392,7 +392,7 @@ export function openSuggestions(ctx, groups) {
   let sheet;
   const setTitle = () => {
     const title = sheet?.content?.parentElement?.querySelector(".sheet-title");
-    if (title) title.textContent = `🔀 Suggested Merge (${state.currentIdx + 1} of ${state.groups.length})`;
+    if (title) setText(title, `🔀 Suggested Merge (${state.currentIdx + 1} of ${state.groups.length})`);
   };
   const goNext = (updatedGroups) => {
     const g = updatedGroups || state.groups;

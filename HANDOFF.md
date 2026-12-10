@@ -184,3 +184,8 @@ Mickey's 13-point list. Done in 1.12.0:
 **Google sign-in (JWKS_UNREACHABLE):** not Google. Logs show D1's free daily row-write limit (100k) was used up on Dec 6 UTC (160k rows written: the Matusik re-upload after the Dec 5 cleanup), so the Worker's cache write of Google's keys failed and was reported as "Couldn't reach Google". Usage is back to normal (5k–40k/day) and no sign-in has failed since. Worker 2.3.1 (committed, **not deployed**: needs Mickey's OK) caches the keys best effort and reports a used-up quota as `SERVER_LIMIT` with when it resets.
 
 **Waiting on Mickey:** pick an illustration direction (canvas "ToozBudgeting illustration directions": A Ledger line, B Soft duotone, C Tiled badges). Then replace the emoji tab icons (`app.js` nav), Settings tab icons, action-menu icons and other UI emoji with that set; `js/wnArt.js` should be redrawn in it too.
+
+## Dec 10 (later): 1.13.0
+- Worker 2.3.1 is deployed (health shows 2.3.1).
+- Illustrations, direction B "Soft duotone" (picked by Mickey): `js/art.js` holds the drawings (outline in currentColor, accent wash, accent detail). `h({text})`, `setText`, `btn`, sheet titles, context menus, toasts and the swipe menu turn a leading emoji in a label into its drawing (`artLabel`); `<option>` text just drops the emoji. Tabs, settings tabs and the bell call `art()` directly. Older What's new scenes in `js/wnArt.js` are not yet redrawn in this style.
+- Number pad: the empty state used the class `empty`, which picked up the global `.empty` padding and made the amount area taller at $0.00. Renamed to `is-zero`.

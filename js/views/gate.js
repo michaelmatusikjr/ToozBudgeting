@@ -1,8 +1,8 @@
-import { h, field, textInput, btn, toast, openAmountPad } from "../ui.js?v=1120";
-import { genUserId, guestSuffix, toTitleCase, uid, fmt, monthKey } from "../util.js?v=1120";
-import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../mutate.js?v=1120";
-import { importData } from "../store.js?v=1120";
-import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL } from "../account.js?v=1120";
+import { h, artLabel, field, textInput, btn, toast, openAmountPad } from "../ui.js?v=1130";
+import { genUserId, guestSuffix, toTitleCase, uid, fmt, monthKey } from "../util.js?v=1130";
+import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../mutate.js?v=1130";
+import { importData } from "../store.js?v=1130";
+import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL } from "../account.js?v=1130";
 
 function logo(title = "ToozBudgeting") {
   return h("div", { class: "gate-brand" },
@@ -183,7 +183,8 @@ function errBanner(text) {
 }
 
 function tipBanner(html) {
-  return h("div", { class: "wiz-tip", html });
+  const [a, rest] = artLabel(html);
+  return rest === undefined ? h("div", { class: "wiz-tip", html }) : h("div", { class: "wiz-tip" }, a, h("span", { html: rest }));
 }
 
 export function renderWizard(root, ctx) {

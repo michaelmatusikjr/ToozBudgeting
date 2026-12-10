@@ -1,14 +1,14 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear, secHead } from "../ui.js?v=1120";
-import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=1120";
-import { deviceSet } from "../store.js?v=1120";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=1120";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=1120";
-import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=1120";
-import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=1120";
+import { h, setText, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear, secHead } from "../ui.js?v=1130";
+import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=1130";
+import { deviceSet } from "../store.js?v=1130";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=1130";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=1130";
+import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=1130";
+import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=1130";
 export { prepareImportRows };
-import { needsApproval } from "../notify.js?v=1120";
-import { makeSwipeable } from "../swipe.js?v=1120";
-import { openTxDetails } from "./txDetails.js?v=1120";
+import { needsApproval } from "../notify.js?v=1130";
+import { makeSwipeable } from "../swipe.js?v=1130";
+import { openTxDetails } from "./txDetails.js?v=1130";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";
@@ -1368,7 +1368,7 @@ function openImport(ctx) {
     body: (host) => {
       const setTitle = (t) => {
         const el = host.closest(".sheet")?.querySelector(".sheet-title");
-        if (el) el.textContent = t;
+        if (el) setText(el, t);
       };
 
       const mappingNow = () => ({
@@ -1631,7 +1631,7 @@ function dupCard(budget, tx) {
 
 function setSheetTitle(host, title) {
   const el = host.closest(".sheet")?.querySelector(".sheet-title");
-  if (el) el.textContent = title;
+  if (el) setText(el, title);
 }
 
 export function openDupes(ctx) {

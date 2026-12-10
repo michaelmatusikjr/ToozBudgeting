@@ -3,11 +3,11 @@
  * payees were merged, and, for people who may read the budget's activity (household Owners, the budget's Owner),
  * who added and changed it.
  */
-import { h, btn, openSheet, append } from "../ui.js?v=1120";
-import { TYPE_LABEL, payeeNames, detailRows, changeLines } from "../txInfo.js?v=1120";
-import { listActivity, canManageBudgetAccess } from "../account.js?v=1120";
-import { activityEmoji } from "../activityfmt.js?v=1120";
-import { formatTime } from "../time.js?v=1120";
+import { h, btn, openSheet, append } from "../ui.js?v=1130";
+import { TYPE_LABEL, payeeNames, detailRows, changeLines } from "../txInfo.js?v=1130";
+import { listActivity, canManageBudgetAccess } from "../account.js?v=1130";
+import { activityEmoji } from "../activityfmt.js?v=1130";
+import { formatTime } from "../time.js?v=1130";
 
 function historyItem(budget, ev) {
   const via = ev.source === "bank" ? " · bank sync" : "";

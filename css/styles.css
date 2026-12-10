@@ -904,7 +904,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .dock-sign { width: 40px; height: 40px; border-radius: 8px; border: 2px solid var(--navy); background: var(--good); color: var(--on-good); font-size: 22px; font-weight: 900; flex-shrink: 0; font-family: inherit; }
 .dock-sign.neg { background: var(--danger); }
 .dock-raw { flex: 1; min-width: 0; text-align: left; font-size: 28px; font-weight: 800; color: var(--navy-ink); letter-spacing: -0.5px; overflow-wrap: break-word; word-break: break-all; }
-.dock-raw.empty { color: color-mix(in srgb, var(--navy-ink) 38%, transparent); }
+.dock-raw.is-zero { color: color-mix(in srgb, var(--navy-ink) 38%, transparent); }
 .dock-preview { font-size: 15px; color: var(--ink); font-weight: 800; flex-shrink: 0; }
 .dock-x { width: 36px; height: 36px; border-radius: 18px; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); font-size: 16px; flex-shrink: 0; }
 .dock-grid { display: grid; gap: 1px; }
@@ -2623,3 +2623,29 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 @keyframes wnFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes wnTwinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25) rotate(20deg); } }
 @media (prefers-reduced-motion: reduce) { .wn-art * { animation: none !important; } .wn-art .ring { stroke-dasharray: 100 0; } .wn-art .coin { opacity: 0; } .wn-art .okmark { stroke-dashoffset: 0; } .wn-art .bubble { opacity: 1; } }
+
+/* Illustrations (js/art.js), "Soft duotone": ink outline, accent wash, one accent detail. */
+.art { width: 1.25em; height: 1.25em; flex: 0 0 auto; vertical-align: -0.28em; overflow: visible; }
+.art .art-s { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.art .art-f { fill: var(--accent); opacity: .2; }
+.art .art-a { fill: var(--accent); }
+.danger .art .art-a, .btn.danger .art .art-f, .ctx-item.danger .art .art-a { fill: currentColor; }
+/* On a filled accent button the accent parts take the button's text color instead. */
+.btn.primary .art .art-a, .btn.good .art .art-a, .btn.purple .art .art-a, .am-item.hot .art .art-a, .am-item.tone-accent .am-ico .art .art-a { fill: currentColor; }
+.btn.primary .art .art-f, .btn.good .art .art-f, .btn.purple .art .art-f, .am-item.hot .art .art-f, .am-item.tone-accent .am-ico .art .art-f { fill: currentColor; opacity: .22; }
+.btn .art, .ctx-item .art, .toast .art, .sheet-title .art { margin-right: .4em; }
+.ctx-item { display: flex; align-items: center; }
+.nav-emoji .art { width: 24px; height: 24px; vertical-align: middle; }
+.nav-btn.on .nav-emoji .art .art-f { opacity: .38; }
+.side .nav-btn .nav-emoji .art { width: 21px; height: 21px; }
+.set-tab .art { width: 18px; height: 18px; }
+.hdr-bell { display: inline-flex; align-items: center; gap: 3px; }
+.hdr-bell .art { width: 22px; height: 22px; }
+.hdr-bell-n { font-weight: 700; font-size: 13px; }
+.hdr-ahead .art { width: 1.15em; height: 1.15em; }
+.am-ico .art { width: 18px; height: 18px; }
+.wn-art-icons { display: grid; grid-template-columns: repeat(3, 56px); gap: 14px; justify-content: center; align-content: center; padding: 14px 0; color: var(--ink); }
+.wn-ico { width: 56px; height: 56px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; animation: wnIcoIn .5s ease both; animation-delay: calc(var(--i) * 70ms); }
+.wn-ico .art { width: 30px; height: 30px; }
+@keyframes wnIcoIn { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wn-ico { animation: none; } }
