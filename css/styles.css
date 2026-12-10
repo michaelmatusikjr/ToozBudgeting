@@ -300,9 +300,6 @@ button.pill { padding: 0px 12px; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   min-height: 36px; font-weight: 600;
 }
-.wn-amt { color: var(--muted); transition: color 0.35s ease; font-variant-numeric: tabular-nums; }
-.wn-amt.on.in { color: var(--good); }
-.wn-amt.on.out { color: var(--danger); }
 .wn-k { margin: 0; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
 .wn-diff { margin: 0; font-family: var(--font); font-size: 18px; font-weight: 800; color: var(--danger); transition: color 0.3s ease; }
 .wn-diff.ok { color: var(--good); }
@@ -2517,19 +2514,6 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .am-item.hot .am-ico { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); color: var(--accent-ink); }
 .am-wrap.closing .am-scrim, .am-wrap.closing .am-item, .am-wrap.closing .am-hub { opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .am-item, .am-hub, .am-scrim { transition: none; } }
-.wn-am { position: relative; height: 100%; overflow: hidden; }
-.wn-am-page { position: absolute; inset: 14px 12px; display: flex; flex-direction: column; gap: 14px; transition: filter .25s, opacity .25s; }
-.wn-am-line { height: 22px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
-.wn-am.open .wn-am-page { filter: blur(4px); opacity: .6; }
-.wn-am-item { --x: 8px; --y: 0px; position: absolute; left: var(--x); top: 50%; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 3px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; opacity: 0; transform: translateY(calc(var(--y) - 50%)) scale(.4); transform-origin: left center; transition: transform .25s cubic-bezier(.2,1.2,.4,1), left .25s, opacity .2s, background-color .12s, color .12s; }
-.wn-am-item i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-2); font-size: 10px; }
-.wn-am-item.hub { width: 22px; padding: 0; justify-content: center; border-style: dashed; color: var(--muted); }
-.wn-am.open .wn-am-item { transform: translateY(calc(var(--y) - 50%)) scale(1); }
-.wn-am.open .wn-am-item.hot { transform: translateY(calc(var(--y) - 50%)) scale(1.12); }
-.wn-am-item.hot { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); opacity: 1 !important; }
-.wn-am .wn-finger { left: 60px; right: auto; top: calc(50% - 14px); z-index: 2; }
-.wn-am.open .wn-am-page { filter: blur(1.5px); opacity: .7; }
-.wn-am-cap { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; }
 .undo-pull { max-width: 86vw; }
 .undo-pull-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .card.person.tappable { cursor: pointer; }
@@ -2611,3 +2595,31 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 .sheet-body { overflow-wrap: anywhere; }
 .sheet { max-width: min(500px, 100%); }
 .btn-row .btn { min-width: 0; }
+
+/* What's new illustrations (js/wnArt.js): theme colors only. */
+.wn-art { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); }
+.wn-art-svg { width: min(100%, 300px); height: auto; overflow: visible; }
+.wn-art .k { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: .82; }
+.wn-art .ink2 { fill: none; stroke: var(--accent-ink); stroke-width: 2.4; stroke-linecap: round; }
+.wn-art .sf { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.wn-art .sfl { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.wn-art .ac { fill: var(--accent); }
+.wn-art .wa { fill: color-mix(in srgb, var(--accent) 20%, transparent); }
+.wn-art .dash { stroke-dasharray: 4 6; animation: wnDash 1.2s linear infinite; }
+.wn-art .ring { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 100; transform: rotate(-90deg); transform-origin: 186px 80px; animation: wnRing 3.6s ease-in-out infinite; }
+.wn-art .coin { animation: wnCoin 3.6s ease-in-out infinite; opacity: 0; }
+.wn-art .c2 { animation-delay: .5s; } .wn-art .c3 { animation-delay: 1s; }
+.wn-art .okmark { fill: none; stroke: var(--good); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; animation: wnCheck 2.8s ease-out infinite; }
+.wn-art .done { animation: wnPress 2.8s ease-out infinite; transform-origin: 164px 142px; }
+.wn-art .bubble { animation: wnPop 3.2s ease-out infinite; transform-origin: 100px 84px; }
+.wn-art .float { animation: wnFloat 2.6s ease-in-out infinite; }
+.wn-art .twinkle { animation: wnTwinkle 2.4s ease-in-out infinite; transform-origin: 22px 16px; }
+@keyframes wnDash { to { stroke-dashoffset: -20; } }
+@keyframes wnRing { 0%, 15% { stroke-dasharray: 0 100; } 70%, 100% { stroke-dasharray: 100 0; } }
+@keyframes wnCoin { 0% { opacity: 0; transform: translate(0, 0); } 10% { opacity: 1; } 55% { opacity: 1; transform: translate(82px, 6px); } 65%, 100% { opacity: 0; transform: translate(82px, 6px); } }
+@keyframes wnCheck { 0%, 30% { stroke-dashoffset: 30; } 55%, 100% { stroke-dashoffset: 0; } }
+@keyframes wnPress { 0%, 18% { transform: scale(1); } 24% { transform: scale(.92); } 32%, 100% { transform: scale(1); } }
+@keyframes wnPop { 0%, 20% { opacity: 0; transform: scale(.6); } 35%, 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes wnFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes wnTwinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25) rotate(20deg); } }
+@media (prefers-reduced-motion: reduce) { .wn-art * { animation: none !important; } .wn-art .ring { stroke-dasharray: 100 0; } .wn-art .coin { opacity: 0; } .wn-art .okmark { stroke-dashoffset: 0; } .wn-art .bubble { opacity: 1; } }

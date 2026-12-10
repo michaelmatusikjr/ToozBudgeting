@@ -1,7 +1,8 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, openSheet, btn, toast } from "./ui.js?v=1111";
-import { APP_VERSION } from "./util.js?v=1111";
-import { deviceGet, deviceSet } from "./store.js?v=1111";
+import { h, openSheet, btn, toast } from "./ui.js?v=1120";
+import { APP_VERSION } from "./util.js?v=1120";
+import { deviceGet, deviceSet } from "./store.js?v=1120";
+import { ART } from "./wnArt.js?v=1120";
 
 const RELEASES = [
   {
@@ -186,7 +187,6 @@ const RELEASES = [
     version: "1.10.0",
     slides: [
       {
-        demo: "arcMenu",
         title: "Budget actions, one swipe away.",
         body: "The row of colored buttons is gone. On the Budget page, swipe right anywhere and the actions open on the left, with nothing picked yet. Keep holding and move your thumb up or down to turn the menu; let go on an action to run it, or let go first and tap one. Settings › Appearance can switch it to swipe left.",
       },
@@ -211,6 +211,31 @@ const RELEASES = [
       {
         title: "Details shows the original payee.",
         body: "In a transaction’s Details, the Payee section now shows the name this transaction had before its payee was merged, instead of every name merged into that payee.",
+      },
+    ],
+  },
+  {
+    version: "1.12.0",
+    slides: [
+      {
+        art: "fundGoals",
+        title: "Fund goals from the banner.",
+        body: "Tap the goals banner on the Budget page to fund the goals that are short. Pick the goals, then pick where the money comes from: Ready to Assign, other categories, or both. Don't want to fund them this month? Tap ✕ to hide the banner until next month.",
+      },
+      {
+        art: "padDone",
+        title: "Done finishes the amount, not the form.",
+        body: "Tapping Done on the number pad now only fills in the amount. The transaction or account card stays open until you save it.",
+      },
+      {
+        art: "calmSettings",
+        title: "Calmer screens.",
+        body: "Explanations moved behind small ⓘ buttons, so screens show just the controls. Backup & Restore is two buttons. Payee options (merge suggestions, exclusion words, clearing payee categories) are in Settings › Budgets.",
+      },
+      {
+        art: "floatMerge",
+        title: "Merge without scrolling.",
+        body: "Tick two or more payees and the Merge button floats above the tab bar. Edit All Goals is gone: set a goal from its category.",
       },
     ],
   },
@@ -241,56 +266,11 @@ export function slidesAfter(seen) {
   return taggedSlides().filter((s) => versionCmp(s.version, seen) > 0);
 }
 
-function play(steps, restartAt) {
-  let dead = false;
-  let timers = [];
-  const run = () => {
-    if (dead) return;
-    let acc = 0;
-    for (const step of steps) {
-      acc += step.t;
-      timers.push(setTimeout(() => { if (!dead) step.run(); }, acc));
-    }
-    timers.push(setTimeout(() => { timers = []; run(); }, restartAt));
-  };
-  run();
-  return () => { dead = true; timers.forEach(clearTimeout); };
+/** A page's illustration: its own scene, or the default one, so no page is ever blank. */
+function illustrate(host, name) {
+  host.append(h("div", { class: `wn-art wn-art-${ART[name] ? name : "spot"}`, html: ART[name] || ART.spot }));
+  return () => {};
 }
-
-function stageBar() {
-  const bar = h("span", { class: "wn-progress" });
-  return bar;
-}
-
-const demos = {
-  arcMenu(host) {
-    const names = [["🗂️", "Group"], ["🏷️", "Category"], ["＋", "Transaction"], null, ["🎯", "Goals"], ["✨", "Assign"]];
-    const slots = names.map((it) => (it ? h("span", { class: "wn-am-item" }, h("i", { text: it[0] }), it[1]) : h("span", { class: "wn-am-item hub", text: "✕" })));
-    const finger = h("span", { class: "wn-finger" });
-    const page = h("div", { class: "wn-am-page" }, ...[1, 2, 3, 4].map(() => h("div", { class: "wn-am-line" })));
-    const label = h("p", { class: "wn-k wn-cap wn-am-cap", text: "" });
-    const stage = h("div", { class: "wn-am" }, page, ...slots, finger, label);
-    host.append(stageBar(), stage);
-    const turn = (pos) => slots.forEach((el, i) => {
-      const d = i - pos;
-      el.style.setProperty("--y", `${d * 26}px`);
-      el.style.setProperty("--x", `${8 + 22 * (1 - Math.min(1, (d / 3) ** 2))}px`);
-      el.style.opacity = stage.classList.contains("open") ? String(Math.max(0.25, 1 - Math.abs(d) * 0.22)) : "";
-      el.classList.toggle("hot", Math.round(pos) === i && i !== 3);
-    });
-    const f = (x, y) => { finger.style.transform = `translate(${x}px, ${y}px)`; };
-    return play([
-      { t: 0, run: () => { stage.classList.remove("open"); finger.className = "wn-finger"; f(0, 0); turn(3); label.textContent = "Swipe right anywhere"; } },
-      { t: 500, run: () => finger.classList.add("down") },
-      { t: 150, run: () => f(70, 0) },
-      { t: 300, run: () => { stage.classList.add("open"); turn(3); label.textContent = "Nothing picked yet"; } },
-      { t: 800, run: () => { f(70, -22); turn(4); label.textContent = "Move your thumb to turn it"; } },
-      { t: 700, run: () => { f(70, 22); turn(2); } },
-      { t: 700, run: () => { finger.classList.remove("down"); label.textContent = "Let go to open Transaction"; } },
-      { t: 900, run: () => { stage.classList.remove("open"); turn(3); } },
-    ], 5400);
-  },
-};
 
 export function openWhatsNew(slides) {
   const all = slides?.length ? slides : taggedSlides();
@@ -348,7 +328,7 @@ export function openWhatsNew(slides) {
           kicker.textContent = list.length > 1 ? `Version ${s.version} · ${index + 1} of ${list.length}` : `Version ${s.version}`;
           title.textContent = s.title;
           copy.textContent = s.body;
-          stop = (demos[s.demo] || (() => () => {}))(stage);
+          stop = illustrate(stage, s.art);
         }
         prev.disabled = index === 0;
         const label = next.querySelector("span");

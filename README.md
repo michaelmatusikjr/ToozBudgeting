@@ -24,7 +24,7 @@ Data is saved in IndexedDB on this device first (localStorage is only a fallback
 
 Ready to Assign is worked out from the ledger: income on any account (on a card it lowers the balance), bank balance adjustments, and lines categorized to Ready to Assign (money taken out). Budgets from older versions, which stored a monthly income total, are moved over once without changing any month's numbers.
 
-Test tools (Load Test Data, Test Wizard) are off unless the app is opened with `?devtools=1` (remembered on that device; `?devtools=0` turns them off) or run on localhost.
+The in-app test tools were removed in 1.12.0. Tests use the sample budget in `tests/fixtures/sampleBudget.mjs`.
 
 ## Household accounts (optional)
 

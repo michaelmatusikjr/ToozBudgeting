@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { planGoalFunding, fundGoals } from "../js/mutate.js?v=1111";
+import { planGoalFunding, fundGoals } from "../js/mutate.js?v=1120";
 
 test("fills goals in order from sources in order, and reports what is still short", () => {
   const plan = planGoalFunding(

@@ -1,5 +1,5 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
-import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js?v=1111";
+import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js?v=1120";
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);

@@ -2,7 +2,7 @@
  * Name a budget edit in a few words ("Cleared Kroger", "Assigned $50.00 to Groceries") by comparing the budget
  * before and after. Used for the Undo/Redo button when the edit carries no op label of its own.
  */
-import { fmt } from "./util.js?v=1111";
+import { fmt } from "./util.js?v=1120";
 
 const byId = (list) => new Map((list || []).map((x) => [x.id, x]));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
