@@ -1,4 +1,4 @@
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, devHooks, searchableSel, btnRow } from "../ui.js?v=1111";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, searchableSel, btnRow, secHead, infoBtn } from "../ui.js?v=1111";
 import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1111";
 import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1111";
 import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1111";
@@ -12,6 +12,7 @@ import { openManageAccess } from "./access.js?v=1111";
 import { openActivity } from "./activity.js?v=1111";
 import { bankSection, openBankSheet } from "./bank.js?v=1111";
 import { householdSection, avatar } from "./household.js?v=1111";
+import { payeeSettingsCard } from "./payees.js?v=1111";
 import { getTimeZone, formatTime } from "../time.js?v=1111";
 
 export async function renderSettings(root, ctx) {
@@ -49,28 +50,25 @@ export async function renderSettings(root, ctx) {
 
   if (tab === "account") {
     pane.append(accountCard(ctx, user, signedIn, me));
-    const house = h("div", { class: "set-sec" }, h("div", { class: "set-sec-h", text: "Household" }));
-    const houseBody = h("div", { class: "set-card set-household" });
-    for (const kid of (await householdSection(ctx)) || []) houseBody.append(kid);
-    house.append(houseBody);
-    pane.append(house);
-    if (!user?.account && !ctx.account?.token) {
-      pane.append(setSec("Profile on this device",
-        h("div", { class: "set-card" },
-          h("p", { class: "set-profile-line", text: user ? `${user.displayName}${user.isGuest ? " · guest" : ""} · only on this device` : "Signed out" }),
-          h("p", { class: "set-profile-hint", text: "To use the same budget on every phone and share it with your household, use Sign in with Google above. Log Out is on the Account card." }),
-        ),
-      ));
+    if (signedIn) {
+      const houseBody = h("div", { class: "set-card set-household" });
+      for (const kid of (await householdSection(ctx)) || []) houseBody.append(kid);
+      pane.append(setSec("Household", houseBody));
     }
     pane.append(await appearanceSection(ctx, theme));
-    pane.append(timeZoneSection());
-    const notifKids = [
-      h("p", { class: "set-profile-hint", text: `Permission: ${perm}.` }),
-      isIOS() && !isStandalone() && !ctx.account?.token ? h("p", { class: "set-profile-hint", text: "On iPhone, add ToozBudgeting to the Home Screen before notifications can show. iOS 16.4 or later." }) : null,
-      btn(perm === "granted" ? "Notifications allowed" : "Allow notifications", { block: true, kind: "ghost", disabled: perm === "granted", onClick: async () => { await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render(); } }),
+    pane.append(await deviceSection(ctx));
+    const notifInfo = [
+      `Notification permission on this device: ${perm}.`,
+      isIOS() && !isStandalone() ? "On iPhone, add ToozBudgeting to the Home Screen first (iOS 16.4 or later); notifications can't show until then." : null,
     ];
-    if (ctx.account?.token) notifKids.unshift(await bankPushControl(ctx));
-    pane.append(setSec("Notifications", h("div", { class: "set-card" }, ...notifKids.filter(Boolean))));
+    const notifKids = [];
+    if (ctx.account?.token) notifKids.push(await bankPushControl(ctx));
+    if (perm !== "granted") {
+      notifKids.push(btn("Allow notifications", { block: true, kind: "ghost", disabled: perm === "unsupported", onClick: async () => { await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render(); } }));
+    } else if (!notifKids.length) {
+      notifKids.push(h("div", { class: "set-row" }, h("span", { text: "Allowed on this device" }), h("span", { class: "set-row-ok", text: "On" })));
+    }
+    pane.append(setSec(["Notifications", { info: notifInfo }], h("div", { class: "set-card" }, ...notifKids)));
   }
 
   if (tab === "budgets") {
@@ -80,6 +78,7 @@ export async function renderSettings(root, ctx) {
         line("Accounts and cards", "Add", () => ctx.go("accounts")),
       ),
     ));
+    if (budget) pane.append(setSec("Payees", payeeSettingsCard(ctx)));
     let deleted = [];
     if (ctx.account?.token) {
       try { deleted = ((await listDeletedBudgets()).budgets || []).filter((row) => canManageBudgetAccess(ctx.account, row.id)); }
@@ -127,40 +126,26 @@ export async function renderSettings(root, ctx) {
   }
 
   if (tab === "data") {
-    pane.append(h("div", { class: "set-sec-h", text: "Backup & Restore" }));
-    pane.append(h("p", { class: "set-lede", text: "Export a backup file of everything in ToozBudgeting — all budgets, accounts, transactions, and settings. Keep it somewhere safe so you can restore it later if needed." }));
-    pane.append(btn("📤 Export Backup", { kind: "primary", block: true, onClick: () => download(ctx) }));
-    pane.append(h("div", { class: "set-sec-h set-sec-h-gap", text: "Restore from Backup" }));
-    pane.append(h("p", { class: "set-lede" },
-      "Choose a backup file you exported earlier. This ",
-      h("strong", { text: "replaces everything" }),
-      " currently in ToozBudgeting.",
-    ));
+    pane.append(secHead("Backup & Restore", { info: [
+      "Export Backup saves one file with everything in ToozBudgeting: every budget, account, transaction and setting. Keep it somewhere safe.",
+      "Import Backup loads a file you exported earlier. It replaces everything currently in ToozBudgeting, and asks before it does.",
+    ] }));
     const importErr = h("div", { class: "set-budget-err" });
-    pane.append(btn("📥 Import Backup", { kind: "navy-out", block: true, onClick: () => importFile(ctx, importErr) }), importErr);
-    const clip = h("div", { class: "set-clip" },
-      h("div", { class: "set-clip-h", text: "📱 Mobile Clipboard Backup" }),
-      h("div", { class: "set-clip-p", text: "Use these if the export/import buttons above don't work on your device. Copy copies the full backup JSON to your clipboard. Paste reads JSON from your clipboard to restore." }),
-      btn("📋 Copy Backup to Clipboard", { kind: "amber-fill", block: true, onClick: () => copyBackup(ctx) }),
-      btn("📋 Paste Backup from Clipboard", { kind: "amber", block: true, onClick: () => pasteBackup(ctx) }),
-    );
-    pane.append(clip);
+    pane.append(h("div", { class: "btn-pair" },
+      btn("Export Backup", { kind: "primary", onClick: () => download(ctx) }),
+      btn("Import Backup", { kind: "navy-out", onClick: () => importFile(ctx, importErr) }),
+    ), importErr);
 
-    pane.append(setSec("Bank sync", h("div", { class: "set-card set-bank" }, ...(await bankSection(ctx)))));
+    if (signedIn) pane.append(setSec("Bank sync", h("div", { class: "set-card set-bank" }, ...(await bankSection(ctx)))));
     if (ctx.ui.openBank) {
       ctx.ui.openBank = false;
       setTimeout(() => openBankSheet(ctx), 0);
     }
 
-    pane.append(h("div", { class: "set-sec-h set-sec-h-gap", text: "Factory Reset" }));
-    pane.append(h("p", { class: "set-lede", text: ctx.account?.token
+    pane.append(secHead("Factory Reset", { info: ctx.account?.token
       ? "Wipes the budgets on this device and signs this device out, then takes you back to the setup wizard. Your household’s budget stays safe on the server. Export a backup first if you want to keep a local copy."
       : "Wipes everything stored in this copy of ToozBudgeting and takes you back to the setup wizard, as if you'd just opened it for the first time. Export a backup first if you want to keep anything." }));
-    pane.append(btn("🗑 Factory Reset", { kind: "ghost danger", block: true, onClick: () => factoryReset(ctx) }));
-
-    const tools = h("div", { class: "set-tools" });
-    devHooks.settingsCard?.(tools, ctx);
-    if (tools.childNodes.length) pane.append(tools);
+    pane.append(btn("Factory Reset", { kind: "ghost danger", block: true, onClick: () => factoryReset(ctx) }));
 
     pane.append(h("div", { class: "set-version", text: `ToozBudgeting · v${APP_VERSION}` }));
     pane.append(h("button", { type: "button", class: "set-whatsnew", text: "What's new", onclick: () => openWhatsNew() }));
@@ -176,8 +161,10 @@ export async function renderSettings(root, ctx) {
   root.append(pane);
 }
 
+/** A Settings section. `title` is a string, or [title, { info, action }] for a header with an ⓘ or an action. */
 function setSec(title, ...kids) {
-  return h("div", { class: "set-sec" }, title ? h("div", { class: "set-sec-h", text: title }) : null, ...kids.filter(Boolean));
+  const head = Array.isArray(title) ? secHead(title[0], title[1]) : (title ? secHead(title) : null);
+  return h("div", { class: "set-sec" }, head, ...kids.filter(Boolean));
 }
 
 function accountCard(ctx, user, signedIn, me) {
@@ -209,8 +196,8 @@ function accountCard(ctx, user, signedIn, me) {
   if (!signedIn) {
     const guest = h("div", { class: "set-card set-guest" });
     guest.append(
-      h("div", { class: "set-guest-title", text: "You're using a Guest account" }),
-      h("div", { class: "set-guest-sub", text: "Sign in with Google to set a display name and use this budget on every phone, and to share it with your household." }),
+      h("div", { class: "set-guest-title" }, h("span", { text: "Sign in to sync and share" }),
+        infoBtn("Guest account", "This budget lives only on this device. Sign in with Google to use it on every phone and computer, and to share it with your household.")),
     );
     const host = h("div", { class: "gsi-host" });
     const err = h("p", { class: "error", text: ctx.account?.signedOutReason || "" });
@@ -224,7 +211,10 @@ function accountCard(ctx, user, signedIn, me) {
 
 
   if (user?.userId || me.id) {
-    wrap.append(h("div", { class: "set-uid", text: `User ID: ${me.id || user?.userId}` }));
+    row.append(infoBtn("Your account", [
+      signedIn ? "Signed in with Google. Your budgets sync to your household on every device." : "A guest profile on this device only.",
+      `User ID: ${me.id || user?.userId}`,
+    ]));
   }
 
   wrap.append(btn("Log Out", {
@@ -266,11 +256,24 @@ function editLocalName(ctx, user, nameBox, current) {
 }
 
 
-function timeZoneSection() {
+/** Settings › This device: time zone and which side the Budget page's swipe menu opens on. */
+async function deviceSection(ctx) {
   const tz = getTimeZone().replace(/_/g, " ");
-  return setSec("Time zone", h("div", { class: "set-card set-tz" },
-    h("p", { class: "set-profile-line", text: tz }),
-    h("p", { class: "set-profile-hint", text: "Set by this device. Change it in your phone’s Date & Time settings." }),
+  const sideSel = h("select", { class: "input set-row-sel", "aria-label": "Budget actions menu side" });
+  for (const [v, t] of [["left", "Left side"], ["right", "Right side"]]) sideSel.append(h("option", { value: v, text: t }));
+  sideSel.value = (await deviceGet("actionSide")) || "left";
+  sideSel.addEventListener("change", async () => { await deviceSet("actionSide", sideSel.value); ctx.ui.actionSide = sideSel.value; toast("Saved"); });
+  return setSec("This device", h("div", { class: "set-card set-rows" },
+    h("div", { class: "set-row" },
+      h("span", { class: "set-row-l" }, h("span", { text: "Swipe menu" }),
+        infoBtn("Budget actions menu", "On the Budget page, swipe sideways anywhere for Transaction, Category, Group, Goals and Assign. Swipe right to open it on the left, or swipe left to open it on the right. Keep holding and move your thumb up or down to turn it; let go on an action to run it, or let go first and tap.")),
+      sideSel,
+    ),
+    h("div", { class: "set-row" },
+      h("span", { class: "set-row-l" }, h("span", { text: "Time zone" }),
+        infoBtn("Time zone", "Set by this device. Change it in your phone’s Date & Time settings.")),
+      h("span", { class: "set-row-v", text: tz }),
+    ),
   ));
 }
 
@@ -354,12 +357,6 @@ async function appearanceSection(ctx, theme) {
       field("Night theme", themeSelect(night.theme, (v) => saveNight({ theme: v }))),
     ));
   }
-  const sideSel = h("select", { class: "input", "aria-label": "Budget actions menu side" });
-  for (const [v, t] of [["left", "Swipe right · menu opens on the left"], ["right", "Swipe left · menu opens on the right"]]) sideSel.append(h("option", { value: v, text: t }));
-  sideSel.value = (await deviceGet("actionSide")) || "left";
-  sideSel.addEventListener("change", async () => { await deviceSet("actionSide", sideSel.value); ctx.ui.actionSide = sideSel.value; toast("Saved"); });
-  kids.push(h("div", { class: "theme-night-toggle" }, field("Budget actions menu", sideSel),
-    h("p", { class: "hint", text: "On the Budget page, swipe sideways anywhere for Transaction, Category, Group, Goals and Assign. Keep holding and move your thumb up or down to turn the menu; let go on an action to run it, or let go first and tap." })));
   return setSec("Appearance", h("div", { class: "set-card set-appearance" }, ...kids));
 }
 
@@ -590,19 +587,6 @@ function download(ctx) {
   const a = h("a", { href: URL.createObjectURL(blob), download: `toozbudgeting-backup-${todayStampIso()}.json` });
   a.click();
   toast("Backup downloaded");
-}
-async function copyBackup(ctx) {
-  try {
-    await navigator.clipboard.writeText(JSON.stringify(exportData(ctx.state), null, 2));
-    toast("Backup copied");
-  } catch { toast("Couldn’t copy. Download the file instead."); }
-}
-async function pasteBackup(ctx) {
-  try {
-    const parsed = JSON.parse(await navigator.clipboard.readText());
-    if (!parsed || !Array.isArray(parsed.budgets)) { toast("Clipboard doesn't contain a valid ToozBudgeting backup."); return; }
-    confirmRestore(ctx, parsed);
-  } catch { toast("Couldn't read clipboard. Make sure you've copied a ToozBudgeting backup first."); }
 }
 function todayStampIso() {
   return new Date().toISOString().slice(0, 10);

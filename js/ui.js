@@ -1,5 +1,4 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
-export const devHooks = {}; // filled by js/dev/testtools.js when test tools are on
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js?v=1111";
 
 export function h(tag, attrs, ...kids) {
@@ -60,6 +59,7 @@ export function icon(name) {
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>',
     redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/>',
     chev: '<path d="m9 6 6 6-6 6"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/>',
   };
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
@@ -169,6 +169,30 @@ export function confirmModal({ title, body, yes = "OK", no = "Cancel", danger = 
       },
     });
   });
+}
+
+/**
+ * A small ⓘ button that explains something only when asked. Keeps screens to the controls themselves; the
+ * explanation (a string, or several paragraphs) opens in a sheet.
+ */
+export function infoBtn(title, text) {
+  const paras = (Array.isArray(text) ? text : [text]).filter(Boolean);
+  return h("button", {
+    type: "button", class: "info-btn", "aria-label": `About ${title}`,
+    onclick: (e) => {
+      e.preventDefault(); e.stopPropagation();
+      openSheet({ title, body: (root) => { for (const t of paras) root.append(t instanceof Node ? t : h("p", { class: "info-p", text: t })); } });
+    },
+  }, icon("info"));
+}
+
+/** A section header: the title with an optional ⓘ and an optional action on the right. */
+export function secHead(title, { info, action } = {}) {
+  return h("div", { class: "sec-head" },
+    h("span", { class: "sec-head-t", text: title }),
+    info ? infoBtn(title, info) : null,
+    action ? h("span", { class: "sec-head-a" }, action) : null,
+  );
 }
 
 export function field(label, control) {
@@ -516,6 +540,17 @@ export function closePad() {
   dockedPad = null;
 }
 
+/**
+ * The pad closes on pointerdown, so the click that follows lands on whatever was under the key: a sheet's scrim
+ * (closing the sheet unsaved) or its Save button (saving the whole form). Closing the pad eats that one click.
+ */
+function swallowNextClick() {
+  const eat = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation?.(); done(); };
+  const done = () => { window.removeEventListener("click", eat, true); clearTimeout(t); };
+  const t = setTimeout(done, 700);
+  window.addEventListener("click", eat, true);
+}
+
 export function openPad({ title = "Amount", value = 0, onCommit, onChange, allowNegative = false, sign, onToggleSign, fieldEl } = {}) {
   closePad();
   // Cash-register entry (util.js amountEntryValue): the last two digits typed are the cents.
@@ -554,13 +589,14 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
     changed();
   };
 
-  const commit = () => {
+  const commit = (byPointer = false) => {
     const n = signed(amountEntryValue(expr));
+    if (byPointer) swallowNextClick();
     closePad();
     onCommit?.(n);
   };
 
-  const backdrop = h("div", { class: "dock-backdrop", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); commit(); } });
+  const backdrop = h("div", { class: "dock-backdrop", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); commit(true); } });
   const pad = h("div", { class: "dock-pad", onpointerdown: (e) => e.stopPropagation(), onclick: (e) => e.stopPropagation() });
   const signBtn = (allowNegative || onToggleSign || sign)
     ? h("button", {
@@ -584,7 +620,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
         signBtn,
         display,
         preview,
-        h("button", { type: "button", class: "dock-x", text: "✕", "aria-label": "Discard", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); closePad(); } }),
+        h("button", { type: "button", class: "dock-x", text: "✕", "aria-label": "Discard", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); swallowNextClick(); closePad(); } }),
       ),
     ),
   );
@@ -615,7 +651,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
   }
   grid.append(h("div", { class: "dock-keys dock-actions" },
     h("button", { type: "button", class: "dock-key back", text: "Clear", onpointerdown: (e) => { e.preventDefault(); expr = ""; replace = false; onChange?.(0); paint(); } }),
-    h("button", { type: "button", class: "dock-key done", text: "✓  Done", onpointerdown: (e) => { e.preventDefault(); commit(); } }),
+    h("button", { type: "button", class: "dock-key done", text: "✓  Done", onpointerdown: (e) => { e.preventDefault(); commit(true); } }),
   ));
   pad.append(grid);
   const host = h("div", { class: "dock-host" }, backdrop, pad);
@@ -623,7 +659,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
   dockedPad = host;
   paint();
   if (fieldEl?.scrollIntoView) fieldEl.scrollIntoView({ block: "center", behavior: "smooth" });
-  return { close: closePad, commit };
+  return { close: closePad, commit: () => commit(false) };
 }
 
 export function amountInput({ value = 0, onCommit, onChange, label, allowNegative = false, disabled, placeholder } = {}) {

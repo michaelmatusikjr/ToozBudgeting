@@ -49,6 +49,49 @@ export function moveMoney(budget, month, fromId, toId, amount) {
   });
 }
 
+/**
+ * Plan moving money into goals that are short: fill each target in order from the sources in order (Ready to
+ * Assign is the source with id null). targets: [{ id, need }]; sources: [{ id, amount }] (amount = what it can give).
+ * Returns { moves: [{ from, to, amount }], funded: { [targetId]: amount }, short }.
+ */
+export function planGoalFunding(targets, sources) {
+  const left = sources.map((s) => ({ id: s.id ?? null, amount: round2(Math.max(0, Number(s.amount) || 0)) }));
+  const moves = [];
+  const funded = {};
+  let short = 0;
+  for (const t of targets) {
+    let need = round2(Math.max(0, Number(t.need) || 0));
+    for (const src of left) {
+      if (need < 0.005) break;
+      if (src.amount < 0.005 || src.id === t.id) continue;
+      const take = round2(Math.min(need, src.amount));
+      moves.push({ from: src.id, to: t.id, amount: take });
+      funded[t.id] = round2((funded[t.id] || 0) + take);
+      src.amount = round2(src.amount - take);
+      need = round2(need - take);
+    }
+    short = round2(short + need);
+  }
+  return { moves, funded, short };
+}
+
+/** Apply a goal-funding plan as one money move (one undo step, one History entry). */
+export function fundGoals(budget, month, moves) {
+  const use = (moves || []).filter((m) => m.amount > 0.005 && m.to && m.from !== m.to);
+  if (!use.length) return budget;
+  const mb = deepClone(budget.monthlyBudgets || {});
+  const row = { ...(mb[month] || {}) };
+  for (const m of use) {
+    if (m.from) row[m.from] = round2((row[m.from] || 0) - m.amount);
+    row[m.to] = round2((row[m.to] || 0) + m.amount);
+  }
+  mb[month] = row;
+  return touch(budget, {
+    monthlyBudgets: mb,
+    moneyMoveLog: logMove(budget, { type: "move", month, entries: use.map((m) => ({ from: m.from || "rta", to: m.to, amount: round2(m.amount) })) }),
+  });
+}
+
 export function coverOverspending(budget, month, sources) {
   let mb = deepClone(budget.monthlyBudgets || {});
   const entries = [];

@@ -1,4 +1,4 @@
-import { h, field, textInput, btn, toast, devHooks, openAmountPad } from "../ui.js?v=1111";
+import { h, field, textInput, btn, toast, openAmountPad } from "../ui.js?v=1111";
 import { genUserId, guestSuffix, toTitleCase, uid, fmt, monthKey } from "../util.js?v=1111";
 import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../mutate.js?v=1111";
 import { importData } from "../store.js?v=1111";
@@ -256,11 +256,9 @@ export function renderWizard(root, ctx) {
     return true;
   };
 
-  const restoreBackup = (parsed, failFile) => {
+  const restoreBackup = (parsed) => {
     if (!isBackup(parsed)) {
-      draft.importErr = failFile
-        ? "This doesn't look like a ToozBudgeting backup file."
-        : "Clipboard doesn't contain a valid ToozBudgeting backup.";
+      draft.importErr = "This doesn't look like a ToozBudgeting backup file.";
       paint();
       return;
     }
@@ -268,9 +266,7 @@ export function renderWizard(root, ctx) {
       ctx.restore(importData(parsed));
       toast("Backup restored");
     } catch (e) {
-      draft.importErr = e.message || (failFile
-        ? "Couldn't read that file — make sure it's a ToozBudgeting backup (.json)."
-        : "Couldn't read clipboard. Make sure you've copied a ToozBudgeting backup first.");
+      draft.importErr = e.message || "Couldn't read that file — make sure it's a ToozBudgeting backup (.json).";
       paint();
     }
   };
@@ -304,7 +300,7 @@ export function renderWizard(root, ctx) {
       const f = file.files?.[0]; if (!f) return;
       draft.importErr = "";
       try {
-        restoreBackup(JSON.parse(await f.text()), true);
+        restoreBackup(JSON.parse(await f.text()));
       } catch {
         draft.importErr = "Couldn't read that file — make sure it's a ToozBudgeting backup (.json).";
         paint();
@@ -312,7 +308,6 @@ export function renderWizard(root, ctx) {
       file.value = "";
     });
     const start = btn("Get Started →", { block: true, disabled: !draft.name.trim(), onClick: () => { if (!draft.name.trim()) return; draft.step = 1; paint(); } });
-    const tools = h("div", { class: "wiz-tools" });
     body.append(
       h("div", { class: "wiz-welcome" },
         h("img", { class: "wiz-hero-logo", src: "./icons/icon-192.png", alt: "", width: "64", height: "64" }),
@@ -325,24 +320,9 @@ export function renderWizard(root, ctx) {
           btn("📥 Restore from Backup File", { block: true, kind: "navy-out", onClick: () => file.click() }),
           file,
           draft.importErr ? h("p", { class: "error", text: draft.importErr }) : null,
-          h("div", { class: "wiz-clip" },
-            h("div", { class: "wiz-clip-h", text: "📱 Mobile: Paste from Clipboard" }),
-            h("p", { class: "wiz-clip-p", text: "If file import doesn't work on your device, copy your backup JSON to the clipboard first, then tap below." }),
-            btn("📋 Paste Backup from Clipboard", { block: true, kind: "amber-fill", onClick: async () => {
-              draft.importErr = "";
-              try {
-                restoreBackup(JSON.parse(await navigator.clipboard.readText()), false);
-              } catch {
-                draft.importErr = "Couldn't read clipboard. Make sure you've copied a ToozBudgeting backup first.";
-                paint();
-              }
-            }}),
-          ),
         ),
-        tools,
       ),
     );
-    devHooks.wizardCard?.(tools, ctx);
   };
 
   const accounts = (body) => {
@@ -588,9 +568,6 @@ export function renderWizard(root, ctx) {
       h("div", { class: "wiz-meter" }, h("i", { style: `width:${pct}%` })),
     );
     const body = h("div", { class: "wiz-body" });
-    if (ctx.state?._testWizard) {
-      body.append(h("div", { class: "wiz-test-strip", text: "🧪 Test mode — this creates 🧪 Test Budget. Your real budgets are not touched." }));
-    }
     if (draft.step !== 0) body.append(h("div", { class: "wiz-h", text: steps[draft.step] }));
     const content = h("div", { class: "wiz-content" });
     body.append(content);

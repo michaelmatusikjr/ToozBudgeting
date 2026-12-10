@@ -1,4 +1,4 @@
-import { h, btn, openSheet, field, textInput, toast, keepFocus, confirmDialog, btnRow, bindContextMenu, isTouchUi } from "../ui.js?v=1111";
+import { h, btn, openSheet, field, textInput, toast, keepFocus, confirmDialog, btnRow, bindContextMenu, isTouchUi, secHead, infoBtn } from "../ui.js?v=1111";
 import { displayName, originalsForCanonical, buildMergeGroups, getSharedWordsDefault, payeeCategoryState, payeeDirectory, isAccountPayee } from "../payees.js?v=1111";
 import { setCanonical, unmergeOriginal, unmergeAll, setPayeeCategory, rejectMerge, clearPayeeCategories } from "../mutate.js?v=1111";
 
@@ -20,7 +20,15 @@ export function renderPayees(root, ctx) {
   const selected = ctx.ui.selectedPayees;
 
   const view = h("div", { class: "pay-view" });
-  view.append(h("p", { class: "pay-intro", text: "Set a default or suggested category for a payee. Default auto-fills and confirms. Suggested auto-fills but shows as unconfirmed. Select two or more to merge duplicates." }));
+  view.append(secHead("Payees", {
+    info: [
+      "Default: new transactions from this payee get its category, already confirmed.",
+      "Suggested: the category is filled in but stays unconfirmed until you approve it.",
+      "Tick two or more payees to merge duplicates into one name. Tap a name to rename it or undo a merge.",
+      "Reset merge suggestions, exclusion words and clearing every payee's category are in Settings › Budgets.",
+    ],
+    action: ro ? null : h("button", { type: "button", class: "link-btn", text: "Options", onclick: () => { ctx.ui.settingsTab = "budgets"; ctx.go("settings"); } }),
+  }));
 
   const search = h("input", { class: "input", type: "search", placeholder: "🔍 Search payees...", value: ctx.ui.payeeQuery || "", "aria-label": "Search payees" });
   const typing = ctx.ui.payeeTyping;
@@ -49,96 +57,80 @@ export function renderPayees(root, ctx) {
     view.append(table);
   }
 
-  const actions = h("div", { class: "pay-actions" });
-  const hasCats = (budget.payees || []).some((p) => p.defaultCategoryId || p.suggestedCategoryId);
-  const hasMerged = (budget.payees || []).some((p) => p.canonicalName && p.canonicalName !== p.name);
-  const hasRejected = (budget.rejectedMerges || []).length > 0;
-  actions.append(btn("🗑 Remove All Category Settings", {
-    kind: "ghost small",
-    disabled: ro || !hasCats,
-    onClick: () => confirmDialog({
-      title: "Are you sure?",
-      message: "Remove all default and suggested categories? Every payee's category setting will be cleared.",
-      confirm: "Yes, Continue",
-      danger: true,
-      onConfirm: () => { ctx.updateBudget((b) => clearPayeeCategories(b)); toast("Payee categories cleared"); },
-    }),
-  }));
-  view.append(actions);
-
-  view.append(h("div", { class: "pay-panel" },
-    btn("↩ Unmerge All Payees", {
-      kind: "danger",
-      disabled: ro || !hasMerged,
-      onClick: () => confirmDialog({
-        title: "Are you sure?",
-        message: "Unmerge all payees? Every merged display name will be removed and each payee will revert to showing its original name from your transactions.",
-        confirm: "Yes, Continue",
-        danger: true,
-        onConfirm: () => { ctx.updateBudget((b) => unmergeAll(b)); toast("All payees show their original names"); },
-      }),
-    }),
-    h("p", { class: "pay-panel-note", text: "Removes all merged display names. Each payee will go back to showing its original name exactly as it appeared in your transactions. Your transactions are not affected." }),
-  ));
-
-  view.append(h("div", { class: "pay-panel" },
-    btn("🔄 Reset Merge Suggestions", {
-      kind: "ghost",
-      disabled: ro || !hasRejected,
-      onClick: () => confirmDialog({
-        title: "Are you sure?",
-        message: "Reset all rejected merge suggestions? Payees you previously chose not to merge will be suggested again.",
-        confirm: "Yes, Continue",
-        onConfirm: () => { ctx.updateBudget((b) => ({ ...b, rejectedMerges: [] })); toast("Merge suggestions reset"); },
-      }),
-    }),
-    h("p", { class: "pay-panel-note", text: 'Clears your "do not merge" decisions. Any payees you previously rejected as merge suggestions will be offered again the next time you review.' }),
-  ));
-
-  const words = budget.mergeExcludeWords || ["TST*"];
-  const exclude = h("div", { class: "pay-exclude" });
-  exclude.append(h("div", { class: "pay-exclude-head" },
-    h("div", {},
-      h("div", { class: "pay-exclude-title", text: "Merge Exclusion Words" }),
-      h("div", { class: "pay-exclude-sub", text: "Words that won't trigger merge suggestions. Other words in the same payee still count." }),
-    ),
-    ro ? null : btn("+ Add", { kind: "purple small", onClick: () => openAddExclude(ctx) }),
-  ));
-  if (words.length) {
-    const chips = h("div", { class: "pay-chips" });
-    for (const word of words) {
-      const chip = h("span", { class: "pay-chip", text: word });
-      if (!ro) {
-        chip.append(h("button", { type: "button", class: "pay-chip-x", text: "×", "aria-label": `Remove ${word}`, onclick: () => {
-          ctx.updateBudget((b) => ({ ...b, mergeExcludeWords: (b.mergeExcludeWords || []).filter((w) => w !== word) }));
-        }}));
-      }
-      chips.append(chip);
-    }
-    exclude.append(chips);
-  } else {
-    exclude.append(h("div", { class: "pay-exclude-empty", text: "No exclusion words set." }));
-  }
-  if (words.length && !ro) {
-    exclude.append(btn("🗑 Clear All Exclusion Words", {
-      kind: "danger small",
-      onClick: () => confirmDialog({
-        title: "Are you sure?",
-        message: "Clear all merge exclusion words? All words including the default \"TST*\" will be removed.",
-        confirm: "Yes, Continue",
-        danger: true,
-        onConfirm: () => { ctx.updateBudget((b) => ({ ...b, mergeExcludeWords: [] })); },
-      }),
-    }));
-  }
-  view.append(exclude);
-
+  // Two or more picked: the Merge button floats above the tab bar, and the list gets room to scroll past it.
   if (selected.size >= 2 && !ro) {
-    view.append(btn(`Merge ${selected.size} Payees`, { kind: "purple", onClick: () => openMerge(ctx, [...selected]) }));
+    view.classList.add("has-float");
+    view.append(h("div", { class: "pay-float" },
+      btn("Clear", { kind: "ghost", onClick: () => { selected.clear(); ctx.render(); } }),
+      btn(`Merge ${selected.size} Payees`, { kind: "purple", onClick: () => openMerge(ctx, [...selected]) }),
+    ));
   }
 
   root.append(view);
   if (typing) { ctx.ui.payeeTyping = false; keepFocus(search); }
+}
+
+/** Settings › Budgets › Payees: the budget-wide payee options (they used to sit under the Payees list). */
+export function payeeSettingsCard(ctx) {
+  const budget = ctx.budget();
+  const ro = !!ctx.readOnly();
+  const hasCats = (budget.payees || []).some((p) => p.defaultCategoryId || p.suggestedCategoryId);
+  const hasMerged = (budget.payees || []).some((p) => p.canonicalName && p.canonicalName !== p.name);
+  const hasRejected = (budget.rejectedMerges || []).length > 0;
+  const words = budget.mergeExcludeWords || ["TST*"];
+  const row = (label, info, control) => h("div", { class: "set-row" },
+    h("span", { class: "set-row-l" }, h("span", { text: label }), info ? infoBtn(label, info) : null), control);
+
+  const chips = h("div", { class: "pay-chips" });
+  for (const word of words) {
+    const chip = h("span", { class: "pay-chip", text: word });
+    if (!ro) {
+      chip.append(h("button", { type: "button", class: "pay-chip-x", text: "×", "aria-label": `Remove ${word}`, onclick: () => {
+        ctx.updateBudget((b) => ({ ...b, mergeExcludeWords: (b.mergeExcludeWords || []).filter((w) => w !== word) }));
+      }}));
+    }
+    chips.append(chip);
+  }
+  if (!words.length) chips.append(h("span", { class: "muted", text: "None" }));
+
+  return h("div", { class: "set-card set-rows" },
+    h("div", { class: "set-row set-row-stack" },
+      h("div", { class: "set-row" , style: "min-height:0;padding:0" },
+        h("span", { class: "set-row-l" }, h("span", { text: "Exclusion words" }),
+          infoBtn("Merge exclusion words", "Words that never cause a merge suggestion on their own, like a card processor's prefix (TST*). Other words in the same payee still count.")),
+        ro ? null : h("span", { style: "display:flex;gap:6px" },
+          words.length ? btn("Clear", { kind: "ghost small", onClick: () => confirmDialog({
+            title: "Clear all exclusion words?",
+            message: "All words, including the default \"TST*\", will be removed.",
+            confirm: "Clear", danger: true,
+            onConfirm: () => ctx.updateBudget((b) => ({ ...b, mergeExcludeWords: [] })),
+          }) }) : null,
+          btn("Add", { kind: "ghost small", onClick: () => openAddExclude(ctx) })),
+      ),
+      chips,
+    ),
+    row("Merge suggestions", "Brings back the merge suggestions you said no to, so they're offered again the next time you review.",
+      btn("Reset", { kind: "ghost small", disabled: ro || !hasRejected, onClick: () => confirmDialog({
+        title: "Reset merge suggestions?",
+        message: "Payees you chose not to merge will be suggested again.",
+        confirm: "Reset",
+        onConfirm: () => { ctx.updateBudget((b) => ({ ...b, rejectedMerges: [] })); toast("Merge suggestions reset"); },
+      }) })),
+    row("Merged names", "Removes every merged display name, so each payee shows its original name exactly as it appeared in your transactions. Transactions are not changed.",
+      btn("Unmerge all", { kind: "ghost danger small", disabled: ro || !hasMerged, onClick: () => confirmDialog({
+        title: "Unmerge all payees?",
+        message: "Every merged display name will be removed and each payee will show its original name again.",
+        confirm: "Unmerge all", danger: true,
+        onConfirm: () => { ctx.updateBudget((b) => unmergeAll(b)); toast("All payees show their original names"); },
+      }) })),
+    row("Payee categories", "Clears every payee's default and suggested category. New transactions won't be filled in until you set them again.",
+      btn("Remove all", { kind: "ghost danger small", disabled: ro || !hasCats, onClick: () => confirmDialog({
+        title: "Remove all payee categories?",
+        message: "Every payee's default and suggested category will be cleared.",
+        confirm: "Remove all", danger: true,
+        onConfirm: () => { ctx.updateBudget((b) => clearPayeeCategories(b)); toast("Payee categories cleared"); },
+      }) })),
+  );
 }
 
 function firstUsableCategory(budget) {

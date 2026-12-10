@@ -29,7 +29,9 @@ export function openActionMenu({ side = DEFAULT_SIDE, items }) {
     class: `am-item${it.tone ? ` tone-${it.tone}` : ""}`,
     onclick: (e) => { e.stopPropagation(); if (tapMode) run(i); },
   }, h("span", { class: "am-ico", text: it.icon }), h("span", { class: "am-label", text: it.label })));
-  const hub = h("button", { type: "button", class: "am-hub", "aria-label": "Close", text: "✕", onclick: (e) => { e.stopPropagation(); close(); } });
+  // The empty middle slot is a "Close" pill, the same size and shape as the actions around it.
+  const hub = h("button", { type: "button", class: "am-item am-hub", "aria-label": "Close menu", onclick: (e) => { e.stopPropagation(); close(); } },
+    h("span", { class: "am-ico", text: "✕" }), h("span", { class: "am-label", text: "Close" }));
   const fan = h("div", { class: `am-fan side-${side}` }, hub, ...cells);
   const scrim = h("div", { class: "am-scrim", onclick: () => close() });
   const wrap = h("div", { class: "am-wrap", role: "menu", "aria-label": "Budget actions" }, scrim, fan);

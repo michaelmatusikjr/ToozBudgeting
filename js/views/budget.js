@@ -1,4 +1,4 @@
-import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow } from "../ui.js?v=1111";
+import { h, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow, secHead } from "../ui.js?v=1111";
 import { formatTime } from "../time.js?v=1111";
 import { deviceGet, deviceSet } from "../store.js?v=1111";
 import { bindActionMenu, DEFAULT_SIDE } from "../actionMenu.js?v=1111";
@@ -12,6 +12,7 @@ import {
   computeMonthAssignments, applyAssignments, setCategory, addCategory, archiveCategory,
   deleteCategory, setMonthNote, addGroup, renameGroup, deleteGroup, moveGroup, moveCategory,
   placeGroup, placeCategory, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions,
+  planGoalFunding, fundGoals,
 } from "../mutate.js?v=1111";
 import { collectReminders } from "../notify.js?v=1111";
 import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=1111";
@@ -425,7 +426,6 @@ export function renderBudget(root, ctx) {
       { icon: "🗂️", label: "Group", run: () => openAddGroup(ctx) },
       { icon: "🏷️", label: "Category", run: () => openAddCategory(ctx) },
       { icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" },
-      { icon: "🎯", label: "Goals", run: () => openAllGoals(ctx) },
     );
     if (showAssign) actions.push({ icon: "✨", label: "Assign", run: () => openAuto(ctx), tone: "accent" });
   }
@@ -433,15 +433,27 @@ export function renderBudget(root, ctx) {
   ctx.ui.budgetActions = actions;
   bindBudgetActionsOnce(ctx);
 
-  const banner = underfunded.length
-    ? h("button", {
-      class: "bud-underfund",
-      type: "button",
-      disabled: ro,
-      onclick: () => openAllGoals(ctx),
-    },
-      h("span", { class: "bud-underfund-t", text: `${underfunded.length} goal${underfunded.length !== 1 ? "s" : ""} need${underfunded.length === 1 ? "s" : ""} ${fmt(needed)}` }),
-      ro ? null : h("span", { class: "bud-underfund-go", text: "Goals ›" }),
+  // Goals short this month: tap to fund them from Ready to Assign or other categories; × hides it for this month.
+  if (!ctx.ui.goalBannerLoaded) {
+    ctx.ui.goalBannerLoaded = true;
+    ctx.ui.goalBannerHidden = {};
+    deviceGet("goalBannerHidden").then((v) => { if (v && typeof v === "object" && Object.keys(v).length) { ctx.ui.goalBannerHidden = v; ctx.render(); } });
+  }
+  const bannerKey = `${budget.id}:${month}`;
+  const banner = underfunded.length && !ctx.ui.goalBannerHidden?.[bannerKey]
+    ? h("div", { class: "bud-underfund" },
+      h("button", { type: "button", class: "bud-underfund-main", disabled: ro, onclick: () => openFundGoals(ctx) },
+        h("span", { class: "bud-underfund-t", text: `${underfunded.length} goal${underfunded.length !== 1 ? "s" : ""} need${underfunded.length === 1 ? "s" : ""} ${fmt(needed)}` }),
+        ro ? null : h("span", { class: "bud-underfund-go", text: "Fund ›" }),
+      ),
+      h("button", { type: "button", class: "bud-underfund-x", "aria-label": "Hide for this month", text: "✕", onclick: () => {
+        // Keep only this and recent months, so the stored list never grows.
+        const keep = Object.fromEntries(Object.entries(ctx.ui.goalBannerHidden || {}).filter(([k]) => k.slice(-7) >= prevMonth(prevMonth(monthKey()))));
+        ctx.ui.goalBannerHidden = { ...keep, [bannerKey]: true };
+        deviceSet("goalBannerHidden", ctx.ui.goalBannerHidden);
+        ctx.render();
+        toast("Hidden for this month");
+      } }),
     )
     : null;
 
@@ -1891,64 +1903,72 @@ function openGroup(ctx, group) {
 }
 
 
-function openAllGoals(ctx) {
+/** What each short goal still needs this month (same rule as the banner's total). */
+function goalNeed(cat, snap, month) {
+  const m = goalMetricsFor(cat, snap, month);
+  if (!m) return 0;
+  if (m.type === "monthly") return Math.max(0, m.needed);
+  if (m.type === "date") return Math.max(0, m.monthlyNeeded - Number(snap.budgeted[cat.id] || 0));
+  return 0;
+}
+
+/**
+ * Fund goals: the goals short this month, and where the money comes from. Ready to Assign and any category with
+ * money can be a source. Unlike Auto-Assign (Ready to Assign only, every goal), you pick both sides; the money moves
+ * as one step (one undo, one History entry).
+ */
+export function openFundGoals(ctx) {
+  const month = ctx.month;
   const budget = ctx.budget();
-  const cats = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId);
-  const local = {};
-  for (const c of cats) local[c.id] = { type: c.goal?.type || "", target: c.goal?.target || 0, targetDate: c.goal?.targetDate || "" };
-  const types = [
-    { value: "", label: "None" },
-    { value: "savings", label: "💰 Savings" },
-    { value: "monthly", label: "📅 Monthly" },
-    { value: "date", label: "🏁 By Date" },
-  ];
+  const snap = budgetSnapshot(budget, month, monthKey());
+  const short = underfundedGoalCats(budget, snap, month).map((c) => ({ id: c.id, name: c.name, need: round2(goalNeed(c, snap, month)) })).filter((t) => t.need > 0.005);
+  if (!short.length) { toast("Every goal is funded this month"); return; }
+  const shortIds = new Set(short.map((t) => t.id));
+  const groupOrder = new Map((budget.categoryGroups || []).map((g, i) => [g.id, i]));
+  const sources = [{ id: null, name: "Ready to Assign", amount: round2(Math.max(0, snap.free)) }]
+    .concat((budget.categories || [])
+      .filter((c) => !c.archived && !c.creditCardId && !shortIds.has(c.id) && Number(snap.available[c.id] || 0) > 0.005)
+      .sort((a, b) => (groupOrder.get(a.groupId) ?? 0) - (groupOrder.get(b.groupId) ?? 0))
+      .map((c) => ({ id: c.id, name: c.name, amount: round2(Number(snap.available[c.id] || 0)) })));
+  const pickT = new Set(short.map((t) => t.id));
+  const pickS = new Set(sources[0].amount > 0.005 ? [null] : []);
+  const key = (id) => (id === null ? "__rta__" : id);
+
   const sheet = openSheet({
-    title: "🎯 Edit All Goals",
+    title: `Fund goals · ${monthLabel(month)}`,
     body: (host) => {
       const paint = () => {
-        const kids = [h("p", { class: "lede", text: "Set or update goals for any category. Changes apply when you tap Save All." })];
-        for (const grp of (budget.categoryGroups || []).filter((g) => g.name !== "Credit Card Payments")) {
-          const gcats = cats.filter((c) => c.groupId === grp.id);
-          if (!gcats.length) continue;
-          kids.push(h("div", { class: "goals-group-h", text: grp.name }));
-          for (const c of gcats) {
-            const g = local[c.id];
-            const pills = h("div", { class: "goal-pills" });
-            for (const gt of types) {
-              pills.append(h("button", {
-                type: "button",
-                class: g.type === gt.value ? "goal-pill on" : "goal-pill",
-                text: gt.label,
-                onclick: () => { g.type = gt.value; paint(); },
-              }));
-            }
-            const extra = h("div", { class: "goal-fields" });
-            if (g.type === "savings" || g.type === "monthly") {
-              extra.append(field(g.type === "savings" ? "Target ($)" : "Monthly ($)", amountInput({ value: g.target, onCommit: (n) => { g.target = n; }, placeholder: "0.00" })));
-            }
-            if (g.type === "date") {
-              extra.append(field("Target ($)", amountInput({ value: g.target, onCommit: (n) => { g.target = n; }, placeholder: "0.00" })));
-              extra.append(field("By Date", h("input", { class: "input", type: "month", value: g.targetDate, min: monthKey(), onchange: (e) => { g.targetDate = e.target.value; } })));
-            }
-            kids.push(h("div", { class: "goal-row" }, h("div", { class: "goal-cat", text: c.name }), pills, extra));
-          }
-        }
-        kids.push(btnRow(
-          { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Save All", kind: "primary good", onClick: () => {
-            ctx.updateBudget((b) => ({
-              ...b,
-              categories: b.categories.map((c) => {
-                const g = local[c.id];
-                if (!g) return c;
-                const goal = g.type ? { type: g.type, target: g.target || 0, ...(g.type === "date" ? { targetDate: g.targetDate } : {}) } : null;
-                return { ...c, goal };
-              }),
-            }));
-            sheet.close();
-            toast("Goals saved");
-          }},
-        ));
+        const targets = short.filter((t) => pickT.has(t.id));
+        const from = sources.filter((src) => pickS.has(src.id));
+        const plan = planGoalFunding(targets, from);
+        const gave = {};
+        for (const m of plan.moves) gave[key(m.from)] = round2((gave[key(m.from)] || 0) + m.amount);
+        const total = plan.moves.reduce((s2, m) => s2 + m.amount, 0);
+        const need = targets.reduce((s2, t) => s2 + t.need, 0);
+        const row = (on, toggle, name, right, sub, disabled) => {
+          const box = h("input", { type: "checkbox", checked: on, disabled: !!disabled });
+          box.addEventListener("change", () => { toggle(box.checked); paint(); });
+          return h("label", { class: `fg-row${on ? " on" : ""}${disabled ? " off" : ""}` }, box,
+            h("span", { class: "fg-name", text: name }),
+            h("span", { class: "fg-amt" }, h("span", { text: right }), sub ? h("small", { text: sub }) : null));
+        };
+        const kids = [
+          secHead("Short of goal", { info: "Tick the goals to fund. Each one gets what it still needs this month, as far as the money you pick below goes." }),
+          h("div", { class: "fg-list" }, ...short.map((t) => row(pickT.has(t.id), (v) => (v ? pickT.add(t.id) : pickT.delete(t.id)), t.name,
+            fmt(t.need), plan.funded[t.id] ? (plan.funded[t.id] + 0.005 >= t.need ? "funded" : `gets ${fmt(plan.funded[t.id])}`) : null))),
+          secHead("Take money from", { info: "Ready to Assign and any category with money in it this month. Money is taken from the top of the list down." }),
+          h("div", { class: "fg-list" }, ...sources.map((src) => row(pickS.has(src.id), (v) => (v ? pickS.add(src.id) : pickS.delete(src.id)), src.name,
+            fmt(src.amount), gave[key(src.id)] ? `gives ${fmt(gave[key(src.id)])}` : null, src.amount < 0.005))),
+          h("div", { class: "fg-sum" },
+            h("span", { text: need < 0.005 ? "Pick a goal to fund" : plan.short > 0.005 ? `${fmt(plan.short)} still short` : "Covers every picked goal" }),
+            h("strong", { text: fmt(total) })),
+          btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
+            { label: total > 0.005 ? `Move ${fmt(total)}` : "Move", kind: "primary", disabled: total < 0.005, onClick: () => {
+              ctx.updateBudget((b) => fundGoals(b, month, plan.moves), { op: { action: "move", label: `Funded ${plan.moves.length === 1 ? "a goal" : "goals"} with ${fmt(total)}` } });
+              sheet.close();
+              toast(`Moved ${fmt(total)}`);
+            } }),
+        ];
         host.replaceChildren(...kids);
       };
       paint();

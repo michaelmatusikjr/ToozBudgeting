@@ -19,17 +19,8 @@ import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1111";
 import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1111";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1111";
 import { setTimeZoneOverride } from "./time.js?v=1111";
-// 🧪 TEST TOOLS (Load Test Data, Test Wizard): off for everyone unless asked for. Open the app with ?devtools=1
-// to turn them on for this device, ?devtools=0 to turn them off. Always on when running locally.
-if (devToolsWanted()) await import("./dev/testtools.js?v=1111").catch(() => {});
-function devToolsWanted() {
-  try {
-    const q = new URLSearchParams(location.search).get("devtools");
-    if (q === "1") localStorage.setItem("toozbudgeting:devtools", "1");
-    if (q === "0") localStorage.removeItem("toozbudgeting:devtools");
-    return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || localStorage.getItem("toozbudgeting:devtools") === "1";
-  } catch { return false; }
-}
+// The old test tools' device switch is gone; clear what it left behind.
+try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
 const appRoot = document.getElementById("app");
 let root = appRoot;
