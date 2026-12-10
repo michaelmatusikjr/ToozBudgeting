@@ -3,7 +3,7 @@
  * slot and slides it to the side; that side's actions (inner, outer) rise in the slot, outer first.
  * A partial swipe holds them open to tap; swiping all the way through runs the outermost one.
  */
-import { h } from "./ui.js?v=1131";
+import { h } from "./ui.js?v=1132";
 
 const SLOT_W = 74;      // one action well
 const GAP = 6;          // between wells

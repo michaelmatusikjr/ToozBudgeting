@@ -1,24 +1,24 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1131";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1131";
-import { h, art, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1131";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1131";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1131";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1131";
-import { renderAccounts } from "./views/accounts.js?v=1131";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=1131";
-import { renderSettings } from "./views/settings.js?v=1131";
-import { registerSW, activateWaiting } from "./pwa.js?v=1131";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1131";
-import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1131";
-import { bankOnOpen } from "./banksync.js?v=1131";
-import { normalizeBudget } from "./mutate.js?v=1131";
-import { announceIfUpdated } from "./whatsnew.js?v=1131";
-import { startThemeClock } from "./theme.js?v=1131";
-import { describeStateChange } from "./changeLabel.js?v=1131";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1131";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1131";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1131";
-import { setTimeZoneOverride } from "./time.js?v=1131";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1132";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1132";
+import { h, art, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1132";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1132";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1132";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1132";
+import { renderAccounts } from "./views/accounts.js?v=1132";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=1132";
+import { renderSettings } from "./views/settings.js?v=1132";
+import { registerSW, setBusyCheck } from "./pwa.js?v=1132";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1132";
+import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1132";
+import { bankOnOpen, bankPulling } from "./banksync.js?v=1132";
+import { normalizeBudget } from "./mutate.js?v=1132";
+import { announceIfUpdated } from "./whatsnew.js?v=1132";
+import { startThemeClock } from "./theme.js?v=1132";
+import { describeStateChange } from "./changeLabel.js?v=1132";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1132";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1132";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1132";
+import { setTimeZoneOverride } from "./time.js?v=1132";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
@@ -738,11 +738,15 @@ async function boot() {
     }
     startAutoSync(ctx);
   }
-  registerSW((reg) => {
-    const existing = document.getElementById("toasts")?.textContent || "";
-    if (existing.includes("App updated to version")) return;
-    toast("An update is ready", { label: "Reload", ms: 8000, action: () => activateWaiting(reg) });
+  // Updates switch over by themselves, but never mid-edit or mid-sync (js/pwa.js).
+  setBusyCheck(() => {
+    if (document.querySelector(".scrim, .dock-host, .ssel-overlay, iframe[id^='plaid']")) return true;
+    if (document.body.classList.contains("modal-open") || document.documentElement.classList.contains("bud-dragging") || ctx.ui.reorderMode) return true;
+    if (syncStatus().busy || bankPulling()) return true;
+    const el = document.activeElement;
+    return !!el && el !== document.body && (el.isContentEditable || el.matches?.("input, textarea, select")) && String(el.value ?? el.textContent ?? "").trim() !== "";
   });
+  registerSW();
   ctx.render();
   if (ctx.budget()) {
     scheduleLocal(ctx.budget(), ctx.month);

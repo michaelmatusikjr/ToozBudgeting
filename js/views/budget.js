@@ -1,22 +1,22 @@
-import { h, setText, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow, secHead } from "../ui.js?v=1131";
-import { formatTime } from "../time.js?v=1131";
-import { deviceGet, deviceSet } from "../store.js?v=1131";
-import { bindActionMenu, DEFAULT_SIDE } from "../actionMenu.js?v=1131";
-import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=1131";
+import { h, setText, clear, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, openAmountPad, isTouchUi, amountInput, bindContextMenu, btnRow, secHead } from "../ui.js?v=1132";
+import { formatTime } from "../time.js?v=1132";
+import { deviceGet, deviceSet } from "../store.js?v=1132";
+import { bindActionMenu, DEFAULT_SIDE } from "../actionMenu.js?v=1132";
+import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, todayKey, toTitleCase, uid, round2, RTA } from "../util.js?v=1132";
 import {
   budgetSnapshot, getGoalMetrics, trailingAvg, monthAccessible, budgetStart, furthestMonth, readyToAssign,
   overspentMonths, available, globalFree, catReturned, inflowsOf,
-} from "../calc.js?v=1131";
+} from "../calc.js?v=1132";
 import {
   setAssigned, moveMoney, coverOverspending, planClawback, applyClawback,
   computeMonthAssignments, applyAssignments, setCategory, addCategory, archiveCategory,
   deleteCategory, setMonthNote, addGroup, renameGroup, deleteGroup, moveGroup, moveCategory,
   placeGroup, placeCategory, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions,
   planGoalFunding, fundGoals,
-} from "../mutate.js?v=1131";
-import { collectReminders } from "../notify.js?v=1131";
-import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=1131";
-import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=1131";
+} from "../mutate.js?v=1132";
+import { collectReminders } from "../notify.js?v=1132";
+import { openMissingSide, openTx, applyTxNav } from "./transactions.js?v=1132";
+import { opAssign, opMove, opCover, opAutoAssign, opFreeUp, opGoal } from "../op.js?v=1132";
 
 function noteOf(budget, month, cat) {
   return budget.categoryNotes?.[month]?.[cat.id] || "";

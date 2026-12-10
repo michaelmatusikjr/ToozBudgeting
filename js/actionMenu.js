@@ -5,8 +5,8 @@
  * letting go runs it. Letting go while the middle is empty leaves the menu open; then tap an action, or tap outside
  * to close.
  */
-import { h, artLabel } from "./ui.js?v=1131";
-import { OPEN_AT, START, DISMISS_AT, neutralIndex, slotOf, wheelPos, wheelFrom, selectedAt, slotPlace } from "./arc.js?v=1131";
+import { h, artLabel } from "./ui.js?v=1132";
+import { OPEN_AT, START, DISMISS_AT, neutralIndex, slotOf, wheelPos, wheelFrom, selectedAt, slotPlace } from "./arc.js?v=1132";
 
 /** Default: swipe right, and the menu opens on the left. */
 export const DEFAULT_SIDE = "left";

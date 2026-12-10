@@ -23,24 +23,48 @@ export async function promptInstall() {
   return { ok: choice?.outcome === "accepted" };
 }
 
-export async function registerSW(onWaiting) {
+/* ---------- Updates: installed and reloaded automatically, never while the person is busy ---------- */
+
+let busyCheck = () => false;
+/** The app tells us what "busy" means (open sheet or pad, typed text, a sync running...). */
+export function setBusyCheck(fn) { busyCheck = fn; }
+
+let idleWait = null;
+/** Run fn now if the person isn't busy, else as soon as they aren't (checked every second and when a field loses focus). */
+export function whenIdle(fn) {
+  if (!busyCheck()) { fn(); return; }
+  if (idleWait) { idleWait.fns.push(fn); return; }
+  const run = () => {
+    if (!idleWait || busyCheck()) return;
+    const { fns, t } = idleWait;
+    clearInterval(t); document.removeEventListener("focusout", onOut); idleWait = null;
+    fns.forEach((f) => f());
+  };
+  const onOut = () => setTimeout(run, 50);
+  idleWait = { fns: [fn], t: setInterval(run, 1000) };
+  document.addEventListener("focusout", onOut);
+}
+
+/**
+ * Registers the service worker. A newly installed version is switched to automatically once the person isn't busy
+ * (no Reload button), and the page then reloads into it. Updates are also checked when the app comes back to the front.
+ */
+export async function registerSW() {
   if (!("serviceWorker" in navigator)) return null;
-  const reg = await navigator.serviceWorker.register("./sw.js?v=1131");
-  const watch = () => { if (reg.waiting) onWaiting?.(reg); };
-  watch();
+  const hadController = !!navigator.serviceWorker.controller;
+  const reg = await navigator.serviceWorker.register("./sw.js?v=1132");
+  const activate = () => whenIdle(() => reg.waiting?.postMessage({ type: "SKIP_WAITING" }));
+  if (reg.waiting && navigator.serviceWorker.controller) activate();
   reg.addEventListener("updatefound", () => {
     const nw = reg.installing;
-    nw?.addEventListener("statechange", () => { if (nw.state === "installed" && navigator.serviceWorker.controller) onWaiting?.(reg); });
+    nw?.addEventListener("statechange", () => { if (nw.state === "installed" && navigator.serviceWorker.controller) activate(); });
   });
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (reloading) return;
+    if (reloading || !hadController) return;
     reloading = true;
-    location.reload();
+    whenIdle(() => location.reload());
   });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   return reg;
-}
-
-export function activateWaiting(reg) {
-  reg?.waiting?.postMessage({ type: "SKIP_WAITING" });
 }

@@ -1,8 +1,10 @@
-/** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, art, openSheet, btn, toast } from "./ui.js?v=1131";
-import { APP_VERSION } from "./util.js?v=1131";
-import { deviceGet, deviceSet } from "./store.js?v=1131";
-import { ART } from "./wnArt.js?v=1131";
+/**
+ * What's new, text only: after an update a banner shows once at the top (tap = the unseen releases' notes, swipe or ✕ =
+ * dismiss); Settings › What's new lists every release. To add a release, append { version, slides: [{ title, body }] }.
+ */
+import { h, openSheet } from "./ui.js?v=1132";
+import { APP_VERSION } from "./util.js?v=1132";
+import { deviceGet, deviceSet } from "./store.js?v=1132";
 
 const RELEASES = [
   {
@@ -218,22 +220,18 @@ const RELEASES = [
     version: "1.12.0",
     slides: [
       {
-        art: "fundGoals",
         title: "Fund goals from the banner.",
         body: "Tap the goals banner on the Budget page to fund the goals that are short. Pick the goals, then pick where the money comes from: Ready to Assign, other categories, or both. Don't want to fund them this month? Tap ✕ to hide the banner until next month.",
       },
       {
-        art: "padDone",
         title: "Done finishes the amount, not the form.",
         body: "Tapping Done on the number pad now only fills in the amount. The transaction or account card stays open until you save it.",
       },
       {
-        art: "calmSettings",
         title: "Calmer screens.",
         body: "Explanations moved behind small ⓘ buttons, so screens show just the controls. Backup & Restore is two buttons. Payee options (merge suggestions, exclusion words, clearing payee categories) are in Settings › Budgets.",
       },
       {
-        art: "floatMerge",
         title: "Merge without scrolling.",
         body: "Tick two or more payees and the Merge button floats above the tab bar. Edit All Goals is gone: set a goal from its category.",
       },
@@ -243,14 +241,29 @@ const RELEASES = [
     version: "1.13.0",
     slides: [
       {
-        art: "iconSet",
         title: "New icons everywhere.",
         body: "The emoji are gone. Tabs, menus, buttons and alerts now use one set of drawings in your theme's colors, so they match whichever theme you pick.",
       },
       {
-        art: "padDone",
         title: "A steadier number pad.",
         body: "The amount area of the number pad no longer jumps in size when you type the first digit.",
+      },
+    ],
+  },
+  {
+    version: "1.13.2",
+    slides: [
+      {
+        title: "Updates install themselves.",
+        body: "When a new version is ready, the app switches to it on its own as soon as you aren't typing, in a form or syncing. No more Reload button.",
+      },
+      {
+        title: "A What's new banner.",
+        body: "After an update a small banner at the top says which version you're on. Tap it to read what changed, or swipe it away.",
+      },
+      {
+        title: "What's new is plain text.",
+        body: "What changed is now a short list instead of animated pages. Settings › What's new lists every update.",
       },
     ],
   },
@@ -270,123 +283,31 @@ function taggedSlides() {
   return RELEASES.flatMap((r) => r.slides.map((s) => ({ ...s, version: r.version })));
 }
 
-/** The newest release that has slides: only its items get an animated page. */
-export function latestVersion() {
-  for (let i = RELEASES.length - 1; i >= 0; i--) if (RELEASES[i].slides.length) return RELEASES[i].version;
-  return null;
-}
-
+/** Items of the releases after `seen` (all of them when nothing was seen yet). */
 export function slidesAfter(seen) {
   if (!seen) return taggedSlides();
   return taggedSlides().filter((s) => versionCmp(s.version, seen) > 0);
 }
 
-/** A page's illustration: its own scene, or the default one, so no page is ever blank. */
-function illustrate(host, name) {
-  if (name === "iconSet") {
-    host.append(h("div", { class: "wn-art wn-art-icons" },
-      ...["accounts", "budget", "tx", "payees", "settings", "goal", "note", "split", "calendar"].map((n, i) => h("span", { class: "wn-ico", style: `--i:${i}` }, art(n)))));
-    return () => {};
-  }
-  host.append(h("div", { class: `wn-art wn-art-${ART[name] ? name : "spot"}`, html: ART[name] || ART.spot }));
-  return () => {};
-}
-
+/** The notes as plain text, newest release first. With no slides given: every release. */
 export function openWhatsNew(slides) {
   const all = slides?.length ? slides : taggedSlides();
-  if (!all.length) return;
-  // Animated pages for the newest release only; everything older is one plain text list at the end.
-  const latest = latestVersion();
-  const animated = all.filter((s) => s.version === latest);
-  const older = all.filter((s) => s.version !== latest);
-  const list = animated.length ? [...animated] : [];
-  if (older.length) list.push({ earlier: older, title: animated.length ? "Earlier updates" : "What's new", version: "" });
-  let index = 0;
-  let stop = () => {};
-  let onKey = null;
-  const sheet = openSheet({
+  if (!all.length) return null;
+  const partial = all.length < taggedSlides().length;
+  let sheet = null;
+  sheet = openSheet({
     title: "What's new",
-    onClose: () => { stop(); if (onKey) window.removeEventListener("keydown", onKey, true); },
     body: (host) => {
-      const stage = h("div", { class: "wn-stage" });
-      const kicker = h("p", { class: "kicker" });
-      const title = h("h3", { class: "wn-title", tabindex: "-1" });
-      const copy = h("p", { class: "lede" });
-      const dots = h("div", { class: "wn-dots", role: "tablist", "aria-label": "Updates" });
-      const prev = btn("Back", { kind: "ghost" });
-      const next = btn("Next", {});
-      const earlier = h("div", { class: "wn-earlier" });
-      host.append(stage, kicker, title, copy, earlier, h("div", { class: "wn-nav" }, prev, dots, next));
-
-      const go = (dir) => {
-        const n = index + dir;
-        if (n < 0 || n >= list.length) return;
-        index = n;
-        show();
-      };
-      prev.addEventListener("click", () => go(-1));
-      next.addEventListener("click", () => {
-        if (index === list.length - 1) sheet.close();
-        else go(1);
-      });
-      const show = () => {
-        stop();
-        const s = list[index];
-        stage.replaceChildren();
-        earlier.replaceChildren();
-        if (s.earlier) {
-          stop = () => {};
-          stage.hidden = true;
-          kicker.textContent = "";
-          title.textContent = s.title;
-          copy.textContent = "";
-          copy.hidden = true;
-          earlier.append(...earlierList(s.earlier));
-        } else {
-          stage.hidden = false;
-          copy.hidden = false;
-          kicker.textContent = list.length > 1 ? `Version ${s.version} · ${index + 1} of ${list.length}` : `Version ${s.version}`;
-          title.textContent = s.title;
-          copy.textContent = s.body;
-          stop = illustrate(stage, s.art);
-        }
-        prev.disabled = index === 0;
-        const label = next.querySelector("span");
-        if (label) label.textContent = index === list.length - 1 ? "Done" : "Next";
-        dots.replaceChildren(...list.map((slide, i) => h("button", {
-          class: `wn-dot ${i === index ? "on" : ""}`,
-          type: "button",
-          role: "tab",
-          "aria-label": slide.title,
-          "aria-selected": i === index ? "true" : "false",
-          onclick: () => { index = i; show(); },
-        }, h("i"))));
-        dots.hidden = list.length < 2;
-      };
-      onKey = (e) => {
-        if (!document.body.contains(stage)) return;
-        if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); go(1); }
-        if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); go(-1); }
-      };
-      window.addEventListener("keydown", onKey, true);
-      let x0 = null;
-      stage.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
-      stage.addEventListener("pointerup", (e) => {
-        if (x0 == null) return;
-        const dx = e.clientX - x0;
-        if (dx > 48) go(-1);
-        else if (dx < -48) go(1);
-        x0 = null;
-      });
-      show();
+      host.append(h("div", { class: "wn-notes" }, ...notesList(all)));
+      if (partial) host.append(h("button", { type: "button", class: "btn ghost wn-all", text: "All updates", onclick: () => { sheet?.close(); openWhatsNew(); } }));
     },
   });
   sheet.content.parentElement.classList.add("wn-sheet");
   return sheet;
 }
 
-/** Older updates as plain text, newest first, grouped by version. */
-function earlierList(slides) {
+/** Updates as plain text, newest first, grouped by version. */
+function notesList(slides) {
   const byVersion = new Map();
   for (const s of slides) {
     if (!byVersion.has(s.version)) byVersion.set(s.version, []);
@@ -396,6 +317,50 @@ function earlierList(slides) {
     h("p", { class: "kicker", text: `Version ${v}` }),
     h("ul", {}, ...items.map((it) => h("li", {}, h("strong", { text: it.title }), " ", h("span", { text: it.body })))),
   ));
+}
+
+/** The banner after an update. It stays until tapped (opens the notes), swiped away (any direction) or closed with ✕. */
+export function showUpdateBanner(slides) {
+  document.querySelector(".wn-toast")?.remove();
+  if (!slides.length) return null;
+  let gone = false;
+  let x0 = null, y0 = 0, moved = false;
+  const el = h("div", { class: "wn-toast", role: "status" });
+  const dismiss = (dx = 0, dy = -40) => {
+    if (gone) return;
+    gone = true;
+    el.classList.remove("show", "dragging");
+    el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 300);
+  };
+  el.append(
+    h("button", { type: "button", class: "wn-toast-open", onclick: () => { if (moved) return; dismiss(); openWhatsNew(slides); } },
+      h("span", { text: `Updated to ${APP_VERSION}` }), h("b", { text: "What's new ›" })),
+    h("button", { type: "button", class: "wn-toast-x", "aria-label": "Dismiss", text: "✕", onclick: () => dismiss() }),
+  );
+  el.addEventListener("pointerdown", (e) => { if (e.target.closest(".wn-toast-x")) return; x0 = e.clientX; y0 = e.clientY; moved = false; el.classList.add("dragging"); });
+  el.addEventListener("pointermove", (e) => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0, dy = Math.min(0, e.clientY - y0);
+    if (Math.abs(dx) > 6 || dy < -6) moved = true;
+    el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
+  });
+  const end = (e) => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    x0 = null;
+    el.classList.remove("dragging");
+    if (Math.abs(dx) > 40) dismiss(dx > 0 ? 400 : -400, 0);
+    else if (dy < -24) dismiss();
+    else el.style.transform = "";
+    setTimeout(() => { moved = false; }, 0);
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  document.body.append(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("show")));
+  return el;
 }
 
 let announcing = false;
@@ -416,9 +381,5 @@ export async function announceIfUpdated(ctx) {
   await deviceSet("seenVersion", APP_VERSION);
   announcing = false;
   if (!slides.length) return;
-  toast(`App updated to version ${APP_VERSION}`, {
-    label: "What's new",
-    ms: 16000,
-    action: () => openWhatsNew(slides),
-  });
+  showUpdateBanner(slides);
 }

@@ -1,6 +1,6 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
-import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js?v=1131";
-import { art, artLabel, stripEmoji } from "./art.js?v=1131";
+import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js?v=1132";
+import { art, artLabel, stripEmoji } from "./art.js?v=1132";
 export { art, artLabel, stripEmoji };
 
 export function h(tag, attrs, ...kids) {
