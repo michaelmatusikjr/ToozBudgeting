@@ -1,4 +1,4 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear } from "../ui.js?v=1120";
+import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear, secHead } from "../ui.js?v=1120";
 import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=1120";
 import { deviceSet } from "../store.js?v=1120";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=1120";
@@ -1793,7 +1793,7 @@ function openBulkCat(ctx) {
     body: (host) => {
       const sel = categorySelect(budget, "", true);
       host.append(
-        h("p", { class: "hint", text: "Choose a category to apply to all selected transactions. Any splits will be replaced with this single category. Transaction types will update automatically (e.g. expense → payment) where applicable." }),
+        secHead("Category for all selected", { info: "Every selected transaction gets this one category. Splits are replaced, and types update where needed (for example, expense to payment)." }),
         sel, btn("Apply", { block: true, onClick: () => {
         const ids = [...ctx.ui.selected];
         const first = (budget.transactions || []).find((item) => ids.includes(item.id));

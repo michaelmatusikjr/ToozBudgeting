@@ -1131,7 +1131,7 @@ function openAssignPreview(ctx, month, result, all) {
       const paint = () => {
         const total = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
         const remaining = globalFree(ctx.budget(), month) - total;
-        const kids = [h("p", { class: "lede", text: "Review the suggested amounts below. Tap any amount to adjust it before confirming." })];
+        const kids = [secHead("Suggested amounts", { info: "Tap any amount to change it before you confirm." })];
         for (const a of result.assignments) {
           const cat = budget.categories.find((c) => c.id === a.categoryId);
           kids.push(h("div", { class: "line" }, h("span", { text: cat?.name || "Category" }), moneyButton(amounts[a.categoryId] || 0, (n) => {

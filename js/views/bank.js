@@ -1,5 +1,5 @@
 /** Settings > Bank sync: connect banks through Plaid (owners), map accounts, and sync. Uses the household sign-in. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog } from "../ui.js?v=1120";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, secHead } from "../ui.js?v=1120";
 import { formatTime } from "../time.js?v=1120";
 import { bankSettings, setBankLink, setBankSettings } from "../bankmap.js?v=1120";
 import {
@@ -66,7 +66,7 @@ async function paint(ctx, host, repaint, sheet) {
   const budget = ctx.budget();
   const settings = bankSettings(budget);
   const kids = [];
-  kids.push(h("p", { class: "lede", text: "New transactions from your banks come in on their own, for everyone in the household. Your bank sign-in goes to Plaid, never to this app or the sync server." }));
+  kids.push(secHead("Banks", { info: "New transactions from your banks come in on their own, for everyone in the household. Your bank sign-in goes to Plaid, never to this app or the sync server." }));
   if (offline) kids.push(h("p", { class: "error", text: offline }));
   if (s.error && !offline) kids.push(h("p", { class: "error", text: s.error }));
   if (!owner) kids.push(h("p", { class: "hint", text: access.canApply ? "Only a household owner can connect banks or choose where accounts go. You can sync." : "You have view-only access to bank sync." }));
