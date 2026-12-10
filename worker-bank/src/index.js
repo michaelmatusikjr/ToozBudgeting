@@ -16,14 +16,14 @@ import { HttpError, now, corsHeaders, json, readJson, meta, setMeta } from "./ht
 import {
   authSession, requireAction, signInGoogle, signInRedirect, redeemCode, signOut, meView, updateMe,
   listMembers, listHouseholdLog, createInvite, revokeInvite, updateMember, removeMember, renameHousehold, signInReady, ownerEmailCount, signInStart, lastSignInError, inviteInfo,
-  listBudgetAccess, setBudgetAccess,
+  listBudgetAccess, setBudgetAccess, isDbLimit, dbLimitError,
 } from "./auth.js";
 import { push, pull } from "./sync.js";
 import { purgeDeletedBudgets, listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
 import { householdRole, budgetRole, canTakeBankBatch } from "./roles.js";
 import { pushKey, pushStatus, pushSubscribe, pushUnsubscribe, pushTest, notifyNewTransactions } from "./notify.js";
 
-const VERSION = "2.3.0";
+const VERSION = "2.3.1";
 const DEFAULT_CAP = 10;
 const CHUNK = 400;
 const SYNC_LOCK_MS = 5 * 60000;
@@ -713,6 +713,7 @@ export function makeHandler({ fetchImpl } = {}) {
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message, ...(e.extra || {}) }, e.status, cors);
       console.log("server_error", path, String(e?.stack || e).slice(0, 500));
+      if (isDbLimit(e)) { const lim = dbLimitError(); return json({ error: lim.message, ...lim.extra }, lim.status, cors); }
       if (e instanceof PlaidError) return json({ error: e.message, code: e.code, requestId: e.requestId }, 502, cors);
       return json({ error: "Server error" }, 500, cors);
     }

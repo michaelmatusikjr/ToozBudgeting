@@ -24,7 +24,7 @@ export function renderAccounts(root, ctx) {
     ));
   }
 
-  view.append(sectionHeader("🏦 Checking · Savings · Cash", ro ? null : () => openNewAccount(ctx, false), "+ Add Account"));
+  view.append(sectionHeader("Cash accounts", ro ? null : () => openNewAccount(ctx, false), "+ Add"));
   if (!cash.length) view.append(h("div", { class: "acc-empty", text: "No accounts yet" }));
   else {
     const list = h("div", { class: "acc-list" });
@@ -32,7 +32,7 @@ export function renderAccounts(root, ctx) {
     view.append(list);
   }
 
-  view.append(sectionHeader("💳 Credit Cards", ro ? null : () => openNewAccount(ctx, true), "+ Add Card"));
+  view.append(sectionHeader("Credit cards", ro ? null : () => openNewAccount(ctx, true), "+ Add"));
   if (!cards.length) view.append(h("div", { class: "acc-empty", text: "No cards yet" }));
   else {
     const list = h("div", { class: "acc-list" });

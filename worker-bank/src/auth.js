@@ -25,9 +25,15 @@ export const ownerEmailCount = (env) => ownerEmails(env).length;
 
 /* ---------- Google ID tokens ---------- */
 
+/**
+ * Google's signing keys, cached in D1. The cache is best effort: when D1 can't be read or written (for example its
+ * daily free limit is used up) the keys still come straight from Google, so only a real fetch failure is reported
+ * as JWKS_UNREACHABLE. (Dec 6: a full D1 write quota showed up as "Couldn't reach Google".)
+ */
 async function googleKeys(env, fetchImpl, force = false) {
   if (!force) {
-    const cached = await meta(env, "google_jwks");
+    let cached = null;
+    try { cached = await meta(env, "google_jwks"); } catch { cached = null; }
     if (cached) {
       try {
         const o = JSON.parse(cached);
@@ -35,14 +41,26 @@ async function googleKeys(env, fetchImpl, force = false) {
       } catch { /* refetch */ }
     }
   }
-  const res = await fetchImpl(GOOGLE_CERTS_URL);
-  if (!res.ok) throw new HttpError(502, "Couldn’t reach Google to check the sign-in");
-  const data = await res.json();
-  const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get("Cache-Control") || "")?.[1] || 3600);
-  const keys = Array.isArray(data.keys) ? data.keys : [];
-  await setMeta(env, "google_jwks", JSON.stringify({ keys, exp: now() + Math.min(Math.max(maxAge, 300), 86400) * 1000 }));
+  let keys;
+  let maxAge = 3600;
+  try {
+    const res = await fetchImpl(GOOGLE_CERTS_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    maxAge = Number(/max-age=(\d+)/.exec(res.headers.get("Cache-Control") || "")?.[1] || 3600);
+    keys = Array.isArray(data.keys) ? data.keys : [];
+  } catch {
+    throw new HttpError(502, "Couldn’t reach Google to check the sign-in");
+  }
+  try { await setMeta(env, "google_jwks", JSON.stringify({ keys, exp: now() + Math.min(Math.max(maxAge, 300), 86400) * 1000 })); } catch { /* cache only */ }
   return keys;
 }
+
+/** D1 refuses reads or writes once the account's daily free limit is used up; say so plainly instead of "Server error". */
+export function isDbLimit(e) {
+  return /D1_ERROR/.test(String(e?.message || e)) && /(exceeded|limit)/i.test(String(e?.message || e));
+}
+export const dbLimitError = () => fail(503, "SERVER_LIMIT", "The sync server reached its daily limit. It resets at midnight UTC (6 PM Central). Try again after that.");
 
 /** A sign-in failure with a short reason code the app shows, e.g. "That sign-in expired. (EXPIRED)". */
 const fail = (status, code, message) => new HttpError(status, message, { code });
@@ -55,7 +73,7 @@ export async function verifyGoogleIdToken(env, fetchImpl, idToken, { nonce = nul
   try { header = jwtHeader(idToken); } catch { throw fail(401, "BAD_TOKEN", "That sign-in didn’t look right. Try again."); }
   if (header.alg !== "RS256" || !header.kid) throw fail(401, "BAD_ALG", "That sign-in didn’t look right. Try again.");
   let keys;
-  try { keys = await googleKeys(env, fetchImpl); } catch (e) { throw e instanceof HttpError ? fail(502, "JWKS_UNREACHABLE", e.message) : fail(502, "JWKS_UNREACHABLE", "Couldn’t reach Google to check the sign-in"); }
+  try { keys = await googleKeys(env, fetchImpl); } catch (e) { throw fail(502, "JWKS_UNREACHABLE", e instanceof HttpError ? e.message : "Couldn’t reach Google to check the sign-in"); }
   let jwk = keys.find((k) => k.kid === header.kid);
   if (!jwk) { keys = await googleKeys(env, fetchImpl, true); jwk = keys.find((k) => k.kid === header.kid); }
   if (!jwk) throw fail(401, "UNKNOWN_KEY", "Google’s sign-in key wasn’t recognized. Try again.");
@@ -346,7 +364,8 @@ export async function signInRedirect(env, req, fetchImpl) {
     await env.DB.prepare("INSERT INTO login_codes (code_hash, sealed, expires_at) VALUES (?, ?, ?)")
       .bind(await sha256Hex(code), await sealToken(env.TOKEN_ENC_KEY, "login-code", token), now() + CODE_MS).run();
     return back("signin=" + code);
-  } catch (e) {
+  } catch (caught) {
+    const e = isDbLimit(caught) ? dbLimitError() : caught;
     const code = e?.extra?.code || "ERROR";
     await noteSignInFailure(env, { via: "redirect", code, fields, ua: uaFamily(req) }, e);
     const msg = e instanceof HttpError ? e.message : "Sign-in failed";
