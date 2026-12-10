@@ -1,8 +1,8 @@
 /** What's new: toast on a real version change, then a carousel of short animated recreations. */
-import { h, art, openSheet, btn, toast } from "./ui.js?v=1130";
-import { APP_VERSION } from "./util.js?v=1130";
-import { deviceGet, deviceSet } from "./store.js?v=1130";
-import { ART } from "./wnArt.js?v=1130";
+import { h, art, openSheet, btn, toast } from "./ui.js?v=1131";
+import { APP_VERSION } from "./util.js?v=1131";
+import { deviceGet, deviceSet } from "./store.js?v=1131";
+import { ART } from "./wnArt.js?v=1131";
 
 const RELEASES = [
   {

@@ -2599,12 +2599,13 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 /* What's new illustrations (js/wnArt.js): theme colors only. */
 .wn-art { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); }
 .wn-art-svg { width: min(100%, 300px); height: auto; overflow: visible; }
-.wn-art .k { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: .82; }
+.wn-art .k { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .wn-art .ink2 { fill: none; stroke: var(--accent-ink); stroke-width: 2.4; stroke-linecap: round; }
-.wn-art .sf { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
-.wn-art .sfl { fill: none; stroke: var(--line); stroke-width: 1.5; }
+/* Soft duotone, like js/art.js: an accent wash under an ink outline, solid accent for the one detail. */
+.wn-art .sf { fill: color-mix(in srgb, var(--accent) 14%, var(--surface)); stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.wn-art .sfl { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .wn-art .ac { fill: var(--accent); }
-.wn-art .wa { fill: color-mix(in srgb, var(--accent) 20%, transparent); }
+.wn-art .wa { fill: color-mix(in srgb, var(--accent) 30%, transparent); }
 .wn-art .dash { stroke-dasharray: 4 6; animation: wnDash 1.2s linear infinite; }
 .wn-art .ring { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 100; transform: rotate(-90deg); transform-origin: 186px 80px; animation: wnRing 3.6s ease-in-out infinite; }
 .wn-art .coin { animation: wnCoin 3.6s ease-in-out infinite; opacity: 0; }
@@ -2649,3 +2650,4 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 .wn-ico .art { width: 30px; height: 30px; }
 @keyframes wnIcoIn { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .wn-ico { animation: none; } }
+.wn-art .keys .sf { stroke-width: 1.4; }

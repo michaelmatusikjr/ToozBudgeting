@@ -1,24 +1,24 @@
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1130";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1130";
-import { h, art, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1130";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1130";
-import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1130";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1130";
-import { renderAccounts } from "./views/accounts.js?v=1130";
-import { renderPayees, openSuggestions } from "./views/payees.js?v=1130";
-import { renderSettings } from "./views/settings.js?v=1130";
-import { registerSW, activateWaiting } from "./pwa.js?v=1130";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1130";
-import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1130";
-import { bankOnOpen } from "./banksync.js?v=1130";
-import { normalizeBudget } from "./mutate.js?v=1130";
-import { announceIfUpdated } from "./whatsnew.js?v=1130";
-import { startThemeClock } from "./theme.js?v=1130";
-import { describeStateChange } from "./changeLabel.js?v=1130";
-import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1130";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1130";
-import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1130";
-import { setTimeZoneOverride } from "./time.js?v=1130";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js?v=1131";
+import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js?v=1131";
+import { h, art, clear, icon, toast, closeAllModals, btn } from "./ui.js?v=1131";
+import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js?v=1131";
+import { renderBudget, openCover, openHistory } from "./views/budget.js?v=1131";
+import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js?v=1131";
+import { renderAccounts } from "./views/accounts.js?v=1131";
+import { renderPayees, openSuggestions } from "./views/payees.js?v=1131";
+import { renderSettings } from "./views/settings.js?v=1131";
+import { registerSW, activateWaiting } from "./pwa.js?v=1131";
+import { scheduleLocal, collectReminders, needsApproval } from "./notify.js?v=1131";
+import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js?v=1131";
+import { bankOnOpen } from "./banksync.js?v=1131";
+import { normalizeBudget } from "./mutate.js?v=1131";
+import { announceIfUpdated } from "./whatsnew.js?v=1131";
+import { startThemeClock } from "./theme.js?v=1131";
+import { describeStateChange } from "./changeLabel.js?v=1131";
+import { monthAccessible, globalFree, assignedAhead } from "./calc.js?v=1131";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js?v=1131";
+import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js?v=1131";
+import { setTimeZoneOverride } from "./time.js?v=1131";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 

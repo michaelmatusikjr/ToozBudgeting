@@ -1,19 +1,19 @@
-import { h, art, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, searchableSel, btnRow, secHead, infoBtn } from "../ui.js?v=1130";
-import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1130";
-import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1130";
-import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1130";
-import { requestPermission, scheduleLocal } from "../notify.js?v=1130";
-import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js?v=1130";
-import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1130";
-import { openWhatsNew } from "../whatsnew.js?v=1130";
-import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1130";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1130";
-import { openManageAccess } from "./access.js?v=1130";
-import { openActivity } from "./activity.js?v=1130";
-import { bankSection, openBankSheet } from "./bank.js?v=1130";
-import { householdSection, avatar } from "./household.js?v=1130";
-import { payeeSettingsCard } from "./payees.js?v=1130";
-import { getTimeZone, formatTime } from "../time.js?v=1130";
+import { h, art, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, searchableSel, btnRow, secHead, infoBtn } from "../ui.js?v=1131";
+import { APP_VERSION, toTitleCase, uid } from "../util.js?v=1131";
+import { exportData, deviceGet, deviceSet, importData } from "../store.js?v=1131";
+import { freshBudgetShell, copyCategories, addAccount, addCreditCard } from "../mutate.js?v=1131";
+import { requestPermission, scheduleLocal } from "../notify.js?v=1131";
+import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js?v=1131";
+import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js?v=1131";
+import { openWhatsNew } from "../whatsnew.js?v=1131";
+import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../theme.js?v=1131";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../account.js?v=1131";
+import { openManageAccess } from "./access.js?v=1131";
+import { openActivity } from "./activity.js?v=1131";
+import { bankSection, openBankSheet } from "./bank.js?v=1131";
+import { householdSection, avatar } from "./household.js?v=1131";
+import { payeeSettingsCard } from "./payees.js?v=1131";
+import { getTimeZone, formatTime } from "../time.js?v=1131";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();

@@ -19,9 +19,9 @@ The next step is a review, not a production change: open this branch locally and
 
 After he has reviewed it, the production steps below each need his OK at that moment.
 
-## Go-live order
+## Go-live order (finished)
 
-Stop before each production step and get Mickey's OK.
+**All done (marked finished Dec 10 with Mickey's OK).** The Worker is live past 2.2.0 (2.3.1 on Dec 10), the app on `main` is past the parity merge, and the YNAB data is loaded. Kept below for the record only; nothing here is waiting. Live deploys, migrations and D1 changes still need Mickey's OK each time.
 
 1. **Review the import locally.** This is the next step. Not a production step.
 2. **Skip the live-database backup.** Mickey said "Not yet, don't back up the database," and then said he wants to start fresh from YNAB.
@@ -187,5 +187,5 @@ Mickey's 13-point list. Done in 1.12.0:
 
 ## Dec 10 (later): 1.13.0
 - Worker 2.3.1 is deployed (health shows 2.3.1).
-- Illustrations, direction B "Soft duotone" (picked by Mickey): `js/art.js` holds the drawings (outline in currentColor, accent wash, accent detail). `h({text})`, `setText`, `btn`, sheet titles, context menus, toasts and the swipe menu turn a leading emoji in a label into its drawing (`artLabel`); `<option>` text just drops the emoji. Tabs, settings tabs and the bell call `art()` directly. Older What's new scenes in `js/wnArt.js` are not yet redrawn in this style.
+- Illustrations, direction B "Soft duotone" (picked by Mickey): `js/art.js` holds the drawings (outline in currentColor, accent wash, accent detail). `h({text})`, `setText`, `btn`, sheet titles, context menus, toasts and the swipe menu turn a leading emoji in a label into its drawing (`artLabel`); `<option>` text just drops the emoji. Tabs, settings tabs and the bell call `art()` directly. 1.13.1 restyled the What's new scenes in `js/wnArt.js` the same way (CSS only: `.sf` is an accent wash with an ink outline).
 - Number pad: the empty state used the class `empty`, which picked up the global `.empty` padding and made the amount area taller at $0.00. Renamed to `is-zero`.
