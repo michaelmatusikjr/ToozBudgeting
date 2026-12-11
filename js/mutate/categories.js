@@ -1,0 +1,272 @@
+// Budget mutations: categories, month notes, payees, groups and their order.
+import { uid, toTitleCase, round2, deepClone } from "../util.js";
+import { available } from "../calc.js";
+import { ensurePayee, prunePayees, originalsForCanonical } from "../payees.js";
+import { touch } from "./assign.js";
+import { ARCHIVE_RE, dateStamp, uniqueName } from "./accounts.js";
+
+export function addCategory(budget, { name, groupId, rollover, rolloverMax }) {
+  const titled = toTitleCase(name.trim());
+  if (!titled || !groupId) return { budget, error: "Name and group are required." };
+  if ((budget.categories || []).some((c) => c.name.toLowerCase() === titled.toLowerCase())) {
+    return { budget, error: `A category named "${titled}" already exists.` };
+  }
+  const roll = rollover === "return" || rollover === "max" ? rollover : "rollover";
+  const cat = {
+    id: uid(), groupId, name: titled, rollover: roll, archived: false,
+    rolloverMax: roll === "max" ? round2(rolloverMax || 0) : 0,
+    sort: nextSort(budget.categories),
+  };
+  return { budget: touch(budget, { categories: [...budget.categories, cat] }), cat };
+}
+
+export function archiveCategory(budget, catId, month) {
+  const cat = budget.categories.find((c) => c.id === catId);
+  if (!cat) return budget;
+  if (!cat.archived) {
+    let groups = budget.categoryGroups;
+    let uc = groups.find((g) => g.name === "Uncategorized");
+    if (!uc) { uc = { id: uid(), name: "Uncategorized", sort: nextSort(groups) }; groups = [...groups, uc]; }
+    const base = `(${dateStamp()}) ${cat.name}`;
+    const name = uniqueName(base, budget.categories.filter((c) => c.id !== cat.id).map((c) => c.name));
+    const avail = available(budget, cat.id, month);
+    const mb = deepClone(budget.monthlyBudgets || {});
+    if (avail > 0.001) {
+      mb[month] = mb[month] || {};
+      mb[month][cat.id] = round2((mb[month][cat.id] || 0) - avail);
+    }
+    return touch(budget, {
+      categoryGroups: groups,
+      monthlyBudgets: mb,
+      categories: budget.categories.map((c) => c.id === cat.id ? { ...c, archived: true, name, previousGroupId: c.groupId, groupId: uc.id } : c),
+    });
+  }
+  const stripped = cat.name.replace(ARCHIVE_RE, "");
+  const name = uniqueName(stripped, budget.categories.filter((c) => c.id !== cat.id).map((c) => c.name));
+  const groupId = budget.categoryGroups.some((g) => g.id === cat.previousGroupId) ? cat.previousGroupId : cat.groupId;
+  return touch(budget, { categories: budget.categories.map((c) => c.id === cat.id ? { ...c, archived: false, name, groupId } : c) });
+}
+
+export function deleteCategory(budget, catId) {
+  const used = (budget.transactions || []).some((tx) => tx.categoryId === catId || tx.splits?.some((sp) => sp.categoryId === catId));
+  if (used) return budget;
+  const mb = deepClone(budget.monthlyBudgets || {});
+  for (const mk of Object.keys(mb)) delete mb[mk][catId];
+  return touch(budget, { categories: budget.categories.filter((c) => c.id !== catId), monthlyBudgets: mb });
+}
+
+export function setMonthNote(budget, month, catId, text) {
+  const notes = deepClone(budget.categoryNotes || {});
+  notes[month] = { ...(notes[month] || {}) };
+  const t = (text || "").trim();
+  if (t) notes[month][catId] = t;
+  else delete notes[month][catId];
+  return touch(budget, { categoryNotes: notes });
+}
+
+export function setCanonical(budget, originalNames, canonicalName) {
+  const name = canonicalName.trim();
+  if (!name) return budget;
+  let payees = [...(budget.payees || [])];
+  for (const n of originalNames) payees = ensurePayee(payees, n, "");
+  payees = payees.map((p) => originalNames.includes(p.name) ? { ...p, canonicalName: name } : p);
+  return touch(budget, { payees: prunePayees(payees, budget.transactions) });
+}
+
+export function unmergeOriginal(budget, originalName) {
+  let payees = ensurePayee(budget.payees || [], originalName, "");
+  payees = payees.map((p) => p.name === originalName ? { ...p, canonicalName: p.name } : p);
+  return touch(budget, { payees: prunePayees(payees, budget.transactions) });
+}
+
+export function unmergeAll(budget) {
+  const payees = (budget.payees || []).map((p) => ({ ...p, canonicalName: p.name }));
+  return touch(budget, { payees: prunePayees(payees, budget.transactions) });
+}
+
+export function setPayeeCategory(budget, canonical, categoryId, which) {
+  const originals = originalsForCanonical(budget, canonical);
+  let payees = [...(budget.payees || [])];
+  for (const name of originals) {
+    const existing = payees.find((p) => p.name === name);
+    if (existing) {
+      payees = payees.map((p) => p.name === name ? {
+        ...p,
+        defaultCategoryId: which === "default" ? categoryId : (p.defaultCategoryId || ""),
+        suggestedCategoryId: which === "suggested" ? categoryId : (p.suggestedCategoryId || ""),
+      } : p);
+    } else {
+      payees.push({
+        id: uid(), name, canonicalName: canonical,
+        defaultCategoryId: which === "default" ? categoryId : "",
+        suggestedCategoryId: which === "suggested" ? categoryId : "",
+      });
+    }
+  }
+  return touch(budget, { payees });
+}
+
+export function rejectMerge(budget, names) {
+  const list = [...names].filter(Boolean);
+  const rejected = [...(budget.rejectedMerges || [])];
+  const add = (key) => { if (key && !rejected.includes(key)) rejected.push(key); };
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) add([list[i], list[j]].sort().join("|||"));
+  }
+  return touch(budget, { rejectedMerges: rejected });
+}
+
+export const DEFAULT_GROUPS = [
+  { id: "grp-bills", name: "Monthly Bills" },
+  { id: "grp-everyday", name: "Everyday Expenses" },
+  { id: "grp-savings", name: "Savings Goals" },
+];
+
+export const DEFAULT_CATS = [
+  { id: "cat-rent", groupId: "grp-bills", name: "Rent / Mortgage", rollover: "rollover" },
+  { id: "cat-electric", groupId: "grp-bills", name: "Electric", rollover: "rollover" },
+  { id: "cat-internet", groupId: "grp-bills", name: "Internet", rollover: "rollover" },
+  { id: "cat-groc", groupId: "grp-everyday", name: "Groceries", rollover: "rollover" },
+  { id: "cat-dining", groupId: "grp-everyday", name: "Dining Out", rollover: "rollover" },
+  { id: "cat-gas", groupId: "grp-everyday", name: "Gas", rollover: "rollover" },
+  { id: "cat-emerg", groupId: "grp-savings", name: "Emergency Fund", rollover: "rollover" },
+  { id: "cat-vac", groupId: "grp-savings", name: "Vacation", rollover: "rollover" },
+];
+
+export function clearPayeeCategories(budget) {
+  return touch(budget, {
+    payees: (budget.payees || []).map((p) => ({ ...p, defaultCategoryId: "", suggestedCategoryId: "" })),
+  });
+}
+
+export function confirmCategories(budget, ids) {
+  const set = new Set(ids);
+  return touch(budget, {
+    transactions: (budget.transactions || []).map((t) => set.has(t.id) ? { ...t, categoryConfirmed: true } : t),
+  });
+}
+
+function moveInList(list, index, dir) {
+  const j = index + dir;
+  if (index < 0 || j < 0 || j >= list.length) return list;
+  const next = list.slice();
+  const [item] = next.splice(index, 1);
+  next.splice(j, 0, item);
+  return next;
+}
+
+function bySort(a, b) {
+  const as = Number.isFinite(a.sort) ? a.sort : 0;
+  const bs = Number.isFinite(b.sort) ? b.sort : 0;
+  if (as !== bs) return as - bs;
+  return String(a.id || "").localeCompare(String(b.id || ""));
+}
+
+function reindexSort(list) {
+  return list.map((item, i) => ({ ...item, sort: i }));
+}
+
+function nextSort(list) {
+  return (list || []).reduce((m, x) => Math.max(m, Number.isFinite(x.sort) ? x.sort : -1), -1) + 1;
+}
+
+export function reindexIfNeeded(list) {
+  let max = list.reduce((m, x) => Math.max(m, Number.isFinite(x.sort) ? x.sort : -1), -1);
+  const filled = list.map((item) => {
+    if (Number.isFinite(item.sort)) return item;
+    max += 1;
+    return { ...item, sort: max };
+  });
+  return filled.sort(bySort);
+}
+
+export function setTransactionsCleared(budget, ids, cleared) {
+  const set = new Set(ids);
+  const on = !!cleared;
+  return touch(budget, {
+    transactions: (budget.transactions || []).map((t) => {
+      if (!set.has(t.id) || t.subtype === "starting_balance") return t;
+      return { ...t, cleared: on };
+    }),
+  });
+}
+
+export function placeGroup(budget, id, beforeGroupId) {
+  const groups = [...(budget.categoryGroups || [])].sort(bySort);
+  const idx = groups.findIndex((g) => g.id === id);
+  if (idx < 0 || beforeGroupId === id) return budget;
+  const [g] = groups.splice(idx, 1);
+  if (beforeGroupId) {
+    const newIdx = groups.findIndex((gg) => gg.id === beforeGroupId);
+    groups.splice(newIdx < 0 ? groups.length : newIdx, 0, g);
+  } else {
+    groups.push(g);
+  }
+  return touch(budget, { categoryGroups: reindexSort(groups) });
+}
+
+export function placeCategory(budget, id, targetGroupId, beforeCatId) {
+  const cats = [...(budget.categories || [])].sort(bySort);
+  const cat = cats.find((c) => c.id === id);
+  if (!cat || beforeCatId === id) return budget;
+  const others = cats.filter((c) => c.id !== id);
+  const updated = { ...cat, groupId: targetGroupId };
+  let newArr = [];
+  if (beforeCatId) {
+    others.forEach((c) => { if (c.id === beforeCatId) newArr.push(updated); newArr.push(c); });
+    if (!newArr.includes(updated)) newArr.push(updated);
+  } else {
+    const groupCats = others.filter((c) => c.groupId === targetGroupId);
+    const lastId = groupCats[groupCats.length - 1]?.id;
+    if (lastId) others.forEach((c) => { newArr.push(c); if (c.id === lastId) newArr.push(updated); });
+    else newArr = [...others, updated];
+  }
+  return touch(budget, { categories: reindexSort(newArr) });
+}
+
+export function addGroup(budget, name) {
+  const titled = toTitleCase((name || "").trim());
+  if (!titled) return budget;
+  if ((budget.categoryGroups || []).some((g) => g.name.toLowerCase() === titled.toLowerCase())) return budget;
+  return touch(budget, { categoryGroups: [...(budget.categoryGroups || []), { id: uid(), name: titled, sort: nextSort(budget.categoryGroups) }] });
+}
+
+export function renameGroup(budget, id, name) {
+  const titled = toTitleCase((name || "").trim());
+  if (!titled) return budget;
+  if ((budget.categoryGroups || []).some((g) => g.id !== id && g.name.toLowerCase() === titled.toLowerCase())) return budget;
+  return touch(budget, { categoryGroups: budget.categoryGroups.map((g) => g.id === id ? { ...g, name: titled } : g) });
+}
+
+export function deleteGroup(budget, id) {
+  const group = (budget.categoryGroups || []).find((g) => g.id === id);
+  if (!group || group.name === "Credit Card Payments" || group.name === "Uncategorized") return budget;
+  let groups = budget.categoryGroups.filter((g) => g.id !== id);
+  let uc = groups.find((g) => g.name === "Uncategorized");
+  if (!uc) { uc = { id: uid(), name: "Uncategorized", sort: nextSort(groups) }; groups = [...groups, uc]; }
+  return touch(budget, {
+    categoryGroups: groups,
+    categories: (budget.categories || []).map((c) => c.groupId === id ? { ...c, groupId: uc.id } : c),
+  });
+}
+
+export function moveGroup(budget, id, dir) {
+  const groups = [...(budget.categoryGroups || [])].sort(bySort);
+  const i = groups.findIndex((g) => g.id === id);
+  const next = moveInList(groups, i, dir);
+  if (next === groups) return budget;
+  return touch(budget, { categoryGroups: reindexSort(next) });
+}
+
+export function moveCategory(budget, id, dir) {
+  const cat = (budget.categories || []).find((c) => c.id === id);
+  if (!cat) return budget;
+  const all = [...budget.categories].sort(bySort);
+  const inGroup = all.filter((c) => c.groupId === cat.groupId);
+  const i = inGroup.findIndex((c) => c.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= inGroup.length) return budget;
+  const target = inGroup[j];
+  const beforeId = dir > 0 ? (inGroup[j + 1]?.id || null) : target.id;
+  return placeCategory(budget, id, cat.groupId, beforeId);
+}

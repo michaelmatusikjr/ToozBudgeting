@@ -1,147 +1,13 @@
 /**
  * What's new, text only: after an update a banner shows once at the top (tap = the unseen releases' notes, swipe or ✕ =
- * dismiss); Settings › What's new lists every release. To add a release, append { version, slides: [{ title, body }] }.
+ * dismiss); Settings › What's new lists every release. To add a release, append { version, slides: [{ title, body }] };
+ * keep the last 10 (drop the oldest).
  */
 import { h, openSheet } from "./ui.js";
 import { APP_VERSION } from "./util.js";
 import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
-  {
-    version: "1.2.0",
-    slides: [
-      {
-        title: "In is green. Out is red.",
-        body: "Income, refunds, and a card payment show as money in. Spending shows as money out, on the plan and in Activity.",
-      },
-      {
-        title: "Assign from the pad.",
-        body: "Tap a budgeted amount and type. The first digit replaces what was there, and the pad stays above the keyboard.",
-      },
-      {
-        title: "Reconcile to the statement.",
-        body: "Uncheck what hasn’t cleared. The difference follows the real balance, and Finish turns on when it matches.",
-      },
-      {
-        title: "Search stays put.",
-        body: "Name and amount sit together. Date and category sit underneath. Search keeps your place while the list narrows.",
-      },
-      {
-        title: "Cover only when it’s needed.",
-        body: "The month stays on one line. Cover shows up when a category is overspent, and it leaves when the month is whole.",
-      },
-      {
-        title: "Notices, groups, and goals.",
-        body: "The bell opens what needs you. Groups can be renamed and reordered. Goals sets every target in one place.",
-      },
-    ],
-  },
-  {
-    version: "1.3.0",
-    slides: [
-      {
-        title: "Fast taps stay put.",
-        body: "A quick double tap no longer zooms the page. Pinch with two fingers when you actually want a closer look.",
-      },
-      {
-        title: "The plan is a ledger.",
-        body: "Each category is a name and what’s left. Assigned and activity sit under it as words, not buttons. Ready to Assign is type, not a card.",
-      },
-      {
-        title: "One list, not a stack of cards.",
-        body: "Activity, accounts, payees, and settings share one surface. The filled button on a screen is the thing you came to do.",
-      },
-    ],
-  },
-  {
-    version: "1.3.1",
-    slides: [
-      {
-        title: "A full budget can open.",
-        body: "Thousands of transactions no longer freeze the plan. Activity shows the latest ones first, and you can show more.",
-      },
-    ],
-  },
-  {
-    version: "1.3.2",
-    slides: [
-      {
-        title: "Cover overspending properly.",
-        body: "Pick the categories the money comes from. The gap shrinks as you add them. A negative available amount moves money in, instead of opening cover.",
-      },
-    ],
-  },
-  {
-    version: "1.3.3",
-    slides: [
-      {
-        title: "Closing an account pulls the money first.",
-        body: "A leftover balance comes out of Ready to Assign and unspent categories, or you transfer what is left. A new category can roll over, return, or cap. Goal changes are written on the category note.",
-      },
-    ],
-  },
-  {
-    version: "1.4.0",
-    slides: [
-      {
-        title: "A theme, and a place for your eye.",
-        body: "Paper, Ink, and Dusk are built in. Custom is the background, the cards, the text, and one accent. Section titles sit on a band. Actions are buttons.",
-      },
-    ],
-  },
-  {
-    version: "1.4.1",
-    slides: [
-      {
-        title: "Payees are not accounts.",
-        body: "Account and card names stay off the payee list, and they are never offered as a merge. Suggestions stay open until you finish them or close the sheet.",
-      },
-    ],
-  },
-  {
-    version: "1.4.2",
-    slides: [
-      {
-        title: "A short goal stays on the row.",
-        body: "Underfunded goals are marked on the plan. They no longer raise a notice. The header no longer zooms or selects text.",
-      },
-    ],
-  },
-  {
-    version: "1.5.0",
-    slides: [
-      {
-        title: "One budget for the household.",
-        body: "Sign in with Google in Settings. Everyone you invite sees the same budget on every phone and computer, and changes show up for each other within a minute.",
-      },
-      {
-        title: "Banks for everyone.",
-        body: "Bank transactions come in once for the whole household. Owners connect banks and invite people. View-only people can look but not change anything.",
-      },
-    ],
-  },
-  {
-    version: "1.6.0",
-    slides: [
-      {
-        title: "Your budget, the way YNAB counts it.",
-        body: "Income comes straight from your transactions, so two phones adding income in the same month no longer overwrite each other. Credit card payment categories, Ready to Assign and every category now match YNAB month by month.",
-      },
-      {
-        title: "See who changed what.",
-        body: "Owners can open a budget's Activity in Settings → Budgets: who added, changed or deleted each item, and when. Access is set per budget, so someone can edit one budget and only view another.",
-      },
-    ],
-  },
-  {
-    version: "1.6.7",
-    slides: [
-      {
-        title: "A money check that runs itself.",
-        body: "Every dollar in your accounts should be in a category or in Ready to Assign. If they ever stop adding up, a money-check alert names the month it started, so a mistake is caught right away instead of weeks later.",
-      },
-    ],
-  },
   {
     version: "1.7.0",
     slides: [
@@ -264,6 +130,15 @@ const RELEASES = [
       {
         title: "What's new is plain text.",
         body: "What changed is now a short list instead of animated pages. Settings › What's new lists every update.",
+      },
+    ],
+  },
+  {
+    version: "1.13.3",
+    slides: [
+      {
+        title: "Tidier under the hood.",
+        body: "The app's code is split into smaller pieces so changes are quicker and safer to make. Nothing changes on screen.",
       },
     ],
   },

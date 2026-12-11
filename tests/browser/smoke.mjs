@@ -1,0 +1,73 @@
+// Browser smoke check (needs a real browser: ES module loading, the stylesheets and the service worker). Runs on GitHub
+// Actions: serves the repo, continues as Guest, restores the sample budget, opens every screen and a few sheets, and
+// fails on any page error, console error or missing file. Screenshots go to $SHOTS (default /tmp/smoke).
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { buildSampleBudget } from "../fixtures/sampleBudget.mjs";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const shots = process.env.SHOTS || "/tmp/smoke";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^\/+/, "") || "index.html";
+  try {
+    const body = await readFile(join(root, path.endsWith("/") ? path + "index.html" : path));
+    res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }).end(body);
+  } catch { res.writeHead(404).end("not found"); }
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+await mkdir(shots, { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
+page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`); });
+page.on("response", (r) => { if (r.url().startsWith(base) && r.status() >= 400) errors.push(`${r.status()} ${r.url().slice(base.length)}`); });
+const shot = (name) => page.screenshot({ path: join(shots, `${name}.png`) });
+const step = async (name, fn) => {
+  try { await fn(); } catch (e) { errors.push(`${name}: ${e.message.split("\n")[0]}`); }
+  await page.waitForTimeout(600);
+  await shot(name);
+  console.log(`${name}: ${(await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 120)))}`);
+};
+
+await step("01-start", () => page.goto(base, { waitUntil: "networkidle" }));
+await step("02-guest", () => page.getByRole("button", { name: "Continue as Guest" }).click());
+await step("03-restore", async () => {
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(buildSampleBudget())) });
+  await page.waitForTimeout(1500);
+});
+for (const nav of ["budget", "transactions", "accounts", "payees", "settings"]) {
+  await step(`10-${nav}`, async () => {
+    await page.evaluate((n) => { location.hash = "#" + n; }, nav);
+    await page.waitForTimeout(800);
+    const text = await page.evaluate(() => document.body.innerText.trim().length);
+    if (text < 40) throw new Error(`the ${nav} screen looks empty`);
+  });
+}
+await step("20-new-transaction", async () => {
+  await page.evaluate(() => { location.hash = "#transactions"; });
+  await page.waitForTimeout(500);
+  await page.keyboard.press("n");
+  await page.locator(".scrim").first().waitFor({ timeout: 3000 });
+});
+await step("21-shortcuts", async () => {
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("?");
+  await page.waitForTimeout(500);
+});
+await step("22-budget-again", async () => {
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { location.hash = "#budget"; });
+});
+
+await browser.close();
+server.close();
+if (errors.length) { console.log(`\nFAILED (${errors.length}):\n  ${errors.join("\n  ")}`); process.exit(1); }
+console.log("\nBrowser smoke check passed.");

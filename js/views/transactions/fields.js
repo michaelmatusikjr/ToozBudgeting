@@ -1,0 +1,167 @@
+// Transactions edit sheet helpers: category, account and transfer pickers, sign toggle, approval.
+import { h, toast } from "../../ui.js";
+import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, RTA } from "../../util.js";
+import { displayName, isAccountPayee } from "../../payees.js";
+import { needsApproval } from "../../notify.js";
+import { openTx } from "./edit.js";
+
+export function openMissingSide(ctx, tx) {
+  const budget = ctx.budget();
+  const card = isCard(budget, tx.accountId);
+  if (card) {
+    const from = tx.paymentFromAccountId || budget.accounts.find((a) => !a.archived)?.id;
+    const pay = ccPayCat(budget, tx.accountId);
+    if (!from || !pay) { toast("Pick the bank account on the card payment first"); return; }
+    openTx(ctx, { draft: true, date: tx.date, amount: Math.abs(tx.amount), accountId: from, categoryId: pay.id, type: "payment", payee: "" });
+    return;
+  }
+  const cat = (budget.categories || []).find((c) => c.id === tx.categoryId);
+  if (!cat?.creditCardId) { toast("This payment isn’t tied to a card"); return; }
+  openTx(ctx, { draft: true, date: tx.date, amount: Math.abs(tx.amount), accountId: cat.creditCardId, categoryId: makePayFrom(tx.accountId), type: "payment", payee: "" });
+}
+
+export function amountLabel(budget, tx) {
+  if (tx.type === "income") return fmt(Math.abs(tx.amount));
+  if (tx.type === "expense") return fmt(-Number(tx.amount));
+  if (tx.type === "transfer") return fmt(Number(tx.amount));
+  if (tx.type === "payment") return isCard(budget, tx.accountId) ? fmt(Math.abs(tx.amount)) : fmt(-Math.abs(tx.amount));
+  return fmt(tx.amount);
+}
+
+export const FIXED_CATEGORY = "Transfers and matched card payments keep their category. Edit or delete the payment instead.";
+
+export function categorySelect(budget, accountId, includeRta) {
+  const sel = h("select", { class: "input" });
+  sel.append(h("option", { value: "", text: "No category" }));
+  if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign (income)" }));
+  const card = (budget.creditCards || []).some((c) => c.id === accountId);
+  if (card) {
+    for (const a of budget.accounts.filter((a) => !a.archived)) sel.append(h("option", { value: makePayFrom(a.id), text: `Payment from ${a.name}` }));
+  }
+  for (const g of budget.categoryGroups) {
+    const og = h("optgroup", { label: g.name });
+    for (const c of budget.categories.filter((c) => c.groupId === g.id && !c.archived)) {
+      if (card && c.creditCardId) continue;
+      og.append(h("option", { value: c.id, text: c.name }));
+    }
+    sel.append(og);
+  }
+  return sel;
+}
+
+export function isPaymentCategory(budget, categoryId) {
+  return isPayFrom(categoryId) || (budget.categories || []).some((c) => c.id === categoryId && c.creditCardId);
+}
+
+export function hasUsableAccount(budget) {
+  return (budget.accounts || []).some((a) => !a.archived) || (budget.creditCards || []).some((c) => !c.archived);
+}
+
+export function accountSelectOptions(budget, includeId) {
+  const opts = [{ value: "", label: "Select..." }];
+  for (const a of budget.accounts || []) {
+    if (!a.archived || a.id === includeId) opts.push({ value: a.id, label: a.name, group: "Cash & Bank Accounts" });
+  }
+  for (const c of budget.creditCards || []) {
+    if (!c.archived || c.id === includeId) opts.push({ value: c.id, label: c.name, group: "Credit Cards" });
+  }
+  return opts;
+}
+
+export function catOptionsForAccount(budget, accountId, extraTop = []) {
+  const opts = [{ value: "", label: "No category" }, ...extraTop];
+  const card = (budget.creditCards || []).some((c) => c.id === accountId);
+  if (card) {
+    for (const a of (budget.accounts || []).filter((a) => !a.archived)) {
+      opts.push({ value: makePayFrom(a.id), label: `Payment from ${a.name}`, group: "Credit Card Payments" });
+    }
+  }
+  for (const g of budget.categoryGroups || []) {
+    for (const c of (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived && !(card && c.creditCardId))) {
+      opts.push({ value: c.id, label: c.name, group: g.name });
+    }
+  }
+  return opts;
+}
+
+export function transferSelectOptions(budget, accountId) {
+  const opts = [{ value: "", label: "None" }];
+  for (const a of budget.accounts || []) {
+    if (a.archived || a.id === accountId) continue;
+    opts.push({ value: a.id, label: a.name, group: "Cash & Bank Accounts" });
+  }
+  for (const c of budget.creditCards || []) {
+    if (c.archived || c.id === accountId) continue;
+    opts.push({ value: c.id, label: c.name, group: "Credit Cards" });
+  }
+  return opts;
+}
+
+export function splitCatOptions(budget) {
+  const opts = [{ value: "", label: "Category..." }];
+  for (const g of budget.categoryGroups || []) {
+    for (const c of (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived && !c.creditCardId)) {
+      opts.push({ value: c.id, label: c.name, group: g.name });
+    }
+  }
+  return opts;
+}
+
+export function payeeNames(budget) {
+  return [...new Set((budget.transactions || []).map((t) => displayName(budget, t.originalPayee || t.payee)).filter((n) => n && !isAccountPayee(budget, n)))];
+}
+
+/** One button: − (money out) or + (money in). A tap flips it. */
+export function signToggle(isRefund, onChange, { disabled = false } = {}) {
+  return h("button", {
+    type: "button",
+    class: `tx-sign ${isRefund ? "plus" : "minus"}`,
+    text: isRefund ? "+" : "−",
+    disabled: disabled || null,
+    "aria-label": isRefund ? "Money in. Tap for money out" : "Money out. Tap for money in",
+    onclick: () => onChange(!isRefund),
+  });
+}
+
+export function formCanSave(form, budget) {
+  const isPaymentTx = isPaymentCategory(budget, form.categoryId);
+  if (form.isTransfer && !isPaymentTx && !form.transferAccountId) return false;
+  const payeeOk = isPaymentTx || !!form.transferAccountId || !!(form.payee || "").trim();
+  if (!form.accountId || !payeeOk || !(Math.abs(Number(form.amount) || 0) > 0)) return false;
+  if (form.splits) {
+    const sum = form.splits.reduce((s, sp) => s + Math.abs(Number(sp.amount) || 0), 0);
+    return form.splits.length > 0
+      && form.splits.every((sp) => sp.categoryId && Number(sp.amount) > 0)
+      && Math.abs(sum - Math.abs(Number(form.amount) || 0)) < 0.005;
+  }
+  return true;
+}
+
+export function openTxApproval(ctx, txId) {
+  const found = findTxAnywhere(ctx, txId);
+  if (!found) {
+    ctx.go("transactions");
+    toast("That transaction isn't here anymore");
+    return;
+  }
+  const open = () => {
+    const live = (ctx.budget()?.transactions || []).find((t) => t.id === txId) || found.tx;
+    const ro = !!ctx.readOnly();
+    const showApproval = !ro && !!live.accountId && needsApproval(live);
+    ctx.go("transactions");
+    queueMicrotask(() => openTx(ctx, live, { approval: showApproval }));
+  };
+  if (found.budget.id !== ctx.state.activeBudgetId) {
+    ctx.commit({ ...ctx.state, activeBudgetId: found.budget.id, setupComplete: true }, { undo: false }).then(open);
+    return;
+  }
+  open();
+}
+
+function findTxAnywhere(ctx, txId) {
+  for (const b of ctx.state?.budgets || []) {
+    const tx = (b.transactions || []).find((t) => t.id === txId);
+    if (tx) return { budget: b, tx };
+  }
+  return null;
+}

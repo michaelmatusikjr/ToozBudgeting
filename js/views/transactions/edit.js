@@ -1,0 +1,428 @@
+// Transactions: the add/edit transaction sheet.
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, searchableSel, amountInput, append, clear } from "../../ui.js";
+import { fmt, todayKey, makePayFrom, RTA } from "../../util.js";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../../payees.js";
+import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction } from "../../mutate.js";
+import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
+import { accountSelectOptions, catOptionsForAccount, formCanSave, hasUsableAccount, isPaymentCategory, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions } from "./fields.js";
+
+export function openTx(ctx, existing, opts = {}) {
+  const budget = ctx.budget();
+  if (existing?.subtype === "starting_balance") {
+    const sheet = openSheet({
+      title: "🏦 Starting Balance",
+      body: (host) => {
+        append(host,
+          h("div", { class: "tx-lock-banner", text: "🔒 This is a Starting Balance transaction. It's permanently locked and cannot be edited or deleted." }),
+          btn("Close", { kind: "ghost", onClick: () => sheet.close() }),
+        );
+      },
+    });
+    return;
+  }
+  const editing = !!(existing?.id && !existing.draft);
+  const locked = editing && isLocked(budget, existing);
+  const form = {
+    date: existing?.date || todayKey(),
+    payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : "",
+    note: existing?.note || "",
+    amount: existing ? Math.abs(Number(existing.amount) || 0) : 0,
+    // "+" means money in: refunds and income.
+    isRefund: existing?.type === "income" || (existing?.type === "expense" && Number(existing.amount) < 0),
+    accountId: existing?.accountId || "",
+    categoryId: (() => {
+      if (existing?.type === "income") return RTA;
+      if (existing?.type === "payment") {
+        if (existing.paymentFromAccountId) return makePayFrom(existing.paymentFromAccountId);
+        if (existing.categoryId) return existing.categoryId;
+      }
+      return existing?.categoryId || "";
+    })(),
+    transferAccountId: existing?.transferAccountId || "",
+    isTransfer: !!existing?.transferAccountId || existing?.type === "transfer",
+    splits: existing?.splits ? existing.splits.map((s) => ({ ...s, amount: Math.abs(s.amount) })) : null,
+    type: existing?.type || "expense",
+    categoryConfirmed: existing?.categoryConfirmed,
+    preSplitCategoryId: "",
+    preSplitAmount: 0,
+  };
+  const sheet = openSheet({
+    title: existing?.draft ? "Enter the other side" : (editing ? "Edit Transaction" : "New Transaction"),
+    closeLabel: "Discard",
+    body: (host) => {
+      if (!editing && !existing?.draft && !hasUsableAccount(budget)) {
+        append(host,
+          h("p", { class: "tx-empty-acct", text: "Every transaction needs to be tied to an account or credit card, so the app can keep a running balance. Add one in Settings first." }),
+          btn("Go to Settings", { block: true, onClick: () => { sheet.close(); ctx.go("settings"); } }),
+        );
+        return;
+      }
+
+      const applyPayeeCategory = (name) => {
+        const displayed = displayName(budget, name.trim());
+        const def = payeeDefaultCategory(budget, displayed);
+        const sug = payeeSuggestedCategory(budget, displayed);
+        const autoCat = def || sug || "";
+        if (!form.splits && !form.categoryId && autoCat) {
+          form.categoryId = autoCat;
+          form.categoryConfirmed = !!def;
+        }
+      };
+
+      const save = () => {
+        if (!formCanSave(form, budget)) return;
+        if (form.splits?.length) {
+          const sum = form.splits.reduce((s, sp) => s + Math.abs(Number(sp.amount) || 0), 0);
+          if (Math.abs(sum - Math.abs(form.amount)) > 0.02) { toast("Splits have to add up to the amount"); return; }
+          if (form.splits.some((sp) => !sp.categoryId)) { toast("Each split needs a category"); return; }
+        }
+        const rtaType = form.isRefund ? "income" : "expense";
+        if (!form.isTransfer) form.transferAccountId = "";
+        const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? rtaType : (form.type === "income" ? "expense" : form.type)) };
+        const saveOp = payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
+        ctx.updateBudget((b) => {
+          const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
+          if (res.error) { toast(res.error); return b; }
+          sheet.close();
+
+          return res.budget;
+        }, { op: saveOp });
+      };
+
+      const cancelSplit = () => {
+        form.categoryId = form.preSplitCategoryId || (form.splits?.[0]?.categoryId || "");
+        form.amount = form.preSplitAmount || form.amount || 0;
+        form.splits = null;
+        form.preSplitCategoryId = "";
+        form.preSplitAmount = 0;
+        paint();
+      };
+
+      const paintBalance = () => {
+        const el = host.querySelector(".tx-split-bal");
+        if (!el || !form.splits) return;
+        const splitSum = form.splits.reduce((s, sp) => s + (Number(sp.amount) || 0), 0);
+        const remaining = Math.round((Math.abs(form.amount) - splitSum) * 100) / 100;
+        const balanced = Math.abs(remaining) < 0.005;
+        el.classList.toggle("ok", balanced);
+        el.querySelector(".tx-split-remain").textContent = balanced ? "✓ Balanced" : `${fmt(remaining)} remaining`;
+        el.querySelector(".tx-split-total").textContent = `Total: ${form.isRefund ? "+" : "−"}${fmt(Math.abs(form.amount))}`;
+      };
+
+      const refreshActions = () => {
+        const saveBtn = host.querySelector(".btn-row .btn.primary");
+        if (saveBtn) saveBtn.disabled = !formCanSave(form, budget) || !!ctx.readOnly();
+        const splitBtn = host.querySelector(".tx-split-toggle");
+        if (splitBtn) splitBtn.disabled = !form.amount;
+        paintBalance();
+      };
+
+      const payeeField = () => {
+        const wrap = h("div", { class: "tx-payee-wrap" });
+        const input = textInput({ value: form.payee, placeholder: "Who was it?" });
+        if (locked) input.disabled = true;
+        input.setAttribute("autocapitalize", "words");
+        input.setAttribute("autocorrect", "off");
+        input.setAttribute("spellcheck", "false");
+        const drop = h("div", { class: "tx-payee-drop" });
+        const closeDrop = () => { drop.replaceChildren(); drop.classList.remove("open"); };
+        const openDrop = () => {
+          const q = input.value.trim().toLowerCase();
+          drop.replaceChildren();
+          if (!q) { drop.classList.remove("open"); return; }
+          const matches = payeeNames(budget).filter((n) => n.toLowerCase().includes(q)).slice(0, 8);
+          if (!matches.length) { drop.classList.remove("open"); return; }
+          for (const name of matches) {
+            drop.append(h("button", { type: "button", class: "tx-payee-opt", text: name, onmousedown: (e) => {
+              e.preventDefault();
+              input.value = name;
+              form.payee = name;
+              applyPayeeCategory(name);
+              closeDrop();
+              paint();
+            }}));
+          }
+          drop.classList.add("open");
+          fitDrop();
+        };
+        // Keep the whole list above the keyboard, so its last name can be scrolled into view.
+        const fitDrop = () => {
+          if (!drop.classList.contains("open")) return;
+          const vv = window.visualViewport;
+          const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+          const room = bottom - input.getBoundingClientRect().bottom - 10;
+          drop.style.maxHeight = `${Math.max(96, Math.min(240, room))}px`;
+        };
+
+        input.addEventListener("input", () => {
+          form.payee = input.value;
+          applyPayeeCategory(input.value);
+          openDrop();
+          refreshActions();
+        });
+        input.addEventListener("focus", () => { window.visualViewport?.addEventListener("resize", fitDrop); openDrop(); });
+        input.addEventListener("blur", () => setTimeout(() => {
+          window.visualViewport?.removeEventListener("resize", fitDrop);
+          closeDrop();
+          const before = form.categoryId;
+          applyPayeeCategory(form.payee || "");
+          if (form.categoryId !== before) paint();
+        }, 150));
+        wrap.append(input, drop);
+        return field("Payee", wrap);
+      };
+
+      const splitEditor = () => {
+        const box = h("div", { class: "tx-split-ed" });
+        box.append(h("label", { class: "field-label", text: "Split Categories" }));
+        box.append(field("Total Transaction Amount", h("div", { class: "tx-amt-row" },
+          signToggle(form.isRefund, (refund) => { form.isRefund = refund; paint(); }),
+          h("div", { class: "tx-amt-box" },
+            amountInput({
+              value: Math.abs(form.amount) || 0,
+              placeholder: "0.00",
+              onChange: (v) => { form.amount = Math.abs(v); refreshActions(); },
+              onCommit: (v) => { form.amount = Math.abs(v); refreshActions(); },
+            }),
+          ),
+        )));
+        form.splits.forEach((sp, i) => {
+          const row = h("div", { class: "tx-split-ed-row" },
+            h("div", { class: "tx-split-ed-cat" }, searchableSel({
+              value: sp.categoryId,
+              placeholder: "Search...",
+              options: splitCatOptions(budget),
+              onChange: (v) => { sp.categoryId = v; refreshActions(); },
+            })),
+            h("div", { class: "tx-split-ed-amt" }, amountInput({
+              value: sp.amount || 0,
+              placeholder: "0.00",
+              onChange: (v) => { sp.amount = Math.abs(v); refreshActions(); },
+              onCommit: (v) => { sp.amount = Math.abs(v); refreshActions(); },
+            })),
+            h("button", {
+              type: "button", class: "tx-split-x", text: "×", "aria-label": "Remove split",
+              onclick: () => {
+                if (form.splits.length <= 1) return;
+                const next = form.splits.filter((_, j) => j !== i);
+                if (next.length === 1) cancelSplit();
+                else { form.splits = next; paint(); }
+              },
+            }),
+          );
+          box.append(row);
+        });
+        box.append(h("div", { class: "tx-split-ed-actions" },
+          h("button", { type: "button", class: "tx-split-add", text: "+ Add Category", onclick: () => { form.splits.push({ categoryId: "", amount: 0 }); paint(); } }),
+          h("button", { type: "button", class: "tx-split-cancel", text: "✕ Cancel Split", onclick: cancelSplit }),
+        ));
+        const splitSum = form.splits.reduce((s, sp) => s + (Number(sp.amount) || 0), 0);
+        const remaining = Math.round((Math.abs(form.amount) - splitSum) * 100) / 100;
+        const balanced = Math.abs(remaining) < 0.005;
+        box.append(h("div", { class: `tx-split-bal${balanced ? " ok" : ""}` },
+          h("span", { class: "tx-split-remain", text: balanced ? "✓ Balanced" : `${fmt(remaining)} remaining` }),
+          h("span", { class: "tx-split-total", text: `Total: ${form.isRefund ? "+" : "−"}${fmt(Math.abs(form.amount))}` }),
+        ));
+        return box;
+      };
+
+      let focusCategory = !!(opts.approval && existing && existing.accountId && !existing.categoryId && !existing.splits);
+
+      const approvalBox = () => {
+        const suggested = existing?.categoryId && existing.categoryConfirmed === false && !existing.splits;
+        const cat = (budget.categories || []).find((c) => c.id === existing?.categoryId);
+        const box = h("div", { class: "tx-approval" });
+        if (suggested) {
+          box.append(h("div", { class: "tx-approval-title", text: `🤔 Suggested: ${cat?.name || "Category"}` }));
+          box.append(h("div", { class: "tx-approval-actions" },
+            btn("✓ Approve", { kind: "good", onClick: () => {
+              ctx.updateBudget((b) => confirmCategories(b, [existing.id]), { op: opApprove(budget, existing) });
+              sheet.close();
+            } }),
+            btn("Choose another", { kind: "ghost", onClick: () => { focusCategory = true; paint(); } }),
+          ));
+        } else {
+          box.append(h("div", { class: "tx-approval-title", text: "❓ This transaction needs a category" }));
+        }
+        box.append(h("button", { type: "button", class: "tx-approval-notnow", text: "Not now", onclick: () => sheet.close() }));
+        return box;
+      };
+
+      const paint = () => {
+        const isPayment = isPaymentCategory(budget, form.categoryId);
+        const isTransfer = !!form.isTransfer;
+        const isSpecial = isPayment || isTransfer;
+        const kids = [];
+        if (opts.approval) kids.push(approvalBox());
+        if (locked) kids.push(h("div", { class: "tx-lock-banner", text: "🔒 This transaction is locked (reconciled). Category and note can still be edited." }));
+        if (existing?.draft) {
+          kids.push(h("p", { class: "lede", text: "This is the missing side of a card payment. Check the account and category, then add it." }));
+        }
+        const date = h("input", { class: "input", type: "date", value: form.date, disabled: locked || null });
+        date.addEventListener("change", () => { form.date = date.value; });
+        kids.push(field("Date", date));
+        kids.push(searchableSel({
+          label: "Account",
+          value: form.accountId,
+          placeholder: "Search accounts...",
+          disabled: locked,
+          options: accountSelectOptions(budget, form.accountId),
+          onChange: (v) => {
+            form.accountId = v;
+            form.categoryId = "";
+            form.splits = null;
+            if (form.transferAccountId === v) form.transferAccountId = "";
+            paint();
+          },
+        }));
+        if (!isPayment) {
+          // Transfers have no payee or category: the toggle swaps those for the account the money went to.
+          const sw = h("input", { type: "checkbox", class: "tx-xfer-input", checked: isTransfer, disabled: locked || null });
+          sw.addEventListener("change", () => {
+            form.isTransfer = sw.checked;
+            if (form.isTransfer) {
+              form.type = "transfer";
+              form.categoryId = "";
+              form.splits = null;
+            } else {
+              form.transferAccountId = "";
+              if (form.type === "transfer") form.type = "expense";
+            }
+            paint();
+          });
+          kids.push(h("label", { class: `tx-xfer${isTransfer ? " on" : ""}` },
+            h("span", { class: "tx-xfer-text", text: "Transfer between accounts" }),
+            sw,
+            h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
+          ));
+        }
+        if (isTransfer && !isPayment) {
+          kids.push(searchableSel({
+            label: "Transfer to",
+            value: form.transferAccountId || "",
+            placeholder: "Search accounts...",
+            disabled: locked,
+            options: transferSelectOptions(budget, form.accountId),
+            onChange: (v) => { form.transferAccountId = v; paint(); },
+          }));
+        }
+        if (!isPayment && !isTransfer) kids.push(payeeField());
+        if (!form.splits && !isTransfer) {
+          const openCat = focusCategory;
+          focusCategory = false;
+          kids.push(searchableSel({
+            label: "Category",
+            value: form.categoryId,
+            placeholder: form.accountId ? "Search categories..." : "Select account first",
+            disabled: locked && !form.categoryId,
+            autoOpen: openCat,
+            options: form.accountId
+              ? catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "→ Ready to Assign" }])
+              : [{ value: "", label: "Select account first" }],
+            onChange: (v) => {
+              // New money sent to Ready to Assign is usually income; the − button records money taken out.
+              if (v === RTA && form.categoryId !== RTA && !editing) form.isRefund = true;
+              form.categoryId = v; form.categoryConfirmed = true; focusCategory = false; paint();
+            },
+          }));
+        }
+        if (!form.splits) {
+          if (isSpecial) {
+            kids.push(amountInput({
+              label: "Amount",
+              value: form.amount,
+              placeholder: "0.00",
+              disabled: locked,
+              onChange: (v) => { form.amount = Math.max(0, v); refreshActions(); },
+              onCommit: (v) => { form.amount = Math.max(0, v); refreshActions(); },
+            }));
+          } else {
+            kids.push(field("Amount", h("div", { class: "tx-amt-row" },
+              signToggle(form.isRefund, (refund) => { if (!locked) { form.isRefund = refund; paint(); } }, { disabled: locked }),
+              h("div", { class: "tx-amt-box" },
+                amountInput({
+                  value: form.amount ? Math.abs(form.amount) : 0,
+                  placeholder: "0.00",
+                  disabled: locked,
+                  onChange: (v) => { form.amount = Math.abs(v); refreshActions(); },
+                  onCommit: (v) => { form.amount = Math.abs(v); refreshActions(); },
+                }),
+              ),
+            )));
+          }
+        }
+        if (!form.splits && form.accountId && !isSpecial && !locked) {
+          kids.push(h("button", {
+            type: "button",
+            class: "tx-split-toggle",
+            disabled: !form.amount,
+            text: "🔀 Split into multiple categories",
+            onclick: () => {
+              if (!form.amount) return;
+              form.preSplitCategoryId = form.categoryId;
+              form.preSplitAmount = form.amount;
+              form.splits = [{ categoryId: form.categoryId || "", amount: 0 }, { categoryId: "", amount: 0 }];
+              form.categoryId = "";
+              paint();
+            },
+          }));
+        }
+        if (form.splits) kids.push(splitEditor());
+        if (editing && existing.type === "payment" && existing.paymentLinkStatus && existing.paymentLinkStatus !== "linked" && !ctx.readOnly()) {
+          kids.push(h("button", { type: "button", class: "tx-split-toggle", text: "⛓️ Enter the other side of this payment", onclick: () => { sheet.close(); openMissingSide(ctx, existing); } }));
+        }
+        const note = h("input", { class: "input", type: "text", placeholder: "Add a note...", value: form.note || "" });
+        note.addEventListener("input", () => { form.note = note.value; });
+        kids.push(field("Note (optional)", note));
+        if (locked) {
+          if (!ctx.readOnly()) {
+            const actions = [h("div", { class: "btn-row tx-edit-actions" }, btn("Save & Close", { kind: "primary", onClick: () => {
+              const patch = { note: form.note };
+              if (form.categoryId) patch.categoryId = form.categoryId === RTA ? null : form.categoryId;
+              ctx.updateBudget((b) => updateTransaction(b, existing.id, patch), { op: opEditTx({ ...existing, ...patch }) });
+              sheet.close();
+            } }))];
+            actions.push(btn("Unreconcile", { kind: "ghost", block: true, onClick: () => {
+              confirmDialog({
+                title: "Unreconcile this transaction?",
+                message: "It will no longer be treated as reconciled, and you can edit or delete it.",
+                confirm: "Unreconcile",
+                onConfirm: () => {
+                  ctx.updateBudget((b) => {
+                    const res = unreconcileTransaction(b, existing.id);
+                    if (res.error) { toast(res.error); return b; }
+                    sheet.close();
+
+                    return res.budget;
+                  });
+                },
+              });
+            } }));
+            kids.push(h("div", { class: "tx-form-actions" }, ...actions));
+          }
+        } else if (!ctx.readOnly()) {
+          const actions = [];
+          if (editing) {
+            actions.push(h("div", { class: "btn-row tx-edit-actions" },
+              btn("Save & Close", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
+              btn("Delete", { kind: "danger", onClick: () => {
+                ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) });
+                sheet.close();
+
+              } }),
+            ));
+          } else {
+            actions.push(h("div", { class: "btn-row tx-edit-actions" },
+              btn("Save Transaction", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
+            ));
+          }
+          kids.push(h("div", { class: "tx-form-actions" }, ...actions));
+        }
+        clear(host);
+        append(host, ...kids);
+      };
+      paint();
+    },
+  });
+  sheet.content.parentElement?.classList.add("tx-sheet");
+}

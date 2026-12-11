@@ -1,0 +1,276 @@
+// Accounts screen: the list, its rows and menus, rename and account actions.
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, btnRow } from "../../ui.js";
+import { fmt, isCard, monthKey, ccPayCat } from "../../util.js";
+import { accountBalances, available, lastReconciledDate, daysSince } from "../../calc.js";
+import { renameAccount, archiveAccount, deleteAccount } from "../../mutate.js";
+import { openBalanceResolution, openOverdrawn, openTransfer } from "./balance.js";
+import { openNewAccount, openReconcile } from "./reconcile.js";
+
+export function renderAccounts(root, ctx) {
+  const budget = ctx.budget();
+  const bal = accountBalances(budget);
+  const ro = !!ctx.readOnly();
+  const cash = (budget.accounts || []).filter((a) => !a.archived);
+  const cards = (budget.creditCards || []).filter((c) => !c.archived);
+  const archived = [
+    ...(budget.accounts || []).filter((a) => a.archived).map((a) => ({ ...a, isCard: false })),
+    ...(budget.creditCards || []).filter((c) => c.archived).map((c) => ({ ...c, isCard: true })),
+  ];
+  const totalCash = cash.reduce((s, a) => s + (bal[a.id] || 0), 0);
+
+  const view = h("div", { class: "acc-view" });
+  if (cash.length) {
+    view.append(h("div", { class: "acc-total" },
+      h("div", { class: "acc-total-label", text: "Total Cash Balance" }),
+      h("div", { class: "acc-total-amt", text: fmt(totalCash) }),
+    ));
+  }
+
+  view.append(sectionHeader("Cash accounts", ro ? null : () => openNewAccount(ctx, false), "+ Add"));
+  if (!cash.length) view.append(h("div", { class: "acc-empty", text: "No accounts yet" }));
+  else {
+    const list = h("div", { class: "acc-list" });
+    cash.forEach((a, i) => list.append(accountRow(ctx, a, bal[a.id] || 0, false, i === cash.length - 1)));
+    view.append(list);
+  }
+
+  view.append(sectionHeader("Credit cards", ro ? null : () => openNewAccount(ctx, true), "+ Add"));
+  if (!cards.length) view.append(h("div", { class: "acc-empty", text: "No cards yet" }));
+  else {
+    const list = h("div", { class: "acc-list" });
+    cards.forEach((c, i) => list.append(accountRow(ctx, c, bal[c.id] || 0, true, i === cards.length - 1)));
+    view.append(list);
+  }
+
+  if (archived.length) {
+    const open = !!ctx.ui.showArchived;
+    const wrap = h("div", { class: "acc-archived" });
+    wrap.append(h("button", {
+      class: "acc-archived-toggle", type: "button",
+      onclick: () => { ctx.ui.showArchived = !open; ctx.render(); },
+    },
+      h("span", { class: "acc-archived-label", text: `🗂 Archived (${archived.length})` }),
+      h("span", { class: "acc-archived-chev", text: open ? "▲" : "▼" }),
+    ));
+    if (open) {
+      const list = h("div", { class: "acc-list acc-list-archived" });
+      archived.forEach((item, i) => list.append(archivedRow(ctx, item, i === archived.length - 1)));
+      wrap.append(list);
+    }
+    view.append(wrap);
+  }
+
+  root.append(view);
+
+  if (ctx.ui.focusAccount) {
+    const id = ctx.ui.focusAccount;
+    ctx.ui.focusAccount = null;
+    const item = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === id);
+    if (item) openReconcile(ctx, item, isCard(budget, id), bal[id] || 0);
+  }
+}
+
+function sectionHeader(label, onAdd, addLabel) {
+  return h("div", { class: "acc-sec-head" },
+    h("div", { class: "acc-sec-label", text: label }),
+    onAdd ? btn(addLabel, { kind: "primary small", onClick: onAdd }) : null,
+  );
+}
+
+function accountMenuItems(ctx, a, card) {
+  const budget = ctx.budget();
+  const items = [
+    { label: "📊 View Transactions", onClick: () => ctx.go("transactions", { accountId: a.id }) },
+    { label: "⚖️ Reconcile", edit: true, onClick: () => openReconcile(ctx, a, card, accountBalances(budget)[a.id] || 0) },
+  ];
+  if (!card) items.push({ label: "💸 Transfer Money", edit: true, onClick: () => openTransfer(ctx, a.id) });
+  items.push(
+    { label: "✏️ Rename", edit: true, onClick: () => openRename(ctx, a, card) },
+    { label: "🗂 Archive", edit: true, onClick: () => requestAccountAction(ctx, a, card, "archive") },
+    { label: "🗑 Delete", danger: true, edit: true, onClick: () => requestAccountAction(ctx, a, card, "delete") },
+  );
+  return items;
+}
+
+function accountRow(ctx, a, balance, card, last) {
+  const budget = ctx.budget();
+  const recDate = lastReconciledDate(budget, a.id);
+  const recLabel = recDate ? `✅ ${daysSince(recDate)}d ago` : "Never reconciled";
+  const row = h("div", { class: `acc-row${last ? " last" : ""}`, tabindex: "0" });
+  const meta = h("div", { class: "acc-meta" });
+  if (!card) {
+    meta.append(
+      h("span", { class: "acc-type", text: a.type || "Account" }),
+      h("span", { text: " · " }),
+      h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }),
+    );
+  } else {
+    meta.append(
+      h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }),
+      h("span", { text: " · " }),
+      h("span", { class: balance > 0 ? "acc-owed" : "acc-paid", text: balance > 0.005 ? `${fmt(balance)} owed` : balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }),
+    );
+  }
+  const amt = h("button", {
+    class: `acc-bal${card && balance > 0 ? " owed" : card ? " paid" : ""}`,
+    type: "button",
+    text: card ? (balance > 0.005 ? `-${fmt(balance)}` : balance < -0.005 ? fmt(-balance) : "$0.00") : fmt(balance),
+    onclick: (e) => { e.stopPropagation(); ctx.go("transactions", { accountId: a.id }); },
+  });
+  row.append(h("div", { class: "acc-main" }, h("div", { class: "acc-name", text: a.name }), meta), amt);
+  bindContextMenu(row, () => accountMenuItems(ctx, a, card), { readOnly: !!ctx.readOnly() });
+  return row;
+}
+
+function archivedRow(ctx, item, last) {
+  const hasTx = ((ctx.budget().transactions || []).some((t) => t.accountId === item.id));
+  const row = h("div", { class: `acc-row acc-row-archived${last ? " last" : ""}`, tabindex: "0" });
+  row.append(h("div", { class: "acc-main" },
+    h("div", { class: "acc-name", text: item.name }),
+    h("div", { class: "acc-meta" }, h("span", { class: "acc-type", text: item.isCard ? "Credit Card" : (item.type || "Account") })),
+  ));
+  bindContextMenu(row, () => [
+    { label: "↩ Restore", edit: true, onClick: () => requestAccountAction(ctx, item, item.isCard, "archive") },
+    ...(!hasTx ? [{ label: "🗑 Delete", danger: true, edit: true, onClick: () => requestAccountAction(ctx, item, item.isCard, "delete") }] : []),
+  ], { readOnly: !!ctx.readOnly() });
+  return row;
+}
+
+function openRename(ctx, a, card) {
+  const budget = ctx.budget();
+  const input = textInput({ value: a.name });
+  input.setAttribute("autofocus", "");
+  const err = h("div", { class: "acc-form-err" });
+  const save = () => {
+    const name = input.value.trim();
+    err.textContent = "";
+    if (!name) { err.textContent = "Name is required."; return; }
+    const list = card ? budget.creditCards : budget.accounts;
+    if (list.some((x) => x.id !== a.id && x.name.toLowerCase() === name.toLowerCase())) {
+      err.textContent = `"${name}" already exists.`;
+      return;
+    }
+    ctx.updateBudget((b) => renameAccount(b, a.id, card, name));
+    sheet.close();
+  };
+  input.addEventListener("input", () => { err.textContent = ""; });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+  const sheet = openSheet({
+    title: `Rename ${card ? "Card" : "Account"}`,
+    closeLabel: "Discard",
+    body: (host) => {
+      host.append(
+        field("New Name", input),
+        err,
+        btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, { label: "Save", onClick: save }),
+      );
+      input.focus();
+    },
+  });
+}
+
+function requestAccountAction(ctx, account, card, action, skipReconcile) {
+  const budget = ctx.budget();
+  const a = [...(budget.accounts || []), ...(budget.creditCards || [])].find((x) => x.id === account.id) || account;
+  if (a.archived && action === "archive") {
+    ctx.updateBudget((b) => archiveAccount(b, a.id, card));
+    toast("Restored");
+    return;
+  }
+  const txs = (budget.transactions || []).filter((t) => t.accountId === a.id);
+  const uncat = txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
+  if (uncat.length) {
+    const verb = action === "delete" ? "delete" : "archive";
+    const actionLabel = action === "delete" ? "Delete" : "Archive";
+    const count = uncat.length;
+    const sheet = openSheet({
+      title: `Cannot ${actionLabel} "${a.name}"`,
+      body: (host) => {
+        const who = count !== 1 ? "are" : "is";
+        host.append(
+          h("p", { class: "acc-modal-lede" },
+            h("strong", { text: `${count} transaction${count !== 1 ? "s" : ""}` }),
+            h("span", { text: ` on this account ${who} missing a category or have an unconfirmed category. All transactions must be categorized and confirmed before you can ${actionLabel.toLowerCase()} it.` }),
+          ),
+          btnRow(
+            { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
+            { label: "Review Transactions", onClick: () => { sheet.close(); ctx.go("transactions", { accountId: a.id, attention: true }); } },
+          ),
+        );
+      },
+    });
+    return;
+  }
+  if (!txs.length && action === "delete") {
+    confirmDialog({
+      title: `Delete ${a.name}?`,
+      message: "This cannot be undone. You can still undo it from the top bar until you leave.",
+      confirm: "Delete",
+      danger: true,
+      onConfirm: () => {
+        ctx.updateBudget((b) => deleteAccount(b, a.id, card));
+
+      },
+    });
+    return;
+  }
+  if (action === "archive" && !skipReconcile) {
+    const openTxs = txs.filter((t) => !t.reconciled);
+    if (openTxs.length) {
+      openReconcile(ctx, a, card, accountBalances(budget)[a.id] || 0, () => requestAccountAction(ctx, a, card, action, true));
+      return;
+    }
+  }
+  const balance = accountBalances(ctx.budget())[a.id] || 0;
+  if (card) {
+    if (balance <= 0.005) {
+      ctx.updateBudget((b) => archiveAccount(b, a.id, true));
+
+      return;
+    }
+    const pay = ccPayCat(ctx.budget(), a.id);
+    const setAside = pay ? available(ctx.budget(), pay.id, monthKey()) : 0;
+    if (setAside >= balance - 0.005) {
+      ctx.updateBudget((b) => archiveAccount(b, a.id, true));
+
+      return;
+    }
+    const short = balance - Math.max(0, setAside);
+    const actionLabel = action === "delete" ? "Delete" : "Archive";
+    const setAsideAmt = Math.max(0, setAside);
+    const sheet = openSheet({
+      title: `Cannot ${actionLabel} "${a.name}"`,
+      body: (host) => {
+        host.append(
+          h("p", { class: "acc-modal-lede" },
+            h("strong", { text: a.name }),
+            h("span", { text: " still has " }),
+            h("strong", { class: "acc-err-amt", text: fmt(balance) }),
+            h("span", { text: " owed, but your payment category only has " }),
+            h("strong", { class: "acc-err-amt", text: fmt(setAsideAmt) }),
+            h("span", { text: " set aside — a shortfall of " }),
+            h("strong", { class: "acc-err-amt", text: fmt(short) }),
+            h("span", { text: "." }),
+          ),
+          h("p", { class: "acc-modal-lede" },
+            h("span", { text: "Budget an additional " }),
+            h("strong", { text: fmt(short) }),
+            h("span", { text: ` to the ${a.name} payment category, then pay off the card balance before attempting to ${actionLabel.toLowerCase()} it.` }),
+          ),
+          btn("OK", { block: true, onClick: () => sheet.close() }),
+        );
+      },
+    });
+    return;
+  }
+  if (Math.abs(balance) < 0.005) {
+    ctx.updateBudget((b) => action === "delete" ? deleteAccount(b, a.id, false) : archiveAccount(b, a.id, false));
+
+    return;
+  }
+  if (balance < -0.005) {
+    openOverdrawn(ctx, a, action, balance);
+    return;
+  }
+  openBalanceResolution(ctx, a, action, balance);
+}

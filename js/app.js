@@ -1,11 +1,12 @@
+// App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js";
-import { loadState, saveState, subscribe, exportData, importData, deviceGet, deviceSet } from "./store.js";
-import { h, art, clear, icon, toast, closeAllModals, btn } from "./ui.js";
+import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
+import { h, art, clear, toast, closeAllModals, btn } from "./ui.js";
 import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js";
-import { renderBudget, openCover, openHistory } from "./views/budget.js";
-import { renderTransactions, openTx, applyTxNav, openMissingSide, openDupes, openTxApproval } from "./views/transactions.js";
+import { renderBudget, openHistory } from "./views/budget.js";
+import { renderTransactions, openTx, applyTxNav } from "./views/transactions.js";
 import { renderAccounts } from "./views/accounts.js";
-import { renderPayees, openSuggestions } from "./views/payees.js";
+import { renderPayees } from "./views/payees.js";
 import { renderSettings } from "./views/settings.js";
 import { registerSW, setBusyCheck } from "./pwa.js";
 import { scheduleLocal, collectReminders, needsApproval } from "./notify.js";
@@ -19,6 +20,7 @@ import { monthAccessible, globalFree, assignedAhead } from "./calc.js";
 import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
+import { flushPendingTxApprove, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
@@ -39,7 +41,7 @@ function accountUser(acct) {
 
 let pendingRemote = false;
 
-const ctx = {
+export const ctx = {
   state: null,
   account: null,
   month: monthKey(),
@@ -261,7 +263,8 @@ const pullText = (undo) => {
   const what = ctx.undoLabel(!undo);
   return `${undo ? "Undo" : "Redo"}${what ? ` · ${what}` : ""}`;
 };
-const UNDO_ARM = 96; // px of sideways drag before the button is "armed"
+const UNDO_ARM = 96;
+ // px of sideways drag before the button is "armed"
 
 /**
  * Swipe the bottom toolbar: left = undo, right = redo. A button grows in from the edge the finger moves away from;
@@ -451,172 +454,6 @@ async function paintInner() {
   else if (ctx.nav === "payees") renderPayees(view, ctx);
   else await renderSettings(view, ctx);
   flushPendingTxApprove();
-}
-
-function flushPendingTxApprove() {
-  const id = ctx.ui.pendingTxApprove;
-  if (!id || !ctx.budget() || !ctx.state?.setupComplete) return;
-  ctx.ui.pendingTxApprove = null;
-  history.replaceState(null, "", "#transactions");
-  queueMicrotask(() => openTxApproval(ctx, id));
-}
-
-
-function runAlertAction(ctx, n) {
-  if (n.kind === "unconfirmed") {
-    const ids = (n.items || []).map((i) => i.txId).filter(Boolean);
-    if (ids.length === 1) openTxApproval(ctx, ids[0]);
-    else ctx.go("transactions", { attention: true });
-    return;
-  }
-  if (n.kind === "merge") {
-    ctx.go("payees");
-    queueMicrotask(() => openSuggestions(ctx));
-    return;
-  }
-  if (n.kind === "overspend") {
-    const mk = n.targetMonth || String(n.id || "").split(":")[1];
-    if (mk) ctx.month = mk;
-    ctx.go("budget");
-    queueMicrotask(() => openCover(ctx, mk || ctx.month));
-    return;
-  }
-  if (n.kind === "moneycheck") {
-    if (n.targetMonth) ctx.month = n.targetMonth;
-    ctx.go("budget");
-    return;
-  }
-  if (n.kind === "payment") {
-    const id = String(n.id || "").replace(/^payment:/, "");
-    const tx = (ctx.budget().transactions || []).find((t) => t.id === id);
-    if (tx) openMissingSide(ctx, tx);
-    else toast("That payment is already matched");
-    return;
-  }
-  if (n.kind === "cc") {
-    ctx.go("budget");
-    return;
-  }
-  if (n.kind === "reconcile") {
-    const id = String(n.id || "").replace(/^recon:/, "");
-    ctx.ui.focusAccount = id;
-    ctx.go("accounts");
-    return;
-  }
-  if (n.kind === "fuzzy") {
-    ctx.go("transactions");
-    queueMicrotask(() => openDupes(ctx));
-  }
-}
-
-function renderNotifPanel(ctx, notes) {
-  const close = () => { ctx.ui.notifOpen = false; ctx.ui.expandedNotifId = null; ctx.render(); };
-  const overlay = h("div", { class: "notif-overlay", onclick: (e) => { if (e.target === overlay) close(); } });
-  const modal = h("div", { class: "notif-modal", role: "dialog", "aria-modal": "true", "aria-label": "Notifications" });
-  const title = `🔔 Notifications${notes.length ? ` (${notes.length})` : ""}`;
-  modal.append(h("div", { class: "notif-head" },
-    h("div", { class: "notif-title", text: title }),
-    h("button", { class: "notif-close", type: "button", "aria-label": "Close", text: "✕", onclick: close }),
-  ));
-  if (!notes.length) {
-    modal.append(h("div", { class: "notif-empty" },
-      h("div", { class: "notif-empty-ico", text: "✅" }),
-      h("div", { text: "No active notifications" }),
-    ));
-  } else {
-    const list = h("div", { class: "notif-list" });
-    notes.forEach((n, i) => {
-      const expanded = ctx.ui.expandedNotifId === n.id;
-      const row = h("div", { class: "notif-item" + (i < notes.length - 1 ? " split" : "") });
-      row.append(h("button", {
-        class: "notif-row" + (expanded ? " on" : ""),
-        type: "button",
-        onclick: () => { ctx.ui.expandedNotifId = expanded ? null : n.id; ctx.render(); },
-      },
-        h("span", { class: "notif-ico", text: n.icon || "🔔" }),
-        h("div", { class: "notif-main" },
-          h("div", { class: "notif-subject", text: n.title }),
-          n.tag ? h("div", { class: "notif-tag", text: n.tag }) : null,
-        ),
-        h("span", { class: "notif-chev", text: expanded ? "▲" : "▼" }),
-      ));
-      if (expanded) {
-        const detail = h("div", { class: "notif-detail" },
-          n.body ? h("div", { class: "notif-text", text: n.body }) : null,
-        );
-        if (n.items?.length) {
-          const items = h("div", { class: "notif-items" });
-          for (const item of n.items) {
-            if (item.more) {
-              items.append(h("div", { class: "notif-more", text: item.label }));
-              continue;
-            }
-            items.append(h("button", {
-              class: "notif-subitem",
-              type: "button",
-              onclick: () => { close(); if (item.txId) openTxApproval(ctx, item.txId); else item.onClick?.(ctx, item); },
-              text: item.label,
-            }));
-          }
-          detail.append(items);
-        }
-        if (n.action) {
-          detail.append(btn(n.action.label, {
-            kind: n.action.color || "primary",
-            onClick: () => { close(); runAlertAction(ctx, n); },
-          }));
-        }
-        row.append(detail);
-      }
-      list.append(row);
-    });
-    modal.append(list);
-  }
-  overlay.append(modal);
-  return overlay;
-}
-
-
-function renderShortcuts(ctx) {
-  const close = () => { ctx.ui.showShortcuts = false; ctx.render(); };
-  const rows = [
-    { heading: "Navigation" },
-    { keys: ["G", "B"], desc: "Go to Budget" },
-    { keys: ["G", "T"], desc: "Go to Transactions" },
-    { keys: ["G", "A"], desc: "Go to Accounts" },
-    { keys: ["G", "P"], desc: "Go to Payees" },
-    { keys: ["G", "S"], desc: "Go to Settings" },
-    { heading: "Budget" },
-    { keys: ["←"], desc: "Previous month" },
-    { keys: ["→"], desc: "Next month" },
-    { heading: "Transactions" },
-    { keys: ["N"], desc: "New transaction" },
-    { keys: ["/"], desc: "Focus search" },
-    { heading: "General" },
-    { keys: ["⌘", "Z"], desc: "Undo" },
-    { keys: ["⌘", "⇧", "Z"], desc: "Redo" },
-    { keys: ["Esc"], desc: "Close modal / panel" },
-    { keys: ["?"], desc: "Show this help" },
-  ];
-  const overlay = h("div", { class: "notif-overlay", onclick: (e) => { if (e.target === overlay) close(); } });
-  const modal = h("div", { class: "notif-modal sc-modal", role: "dialog", "aria-modal": "true", "aria-label": "Keyboard Shortcuts" });
-  modal.append(h("div", { class: "notif-head" },
-    h("div", { class: "notif-title", text: "⌨️ Keyboard Shortcuts" }),
-    h("button", { class: "notif-close", type: "button", "aria-label": "Close", text: "✕", onclick: close }),
-  ));
-  rows.forEach((row, i) => {
-    if (row.heading) {
-      modal.append(h("div", { class: "sc-h" + (i === 0 ? " first" : ""), text: row.heading }));
-    } else {
-      modal.append(h("div", { class: "sc-row" },
-        h("span", { class: "sc-desc", text: row.desc }),
-        h("div", { class: "sc-keys" }, ...row.keys.map((k) => h("kbd", { class: "sc-key", text: k }))),
-      ));
-    }
-  });
-  modal.append(h("div", { class: "sc-note", text: "G-prefix shortcuts have a 1-second window" }));
-  overlay.append(modal);
-  return overlay;
 }
 
 let gPending = false;

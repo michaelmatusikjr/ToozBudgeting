@@ -1,4 +1,4 @@
-# Runs the unit tests, lint and the size check on GitHub's runners on every push and pull request.
+# Runs the unit tests, lint, the size check and a browser smoke check on GitHub's runners on every push and pull request.
 # The "Tests" check on a commit is the result to go by before a release.
 name: Tests
 on:
@@ -25,3 +25,40 @@ jobs:
         run: npm run lint
       - name: Size check
         run: node tools/check-size.mjs
+  browser:
+    name: Browser smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright
+        id: pw
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" playwright
+          echo "version=$(node -p "require('$RUNNER_TEMP/pw/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Chromium
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Chromium
+        run: |
+          if [ "${{ steps.chromium.outputs.cache-hit }}" = true ]; then "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install-deps chromium
+          else "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium; fi
+      - name: Smoke check
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          SHOTS: ${{ runner.temp }}/shots
+        run: |
+          ln -s "$RUNNER_TEMP/pw/node_modules" node_modules
+          node tests/browser/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore

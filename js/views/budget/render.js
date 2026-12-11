@@ -1,0 +1,371 @@
+// Budget screen: the month grid, category rows and typing an assigned amount.
+import { h, btn, openSheet, toast, isTouchUi, amountInput, bindContextMenu, btnRow } from "../../ui.js";
+import { deviceGet, deviceSet } from "../../store.js";
+import { fmt, monthLabel, monthKey, prevMonth } from "../../util.js";
+import { budgetSnapshot, getGoalMetrics, trailingAvg, catReturned, inflowsOf } from "../../calc.js";
+import { setAssigned, planClawback, applyClawback, archiveCategory } from "../../mutate.js";
+import { openTx } from "../transactions.js";
+import { opAssign, opFreeUp } from "../../op.js";
+import { activityClass, availableClass, bindBudgetActionsOnce, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
+import { maybeOpenExpiredGoals, openMove } from "./move.js";
+import { openAuto } from "./assign.js";
+import { openAddCategory, openCategory, openNote } from "./category.js";
+import { openFundGoals, openGroup, openLog } from "./sheets.js";
+
+export function renderBudget(root, ctx) {
+  const budget = ctx.budget();
+  if (!budget) { root.append(h("p", { text: "No budget selected." })); return; }
+  const month = ctx.month;
+  const today = monthKey();
+  const snap = budgetSnapshot(budget, month, today);
+  const collapsed = ctx.ui.collapsed;
+  const reorder = !!ctx.ui.reorderMode && !ctx.readOnly();
+  const ro = ctx.readOnly();
+  const showAct = showActivityCol();
+  const showAssign = snap.free > 0 && openGoalCategories(budget, snap, month).length > 0;
+  const showHistory = (budget.moneyMoveLog || []).some((e) => e.month === month);
+  const underfunded = underfundedGoalCats(budget, snap, month);
+  const needed = totalGoalNeeded(underfunded, snap, month);
+  const totalBudgeted = Object.values(snap.budgeted).reduce((s, v) => s + Number(v), 0);
+  const totalActivity = Object.values(snap.activity).reduce((s, v) => s + Number(v), 0);
+  const totalAvailable = (budget.categories || []).reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
+
+  // Actions live in the swipe menu (js/actionMenu.js): swipe sideways anywhere on the Budget page.
+  const actions = [];
+  if (!ro) {
+    actions.push(
+      { icon: "🗂️", label: "Group", run: () => openAddGroup(ctx) },
+      { icon: "🏷️", label: "Category", run: () => openAddCategory(ctx) },
+      { icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" },
+    );
+    if (showAssign) actions.push({ icon: "✨", label: "Assign", run: () => openAuto(ctx), tone: "accent" });
+  }
+  if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
+  ctx.ui.budgetActions = actions;
+  bindBudgetActionsOnce(ctx);
+
+  // Goals short this month: tap to fund them from Ready to Assign or other categories; × hides it for this month.
+  if (!ctx.ui.goalBannerLoaded) {
+    ctx.ui.goalBannerLoaded = true;
+    ctx.ui.goalBannerHidden = {};
+    deviceGet("goalBannerHidden").then((v) => { if (v && typeof v === "object" && Object.keys(v).length) { ctx.ui.goalBannerHidden = v; ctx.render(); } });
+  }
+  const bannerKey = `${budget.id}:${month}`;
+  const banner = underfunded.length && !ctx.ui.goalBannerHidden?.[bannerKey]
+    ? h("div", { class: "bud-underfund" },
+      h("button", { type: "button", class: "bud-underfund-main", disabled: ro, onclick: () => openFundGoals(ctx) },
+        h("span", { class: "bud-underfund-t", text: `${underfunded.length} goal${underfunded.length !== 1 ? "s" : ""} need${underfunded.length === 1 ? "s" : ""} ${fmt(needed)}` }),
+        ro ? null : h("span", { class: "bud-underfund-go", text: "Fund ›" }),
+      ),
+      h("button", { type: "button", class: "bud-underfund-x", "aria-label": "Hide for this month", text: "✕", onclick: () => {
+        // Keep only this and recent months, so the stored list never grows.
+        const keep = Object.fromEntries(Object.entries(ctx.ui.goalBannerHidden || {}).filter(([k]) => k.slice(-7) >= prevMonth(prevMonth(monthKey()))));
+        ctx.ui.goalBannerHidden = { ...keep, [bannerKey]: true };
+        deviceSet("goalBannerHidden", ctx.ui.goalBannerHidden);
+        ctx.render();
+        toast("Hidden for this month");
+      } }),
+    )
+    : null;
+
+  const setReorder = (on) => {
+    ctx.ui.reorderMode = on;
+    ctx.ui.avgHintCatId = null;
+    ctx.render();
+  };
+  // Reorder lives in the column header (↕) and in each row's long-press menu; while on, Done floats above the tabs.
+  const reorderDone = reorder ? h("button", { class: "bud-reorder-done", type: "button", text: "✓ Done reordering", onclick: () => setReorder(false) }) : null;
+
+  const cols = h("div", { class: budgetGridClass() + " bud-cols" },
+    h("span", { class: "bud-cols-cat" }, "Category", ro ? null : h("button", {
+      class: `bud-reorder-ico${reorder ? " on" : ""}`,
+      type: "button",
+      "aria-label": reorder ? "Done reordering" : "Reorder categories and groups",
+      title: reorder ? "Done reordering" : "Reorder",
+      text: "↕",
+      onclick: () => setReorder(!reorder),
+    })),
+    h("span", { text: "Budgeted" }),
+    showAct ? h("span", { text: "Activity" }) : null,
+    h("span", { text: "Available" }),
+  );
+
+  const groups = h("div", { class: "bud-groups" });
+  for (const g of [...(budget.categoryGroups || [])].sort(sortKey)) {
+    const cats = (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived).sort(sortKey);
+    if (!cats.length && g.name === "Uncategorized") continue;
+    const open = !collapsed[g.id];
+    const gB = cats.reduce((s, c) => s + Number(snap.budgeted[c.id] || 0), 0);
+    const gA = cats.reduce((s, c) => s + Number(snap.activity[c.id] || 0), 0);
+    const gAv = cats.reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
+    const sec = h("section", { class: "bud-group", "data-group-id": g.id });
+    const gHead = h("div", {
+      class: "bud-group-h " + budgetGridClass() + (reorder ? " reorder" : ""),
+      "data-dnd-grouphdr": g.id,
+    });
+    const nameBtn = h("button", {
+      class: "bud-group-name",
+      type: "button",
+      onclick: () => { if (reorder) return; collapsed[g.id] = !collapsed[g.id]; ctx.render(); },
+    }, h("span", { class: "bud-chev", text: open ? "▼" : "▶" }), g.name);
+    gHead.append(nameBtn);
+    gHead.append(h("div", { class: `bud-gval ${gB ? "" : "zero"}`, text: fmt(gB) }));
+    if (showAct) {
+      const actEl = h("div", {
+        class: `bud-gval ${activityClass(gA)}`,
+        text: fmtActivity(gA),
+      });
+      if (Math.abs(gA) > 0.005 && !reorder) {
+        actEl.classList.add("linkish");
+        actEl.addEventListener("click", (e) => { e.stopPropagation(); goMonthActivity(ctx, { groupId: g.id }); });
+      }
+      gHead.append(actEl);
+    }
+    gHead.append(h("div", { class: `bud-gval avail ${availableClass(gAv)}`, text: fmt(gAv) }));
+    if (reorder) gHead.append(reorderHandle(ctx, "group", g.id, g.name));
+    else bindContextMenu(gHead, () => [
+      { label: "✏️ Edit Group", edit: true, onClick: () => openGroup(ctx, g) },
+      { label: "↕ Reorder", edit: true, onClick: () => setReorder(true) },
+    ], { readOnly: ro });
+    sec.append(gHead);
+    if (open) {
+      for (const cat of cats) sec.append(categoryRow(ctx, cat, snap, month, today));
+    }
+    groups.append(sec);
+  }
+
+  const archivedCats = (budget.categories || []).filter((c) => c.archived);
+  const archivedBox = h("div", { class: "bud-archived" });
+  if (archivedCats.length) {
+    archivedBox.append(h("button", {
+      class: "bud-archived-h",
+      type: "button",
+      onclick: () => { ctx.ui.showArchived = !ctx.ui.showArchived; ctx.render(); },
+    }, h("span", { class: "bud-chev", text: ctx.ui.showArchived ? "▼" : "▶" }), `🗂️ Archived (${archivedCats.length})`));
+    if (ctx.ui.showArchived) {
+      for (const cat of archivedCats) {
+        archivedBox.append(h("div", { class: "bud-archived-row" },
+          h("span", { text: cat.name }),
+          ro ? null : h("button", {
+            class: "bud-restore",
+            type: "button",
+            text: "↩ Restore",
+            onclick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)),
+          }),
+        ));
+      }
+    }
+  }
+
+  const actSign = totalActivity < 0 ? "+" : "-";
+  const totals = h("div", { class: "bud-totals" },
+    h("div", { class: "bud-totals-row" },
+      h("div", { class: "bud-tot" },
+        h("span", { class: "bud-tot-k", text: "Budgeted " }),
+        h("span", { class: "bud-tot-n", text: fmt(totalBudgeted) }),
+      ),
+      showAct ? h("div", { class: "bud-tot mid" },
+        h("span", { class: "bud-tot-k", text: "Activity " }),
+        h("span", { class: `bud-tot-n ${totalActivity < 0 ? "in" : "out"}`, text: `${actSign}${fmt(Math.abs(totalActivity))}` }),
+      ) : null,
+      h("div", { class: "bud-tot end" },
+        h("span", { class: "bud-tot-k", text: "Available " }),
+        h("span", { class: "bud-tot-n", text: fmt(totalAvailable) }),
+      ),
+    ),
+  );
+
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, banner, cols, groups, archivedBox, totals, reorderDone));
+  if (ctx.ui.focusCat) {
+    const id = ctx.ui.focusCat;
+    ctx.ui.focusCat = null;
+    const cat = (budget.categories || []).find((c) => c.id === id);
+    if (cat) openCategory(ctx, cat);
+  }
+  maybeOpenExpiredGoals(ctx, ro);
+}
+
+function commitAssigned(ctx, cat, month, val) {
+  if (!Number.isFinite(val)) return;
+  const plan = planClawback(ctx.budget(), month, cat.id, val);
+  if (plan.direct) {
+    ctx.updateBudget((b) => setAssigned(b, month, cat.id, val), { op: opAssign(ctx.budget(), cat.id, val) });
+    return;
+  }
+  if (plan.insufficient) {
+    const sheet = openSheet({
+      title: "🚫 Not Enough Money",
+      body: (host) => {
+        host.append(h("p", { class: "lede" }, "That change needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than is truly free right now, but only ", h("strong", { text: fmt(plan.available) }), " is assigned in future months that could be freed up."));
+        host.append(h("p", { class: "hint", text: "This change can't be made — you'd be assigning money you don't have." }));
+        host.append(btn("OK", { block: true, onClick: () => sheet.close() }));
+      },
+    });
+    return;
+  }
+  if (plan.ok && plan.plan) {
+    const sheet = openSheet({
+      title: "💎 Free Up Money From Future Months?",
+      body: (host) => {
+        host.append(h("p", { class: "lede" }, "This change to ", h("strong", { text: cat.name }), " needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than is truly free right now — that much is already assigned in future months."));
+        host.append(h("p", { class: "kicker", text: "Unassign to cover it:" }));
+        for (const step of plan.plan) {
+          host.append(h("div", { class: "line" },
+            h("span", { text: `${step.categoryName} · ${monthLabel(step.month)}` }),
+            h("span", { class: "money neg", text: `−${fmt(step.amount)}` }),
+          ));
+        }
+        host.append(h("div", { class: "line" }, h("strong", { text: "Total Unassigned" }), h("strong", { text: fmt(plan.shortfall) })));
+        host.append(btnRow(
+          { label: "No, Cancel", kind: "ghost", onClick: () => sheet.close() },
+          { label: "Yes, Free It Up", kind: "primary purple", onClick: () => {
+            ctx.updateBudget((b) => applyClawback(b, month, plan.plan, cat.id, val, plan.shortfall), { op: opFreeUp(plan.shortfall) });
+            sheet.close();
+
+          }},
+        ));
+      },
+    });
+    return;
+  }
+  ctx.updateBudget((b) => setAssigned(b, month, cat.id, val), { op: opAssign(ctx.budget(), cat.id, val) });
+}
+
+function categoryRow(ctx, cat, snap, month, today) {
+  const budget = ctx.budget();
+  const budgeted = Number(snap.budgeted[cat.id] || 0);
+  const activity = Number(snap.activity[cat.id] || 0);
+  const avail = Number(snap.available[cat.id] || 0);
+  const metrics = getGoalMetrics(cat, avail, budgeted, month);
+  const monthNote = noteOf(budget, month, cat);
+  const persistentNote = cat.note || "";
+  const hasNote = !!(monthNote || persistentNote);
+  const returned = catReturned(budget, cat, month, budget.monthlyBudgets || {}, inflowsOf(budget));
+  const ro = ctx.readOnly();
+  const showAct = showActivityCol();
+  const hintOn = ctx.ui.avgHintCatId === cat.id;
+  const reorder = !!ctx.ui.reorderMode;
+
+  const wrap = h("div", {
+    class: "bud-cat" + (reorder ? " reorder" : ""),
+    "data-dnd-cat": cat.id,
+    "data-dnd-group": cat.groupId,
+  });
+  const row = h("div", { class: "bud-cat-row " + budgetGridClass() });
+
+  const nameCell = h("div", { class: "bud-cat-name" });
+  const nameBtn = h("button", {
+    class: "bud-cat-label",
+    type: "button",
+    text: cat.name,
+    onclick: () => {
+      if (reorder || cat.creditCardId) return;
+      ctx.ui.avgHintCatId = hintOn ? null : cat.id;
+      ctx.render();
+    },
+  });
+  nameCell.append(nameBtn);
+  if (hasNote) {
+    const ico = h("span", { class: "bud-note-ico", text: "📝", role: "button", tabindex: "0" });
+    const showTip = () => {
+      if (window.matchMedia?.("(hover: none)")?.matches || isTouchUi()) {
+        openNotePeek(ctx, cat, monthNote, persistentNote);
+        return;
+      }
+      ico.querySelector(".bud-note-tip")?.remove();
+      const tip = h("div", { class: "bud-note-tip" });
+      if (monthNote) {
+        tip.append(h("div", { class: "bud-note-k", text: "THIS MONTH" }));
+        tip.append(h("div", { class: "bud-note-v", text: monthNote }));
+      }
+      if (persistentNote) {
+        tip.append(h("div", { class: "bud-note-k", text: "CATEGORY" }));
+        tip.append(h("div", { class: "bud-note-v", text: persistentNote }));
+      }
+      ico.append(tip);
+    };
+    const hideTip = (e) => {
+      if (e && e.relatedTarget && ico.contains(e.relatedTarget)) return;
+      ico.querySelector(".bud-note-tip")?.remove();
+    };
+    ico.addEventListener("click", (e) => { e.stopPropagation(); showTip(); });
+    ico.addEventListener("mouseenter", () => { if (!(window.matchMedia?.("(hover: none)")?.matches || isTouchUi())) showTip(); });
+    ico.addEventListener("mouseleave", hideTip);
+    nameCell.append(ico);
+  }
+  if (cat.goal?.type && !metrics?.complete) nameCell.append(h("span", { class: "bud-ico", text: "🎯" }));
+  if (metrics?.complete) nameCell.append(h("span", { class: "bud-ico", text: "✅" }));
+  if (metrics?.type === "monthly") {
+    nameCell.append(h("span", { class: `bud-goal-m ${metrics.underfunded ? "warn" : "ok"}`, text: metrics.underfunded ? `⚠️ ${fmt(metrics.needed)}` : "✓" }));
+  }
+  if (metrics?.type === "date" && !metrics.complete) {
+    nameCell.append(h("span", { class: `bud-goal-m ${metrics.onTrack ? "ok" : "warn"}`, text: metrics.onTrack ? "✓" : `⚠️ ${fmt(metrics.monthlyNeeded)}/mo` }));
+  }
+  if (metrics?.type === "savings" && !metrics.complete) {
+    nameCell.append(h("span", { class: "bud-goal-m sav", text: `${Math.round(metrics.progress)}%` }));
+  }
+  if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
+  row.append(nameCell);
+
+  const amtCell = h("div", { class: "bud-cell right", onclick: (e) => e.stopPropagation() });
+  const built = amountInput({
+    value: budgeted,
+    allowNegative: true,
+    disabled: ro || reorder,
+    label: cat.name,
+    onCommit: (val) => commitAssigned(ctx, cat, month, val),
+  });
+  const inp = built.matches?.("input.amount-input") ? built : (built.querySelector?.("input") || built);
+  inp.classList.add("bud-amt");
+  if (!budgeted) inp.classList.add("zero");
+  amtCell.append(inp);
+  row.append(amtCell);
+
+  if (showAct) {
+    const hasA = Math.abs(activity) > 0.005;
+    const act = h(hasA ? "button" : "div", {
+      class: `bud-cell right bud-act ${activityClass(activity)}`,
+      type: hasA ? "button" : undefined,
+      text: fmtActivity(activity),
+      onclick: hasA ? (e) => { e.stopPropagation(); goMonthActivity(ctx, { categoryId: cat.id }); } : undefined,
+    });
+    row.append(act);
+  }
+
+  const isPos = avail > 0.005, isNeg = avail < -0.005;
+  const av = h((isPos || isNeg) && !ro ? "button" : "div", {
+    class: `bud-cell right bud-avail ${availableClass(avail)}`,
+    type: (isPos || isNeg) && !ro ? "button" : undefined,
+    text: fmt(avail),
+    onclick: (isPos || isNeg) && !ro ? (e) => {
+      e.stopPropagation();
+      if (isPos) openMove(ctx, cat.id, null);
+      else openMove(ctx, null, cat.id);
+    } : undefined,
+  });
+  row.append(av);
+  wrap.append(row);
+
+  if (hintOn && !cat.creditCardId) {
+    const ta = trailingAvg(budget, cat.id, month);
+    if (ta) {
+      const over = ta.avg > budgeted + 0.005;
+      wrap.append(h("div", { class: "bud-hint" },
+        h("span", { text: `📊 ${ta.monthsUsed}-mo avg spend:` }),
+        h("span", { class: over ? "warn" : "ok", text: `${fmt(ta.avg)}/mo` }),
+        h("span", { class: "muted", text: `· budgeted ${fmt(budgeted)}` }),
+        over ? h("span", { class: "warn", text: `⚠️ under by ${fmt(ta.avg - budgeted)}` }) : null,
+      ));
+    }
+  }
+
+  if (reorder) wrap.append(reorderHandle(ctx, "category", cat.id, cat.name));
+  else bindContextMenu(wrap, () => [
+    { label: "↕ Reorder", edit: true, onClick: () => { ctx.ui.reorderMode = true; ctx.ui.avgHintCatId = null; ctx.render(); } },
+    { label: "⚙️ Category Settings", edit: true, onClick: () => openCategory(ctx, cat) },
+    { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)) },
+    { label: "📝 Add Note for This Month", edit: true, onClick: () => openNote(ctx, cat) },
+    { label: "📊 View Activity", onClick: () => goMonthActivity(ctx, { categoryId: cat.id }) },
+  ], { readOnly: ro });
+  return wrap;
+}

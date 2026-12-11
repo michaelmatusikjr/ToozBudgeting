@@ -1,0 +1,189 @@
+/* Styles 7 of 7 (load in order): theme pickers, undo swipe, What’s new, action wheel, settings rows, art. */
+/* theme pickers for light/dark, night window */
+.theme-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; margin-top: 6px; }
+.theme-pair .field-label, .theme-night .field-label { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.theme-night-toggle { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.theme-night-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.theme-night-label .muted { font-weight: 400; font-size: 13px; }
+.theme-night { margin-top: 4px; }
+.theme-night-times { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+.theme-night-times > .field { min-width: 0; overflow: hidden; }
+.theme-night .input[type="time"] { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.theme-night .input, .theme-pair .input { width: 100%; box-sizing: border-box; min-width: 0; }
+/* toolbar swipe — the undo/redo button grows in from the edge, arms at full size */
+.undo-pull {
+  --p: 0; position: fixed; z-index: 60; display: flex; align-items: center; gap: 8px; height: 48px;
+  padding: 0 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  box-shadow: 0 6px 20px rgba(0,0,0,.18); font-weight: 700; font-size: 15px; white-space: nowrap; pointer-events: none;
+  transition: background-color .12s, color .12s, opacity .18s;
+}
+.undo-pull.from-right { right: 0; border-radius: 24px 0 0 24px; border-right: 0; transform-origin: right center;
+  transform: translateX(calc((1 - var(--p)) * 100%)) scale(calc(0.7 + 0.3 * var(--p))); }
+.undo-pull.from-left { left: 0; border-radius: 0 24px 24px 0; border-left: 0; flex-direction: row-reverse; transform-origin: left center;
+  transform: translateX(calc((var(--p) - 1) * 100%)) scale(calc(0.7 + 0.3 * var(--p))); }
+.undo-pull-ico { font-size: 20px; line-height: 1; display: inline-block; transform: rotate(calc((1 - var(--p)) * 90deg)); }
+.undo-pull.armed { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); animation: undo-pop .18s ease-out; }
+.undo-pull.none { color: var(--muted); }
+.undo-pull.leaving { opacity: 0; }
+@keyframes undo-pop { 50% { box-shadow: 0 6px 26px rgba(0,0,0,.28); filter: brightness(1.08); } }
+@media (prefers-reduced-motion: reduce) { .undo-pull-ico { transform: none; } }
+
+/* What's new: release notes as text (js/whatsnew.js) */
+
+.wn-ver { margin: 0 0 14px; }
+.wn-ver ul { margin: 6px 0 0; padding-left: 18px; }
+.wn-ver li { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
+.wn-ver li strong { color: var(--ink); }
+
+/* budget action menu — opens mid-screen on one side; the thumb turns it like a wheel */
+.am-wrap { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.am-wrap.open { pointer-events: auto; }
+.am-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 22%, transparent); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); opacity: 0; transition: opacity .22s ease, backdrop-filter .22s ease, -webkit-backdrop-filter .22s ease; }
+.am-wrap.open .am-scrim { opacity: 1; -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); }
+.am-fan { position: absolute; top: 46%; left: 0; right: 0; height: 0; }
+.am-item, .am-hub {
+  --y: 0px; --inset: 18px; position: absolute; top: 0;
+  transform: translateY(calc(var(--y) - 50%)) scale(.4); opacity: 0;
+  transition: transform .26s cubic-bezier(.2,1.2,.4,1), opacity .2s ease, left .26s, right .26s, background-color .12s, color .12s;
+}
+.am-fan.side-left .am-item, .am-fan.side-left .am-hub { left: var(--inset); transform-origin: left center; }
+.am-fan.side-right .am-item, .am-fan.side-right .am-hub { right: var(--inset); transform-origin: right center; }
+.am-wrap.open .am-item, .am-wrap.open .am-hub { transform: translateY(calc(var(--y) - 50%)) scale(1); }
+.am-wrap.open .am-hub { opacity: .9; }
+.am-wrap.turning .am-item, .am-wrap.turning .am-hub { transition-duration: .09s, .09s, .09s, .09s, .12s, .12s; }
+.am-item {
+  display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 8px; border-radius: 23px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700;
+  white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.14); cursor: pointer;
+}
+.am-fan.side-right .am-item { flex-direction: row-reverse; padding: 0 8px 0 16px; }
+.am-item.am-hub { color: var(--muted); border-style: dashed; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.am-hub .am-ico { font-size: 13px; color: var(--muted); }
+.am-ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-2); font-size: 16px; line-height: 1; }
+.am-item.tone-accent .am-ico { background: var(--accent); color: var(--accent-ink); }
+.am-item.hot { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); opacity: 1 !important; }
+.am-wrap.open .am-item.hot { transform: translateY(calc(var(--y) - 50%)) scale(1.12); }
+.am-item.hot .am-ico { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); color: var(--accent-ink); }
+.am-wrap.closing .am-scrim, .am-wrap.closing .am-item, .am-wrap.closing .am-hub { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .am-item, .am-hub, .am-scrim { transition: none; } }
+.undo-pull { max-width: 86vw; }
+.undo-pull-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card.person.tappable { cursor: pointer; }
+.card.person .who { align-items: center; }
+.person-go { margin-left: auto; color: var(--navy-ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
+/* every other transaction is shaded (opaque, so the swipe card lifts cleanly) */
+.tx-list > .tx { padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+.tx-list > .tx:nth-child(even of .tx) { background: color-mix(in srgb, var(--ink) 4.5%, var(--bg)); }
+.tx-list > .tx.sel { background: color-mix(in srgb, var(--navy-ink) 14%, var(--bg)); }
+
+/* Settings › Notifications › New bank transactions */
+.bank-push { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
+.bank-push .theme-night-toggle { margin: 0; padding-top: 0; border-top: 0; }
+.sw-details { background: var(--purple); color: var(--on-purple); }
+
+/* View details (Transactions, swipe right) */
+.txd-sec { margin: 0 0 16px; }
+.txd-h { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+.txd-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.txd-list dt { color: var(--muted); font-size: 14px; }
+.txd-list dd { margin: 0; font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
+.txd-sub { margin: 10px 0 6px; font-size: 14px; }
+.txd-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.txd-ev { display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.txd-ev-ico { font-size: 18px; line-height: 1.3; }
+.txd-ev-main { min-width: 0; display: grid; gap: 2px; }
+.txd-ev-what { font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.txd-ev-change { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+.txd-ev-when { font-size: 12px; }
+.txd-btns { display: grid; gap: 8px; margin-top: 8px; }
+
+/* Native checkboxes and radios take the theme's accent instead of the browser's blue. */
+input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--accent); }
+
+/* ⓘ: explanations on request instead of paragraphs on screen. */
+.info-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -6px 0; padding: 0; border: none; background: none; color: var(--muted); cursor: pointer; border-radius: 50%; flex-shrink: 0; }
+.info-btn .ico { width: 17px; height: 17px; }
+.info-btn:active { background: var(--soft, var(--bg-2)); }
+.info-p { font-size: 15px; line-height: 1.5; color: var(--ink); margin: 0 0 12px; }
+.sec-head { display: flex; align-items: center; gap: 4px; min-height: 28px; margin: 22px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); }
+.sec-head:first-child { margin-top: 4px; }
+.sec-head-a { margin-left: auto; text-transform: none; letter-spacing: 0; }
+.btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+.btn-pair .btn { width: 100%; margin: 0; min-width: 0; }
+
+/* Settings rows: a label (with an optional ⓘ) on the left, a value or control on the right. */
+.set-rows { padding-top: 4px; padding-bottom: 4px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 0; font-size: 15px; color: var(--ink); }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row-l { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.set-row-v { color: var(--muted); font-size: 14px; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.set-row-ok { color: var(--good); font-weight: 700; font-size: 14px; }
+.set-row-sel { width: auto; max-width: 58%; min-width: 0; flex: 0 1 auto; }
+.set-ident .info-btn { margin-left: auto; }
+
+/* Fund goals sheet */
+.fg-list { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.fg-row { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 12px; cursor: pointer; }
+.fg-row + .fg-row { border-top: 1px solid var(--row-divider, var(--line)); }
+.fg-row input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; }
+.fg-row.off { opacity: .5; cursor: default; }
+.fg-name { flex: 1; min-width: 0; font-size: 15px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fg-amt { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fg-amt small { font-size: 11px; font-weight: 700; color: var(--good); }
+.fg-sum { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 2px 4px; font-size: 14px; color: var(--ink-2); }
+.fg-sum strong { font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* iOS Safari gives date, time and month fields their own fixed width and centers the text, so they spill past the
+   card they sit in. Make every one a plain full-width box with left-aligned text, like the other inputs. */
+input.input[type="date"], input.input[type="time"], input.input[type="month"], input.input[type="datetime-local"] {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: 100%; min-width: 0; text-align: left; line-height: 1.3;
+}
+input.input[type="date"]::-webkit-date-and-time-value, input.input[type="time"]::-webkit-date-and-time-value,
+input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margin: 0; min-height: 1.3em; }
+/* Nothing inside a sheet or a field may be wider than its box; long words wrap instead of pushing the card out. */
+.field { min-width: 0; }
+.field > * { min-width: 0; max-width: 100%; }
+.sheet-body > * { max-width: 100%; }
+.sheet-body { overflow-wrap: anywhere; }
+.sheet { max-width: min(500px, 100%); }
+.btn-row .btn { min-width: 0; }
+
+ 
+
+/* Illustrations (js/art.js), "Soft duotone": ink outline, accent wash, one accent detail. */
+.art { width: 1.25em; height: 1.25em; flex: 0 0 auto; vertical-align: -0.28em; overflow: visible; }
+.art .art-s { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.art .art-f { fill: var(--accent); opacity: .2; }
+.art .art-a { fill: var(--accent); }
+.danger .art .art-a, .btn.danger .art .art-f, .ctx-item.danger .art .art-a { fill: currentColor; }
+/* On a filled accent button the accent parts take the button's text color instead. */
+.btn.primary .art .art-a, .btn.good .art .art-a, .btn.purple .art .art-a, .am-item.hot .art .art-a, .am-item.tone-accent .am-ico .art .art-a { fill: currentColor; }
+.btn.primary .art .art-f, .btn.good .art .art-f, .btn.purple .art .art-f, .am-item.hot .art .art-f, .am-item.tone-accent .am-ico .art .art-f { fill: currentColor; opacity: .22; }
+.btn .art, .ctx-item .art, .toast .art, .sheet-title .art { margin-right: .4em; }
+.ctx-item { display: flex; align-items: center; }
+.nav-emoji .art { width: 24px; height: 24px; vertical-align: middle; }
+.nav-btn.on .nav-emoji .art .art-f { opacity: .38; }
+.side .nav-btn .nav-emoji .art { width: 21px; height: 21px; }
+.set-tab .art { width: 18px; height: 18px; }
+.hdr-bell { display: inline-flex; align-items: center; gap: 3px; }
+.hdr-bell .art { width: 22px; height: 22px; }
+.hdr-bell-n { font-weight: 700; font-size: 13px; }
+.hdr-ahead .art { width: 1.15em; height: 1.15em; }
+.am-ico .art { width: 18px; height: 18px; }
+
+
+/* What’s new banner (js/whatsnew.js): not replaced by other toasts. */
+.wn-toast {
+  position: fixed; z-index: 60; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); max-width: calc(100vw - 24px);
+  transform: translate(-50%, -20px); opacity: 0; transition: opacity .25s, transform .3s ease;
+  display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 16px; border-radius: 999px; touch-action: none;
+  background: rgb(28, 36, 48); color: rgb(247, 244, 238); box-shadow: var(--shadow); font-size: 14px; font-weight: 600;
+}
+.wn-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.wn-toast.dragging { transition: none; }
+.wn-toast-open { flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0; }
+.wn-toast-open b { color: rgb(231, 201, 138); margin-left: 6px; }
+.wn-toast-x { width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 15px; cursor: pointer; }
+.wn-notes { max-height: 62dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.wn-all { margin-top: 10px; width: 100%; }
+@media (prefers-reduced-motion: reduce) { .wn-toast { transition: opacity .2s; transform: translate(-50%, 0); } }

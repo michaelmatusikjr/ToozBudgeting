@@ -1,0 +1,234 @@
+// Budget History: range tabs, month/year grouping and the chart.
+import { h, clear, btn, openSheet } from "../../ui.js";
+import { deviceGet, deviceSet } from "../../store.js";
+import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, round2, RTA } from "../../util.js";
+import { budgetStart, furthestMonth, readyToAssign, inflowsOf } from "../../calc.js";
+
+function svgEl(tag, attrs = {}, ...kids) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "text") el.textContent = String(v);
+    else el.setAttribute(k, String(v));
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid);
+  }
+  return el;
+}
+
+function axisMoney(v) {
+  const n = Math.round(v);
+  const s = Math.abs(n).toLocaleString("en-US");
+  return (n < 0 ? "-$" : "$") + s;
+}
+
+function budgetHistoryData(budget, today = monthKey()) {
+  const start = budgetStart(budget) || today;
+  const end = [furthestMonth(budget, today), today].sort().pop();
+  const months = [];
+  let mk = start;
+  let guard = 0;
+  while (mk <= end && guard < 600) {
+    months.push(mk);
+    mk = nextMonth(mk);
+    guard++;
+  }
+  const mb = budget.monthlyBudgets || {};
+  const inf = inflowsOf(budget);
+  return months.map((mk) => {
+    const income = Number(inf[mk] || 0);
+    const budgeted = Object.values(mb[mk] || {}).reduce((s, v) => s + Number(v || 0), 0);
+    const spent = (budget.transactions || []).filter((tx) => tx.date && tx.date.startsWith(mk) && tx.type === "expense" && tx.categoryId !== RTA).reduce((s, tx) => s + Number(tx.amount || 0), 0);
+    const trulyFree = readyToAssign(budget, mk, mb, inf, today);
+    return { month: mk, label: monthLabelShort(mk), income, budgeted, spent, trulyFree };
+  });
+}
+
+export const HISTORY_RANGES = [["6", "6M"], ["12", "1Y"], ["24", "2Y"], ["all", "All"]];
+
+/**
+ * The months the chart shows: the last `range` months up to today, plus any future months already planned.
+ * By "year", each bar is a calendar year: income, budgeted and spent add up; Truly Free is the year's last month.
+ */
+export function historyView(series, { range = "12", by = "month", today = monthKey() } = {}) {
+  let rows = series;
+  if (range !== "all") {
+    const n = Number(range) || 12;
+    let from = today;
+    for (let i = 1; i < n; i++) from = prevMonth(from);
+    rows = series.filter((r) => r.month >= from);
+  }
+  if (by !== "year") {
+    return rows.map((r, i) => ({ ...r, label: monthShortName(r.month, i === 0 || r.month.endsWith("-01")) }));
+  }
+  const years = [];
+  for (const r of rows) {
+    const y = r.month.slice(0, 4);
+    let g = years[years.length - 1];
+    if (!g || g.year !== y) { g = { year: y, month: r.month, label: y, income: 0, budgeted: 0, spent: 0, trulyFree: 0 }; years.push(g); }
+    g.income += r.income;
+    g.budgeted += r.budgeted;
+    g.spent += r.spent;
+    g.trulyFree = r.trulyFree;
+    g.month = r.month;
+  }
+  return years.map((g) => ({ ...g, income: round2(g.income), budgeted: round2(g.budgeted), spent: round2(g.spent) }));
+}
+
+function monthShortName(mk, withYear) {
+  const [y, m] = mk.split("-").map(Number);
+  const name = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short" });
+  return withYear ? `${name} ’${String(y).slice(2)}` : name;
+}
+
+function niceAxisStep(span, intervals) {
+  const raw = Math.max(span, 1) / intervals;
+  const exp = Math.floor(Math.log10(raw));
+  const base = 10 ** exp;
+  const frac = raw / base;
+  const nice = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 5 ? 5 : 10;
+  return nice * base;
+}
+
+function nextNiceStep(step) {
+  const exp = Math.floor(Math.log10(step));
+  const base = 10 ** exp;
+  const frac = step / base;
+  if (frac <= 1) return 2 * base;
+  if (frac <= 2) return 5 * base;
+  return 10 * base;
+}
+
+function historyChart(series) {
+  const W = 320, H = 200;
+  const L = 40, R = 312, T = 8, B = 176;
+  const plotW = R - L, plotH = B - T;
+  const dataMin = Math.min(0, ...series.map((s) => s.trulyFree));
+  const dataMax = Math.max(1, ...series.map((s) => Math.max(s.income, s.spent, s.trulyFree, 0)));
+  let step = niceAxisStep(dataMax - dataMin, 4);
+  let yMin = dataMin < 0 ? Math.floor(dataMin / step) * step : 0;
+  let yMax = yMin + step * 4;
+  while (yMax < dataMax) {
+    step = nextNiceStep(step);
+    yMin = dataMin < 0 ? Math.floor(dataMin / step) * step : 0;
+    yMax = yMin + step * 4;
+  }
+  const span = yMax - yMin || 1;
+  const y = (v) => B - ((v - yMin) / span) * plotH;
+  const n = series.length;
+  const slot = plotW / n;
+  const barW = Math.min(14, slot * 0.28);
+  const labelEvery = Math.max(1, Math.ceil(n / 6));
+  const ticks = 4;
+  const kids = [];
+  for (let i = 0; i <= ticks; i++) {
+    const val = yMin + (step * i);
+    const yy = y(val);
+    kids.push(svgEl("line", { x1: L, x2: R, y1: yy, y2: yy, stroke: "var(--line)", "stroke-width": "1", "stroke-dasharray": "3 3" }));
+    kids.push(svgEl("text", { x: L - 4, y: yy + 3, "text-anchor": "end", "font-size": "10", fill: "var(--ink-2)", text: axisMoney(val) }));
+  }
+  if (yMin < -0.005) {
+    const z = y(0);
+    kids.push(svgEl("line", { x1: L, x2: R, y1: z, y2: z, stroke: "var(--ink-2)", "stroke-width": "1" }));
+  }
+  series.forEach((s, i) => {
+    const cx = L + (i + 0.5) * slot;
+    const iy = y(Math.max(0, s.income));
+    const sy = y(Math.max(0, s.spent));
+    kids.push(svgEl("rect", { x: cx - barW - 1, y: iy, width: barW, height: Math.max(0, B - iy), fill: "var(--good)" }));
+    kids.push(svgEl("rect", { x: cx + 1, y: sy, width: barW, height: Math.max(0, B - sy), fill: "var(--danger)" }));
+    // Only every few labels when there are many bars, always including the last one.
+    if ((n - 1 - i) % labelEvery === 0) kids.push(svgEl("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": "10", fill: "var(--ink-2)", text: s.label }));
+  });
+  const pts = series.map((s, i) => {
+    const cx = L + (i + 0.5) * slot;
+    return `${cx},${y(s.trulyFree)}`;
+  }).join(" ");
+  kids.push(svgEl("polyline", { points: pts, fill: "none", stroke: "var(--navy)", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  return svgEl("svg", {
+    class: "hist-chart",
+    viewBox: `0 0 ${W} ${H}`,
+    width: "100%",
+    height: "200",
+    role: "img",
+    "aria-label": "Budget history: income, spent, and truly free",
+  }, ...kids);
+}
+
+export function openHistory(ctx) {
+  const budget = ctx.budget();
+  const today = monthKey();
+  const series = budgetHistoryData(budget, today);
+  const ranges = HISTORY_RANGES.map(([v]) => v);
+  let range = ranges.includes(ctx.ui.historyRange) ? ctx.ui.historyRange : "12";
+  let by = ctx.ui.historyBy === "year" ? "year" : "month";
+  let repaint = null;
+  if (ctx.ui.historyRange === undefined) {
+    // First open since the app started: use the choice saved on this device.
+    Promise.all([deviceGet("historyRange"), deviceGet("historyBy")]).then(([r, b]) => {
+      ctx.ui.historyRange = ranges.includes(r) ? r : "12";
+      ctx.ui.historyBy = b === "year" ? "year" : "month";
+      if (ctx.ui.historyRange !== range || ctx.ui.historyBy !== by) { range = ctx.ui.historyRange; by = ctx.ui.historyBy; repaint?.(); }
+    }).catch(() => {});
+  }
+  openSheet({
+    title: "📈 Budget History",
+    body: (host) => {
+      const paint = () => {
+        clear(host);
+        // Jump to Today opens this month's budget.
+        host.append(btn(`📍 Jump to Today (${monthLabelShort(today)})`, {
+          kind: "primary",
+          block: true,
+          onClick: () => ctx.setMonth(today),
+        }));
+        const tabs = (opts, cur, set, label) => h("div", { class: "seg hist-seg", role: "tablist", "aria-label": label },
+          ...opts.map(([v, text]) => h("button", {
+            type: "button",
+            role: "tab",
+            class: `seg-btn${v === cur ? " on" : ""}`,
+            "aria-selected": v === cur ? "true" : "false",
+            text,
+            onclick: () => { set(v); paint(); },
+          })));
+        host.append(h("div", { class: "hist-controls" },
+          tabs(HISTORY_RANGES, range, (v) => { range = v; ctx.ui.historyRange = v; deviceSet("historyRange", v); }, "How far back"),
+          tabs([["month", "Month"], ["year", "Year"]], by, (v) => { by = v; ctx.ui.historyBy = v; deviceSet("historyBy", v); }, "Group by"),
+        ));
+        const shown = historyView(series, { range, by, today });
+        if (shown.length > 1) {
+          host.append(
+            h("div", { class: "hist-chart-wrap" }, historyChart(shown)),
+            h("div", { class: "legend" },
+              h("span", {}, h("i", { style: "background:var(--good)" }), "Income"),
+              h("span", {}, h("i", { style: "background:var(--danger)" }), "Spent"),
+              h("span", {}, h("i", { style: "background:var(--navy)" }), by === "year" ? "Truly Free (year end)" : "Truly Free"),
+            ),
+          );
+        }
+        for (const row of [...historyView(series, { range, by: "month", today })].reverse()) {
+          const isToday = row.month === today;
+          host.append(h("button", {
+            class: "hist-card" + (isToday ? " today" : ""),
+            type: "button",
+            onclick: () => ctx.setMonth(row.month),
+          },
+            h("div", { class: "hist-card-h" },
+              h("span", { text: monthLabel(row.month) + (isToday ? " (Today)" : "") }),
+              h("span", { class: "hist-free", text: fmt(row.trulyFree) }),
+            ),
+            h("div", { class: "hist-card-meta" },
+              h("span", { text: `Income: ${fmt(row.income)}` }),
+              h("span", { text: `Budgeted: ${fmt(row.budgeted)}` }),
+              h("span", { text: `Spent: ${fmt(row.spent)}` }),
+            ),
+          ));
+        }
+      };
+      repaint = () => { if (host.isConnected) paint(); };
+      paint();
+    },
+  });
+}

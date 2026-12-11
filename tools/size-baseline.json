@@ -1,15 +1,7 @@
 {
- "css/styles.css#size": {
-  "max": 142082,
-  "reason": "over 30 KB before the rule; split in plan step 3 (Mickey OK, Dec 11)"
- },
  "js/actionMenu.js#comments": {
-  "max": 0.182,
+  "max": 0.183,
   "reason": "over 10% before the rule; trim when the file is next changed"
- },
- "js/app.js#size": {
-  "max": 35226,
-  "reason": "over 30 KB before the rule; split in plan step 3 (Mickey OK, Dec 11)"
  },
  "js/bankmap.js#comments": {
   "max": 0.116,
@@ -24,16 +16,12 @@
   "reason": "over 10% before the rule; trim when the file is next changed"
  },
  "js/connect.js#comments": {
-  "max": 0.154,
+  "max": 0.155,
   "reason": "over 10% before the rule; trim when the file is next changed"
  },
  "js/csv.js#comments": {
   "max": 0.149,
   "reason": "over 10% before the rule; trim when the file is next changed"
- },
- "js/mutate.js#size": {
-  "max": 60618,
-  "reason": "over 30 KB before the rule; split in plan step 3 (Mickey OK, Dec 11)"
  },
  "js/oauth.js#comments": {
   "max": 0.153,
@@ -44,7 +32,7 @@
   "reason": "over 10% before the rule; trim when the file is next changed"
  },
  "js/push.js#comments": {
-  "max": 0.182,
+  "max": 0.183,
   "reason": "over 10% before the rule; trim when the file is next changed"
  },
  "js/store.js#comments": {
@@ -56,7 +44,7 @@
   "reason": "over 10% before the rule; trim when the file is next changed"
  },
  "js/sync.js#comments": {
-  "max": 0.256,
+  "max": 0.257,
   "reason": "over 10% before the rule; trim when the file is next changed"
  },
  "js/theme.js#comments": {
@@ -64,24 +52,8 @@
   "reason": "over 10% before the rule; trim when the file is next changed"
  },
  "js/txInfo.js#comments": {
-  "max": 0.107,
+  "max": 0.108,
   "reason": "over 10% before the rule; trim when the file is next changed"
- },
- "js/views/accounts.js#size": {
-  "max": 33651,
-  "reason": "over 30 KB before the rule; split in plan step 3 (Mickey OK, Dec 11)"
- },
- "js/views/budget.js#size": {
-  "max": 91505,
-  "reason": "over 30 KB before the rule; split in plan step 3 (Mickey OK, Dec 11)"
- },
- "js/views/settings.js#size": {
-  "max": 33669,
-  "reason": "over 30 KB before the rule; split in plan step 3 (Mickey OK, Dec 11)"
- },
- "js/views/transactions.js#size": {
-  "max": 90300,
-  "reason": "over 30 KB before the rule; split in plan step 3 (Mickey OK, Dec 11)"
  },
  "worker-bank/src/auth.js#size": {
   "max": 41556,

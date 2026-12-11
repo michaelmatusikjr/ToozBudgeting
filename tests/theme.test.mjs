@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fixContrast, contrast, deriveCustom, effectiveTheme, inNightWindow, normalizeThemeSettings, textOn } from "../js/theme.js";
 
-const css = fs.readFileSync(new URL("../css/styles.css", import.meta.url), "utf8");
+const css = fs.readFileSync(new URL("../css/1-base.css", import.meta.url), "utf8");
 const head = css.slice(0, css.indexOf("* { box-sizing"));
 const blocks = [...head.matchAll(/(:root[^{]*)\{([^{}]*)\}/g)].map((m) => {
   const vars = {};

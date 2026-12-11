@@ -1,0 +1,490 @@
+// Transactions screen: the list, its rows, swipes and delete confirm.
+import { h, btn, toast, confirmDialog, keepFocus, iconBtn, bindLongPress, clear } from "../../ui.js";
+import { fmt, RTA, uid } from "../../util.js";
+import { deviceSet } from "../../store.js";
+import { displayName } from "../../payees.js";
+import { deleteTransactions, isLocked, confirmCategories, setTransactionsCleared } from "../../mutate.js";
+import { opApprove, opDeleteTx } from "../../op.js";
+import { needsApproval } from "../../notify.js";
+import { makeSwipeable } from "../../swipe.js";
+import { openTxDetails } from "../txDetails.js";
+import { UNCONFIRMED_FILTER, blankTxFilters, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
+import { openTx } from "./edit.js";
+import { openImport, txFilterPanel } from "./import.js";
+import { openBulkAccount, openBulkCat, openDupes, openFixTransactions } from "./fix.js";
+
+export function renderTransactions(root, ctx) {
+  const budget = ctx.budget();
+  if (!ctx.ui.txFilter) ctx.ui.txFilter = blankTxFilters();
+  if (!ctx.ui.txChips) ctx.ui.txChips = [];
+  ctx.ui.txFilter = { ...blankTxFilters(), ...ctx.ui.txFilter };
+  const chips = ctx.ui.txChips;
+  const showReconciled = !!ctx.ui.showReconciled;
+
+  const addChip = (chip) => {
+    const next = (ctx.ui.txChips || []).filter((c) => !(c.type === chip.type && c.value === chip.value));
+    next.push({ id: chip.id || uid(), type: chip.type, label: chip.label, value: chip.value });
+    ctx.ui.txChips = next;
+    ctx.ui.txQuery = "";
+    ctx.ui.txSuggestIdx = -1;
+    ctx.ui.txTyping = true;
+    ctx.render();
+  };
+  const removeChip = (id) => { ctx.ui.txChips = (ctx.ui.txChips || []).filter((c) => c.id !== id); ctx.render(); };
+
+  root.append(h("div", { class: "tx-toolbar" },
+    btn("+ Add Transaction", { kind: "primary small", onClick: () => openTx(ctx, null) }),
+    btn("📥 Import", { kind: "ghost small", onClick: () => openImport(ctx) }),
+  ));
+
+  const search = h("input", {
+    class: "tx-search-input",
+    type: "search",
+    placeholder: chips.length ? "Add a filter" : "Search",
+    value: ctx.ui.txQuery || "",
+    "aria-label": "Search transactions",
+    autocomplete: "off",
+    autocorrect: "off",
+    autocapitalize: "off",
+    spellcheck: "false",
+  });
+  const typing = ctx.ui.txTyping;
+  let flatItems = [];
+  const sugSlot = h("div", { class: "tx-sugs-slot" });
+  const clearSlot = h("span", { class: "tx-search-clear-slot" });
+  const results = h("div", { class: "tx-results" });
+  // Typing repaints only the suggestions and the list. Rebuilding the input itself would make iPhone switch the
+  // keyboard back to letters after every key.
+  const paintSearchExtras = () => {
+    const q = ctx.ui.txQuery || "";
+    const suggestions = searchSuggestions(budget, q);
+    flatItems = suggestions.flatMap((g) => g.items);
+    const activeIdx = Math.min(ctx.ui.txSuggestIdx ?? -1, flatItems.length - 1);
+    clear(sugSlot);
+    if (ctx.ui.txSearchFocused && suggestions.length) {
+      sugSlot.append(h("div", { class: "tx-sugs" }, ...suggestions.map((group) => h("div", { class: "tx-sug-group" },
+        h("div", { class: "tx-sug-h", text: `${group.icon} ${group.group}` }),
+        ...group.items.map((item) => {
+          const idx = flatItems.indexOf(item);
+          return h("div", {
+            class: "tx-sug-item" + (idx === activeIdx ? " on" : ""),
+            onmousedown: (e) => { e.preventDefault(); addChip({ type: item.type, label: item.display || item.label, value: item.value }); },
+          }, h("span", { text: item.label }), h("span", { class: "tx-sug-kind", text: group.group }));
+        }),
+      ))));
+    }
+    clear(clearSlot);
+    if (q) clearSlot.append(h("button", { class: "tx-search-clear", type: "button", text: "×", "aria-label": "Clear search", onmousedown: (e) => e.preventDefault(), onclick: () => { search.value = ""; ctx.ui.txQuery = ""; refresh(); } }));
+  };
+  const refresh = () => {
+    paintSearchExtras();
+    clear(results);
+    renderTxResults(results, ctx, { budget, removeChip });
+  };
+  const bumpSearch = () => { ctx.ui.txSearchSeq = (ctx.ui.txSearchSeq || 0) + 1; };
+  search.addEventListener("input", () => { bumpSearch(); ctx.ui.txQuery = search.value; ctx.ui.txSearchFocused = true; ctx.ui.txSuggestIdx = -1; refresh(); });
+  search.addEventListener("focus", () => { bumpSearch(); if (!ctx.ui.txSearchFocused) { ctx.ui.txSearchFocused = true; paintSearchExtras(); } });
+  search.addEventListener("blur", () => {
+    const seq = ctx.ui.txSearchSeq;
+    setTimeout(() => {
+      if (ctx.ui.txSearchSeq !== seq) return;
+      if (document.activeElement === search) return;
+      if (ctx.ui.txSearchFocused) { ctx.ui.txSearchFocused = false; paintSearchExtras(); }
+    }, 180);
+  });
+  search.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" && flatItems.length) { e.preventDefault(); ctx.ui.txSuggestIdx = Math.min((ctx.ui.txSuggestIdx ?? -1) + 1, flatItems.length - 1); paintSearchExtras(); }
+    else if (e.key === "ArrowUp" && flatItems.length) { e.preventDefault(); ctx.ui.txSuggestIdx = Math.max((ctx.ui.txSuggestIdx ?? -1) - 1, -1); paintSearchExtras(); }
+    else if (e.key === "Enter" && (ctx.ui.txSuggestIdx ?? -1) >= 0 && flatItems[ctx.ui.txSuggestIdx]) { e.preventDefault(); addChip(flatItems[ctx.ui.txSuggestIdx]); }
+    else if (e.key === "Enter") { e.preventDefault(); search.blur(); }
+    else if (e.key === "Escape") { search.blur(); }
+    else if (e.key === "Backspace" && !search.value && chips.length) { removeChip(chips[chips.length - 1].id); }
+  });
+
+  const searchWrap = h("div", { class: "tx-search" },
+    h("div", { class: "tx-search-box" },
+      h("span", { class: "tx-search-ico", text: "🔍" }),
+      search,
+      clearSlot,
+    ),
+    sugSlot,
+  );
+
+  root.append(h("div", { class: "tx-search-row" },
+    searchWrap,
+    h("div", { class: "tx-search-tools" },
+      iconBtn({
+        text: "🔒",
+        active: showReconciled,
+        label: showReconciled ? "Reconciled transactions visible — tap to hide" : "Reconciled transactions hidden — tap to show",
+        onClick: () => {
+          ctx.ui.showReconciled = !ctx.ui.showReconciled;
+          deviceSet("showReconciled", ctx.ui.showReconciled);
+          ctx.render();
+        },
+      }),
+      iconBtn({
+        text: "⚙️",
+        // Lit while the panel is open, or while it is closed with a filter set in it.
+        active: !!ctx.ui.showTxFilters || filtersAreActive("", [], ctx.ui.txFilter),
+        label: "Filters",
+        onClick: () => { ctx.ui.showTxFilters = !ctx.ui.showTxFilters; ctx.render(); },
+      }),
+    ),
+  ));
+  root.append(results);
+  refresh();
+  ctx.ui.searchEl = search;
+  if (typing) { ctx.ui.txTyping = false; keepFocus(search); }
+}
+
+/** Everything under the search row: chips, filters, notices, the selection bar and the list. */
+function renderTxResults(root, ctx, { budget, removeChip }) {
+  const f = ctx.ui.txFilter;
+  const q = ctx.ui.txQuery || "";
+  const chips = ctx.ui.txChips || [];
+  const showReconciled = !!ctx.ui.showReconciled;
+  const rows = filterTxRows(budget, { query: q, chips, filters: f, showReconciled });
+  const selected = ctx.ui.selected;
+  const attentionAll = (budget.transactions || []).filter(needsAttention);
+  const clearAllFilters = () => {
+    ctx.ui.txFilter = blankTxFilters();
+    ctx.ui.txChips = [];
+    ctx.ui.txQuery = "";
+    ctx.render();
+  };
+
+  if (chips.length) {
+    const row = h("div", { class: "tx-chips" });
+    for (const chip of chips) {
+      const kind = chip.type.startsWith("amount") ? "amount" : chip.type;
+      row.append(h("span", { class: `tx-chip ${kind}` },
+        h("span", { text: chip.label }),
+        h("button", { type: "button", text: "×", "aria-label": `Remove ${chip.label}`, onclick: () => removeChip(chip.id) }),
+      ));
+    }
+    row.append(h("button", { class: "tx-chip-clear", type: "button", text: "Clear all", onclick: clearAllFilters }));
+    root.append(row);
+  }
+
+  if (ctx.ui.showTxFilters) root.append(txFilterPanel(ctx, budget, f, clearAllFilters));
+
+  if (attentionAll.length) {
+    const filterAttn = () => {
+      ctx.ui.txFilter = { ...blankTxFilters(), categoryId: UNCONFIRMED_FILTER };
+      ctx.ui.txQuery = "";
+      ctx.ui.showTxFilters = true;
+      ctx.render();
+    };
+    root.append(h("div", { class: "tx-attn-row" },
+      h("button", { class: "tx-attn", type: "button", onclick: filterAttn },
+        h("strong", { text: `⚠️ ${attentionAll.length} transaction${attentionAll.length !== 1 ? "s" : ""} need${attentionAll.length === 1 ? "s" : ""} attention` }),
+        h("span", { text: " · Missing or Unconfirmed Categories · Tap to fix" }),
+      ),
+      btn("🔧 Fix", { kind: "ghost small", onClick: () => openFixTransactions(ctx) }),
+    ));
+  }
+
+  if (filtersAreActive(q, chips, f)) {
+    const total = netOfRows(budget, rows);
+    const net = `${total >= 0 ? "+" : ""}${fmt(total)}`;
+    root.append(h("div", { class: "tx-net" },
+      h("span", { text: `${rows.length} transaction${rows.length !== 1 ? "s" : ""}` }),
+      h("span", { class: "tx-net-amt", text: `Net: ${net}` }),
+    ));
+  }
+
+  const dups = (budget.pendingDuplicates || []).filter((p) => budget.transactions.some((t) => t.id === p.newTxId) && budget.transactions.some((t) => t.id === p.existingTxId));
+  if (dups.length) {
+    root.append(h("button", { class: "notice", type: "button", onclick: () => openDupes(ctx) },
+      h("strong", { text: `${dups.length} possible duplicate${dups.length === 1 ? "" : "s"}` }),
+      h("span", { class: "notice-go", text: "Review" }),
+    ));
+  }
+  if (selected.size) {
+    const allIds = rows.map((tx) => tx.id);
+    const allOn = allIds.length > 0 && allIds.every((id) => selected.has(id));
+    const selTxs = [...selected].map((id) => (budget.transactions || []).find((tx) => tx.id === id)).filter(Boolean);
+    const hasSuggested = selTxs.some((tx) => !tx.splits && tx.categoryConfirmed === false && tx.categoryId && tx.type === "expense");
+    const allCleared = selTxs.length > 0 && selTxs.every((tx) => tx.cleared || isLocked(budget, tx));
+    const endSelection = () => { selected.clear(); renderKeepingPlace(ctx); };
+    const bar = h("div", { class: "bulk" },
+      h("span", { class: "bulk-count", text: `${selected.size} selected` }),
+      h("button", { class: "text-link", type: "button", text: allOn ? "Deselect All" : "Select All", onclick: () => {
+        if (allOn) selected.clear();
+        else allIds.forEach((id) => selected.add(id));
+        ctx.render();
+      }}),
+    );
+    if (selected.size === 1) {
+      bar.append(btn("✏️ Edit", { kind: "ghost small", onClick: () => {
+        const tx = (budget.transactions || []).find((item) => item.id === [...selected][0]);
+        selected.clear();
+        if (tx) openTx(ctx, tx);
+        else ctx.render();
+      }}));
+    }
+    if (hasSuggested) {
+      bar.append(btn("✓ Confirm", { kind: "ghost small", onClick: () => {
+        const first = (budget.transactions || []).find((item) => selected.has(item.id));
+        ctx.updateBudget((b) => confirmCategories(b, [...selected]), { op: opApprove(budget, first) });
+        selected.clear();
+        toast("Categories confirmed");
+      }}));
+    }
+    bar.append(
+      btn("🏷 Category", { kind: "ghost small", onClick: () => openBulkCat(ctx) }),
+      btn("Account", { kind: "ghost small", onClick: () => openBulkAccount(ctx) }),
+      btn(allCleared ? "Unclear" : "Clear", { kind: "ghost small", onClick: () => {
+        // Reconciled rows stay cleared.
+        const ids = [...selected].filter((id) => !allCleared || !isLocked(budget, (budget.transactions || []).find((t) => t.id === id)));
+        selected.clear();
+        ctx.updateBudget((b) => setTransactionsCleared(b, ids, !allCleared));
+        toast(allCleared ? "Marked as uncleared" : "Marked as cleared");
+      } }),
+      btn("🗑 Delete", { kind: "danger small", onClick: () => confirmDialog({
+        title: "Delete Transactions?",
+        message: `Delete ${selected.size} transaction${selected.size !== 1 ? "s" : ""}? This cannot be undone. Locked (reconciled) transactions will be skipped.`,
+        confirm: "Yes, Delete",
+        danger: true,
+        onConfirm: () => {
+          const first = (budget.transactions || []).find((item) => selected.has(item.id));
+          ctx.updateBudget((b) => deleteTransactions(b, [...selected]), { op: opDeleteTx(first, selected.size) });
+          selected.clear();
+
+        },
+      }) }),
+      btn("Cancel", { kind: "quiet small", onClick: endSelection }),
+    );
+    root.append(bar);
+  }
+
+  const list = h("div", { class: "tx-list" });
+  if (!rows.length) list.append(h("p", { class: "empty", text: (budget.transactions || []).length === 0 ? "No transactions yet. Tap + Add Transaction to get started." : "No transactions match your search/filters" }));
+  const PAGE = 80;
+  const filterKey = JSON.stringify({ f, q, chips, showReconciled });
+  if (ctx.ui.txFilterKey !== filterKey) {
+    ctx.ui.txFilterKey = filterKey;
+    ctx.ui.txLimit = PAGE;
+  }
+  const limit = ctx.ui.txLimit || PAGE;
+  const shown = rows.slice(0, limit);
+  for (const tx of shown) list.append(txRow(ctx, tx, selected));
+  root.append(list);
+  if (rows.length > shown.length) {
+    root.append(btn("Show more", { kind: "ghost", onClick: () => { ctx.ui.txLimit = limit + PAGE; ctx.render(); } }));
+    root.lastElementChild.classList.add("tx-show-more");
+  }
+}
+
+function signedDisplay(budget, tx) {
+  const card = (budget.creditCards || []).some((c) => c.id === tx.accountId);
+  if (tx.type === "income") return Math.abs(tx.amount);
+  if (tx.type === "expense") return card ? -tx.amount : -tx.amount;
+  if (tx.type === "transfer") return tx.amount;
+  if (tx.type === "payment") {
+    const card = (budget.creditCards || []).some((c) => c.id === tx.accountId);
+    return card ? Math.abs(tx.amount) : -Math.abs(tx.amount);
+  }
+  return tx.amount;
+}
+
+function monthRangeSafe(k) {
+  const [y, m] = k.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return { from: `${k}-01`, to: `${k}-${String(last).padStart(2, "0")}` };
+}
+
+function shortTxDate(date) {
+  if (!date) return "";
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/**
+ * Re-renders without moving the list under the finger: the row (or the first row on screen) stays where it was,
+ * even when the selection bar appears or goes away above it.
+ */
+function renderKeepingPlace(ctx, anchorId) {
+  const rowTop = (id) => document.querySelector(`.tx-list > .tx[data-txid="${CSS.escape(id)}"]`)?.getBoundingClientRect().top;
+  let id = anchorId;
+  if (!id) {
+    const first = [...document.querySelectorAll(".tx-list > .tx")].find((el) => el.getBoundingClientRect().bottom > 60);
+    id = first?.dataset.txid;
+  }
+  const before = id ? rowTop(id) : null;
+  ctx.render();
+  if (before == null) return;
+  const after = rowTop(id);
+  if (after != null && Math.abs(after - before) > 0.5) window.scrollBy(0, after - before);
+}
+
+function txRow(ctx, tx, selected) {
+  const budget = ctx.budget();
+  const isSplit = !!(tx.splits && tx.splits.length);
+  const isStartingBalance = tx.subtype === "starting_balance";
+  const isRefundTx = tx.type === "expense" && Number(tx.amount) < 0;
+  const isSuggested = !isStartingBalance && tx.categoryConfirmed === false && tx.categoryId && tx.type === "expense" && !tx.splits;
+  const isMissingCat = !isStartingBalance && tx.type === "expense" && !tx.categoryId && !tx.splits;
+  const isCardTx = (budget.creditCards || []).some((c) => c.id === tx.accountId);
+  const isCardPayment = tx.type === "payment" && isCardTx;
+  const acct = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === tx.accountId);
+  const cat = (budget.categories || []).find((c) => c.id === tx.categoryId);
+  const hasNote = !!String(tx.note || "").trim();
+  const expandable = isSplit || hasNote;
+  const expanded = expandable && ctx.ui.expandedTxId === tx.id;
+  const selecting = selected.size > 0;
+  const locked = isLocked(budget, tx);
+  const cleared = !!tx.cleared || locked;
+  const payee = isStartingBalance ? (acct?.name || "Account") : (displayName(budget, tx.originalPayee || tx.payee) || tx.payee || "—");
+
+  const pill = txPill(ctx, tx, { isSplit, isStartingBalance, isRefundTx, isSuggested, isMissingCat, isCardTx, cat, acct, locked });
+
+  const sign = tx.type === "income" || (tx.type === "adjustment" && Number(tx.amount) >= 0) || isRefundTx || isCardPayment ? "+" : "-";
+  const amtText = `${sign}${fmt(Math.abs(Number(tx.amount) || 0))}`;
+
+  const cls = ["tx"];
+  if (selected.has(tx.id)) cls.push("sel");
+  if (selecting) cls.push("selecting");
+  if (!cleared) cls.push("unclr");
+  if (locked) cls.push("rec");
+  if (expandable) cls.push("expandable");
+  if (expanded) cls.push("open");
+  const row = h("article", { class: cls.join(" "), "data-txid": tx.id });
+  const startSelecting = () => {
+    if (ctx.readOnly()) return;
+    ctx.ui.selected = new Set([tx.id]);
+    ctx.ui.expandedTxId = null;
+    // The finger lifting after a long-press sends a tap to the row that replaced this one: it must not deselect it.
+    ctx.ui.longPressAt = Date.now();
+    renderKeepingPlace(ctx, tx.id);
+  };
+  bindLongPress(row, startSelecting);
+  row.addEventListener("contextmenu", (e) => { e.preventDefault(); startSelecting(); });
+  // The whole row is one target: in selection mode it toggles the row; otherwise it opens the split or note, if any.
+  row.addEventListener("click", () => {
+    if (Date.now() - (ctx.ui.longPressAt || 0) < 800) return;
+    if (selecting) {
+      if (selected.has(tx.id)) selected.delete(tx.id); else selected.add(tx.id);
+      if (selected.size) ctx.render(); else renderKeepingPlace(ctx, tx.id);
+      return;
+    }
+    if (!expandable) return;
+    ctx.ui.expandedTxId = expanded ? null : tx.id;
+    ctx.render();
+  });
+  if (!selecting) makeSwipeable(row, (side) => swipeActions(ctx, tx, side));
+
+  if (selecting) row.append(h("span", { class: `tx-check${selected.has(tx.id) ? " on" : ""}`, "aria-hidden": "true", text: selected.has(tx.id) ? "✓" : "" }));
+  const hasPayee = !!(payee && payee !== "—");
+  const title = hasPayee ? payee : (acct?.name || payee);
+  const marks = [];
+  if (hasNote) marks.push(h("span", { class: "tx-mark", title: "Has a note", "aria-label": "Has a note", text: "📝" }));
+  if (isSplit) marks.push(h("span", { class: "tx-mark", title: "Split", "aria-label": "Split", text: "🔀" }));
+  row.append(
+    h("div", { class: "tx-date", text: shortTxDate(tx.date) }),
+    h("div", { class: "tx-payee" }, h("span", { class: "tx-payee-name", text: title }), ...marks),
+    h("div", { class: `${amountClass(budget, tx)}${locked ? " rec" : ""}`, title: locked ? "Reconciled" : null, text: amtText }),
+    h("div", { class: "tx-bot" },
+      h("div", { class: "tx-acct" }, tx.accountId
+        ? h("span", { text: acct?.name || "" })
+        : h("span", { class: "tx-no-acct", text: "⚠️ no account" })),
+      h("div", { class: "tx-cat" }, pill),
+    ),
+  );
+  if (expanded) {
+    const box = h("div", { class: "tx-detail" });
+    if (isSplit) {
+      for (const sp of tx.splits) {
+        const spCat = (budget.categories || []).find((c) => c.id === sp.categoryId);
+        box.append(h("div", { class: "tx-split-row" },
+          h("span", { text: spCat?.name || "—" }),
+          h("span", { text: fmt(sp.amount) }),
+        ));
+      }
+    }
+    if (hasNote) box.append(h("div", { class: "tx-note-text", text: tx.note }));
+    row.append(box);
+  }
+  return row;
+}
+
+/**
+ * Swipe left: Delete (inner), Clear/Unclear (outer; a full swipe clears). Swipe right: Edit (inner), View details
+ * (outer; a full swipe opens it). Reconciled and starting-balance rows can't be deleted or cleared.
+ */
+function swipeActions(ctx, tx, side) {
+  const budget = ctx.budget();
+  const live = (budget.transactions || []).find((t) => t.id === tx.id) || tx;
+  const ro = !!ctx.readOnly();
+  const locked = isLocked(budget, live);
+  const sb = live.subtype === "starting_balance";
+  const edit = () => openTx(ctx, live, { approval: !ro && !!live.accountId && needsApproval(live) });
+  if (side === "right") {
+    const details = { name: "details", label: "Details", icon: "info", run: () => openTxDetails(ctx, live, { onEdit: sb ? null : edit }) };
+    return ro || sb ? [details] : [{ name: "edit", label: "Edit", icon: "edit", run: edit }, details];
+  }
+  if (ro || locked || sb) return [];
+  return [
+    { name: "delete", label: "Delete", icon: "trash", run: () => confirmDeleteTx(ctx, live) },
+    live.cleared
+      ? { name: "unclear", label: "Unclear", icon: "uncheck", run: () => ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], false)) }
+      : { name: "clear", label: "Clear", icon: "check", run: () => ctx.updateBudget((b) => setTransactionsCleared(b, [tx.id], true)) },
+  ];
+}
+
+function txPill(ctx, tx, flags) {
+  const { isSplit, isStartingBalance, isRefundTx, isSuggested, isMissingCat, isCardTx, cat } = flags;
+  const budget = ctx.budget();
+  if (isStartingBalance) return h("span", { class: "tx-pill sb", text: "Starting Balance" });
+  if (isSplit) return h("span", { class: "tx-pill split", text: `Split (${tx.splits.length})` });
+  if (tx.type === "transfer") return h("span", { class: "tx-pill transfer", text: "🔄 Transfer" });
+  if (tx.type === "payment") {
+    const linkIcon = tx.paymentLinkStatus === "linked" ? "🔗" : tx.paymentLinkStatus === "broken" ? "⛓️‍💥" : "";
+    let label;
+    if (isCardTx) {
+      const fromAcct = tx.paymentFromAccountId ? (budget.accounts || []).find((a) => a.id === tx.paymentFromAccountId) : null;
+      label = fromAcct ? `Payment from ${fromAcct.name}` : "Card Payment";
+    } else {
+      label = cat?.name || "Payment";
+    }
+    return h("span", { class: "tx-pill payment" },
+      linkIcon ? h("span", { class: "tx-link-ico", title: tx.paymentLinkStatus === "linked" ? "Matched" : "Waiting for match", text: linkIcon }) : null,
+      h("span", { text: label }),
+    );
+  }
+  if (tx.type === "adjustment") return h("span", { class: "tx-pill adj", text: "⚖️ Adj" });
+  if (tx.type === "income") return h("span", { class: "tx-pill income", text: "Income" });
+  if (isMissingCat) return h("span", { class: "tx-pill missing", text: "No Category" });
+  if (isSuggested) return h("span", { class: "tx-pill suggested", title: "Suggested: confirm it in Edit or with Fix", text: `${cat?.name || "—"}?` });
+  if (tx.categoryId === RTA) return h("span", { class: "tx-pill income", text: "Ready to Assign" });
+  return h("span", { class: "tx-pill", text: cat?.name || (isRefundTx ? "↩ Refund" : "—") });
+}
+
+function confirmDeleteTx(ctx, tx) {
+  const budget = ctx.budget();
+  const payeeName = displayName(budget, tx.originalPayee || tx.payee) || tx.payee;
+  const acctName = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === tx.accountId)?.name;
+  const name = (payeeName && payeeName !== "—") ? payeeName : (acctName || "this transaction");
+  let message = `Delete ${name} (${fmt(Math.abs(tx.amount))} on ${tx.date})? This cannot be undone.`;
+  if (tx.type === "transfer" && tx.transferLinkId) message += " Both sides of this transfer will be deleted.";
+  if (tx.type === "payment" && tx.paymentLinkStatus === "linked") message += " The matching payment on the other account will be deleted too.";
+  confirmDialog({
+    title: "Delete Transaction?",
+    message,
+    confirm: "Yes, Delete",
+    danger: true,
+    onConfirm: () => {
+      ctx.updateBudget((b) => deleteTransactions(b, [tx.id]), { op: opDeleteTx(tx) });
+
+    },
+  });
+}
+
+function amountClass(budget, tx) {
+  const isRefundTx = tx.type === "expense" && Number(tx.amount) < 0;
+  const isCardPayment = tx.type === "payment" && (budget.creditCards || []).some((c) => c.id === tx.accountId);
+  if (tx.type === "income" || isRefundTx || isCardPayment) return "tx-amt in";
+  if (tx.type === "payment") return "tx-amt pay";
+  if (tx.type === "adjustment") return "tx-amt adj";
+  return "tx-amt out";
+}
