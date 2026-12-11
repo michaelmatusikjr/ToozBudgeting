@@ -6,11 +6,11 @@
  * claims them, applies them to the shared budget, pushes the result, and acks. Transaction ids come from
  * Plaid (plaid-<id>), so applying the same batch twice never makes a duplicate.
  */
-import { deviceGet, deviceSet } from "./store.js?v=1132";
-import { applyBankBatch, rememberBankAccounts, sumStats, statsLine } from "./bankmap.js?v=1132";
-import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js?v=1132";
-import { opBankImport } from "./op.js?v=1132";
-import { syncNow } from "./sync.js?v=1132";
+import { deviceGet, deviceSet } from "./store.js";
+import { applyBankBatch, rememberBankAccounts, sumStats, statsLine } from "./bankmap.js";
+import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js";
+import { opBankImport } from "./op.js";
+import { syncNow } from "./sync.js";
 
 export const BANK_DEFAULTS = { serverUrl: SERVER_DEFAULT };
 export const PLAID_LINK_SRC = "https://cdn.plaid.com/link/v2/stable/link-initialize.js";

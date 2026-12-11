@@ -1,8 +1,8 @@
 /** View details, the pure part: a transaction's fields, its payee's names, and what an edit changed (plain text). */
-import { fmt, RTA } from "./util.js?v=1132";
-import { displayName } from "./payees.js?v=1132";
-import { isLocked } from "./mutate.js?v=1132";
-import { needsApproval } from "./notify.js?v=1132";
+import { fmt, RTA } from "./util.js";
+import { displayName } from "./payees.js";
+import { isLocked } from "./mutate.js";
+import { needsApproval } from "./notify.js";
 
 export const TYPE_LABEL = { expense: "Spending", income: "Income", transfer: "Transfer", payment: "Card payment", adjustment: "Balance adjustment" };
 

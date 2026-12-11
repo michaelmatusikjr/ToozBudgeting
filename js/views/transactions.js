@@ -1,14 +1,14 @@
-import { h, setText, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear, secHead } from "../ui.js?v=1132";
-import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js?v=1132";
-import { deviceSet } from "../store.js?v=1132";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js?v=1132";
-import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js?v=1132";
-import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js?v=1132";
-import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js?v=1132";
+import { h, setText, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, keepFocus, iconBtn, bindLongPress, searchableSel, amountInput, btnRow, append, clear, secHead } from "../ui.js";
+import { fmt, todayKey, toTitleCase, isCard, isPayFrom, ccPayCat, makePayFrom, RTA, uid, monthLabel } from "../util.js";
+import { deviceSet } from "../store.js";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory, findFuzzyDuplicates, isAccountPayee } from "../payees.js";
+import { addTransaction, deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction, resolveDuplicatePair, setTransactionsCleared } from "../mutate.js";
+import { opCategorize, opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../op.js";
+import { parseCSV, guessColumnMapping, prepareImportRows } from "../csv.js";
 export { prepareImportRows };
-import { needsApproval } from "../notify.js?v=1132";
-import { makeSwipeable } from "../swipe.js?v=1132";
-import { openTxDetails } from "./txDetails.js?v=1132";
+import { needsApproval } from "../notify.js";
+import { makeSwipeable } from "../swipe.js";
+import { openTxDetails } from "./txDetails.js";
 
 
 export const UNCONFIRMED_FILTER = "__unconfirmed__";

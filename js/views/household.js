@@ -1,13 +1,13 @@
 /** Settings > Household: who's signed in, the people in the household, invites, roles, and sync status. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js?v=1132";
-import { formatTime } from "../time.js?v=1132";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js";
+import { formatTime } from "../time.js";
 import {
   account, listMembers, listHouseholdLog, invite, revokeInvite, setMember, removeMember, setMyName,
   renameHousehold, refreshMe, ROLE_LABEL, ROLE_HINT, shareInvite, inviteMessage,
   isHouseholdOwner, householdRoleOf, ownedBudgets,
-} from "../account.js?v=1132";
-import { syncNow, syncStatus } from "../sync.js?v=1132";
-import { openActivity, activityBudgets } from "./activity.js?v=1132";
+} from "../account.js";
+import { syncNow, syncStatus } from "../sync.js";
+import { openActivity, activityBudgets } from "./activity.js";
 
 /** "Share invite link": the share sheet, or copy. If neither works, show the message to copy by hand. */
 function shareButton(inv, householdName, { label = "Share invite link", kind = "ghost", block = false } = {}) {

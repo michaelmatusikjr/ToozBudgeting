@@ -52,7 +52,7 @@ export function whenIdle(fn) {
 export async function registerSW() {
   if (!("serviceWorker" in navigator)) return null;
   const hadController = !!navigator.serviceWorker.controller;
-  const reg = await navigator.serviceWorker.register("./sw.js?v=1132");
+  const reg = await navigator.serviceWorker.register("./sw.js");
   const activate = () => whenIdle(() => reg.waiting?.postMessage({ type: "SKIP_WAITING" }));
   if (reg.waiting && navigator.serviceWorker.controller) activate();
   reg.addEventListener("updatefound", () => {

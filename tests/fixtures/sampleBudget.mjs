@@ -1,5 +1,5 @@
 /** A sample budget (JSX-shaped backup) for tests only. Not shipped with the app. */
-import { uid } from "../../js/util.js?v=1120";
+import { uid } from "../../js/util.js";
 
 export function buildSampleBudget() {
   const today = new Date();

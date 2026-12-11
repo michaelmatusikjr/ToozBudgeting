@@ -1,11 +1,11 @@
 /**
  * Settings → Budgets → Activity log (WU-50).
  */
-import { h, btn, openSheet, field, toast, btnRow } from "../ui.js?v=1132";
-import { formatTime } from "../time.js?v=1132";
-import { fmt } from "../util.js?v=1132";
-import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js?v=1132";
-import { activityEmoji } from "../activityfmt.js?v=1132";
+import { h, btn, openSheet, field, toast, btnRow } from "../ui.js";
+import { formatTime } from "../time.js";
+import { fmt } from "../util.js";
+import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js";
+import { activityEmoji } from "../activityfmt.js";
 
 const ACTIONS = [
   ["", "All actions"],

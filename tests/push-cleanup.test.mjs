@@ -37,8 +37,8 @@ try {
 }
 globalThis.fetch = async () => new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
 
-const { pushCleanupOnce } = await import("../js/push.js?v=1120");
-const { deviceSet } = await import("../js/store.js?v=1120");
+const { pushCleanupOnce } = await import("../js/push.js");
+const { deviceSet } = await import("../js/store.js");
 
 test("pushCleanupOnce unregisters from the old server once and then never again", async () => {
   await deviceSet("pushRemoved", null);

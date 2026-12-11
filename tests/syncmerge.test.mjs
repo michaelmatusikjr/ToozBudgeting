@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { remoteWins, newer, SYNC_KINDS, cellId } from "../js/syncmerge.js?v=140";
+import { remoteWins, newer, SYNC_KINDS, cellId } from "../js/syncmerge.js";
 import { SYNC_KINDS as SERVER_KINDS } from "../worker-bank/src/roles.js";
 
 test("the app and the server agree on which records are shared", () => {

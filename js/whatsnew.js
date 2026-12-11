@@ -2,9 +2,9 @@
  * What's new, text only: after an update a banner shows once at the top (tap = the unseen releases' notes, swipe or ✕ =
  * dismiss); Settings › What's new lists every release. To add a release, append { version, slides: [{ title, body }] }.
  */
-import { h, openSheet } from "./ui.js?v=1132";
-import { APP_VERSION } from "./util.js?v=1132";
-import { deviceGet, deviceSet } from "./store.js?v=1132";
+import { h, openSheet } from "./ui.js";
+import { APP_VERSION } from "./util.js";
+import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {

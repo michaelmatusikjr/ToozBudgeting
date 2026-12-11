@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeeCategoryState, payeeDefaultCategory, payeeSuggestedCategory } from "../js/payees.js?v=1120";
+import { payeeCategoryState, payeeDefaultCategory, payeeSuggestedCategory } from "../js/payees.js";
 
 function budgetWith(payees) {
   return { payees, transactions: [], categories: [{ id: "groc", name: "Groceries" }, { id: "din", name: "Dining Out" }] };

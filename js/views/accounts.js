@@ -1,8 +1,8 @@
-import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, bindContextMenu, amountInput, btnRow, searchableSel, append, clear } from "../ui.js?v=1132";
-import { fmt, todayKey, toTitleCase, isCard, monthKey, monthLabel, ccPayCat, round2 } from "../util.js?v=1132";
-import { accountBalances, available, globalFree, spentByMonthCat, findUnclearedSuggestion, txBalanceEffect, lastReconciledDate, daysSince } from "../calc.js?v=1132";
-import { addAccount, addCreditCard, renameAccount, archiveAccount, deleteAccount, reconcileAccount, addTransaction, isLocked, closeAccountBalance, finishAccountClose } from "../mutate.js?v=1132";
-import { opReconcile } from "../op.js?v=1132";
+import { h, btn, openSheet, field, textInput, toast, moneyButton, confirmDialog, bindContextMenu, amountInput, btnRow, searchableSel, append, clear } from "../ui.js";
+import { fmt, todayKey, toTitleCase, isCard, monthKey, monthLabel, ccPayCat, round2 } from "../util.js";
+import { accountBalances, available, globalFree, spentByMonthCat, findUnclearedSuggestion, txBalanceEffect, lastReconciledDate, daysSince } from "../calc.js";
+import { addAccount, addCreditCard, renameAccount, archiveAccount, deleteAccount, reconcileAccount, addTransaction, isLocked, closeAccountBalance, finishAccountClose } from "../mutate.js";
+import { opReconcile } from "../op.js";
 
 export function renderAccounts(root, ctx) {
   const budget = ctx.budget();
