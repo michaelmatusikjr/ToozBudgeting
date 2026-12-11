@@ -24,6 +24,8 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 await mkdir(shots, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+// Never touch the live server from a test: answer it as "down" (the app then works as Guest).
+await page.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
 const errors = [];
 page.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
 page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`); });
