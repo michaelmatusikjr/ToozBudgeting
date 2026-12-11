@@ -55,17 +55,9 @@
   "max": 0.108,
   "reason": "over 10% before the rule; trim when the file is next changed"
  },
- "worker-bank/src/auth.js#size": {
-  "max": 41556,
-  "reason": "over 30 KB before the rule; split in plan step 5 (Mickey OK, Dec 11)"
- },
  "worker-bank/src/crypto.js#comments": {
   "max": 0.116,
   "reason": "over 10% before the rule; trim when the file is next changed"
- },
- "worker-bank/src/index.js#size": {
-  "max": 42758,
-  "reason": "over 30 KB before the rule; split in plan step 5 (Mickey OK, Dec 11)"
  },
  "worker-bank/src/notify.js#comments": {
   "max": 0.202,

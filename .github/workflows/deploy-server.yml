@@ -1,0 +1,83 @@
+# Deploys the bank server (worker-bank/) to Cloudflare, by hand only (Actions › Deploy server › Run workflow), and
+# only with Mickey's OK, in CLAUDE.md's order: tests → D1 restore point → schema.sql → optional migration → wrangler deploy →
+# health check. The repo is public, so logs must hold nothing private: the restore point is a D1 Time Travel bookmark
+# (restore with `wrangler d1 time-travel restore toozbudgeting-bank --bookmark=<id>`), never an export file.
+# Secrets: CLOUDFLARE_API_TOKEN (Workers Scripts Edit + D1 Edit) and CLOUDFLARE_ACCOUNT_ID.
+name: Deploy server
+on:
+  workflow_dispatch:
+    inputs:
+      migration:
+        description: 'Migration file in worker-bank/migrations to run first (e.g. 0009_name.sql); empty for none'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER: wrangler@4.151.3
+      DB_NAME: toozbudgeting-bank
+      HEALTH_URL: https://toozbudgeting-bank.michael-matusik-jr.workers.dev/health
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Check the migration name
+        if: inputs.migration != ''
+        env:
+          MIG: ${{ inputs.migration }}
+        run: |
+          [[ "$MIG" =~ ^[0-9]{4}_[a-z0-9_]+\.sql$ ]] || { echo "::error::Bad migration name"; exit 1; }
+          [ -f "worker-bank/migrations/$MIG" ] || { echo "::error::worker-bank/migrations/$MIG not found"; exit 1; }
+      - name: D1 restore point (Time Travel bookmark)
+        working-directory: worker-bank
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          out=$(npx --yes "$WRANGLER" d1 time-travel info "$DB_NAME" --json)
+          bm=$(node -e 'const j=JSON.parse(process.argv[1]); console.log(j.bookmark || "")' "$out")
+          [ -n "$bm" ] || { echo "::error::No Time Travel bookmark"; exit 1; }
+          echo "::notice title=D1 restore point::bookmark $bm (taken $(date -u +%FT%TZ))"
+      - name: Schema (only creates tables and indexes that don't exist yet)
+        working-directory: worker-bank
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "$WRANGLER" d1 execute "$DB_NAME" --remote --yes --file=schema.sql > /dev/null && echo "Schema OK"
+      - name: Migration
+        if: inputs.migration != ''
+        working-directory: worker-bank
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MIG: ${{ inputs.migration }}
+        run: npx --yes "$WRANGLER" d1 execute "$DB_NAME" --remote --yes --file="migrations/$MIG" > /dev/null && echo "Ran $MIG"
+      - name: Deploy
+        working-directory: worker-bank
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "$WRANGLER" deploy
+      - name: Health check
+        run: |
+          want=$(sed -n 's/^const VERSION = "\(.*\)";$/\1/p' worker-bank/src/routes/config.js)
+          for i in $(seq 1 12); do
+            sleep 10
+            out=$(curl -fsS "$HEALTH_URL" || true)
+            got=$(node -e 'try { const j=JSON.parse(process.argv[1]); console.log(j.ok === true ? j.version : "") } catch { console.log("") }' "$out")
+            if [ "$got" = "$want" ]; then echo "::notice title=Health OK::server $got is up and its database answers"; exit 0; fi
+          done
+          echo "::error::/health didn't report ok with version $want in the 2 minutes after the deploy"; exit 1

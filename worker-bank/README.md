@@ -94,6 +94,8 @@ Google Cloud: the OAuth client needs **Authorized JavaScript origin** `https://m
 
 ## Deploy
 
+Use GitHub Actions › **Deploy server** (it runs these steps after the tests and a D1 restore point; see `CLAUDE.md`). By hand:
+
 ```
 # every time (safe to repeat; creates tables that don't exist yet):
 npx wrangler d1 execute toozbudgeting-bank --remote --file=schema.sql
