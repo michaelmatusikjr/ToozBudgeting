@@ -1,0 +1,27 @@
+# Runs the unit tests, lint and the size check on GitHub's runners on every push and pull request.
+# The "Tests" check on a commit is the result to go by before a release.
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Lint
+        run: npm run lint
+      - name: Size check
+        run: node tools/check-size.mjs

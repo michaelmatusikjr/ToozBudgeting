@@ -1,0 +1,49 @@
+# Money rules: credit cards and YNAB parity
+
+Binding decisions for the money math (`js/calc.js`, `js/mutate.js`). Moved from HANDOFF.md.
+
+## Credit-card decision (done)
+
+Mickey approved changing ToozBudgeting to YNAB-style credit cards. He is not holding the old JSX behavior for this.
+
+Approved behavior, implemented in `19e1f5b`:
+
+- Funded card spending moves into that card's payment category. The move is calculated. It is not written into Assigned, so a card purchase does not lower Ready to Assign.
+- The payment category means cash set aside to pay the card. Compare it with what the card owes. It can differ from the card balance.
+- One payment entry records both the checking side and the card side, unless the other side already exists.
+- An opening card balance does not reduce Ready to Assign and does not zero the payment category.
+
+Do not put the funded move back into Assigned. Assigned comes out of Ready to Assign.
+
+Checks for new entries, covered by `tests/card-funding.test.mjs`:
+
+1. Checking 1,000, assign 100 to groceries, 100 grocery purchase on the card: Ready to Assign 900, groceries 0, payment category available 100.
+2. Then one payment of 100: checking 900, card 0, Ready to Assign 900, payment category available 0.
+3. Groceries had only 40, card purchase 100: groceries -60, payment category available 40, Ready to Assign unchanged.
+4. Opening checking 10,000 and card balance 500: Ready to Assign 10,000, payment category available 0.
+
+Calculation choices (accepted):
+
+- On the same day, purchases and refunds are ordered before payments, so an imported ledger stored newest-first does not treat a same-day purchase as card credit.
+- For the funded-move calculation only, a negative spending-category balance from an earlier month is treated as 0.
+
+Added Dec 4 (Claude, approved by Mickey), checked against YNAB's own numbers:
+
+- **Overpaying a card:** the part of a payment beyond what the card owes leaves the card in credit. The payment category is charged the whole payment, and that extra part goes back to Ready to Assign, as in YNAB (`cardOverpaid` in `js/calc.js`). A card in credit shows "$X credit" on Accounts.
+- **Card overspending resets:** a category overspent on a card starts the next month at 0, and that part stays as card debt (`creditOverspent`). Cash overspending still carries forward as before.
+
+## What already matches, and what does not
+
+Checked Dec 4 against the YNAB API (read-only). The import matches YNAB exactly: every transaction, split line, category, monthly assignment and month's income, for Matusik Budget and Kaylynn2026. The only things missing are 4 transactions entered in YNAB on Dec 3, after the export (H-E-B 23.14, Amazon 21.63, Walmart refunds 21.04 and 64.89). Add them by hand after loading.
+
+With the two card rules above, the app now matches YNAB:
+
+- Matusik Budget Ready to Assign 0.00 (YNAB 0.00; December alone 1,607.58, with 1,607.58 assigned to January Mortgage). The old 836.01 gap was eight card overpayments.
+- Kaylynn2026 Ready to Assign 6,043.67 (YNAB 6,043.67).
+- Money in budget accounts plus card credit equals categories plus Ready to Assign at every month end, except a month that ends with card overspending (as in YNAB).
+
+Still open, and left alone on purpose:
+
+- **Activity list.** Clicking Activity on a payment category opens transactions categorized to that payment category. The funded move is included in the activity number, but it is not a transaction, so the list does not show it.
+- **Archived Kaylynn's Budget 2025.** Card payments were imported as uncategorized negative expenses. Import-mapping issue; leave it unless Mickey asks.
+
