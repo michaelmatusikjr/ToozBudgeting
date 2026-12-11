@@ -5,7 +5,7 @@ Budgeting PWA (plain HTML/CSS/vanilla JS ES modules, no build step) + a Cloudfla
 ## Where to look
 - **`CODEMAP.md`** (generated) lists every app and Worker file with its size, purpose and section markers or exports. Find the file there, then read only the part you need; don't open a whole large file to find one function.
 - **`HANDOFF.md`** is the current state and an index of topic notes in `docs/`. Open only the topic you touch. Money math rules (credit cards, Ready to Assign) are in `docs/money-rules.md`.
-- `worker-bank/README.md`: Worker setup, API and migrations. `tools/`: code map, size check, YNAB compare.
+- `worker-bank/README.md`: Worker setup, API and migrations. `tools/`: code map, size check, YNAB compare, YNAB import (`docs/ynab-import.md`).
 
 ## Rules that must hold
 - **This repo is public.** Never commit YNAB exports, backups, tokens or other personal data. `YNAB_API_TOKEN` is an env var: never print it.

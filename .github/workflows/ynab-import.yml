@@ -1,0 +1,81 @@
+# Loads a YNAB plan into ToozBudgeting as a new budget that starts on a chosen month, by hand only
+# (Actions › Import YNAB › Run workflow). "preview" reads YNAB and writes nothing; "load" writes the new budget to D1 and
+# needs Mickey's OK each time, after a D1 restore point. The repo is public, so the log shows only pass/fail: counts,
+# totals and differences go into a report encrypted to report_key (an RSA public key, base64 PEM).
+# Secrets: YNAB_API_TOKEN; load also uses CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+name: Import YNAB
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview (writes nothing) or load (writes the new budget)'
+        type: choice
+        options: [preview, load]
+        default: preview
+      plan:
+        description: 'YNAB plan name or id'
+        default: 'Matusik Budget'
+      start:
+        description: 'First day to bring in (the 1st of a month)'
+        default: '2026-09-01'
+      name:
+        description: 'Name of the new budget in Tooz (empty: plan name and start month)'
+        required: false
+        default: ''
+      allow_mismatch:
+        description: 'Load even if the preview does not match YNAB'
+        type: boolean
+        default: false
+      report_key:
+        description: 'Public key for the encrypted report (base64 PEM)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: ynab-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER: wrangler@4.151.3
+      DB_NAME: toozbudgeting-bank
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the start date
+        env:
+          START: ${{ inputs.start }}
+        run: '[[ "$START" =~ ^[0-9]{4}-[0-9]{2}-01$ ]] || { echo "::error::start must be the 1st of a month"; exit 1; }'
+      - name: D1 restore point (Time Travel bookmark)
+        if: inputs.mode == 'load'
+        working-directory: worker-bank
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          out=$(npx --yes "$WRANGLER" d1 time-travel info "$DB_NAME" --json)
+          bm=$(node -e 'const j=JSON.parse(process.argv[1]); console.log(j.bookmark || "")' "$out")
+          [ -n "$bm" ] || { echo "::error::No Time Travel bookmark"; exit 1; }
+          echo "::notice title=D1 restore point::bookmark $bm (taken $(date -u +%FT%TZ))"
+      - name: Import
+        env:
+          YNAB_API_TOKEN: ${{ secrets.YNAB_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          REPORT_KEY: ${{ inputs.report_key }}
+          PLAN: ${{ inputs.plan }}
+          START: ${{ inputs.start }}
+          NAME: ${{ inputs.name }}
+          MODE: ${{ inputs.mode }}
+          ALLOW: ${{ inputs.allow_mismatch }}
+        run: |
+          set -- --plan "$PLAN" --start "$START" --name "$NAME"
+          [ "$MODE" = load ] && set -- "$@" --load
+          [ "$ALLOW" = true ] && set -- "$@" --allow-mismatch
+          node tools/ynab-import.mjs "$@"

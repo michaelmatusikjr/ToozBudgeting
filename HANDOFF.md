@@ -8,6 +8,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/notifications.md`: bank transaction push notifications (Worker and app).
 - `docs/reviews-incidents.md`: Dec 4–5 adversarial reviews, the Matusik re-upload, the D1 free-tier limit.
 - `docs/go-live.md`: go-live history and the YNAB import file (finished).
+- `docs/ynab-import.md`: loading YNAB from a start month into a new test budget (Actions › Import YNAB).
 - `worker-bank/README.md`: Worker setup, API, migrations.
 
 Add a dated note for each release to the topic file it belongs to, or start a new topic file and add a line here. Keep every doc under 20 KB (`node tools/check-size.mjs`).
