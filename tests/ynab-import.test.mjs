@@ -115,3 +115,21 @@ test("YNAB import leaves out hidden categories and empty groups, unless a hidden
   const r = checkAgainstYnab(built, y, { map, start: "2026-09-01", today: "2026-10" });
   assert.equal(r.ok, true, "the 75 still in Taxes keeps the budget matching YNAB");
 });
+
+test("Auto-Assign test budgets show every step, and the second one has an expired goal", async () => {
+  const { buildAutoAssignTests } = await import("../tools/ynab-import/testBudget.mjs");
+  const { computeMonthAssignments, applyAssignments, expiredDateGoals } = await import("../js/mutate.js");
+  const { globalFree, inflowsOf } = await import("../js/calc.js");
+  const mk = "2026-12";
+  const budgets = buildAutoAssignTests({ prefix: "t1-", mk, today: "2026-12-12" });
+  const state = importData({ app: "ToozBudgeting", schemaVersion: 1, budgets, activeBudgetId: budgets[0].id });
+  const [a, b] = state.budgets;
+  assert.equal(expiredDateGoals(a, mk).length, 0);
+  assert.equal(expiredDateGoals(b, mk).length, 1);
+  const r = computeMonthAssignments(a, mk, a.monthlyBudgets, inflowsOf(a));
+  assert.equal(r.assignments.length, 4);
+  const am = Object.fromEntries(r.assignments.map((x) => [x.categoryId, x.amount]));
+  const after = applyAssignments(a, mk, am);
+  // Money left after the preview, so the savings sheet and then the next-months sheet appear.
+  assert.ok(globalFree(after, mk) > 1000);
+});

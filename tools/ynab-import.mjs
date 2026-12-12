@@ -7,9 +7,11 @@
 //   node tools/ynab-import.mjs --plan "Matusik Budget" --start 2026-09-01 --report-key <base64 PEM>          # preview, writes nothing
 //   node tools/ynab-import.mjs ... --load [--allow-mismatch]                                                  # writes the new budget to D1
 //   node tools/ynab-import.mjs --remove-hidden --name "Matusik Budget (from 2026-09)"                          # takes unused hidden categories out of an imported budget
+//   node tools/ynab-import.mjs --test-budgets                                                                 # adds the made-up Auto-Assign test budgets (no YNAB key)
 import { constants, createCipheriv, publicEncrypt, randomBytes } from "node:crypto";
 import { convertYnab } from "./ynab-import/convert.mjs";
 import { checkAgainstYnab, previewTotals } from "./ynab-import/check.mjs";
+import { buildAutoAssignTests } from "./ynab-import/testBudget.mjs";
 import { importData, explode } from "../js/store.js";
 import { SYNC_KINDS } from "../js/syncmerge.js";
 
@@ -169,6 +171,19 @@ async function removeHidden(name) {
 }
 
 if (flag("--remove-hidden")) { await removeHidden(NAME); process.exit(0); }
+
+if (flag("--test-budgets")) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  const budgets = buildAutoAssignTests({ prefix: `t${Date.now().toString(36)}-`, mk: today.slice(0, 7), today });
+  const state = importData({ app: "ToozBudgeting", schemaVersion: 1, budgets, activeBudgetId: budgets[0].id });
+  for (const b of state.budgets) {
+    const records = [...explode(state, new Map()).values()].filter((r) => SYNC_KINDS.has(r.kind) && r.budgetId === b.id);
+    const res = await load(b, records);
+    say(`"${b.name}": ${res.changes} of ${res.sent} records written.`);
+    if (res.changes !== res.sent) fail("Some records were not written");
+  }
+  process.exit(0);
+}
 
 const { y, today } = await readYnab();
 const prefix = `y${Date.now().toString(36)}-`;
