@@ -187,3 +187,8 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 .wn-notes { max-height: 62dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .wn-all { margin-top: 10px; width: 100%; }
 @media (prefers-reduced-motion: reduce) { .wn-toast { transition: opacity .2s; transform: translate(-50%, 0); } }
+.fg-keep { display: flex; flex-direction: column; gap: 4px; padding: 0 12px 10px 42px; }
+.fg-keep-t { font-size: 13px; color: var(--ink-2); }
+.fg-keep-t strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.fg-slider { width: 100%; margin: 0; accent-color: var(--accent, var(--good)); }
+.fg-keep + .fg-row { border-top: 1px solid var(--row-divider, var(--line)); }

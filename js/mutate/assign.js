@@ -44,11 +44,12 @@ export function moveMoney(budget, month, fromId, toId, amount) {
 
 /**
  * Plan moving money into goals that are short: fill each target in order from the sources in order (Ready to
- * Assign is the source with id null). targets: [{ id, need }]; sources: [{ id, amount }] (amount = what it can give).
+ * Assign is the source with id null). targets: [{ id, need }]; sources: [{ id, amount, keep }] (amount = what it
+ * holds; keep = what must stay in it, so it gives at most amount - keep).
  * Returns { moves: [{ from, to, amount }], funded: { [targetId]: amount }, short }.
  */
 export function planGoalFunding(targets, sources) {
-  const left = sources.map((s) => ({ id: s.id ?? null, amount: round2(Math.max(0, Number(s.amount) || 0)) }));
+  const left = sources.map((s) => ({ id: s.id ?? null, amount: round2(Math.max(0, (Number(s.amount) || 0) - Math.max(0, Number(s.keep) || 0))) }));
   const moves = [];
   const funded = {};
   let short = 0;

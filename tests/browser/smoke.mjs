@@ -71,6 +71,20 @@ await step("22-budget-again", async () => {
   await page.evaluate(() => { location.hash = "#budget"; });
 });
 
+// Fund goals sheet with a keep-at-least slider, when the sample month has a goal short (it depends on today's date).
+await step("23-fund-goals", async () => {
+  await page.waitForTimeout(500);
+  const banner = page.locator(".bud-underfund-main");
+  if (!(await banner.count())) { console.log("23-fund-goals: no goal short this month, skipped"); return; }
+  await banner.first().click();
+  await page.locator(".fg-list").first().waitFor({ timeout: 3000 });
+  const boxes = page.locator(".fg-list").nth(1).locator('input[type="checkbox"]:not([disabled])');
+  if ((await boxes.count()) > 1) await boxes.nth(1).check();
+  const slider = page.locator(".fg-slider").last();
+  if (await slider.count()) await slider.fill("5");
+});
+await page.keyboard.press("Escape");
+
 // Username sign-in and join links, against a stand-in server that says it takes passwords. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
 pw.on("pageerror", (e) => errors.push(`page error (sign-in): ${e.message}`));

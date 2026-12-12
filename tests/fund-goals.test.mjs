@@ -30,3 +30,21 @@ test("fundGoals moves the money as one step and logs it", () => {
   assert.deepEqual(next.moneyMoveLog[0].entries.map((e) => e.from), ["rta", "fun"]);
   assert.equal(fundGoals(b, "2027-04", []), b);
 });
+
+test("a source gives only what is above the amount it keeps", () => {
+  const plan = planGoalFunding(
+    [{ id: "rent", need: 100 }],
+    [{ id: "fun", amount: 60, keep: 25 }, { id: "gas", amount: 50, keep: 50 }, { id: "food", amount: 80, keep: 0 }],
+  );
+  assert.deepEqual(plan.moves, [
+    { from: "fun", to: "rent", amount: 35 },
+    { from: "food", to: "rent", amount: 65 },
+  ]);
+  assert.equal(plan.short, 0);
+});
+
+test("keeping more than a source holds gives nothing", () => {
+  const plan = planGoalFunding([{ id: "a", need: 10 }], [{ id: "b", amount: 5, keep: 9 }]);
+  assert.equal(plan.moves.length, 0);
+  assert.equal(plan.short, 10);
+});

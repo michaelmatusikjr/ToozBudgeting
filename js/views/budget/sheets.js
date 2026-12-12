@@ -167,43 +167,76 @@ export function openFundGoals(ctx) {
   const pickT = new Set(short.map((t) => t.id));
   const pickS = new Set(sources[0].amount > 0.005 ? [null] : []);
   const key = (id) => (id === null ? "__rta__" : id);
+  const keep = new Map(); // source key -> what stays in it (its slider)
 
   const sheet = openSheet({
     title: `Fund goals · ${monthLabel(month)}`,
     body: (host) => {
-      const paint = () => {
-        const targets = short.filter((t) => pickT.has(t.id));
-        const from = sources.filter((src) => pickS.has(src.id));
-        const plan = planGoalFunding(targets, from);
+      const subs = new Map(); // row key -> its small "gets / gives" line, updated while a slider moves
+      const foot = h("div");
+      const plan = () => planGoalFunding(short.filter((t) => pickT.has(t.id)),
+        sources.filter((src) => pickS.has(src.id)).map((src) => ({ ...src, keep: keep.get(key(src.id)) || 0 })));
+      // Updates the numbers in place: rebuilding the rows mid-drag would drop the slider out from under the finger.
+      const refresh = () => {
+        const p = plan();
         const gave = {};
-        for (const m of plan.moves) gave[key(m.from)] = round2((gave[key(m.from)] || 0) + m.amount);
-        const total = plan.moves.reduce((s2, m) => s2 + m.amount, 0);
-        const need = targets.reduce((s2, t) => s2 + t.need, 0);
-        const row = (on, toggle, name, right, sub, disabled) => {
-          const box = h("input", { type: "checkbox", checked: on, disabled: !!disabled });
-          box.addEventListener("change", () => { toggle(box.checked); paint(); });
-          return h("label", { class: `fg-row${on ? " on" : ""}${disabled ? " off" : ""}` }, box,
-            h("span", { class: "fg-name", text: name }),
-            h("span", { class: "fg-amt" }, h("span", { text: right }), sub ? h("small", { text: sub }) : null));
-        };
-        const kids = [
-          secHead("Short of goal", { info: "Tick the goals to fund. Each one gets what it still needs this month, as far as the money you pick below goes." }),
-          h("div", { class: "fg-list" }, ...short.map((t) => row(pickT.has(t.id), (v) => (v ? pickT.add(t.id) : pickT.delete(t.id)), t.name,
-            fmt(t.need), plan.funded[t.id] ? (plan.funded[t.id] + 0.005 >= t.need ? "funded" : `gets ${fmt(plan.funded[t.id])}`) : null))),
-          secHead("Take money from", { info: "Ready to Assign and any category with money in it this month. Money is taken from the top of the list down." }),
-          h("div", { class: "fg-list" }, ...sources.map((src) => row(pickS.has(src.id), (v) => (v ? pickS.add(src.id) : pickS.delete(src.id)), src.name,
-            fmt(src.amount), gave[key(src.id)] ? `gives ${fmt(gave[key(src.id)])}` : null, src.amount < 0.005))),
+        for (const m of p.moves) gave[key(m.from)] = round2((gave[key(m.from)] || 0) + m.amount);
+        for (const t of short) subs.get(`t:${t.id}`).textContent = p.funded[t.id] ? (p.funded[t.id] + 0.005 >= t.need ? "funded" : `gets ${fmt(p.funded[t.id])}`) : "";
+        for (const src of sources) subs.get(`s:${key(src.id)}`).textContent = gave[key(src.id)] ? `gives ${fmt(gave[key(src.id)])}` : "";
+        const total = p.moves.reduce((s2, m) => s2 + m.amount, 0);
+        const need = short.filter((t) => pickT.has(t.id)).reduce((s2, t) => s2 + t.need, 0);
+        foot.replaceChildren(
           h("div", { class: "fg-sum" },
-            h("span", { text: need < 0.005 ? "Pick a goal to fund" : plan.short > 0.005 ? `${fmt(plan.short)} still short` : "Covers every picked goal" }),
+            h("span", { text: need < 0.005 ? "Pick a goal to fund" : p.short > 0.005 ? `${fmt(p.short)} still short` : "Covers every picked goal" }),
             h("strong", { text: fmt(total) })),
           btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
             { label: total > 0.005 ? `Move ${fmt(total)}` : "Move", kind: "primary", disabled: total < 0.005, onClick: () => {
-              ctx.updateBudget((b) => fundGoals(b, month, plan.moves), { op: { action: "move", label: `Funded ${plan.moves.length === 1 ? "a goal" : "goals"} with ${fmt(total)}` } });
+              const moves = plan().moves;
+              ctx.updateBudget((b) => fundGoals(b, month, moves), { op: { action: "move", label: `Funded ${moves.length === 1 ? "a goal" : "goals"} with ${fmt(total)}` } });
               sheet.close();
               toast(`Moved ${fmt(total)}`);
             } }),
-        ];
-        host.replaceChildren(...kids);
+        );
+      };
+      const row = (subKey, on, toggle, name, right, disabled) => {
+        const box = h("input", { type: "checkbox", checked: on, disabled: !!disabled });
+        box.addEventListener("change", () => { toggle(box.checked); paint(); });
+        const sub = h("small");
+        subs.set(subKey, sub);
+        return h("label", { class: `fg-row${on ? " on" : ""}${disabled ? " off" : ""}` }, box,
+          h("span", { class: "fg-name", text: name }),
+          h("span", { class: "fg-amt" }, h("span", { text: right }), sub));
+      };
+      // Keep-at-least slider: whole dollars, except the far right end keeps exactly everything.
+      const keepSlider = (src) => {
+        const k = key(src.id);
+        const val = h("strong", { text: fmt(keep.get(k) || 0) });
+        const slider = h("input", { type: "range", class: "fg-slider", min: "0", max: String(src.amount), step: "any", value: String(keep.get(k) || 0), "aria-label": `Keep in ${src.name}` });
+        slider.addEventListener("input", () => {
+          const v = Number(slider.value) || 0;
+          const kept = v >= src.amount - 0.5 ? src.amount : Math.min(src.amount, Math.round(v));
+          keep.set(k, kept);
+          val.textContent = fmt(kept);
+          refresh();
+        });
+        return h("div", { class: "fg-keep" }, h("span", { class: "fg-keep-t" }, "Keep at least ", val), slider);
+      };
+      const paint = () => {
+        subs.clear();
+        const srcRows = [];
+        for (const src of sources) {
+          const on = pickS.has(src.id);
+          srcRows.push(row(`s:${key(src.id)}`, on, (v) => (v ? pickS.add(src.id) : pickS.delete(src.id)), src.name, fmt(src.amount), src.amount < 0.005));
+          if (on && src.amount > 0.005) srcRows.push(keepSlider(src));
+        }
+        host.replaceChildren(
+          secHead("Short of goal", { info: "Tick the goals to fund. Each one gets what it still needs this month, as far as the money you pick below goes." }),
+          h("div", { class: "fg-list" }, ...short.map((t) => row(`t:${t.id}`, pickT.has(t.id), (v) => (v ? pickT.add(t.id) : pickT.delete(t.id)), t.name, fmt(t.need)))),
+          secHead("Take money from", { info: "Ready to Assign and any category with money in it this month. Money is taken from the top of the list down. Slide to choose how much stays in a category." }),
+          h("div", { class: "fg-list" }, ...srcRows),
+          foot,
+        );
+        refresh();
       };
       paint();
     },
