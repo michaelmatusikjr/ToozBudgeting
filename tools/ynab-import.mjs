@@ -8,6 +8,7 @@
 //   node tools/ynab-import.mjs ... --load [--allow-mismatch]                                                  # writes the new budget to D1
 //   node tools/ynab-import.mjs --remove-hidden --name "Matusik Budget (from 2026-09)"                          # takes unused hidden categories out of an imported budget
 //   node tools/ynab-import.mjs --test-budgets                                                                 # adds the made-up Auto-Assign test budgets (no YNAB key)
+//   node tools/ynab-import.mjs --remove-test-budgets                                                          # deletes them again, like Settings › Delete budget
 import { constants, createCipheriv, publicEncrypt, randomBytes } from "node:crypto";
 import { convertYnab } from "./ynab-import/convert.mjs";
 import { checkAgainstYnab, previewTotals } from "./ynab-import/check.mjs";
@@ -171,6 +172,40 @@ async function removeHidden(name) {
 }
 
 if (flag("--remove-hidden")) { await removeHidden(NAME); process.exit(0); }
+
+// Deletes the Auto-Assign test budgets the way the app does: every live record of the budget becomes a tombstone and the
+// budget is listed in deleted_budgets (activity and access rows are purged after 30 days). Only budgets made by
+// --test-budgets (id t<time>-budget-a/b and an "Auto-Assign test" name) can match.
+async function removeTestBudgets() {
+  const hid = (await d1("SELECT id FROM households")).results.map((r) => r.id);
+  if (hid.length !== 1) fail("Expected exactly one household");
+  const owner = (await d1("SELECT user_id FROM memberships WHERE household_id = ? AND role = 'owner' LIMIT 1", [hid[0]])).results[0]?.user_id;
+  if (!owner) fail("No household owner found");
+  const budgets = (await d1("SELECT id, budget_id, json_extract(body, '$.name') AS name FROM records WHERE household_id = ? AND kind = 'budget' AND deleted = 0", [hid[0]])).results
+    .filter((b) => /^t[0-9a-z]+-budget-[ab]$/.test(b.budget_id || "") && String(b.name || "").startsWith("Auto-Assign test"));
+  if (!budgets.length) { say("No Auto-Assign test budgets left to delete."); return; }
+  for (const b of budgets) {
+    const recs = (await d1("SELECT id, kind, body FROM records WHERE household_id = ? AND budget_id = ? AND deleted = 0", [hid[0], b.budget_id])).results;
+    const now = Date.now();
+    const rows = recs.map((r) => ({ id: r.id, kind: r.kind, budgetId: b.budget_id, body: r.body, t: now, dev: "ynab-import" }));
+    const res = await d1("UPDATE households SET seq = seq + ? WHERE id = ? RETURNING seq", [String(rows.length), hid[0]]);
+    const end = Number(res.results[0].seq);
+    const r = await d1(`INSERT INTO records (household_id, id, kind, budget_id, body, deleted, t, dev, seq, updated_by, updated_at)
+      SELECT ?1, json_extract(value, '$.id'), json_extract(value, '$.kind'), json_extract(value, '$.budgetId'), json_extract(value, '$.body'),
+        1, json_extract(value, '$.t'), json_extract(value, '$.dev'), ?2 + key + 1, ?3, ?4
+      FROM json_each(?5) WHERE true
+      ON CONFLICT(household_id, id) DO UPDATE SET deleted = 1, t = excluded.t, dev = excluded.dev, seq = excluded.seq,
+        updated_by = excluded.updated_by, updated_at = excluded.updated_at WHERE records.deleted = 0`,
+      [hid[0], String(end - rows.length), owner, String(now), JSON.stringify(rows)]);
+    await d1(`INSERT INTO deleted_budgets (household_id, budget_id, name, deleted_at, deleted_by) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(household_id, budget_id) DO UPDATE SET name = excluded.name, deleted_at = excluded.deleted_at, deleted_by = excluded.deleted_by`,
+      [hid[0], b.budget_id, String(b.name).slice(0, 200), now, owner]);
+    say(`"${b.name}": ${r.meta?.changes || 0} of ${rows.length} records deleted.`);
+    if ((r.meta?.changes || 0) !== rows.length) fail("Some records were not deleted");
+  }
+}
+
+if (flag("--remove-test-budgets")) { await removeTestBudgets(); process.exit(0); }
 
 if (flag("--test-budgets")) {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });

@@ -24,4 +24,4 @@ D1 limits). He picked a GitHub secret over an in-app import screen.
 - **Cost:** about 3 D1 rows written per record (table plus two indexes). Remove a test budget with Settings › Delete budget.
 - **Auto-Assign test budgets** (Dec 12): mode `test-budgets` adds two made-up budgets ("Auto-Assign test" and
   "Auto-Assign test (expired goal)", `tools/ynab-import/testBudget.mjs`) after a restore point, so Mickey can walk through
-  Auto-Assign on his phone. No YNAB data. Each run adds new copies; delete them with Settings › Delete budget.
+  Auto-Assign on his phone. No YNAB data. Each run adds new copies; mode `remove-test-budgets` deletes them the way Settings › Delete budget does.

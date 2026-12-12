@@ -2,7 +2,7 @@
 # (Actions › Import YNAB › Run workflow). "preview" reads YNAB and writes nothing; "load" writes the new budget to D1 and
 # needs Mickey's OK each time, after a D1 restore point. "remove-hidden" takes unused hidden categories out of the budget
 # named in `name` (an earlier import), also after a restore point and on his OK. "test-budgets" adds two made-up Auto-Assign
-# test budgets (no YNAB data), after a restore point. The repo is public, so the log shows only pass/fail: counts,
+# test budgets (no YNAB data), after a restore point; "remove-test-budgets" deletes them again. The repo is public, so the log shows only pass/fail: counts,
 # totals and differences go into a report encrypted to report_key (an RSA public key, base64 PEM).
 # Secrets: YNAB_API_TOKEN; load also uses CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 name: Import YNAB
@@ -12,7 +12,7 @@ on:
       mode:
         description: 'preview (writes nothing), load (writes the new budget) or remove-hidden (cleans an imported budget)'
         type: choice
-        options: [preview, load, remove-hidden, test-budgets]
+        options: [preview, load, remove-hidden, test-budgets, remove-test-budgets]
         default: preview
       plan:
         description: 'YNAB plan name or id'
@@ -79,6 +79,7 @@ jobs:
         run: |
           if [ "$MODE" = remove-hidden ]; then node tools/ynab-import.mjs --remove-hidden --name "$NAME"; exit; fi
           if [ "$MODE" = test-budgets ]; then node tools/ynab-import.mjs --test-budgets; exit; fi
+          if [ "$MODE" = remove-test-budgets ]; then node tools/ynab-import.mjs --remove-test-budgets; exit; fi
           set -- --plan "$PLAN" --start "$START" --name "$NAME"
           [ "$MODE" = load ] && set -- "$@" --load
           [ "$ALLOW" = true ] && set -- "$@" --allow-mismatch
