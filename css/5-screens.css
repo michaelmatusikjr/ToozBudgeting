@@ -229,3 +229,5 @@
   border-color: transparent;
   opacity: 0.6;
 }
+.gate-signin { text-align: center; }
+.gate-h { font-size: 18px; font-weight: 800; color: var(--navy-ink); margin: 0 0 2px; }

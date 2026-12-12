@@ -39,7 +39,9 @@ const step = async (name, fn) => {
 };
 
 await step("01-start", () => page.goto(base, { waitUntil: "networkidle" }));
-await step("02-guest", () => page.getByRole("button", { name: "Continue as Guest" }).click());
+await step("02-guest", () => page.getByRole("button", { name: "Start a budget on this device" }).click());
+await step("02b-back-to-sign-in", () => page.getByRole("button", { name: "Back to sign in" }).click());
+await step("02c-guest-again", () => page.getByRole("button", { name: "Start a budget on this device" }).click());
 await step("03-restore", async () => {
   await page.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(buildSampleBudget())) });
   await page.waitForTimeout(1500);

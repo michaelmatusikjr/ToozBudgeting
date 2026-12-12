@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.7.0",
-    slides: [
-      {
-        title: "Swipe a transaction.",
-        body: "Swipe right to clear or unclear it, or all the way to edit it. Swipe left to delete. Uncleared rows are dimmed, reconciled amounts get a double underline, and a tap opens a split or a note. The Filters panel can show only cleared or uncleared.",
-      },
-      {
-        title: "Amounts fill in from the cents.",
-        body: "Type 100 for $1.00 anywhere you enter an amount. Tap − or + to flip money out and money in, and turn on Transfer to pick the other account.",
-      },
-    ],
-  },
-  {
     version: "1.8.0",
     slides: [
       {
@@ -139,6 +126,19 @@ const RELEASES = [
       {
         title: "Tidier under the hood.",
         body: "The app's code is split into smaller pieces so changes are quicker and safer to make. Nothing changes on screen.",
+      },
+    ],
+  },
+  {
+    version: "1.14.0",
+    slides: [
+      {
+        title: "Sign in first.",
+        body: "The first screen now opens with Sign in, so a new phone can open your household's budgets without making a new one. Start a budget on this device is right under it.",
+      },
+      {
+        title: "Back to sign in.",
+        body: "Started a budget on this device by mistake? The Welcome screen has a Back to sign in button. Device-only accounts are under Use a device account.",
       },
     ],
   },

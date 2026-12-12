@@ -43,3 +43,7 @@ Mickey's 13-point list. Done in 1.12.0:
 - **Text-only release notes:** `openWhatsNew` is one scrolling text list, newest first, with "All updates" when showing only the new ones. `js/wnArt.js`, the slide carousel and the demo/illustration CSS are gone. **Each release: append `{ version, slides: [{ title, body }] }` to `RELEASES`; no pictures or demos.**
 - Release: app 1.13.2, `?v=1132`, cache `tooz-shell-v41`. No Worker change. (1.13.1, from another session, had redrawn the What's new scenes; 1.13.2 removes them because Mickey asked for text-only notes.)
 
+
+## 1.14.0 first screen (Dec 12)
+- `js/views/gate/identity.js`: the signed-out screen opens with Sign in (`signInArea`, Google today; any new way to sign in to a synced household goes there), then "Start a budget on this device" (reuses this device's guest), then "Use a device account" (device-only email accounts, no sync).
+- `js/views/gate/wizard.js`: the Welcome step has "Back to sign in" (calls `ctx.logOut()`) when no Google account is signed in, so a phone that started a device budget can still reach the household.

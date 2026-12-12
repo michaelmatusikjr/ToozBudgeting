@@ -184,6 +184,8 @@ export function renderWizard(root, ctx) {
           file,
           draft.importErr ? h("p", { class: "error", text: draft.importErr }) : null,
         ),
+        // A device budget started by mistake: go back to the first screen to sign in (the empty profile is harmless).
+        ctx.account?.token ? null : btn("Back to sign in", { block: true, kind: "quiet", onClick: () => ctx.logOut() }),
       ),
     );
   };

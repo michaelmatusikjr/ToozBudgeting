@@ -56,36 +56,57 @@ export function renderLoading(root, text) {
   ));
 }
 
-function showChoice(host, ctx) {
+/** The sign-in part of the first screen. Every way to sign in to a synced household goes here. */
+function signInArea(ctx) {
   const gsi = h("div", { class: "gsi-host" });
   const err = h("p", { class: "error", text: ctx.signedOutReason || "" });
-  const local = h("div", { class: "gate-choice" });
-  host.replaceChildren(
-    h("p", { class: "gate-hint", text: "Sign in with Google to share one budget with your household on every device." }),
-    gsi, err,
-    h("p", { class: "gate-or", text: "or use it on this device only" }),
-    local,
-  );
   renderGoogleButton(gsi, {
     onSignedIn: (acct) => ctx.accountSignedIn(acct),
     onError: (m) => { err.textContent = m; },
   }).catch((e) => { err.textContent = e.message; });
-  showLocal(local, ctx);
+  return h("section", { class: "gate-signin" },
+    h("h2", { class: "gate-h", text: "Sign in" }),
+    h("p", { class: "gate-hint", text: "Open your household’s budgets on any device." }),
+    gsi, err,
+  );
 }
 
+function legalLinks() {
+  return h("p", { class: "hint legal-links" }, h("a", { href: "./privacy.html", text: "Privacy" }), " · ", h("a", { href: "./terms.html", text: "Terms" }));
+}
+
+function showChoice(host, ctx) {
+  host.replaceChildren(
+    signInArea(ctx),
+    h("p", { class: "gate-or", text: "or" }),
+    h("div", { class: "gate-choice" },
+      btn("Start a budget on this device", { block: true, kind: "navy-out", onClick: () => {
+        // Reuse this device's guest (after "Back to sign in") so guests don't pile up.
+        const guest = (ctx.state.users || []).find((u) => u.isGuest);
+        if (guest) { ctx.signIn(guest, { create: false }); return; }
+        const userId = genUserId();
+        ctx.signIn({
+          userId, displayName: `Guest-${guestSuffix(userId)}`, isGuest: true,
+          email: "", passwordHash: "", createdAt: new Date().toISOString(),
+        }, { create: true });
+      }}),
+      h("p", { class: "gate-hint", text: "It stays on this device. Sign in any time from Settings to share it." }),
+      btn("Use a device account", { block: true, kind: "quiet", onClick: () => showLocal(host, ctx) }),
+    ),
+    legalLinks(),
+  );
+}
+
+/** Email-and-password accounts that live only on this device (no sync). */
 function showLocal(host, ctx) {
   host.replaceChildren(
-    btn("Continue as Guest", { block: true, onClick: () => {
-      const userId = genUserId();
-      ctx.signIn({
-        userId, displayName: `Guest-${guestSuffix(userId)}`, isGuest: true,
-        email: "", passwordHash: "", createdAt: new Date().toISOString(),
-      }, { create: true });
-    }}),
-    btn("Sign Up", { block: true, kind: "navy-out", onClick: () => showSignup(host, ctx) }),
-    btn("Log In", { block: true, kind: "ghost", onClick: () => showLogin(host, ctx) }),
-    h("p", { class: "gate-hint", text: "Guests and device accounts budget fully on this device only. Sign in with Google any time from Settings to start sharing." }),
-    h("p", { class: "hint legal-links" }, h("a", { href: "./privacy.html", text: "Privacy" }), " · ", h("a", { href: "./terms.html", text: "Terms" })),
+    h("div", { class: "gate-choice" },
+      h("p", { class: "gate-hint", text: "Device accounts keep a budget on this device only. They don’t sync and can’t open your household’s budgets." }),
+      btn("Create a device account", { block: true, kind: "navy-out", onClick: () => showSignup(host, ctx) }),
+      btn("Log in to a device account", { block: true, kind: "ghost", onClick: () => showLogin(host, ctx) }),
+      btn("Back", { block: true, kind: "quiet", onClick: () => showChoice(host, ctx) }),
+    ),
+    legalLinks(),
   );
 }
 
