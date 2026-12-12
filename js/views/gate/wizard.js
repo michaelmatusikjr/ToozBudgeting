@@ -231,7 +231,7 @@ export function renderWizard(root, ctx) {
           draft.accErr = "";
           draft.focus = "acc-add";
           paint();
-        }, "e.g. 1000"),
+        }, "e.g., $1000.00"),
         addBtn,
       ),
     );
@@ -263,7 +263,7 @@ export function renderWizard(root, ctx) {
           draft.ccErr = "";
           draft.focus = "cc-add";
           paint();
-        }, "0.00"),
+        }, "e.g., $450.00"),
         addBtn,
       ),
     );

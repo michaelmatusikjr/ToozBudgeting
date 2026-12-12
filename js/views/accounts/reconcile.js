@@ -215,10 +215,10 @@ export function openNewAccount(ctx, card) {
         typeSel.addEventListener("change", () => { type = typeSel.value; });
         kids.push(h("div", { class: "acc-add-grid" },
           field("Type", typeSel),
-          amountInput({ label: "Balance ($)", placeholder: "e.g. 1000", onChange: (v) => { balance = v; error = ""; paintSave(); }, onCommit: (v) => { balance = v; error = ""; paintSave(); } }),
+          amountInput({ label: "Balance ($)", placeholder: "e.g., $1000.00", onChange: (v) => { balance = v; error = ""; paintSave(); }, onCommit: (v) => { balance = v; error = ""; paintSave(); } }),
         ));
       } else {
-        kids.push(amountInput({ label: "Balance Owed ($)", placeholder: "e.g. 450.00", onChange: (v) => { balance = Math.abs(v); error = ""; paintSave(); }, onCommit: (v) => { balance = Math.abs(v); error = ""; paintSave(); } }));
+        kids.push(amountInput({ label: "Balance Owed ($)", placeholder: "e.g., $450.00", onChange: (v) => { balance = Math.abs(v); error = ""; paintSave(); }, onCommit: (v) => { balance = Math.abs(v); error = ""; paintSave(); } }));
       }
       paintSave();
       append(host, ...kids, err, btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, save));
