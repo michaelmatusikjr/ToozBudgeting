@@ -71,6 +71,37 @@ await step("22-budget-again", async () => {
   await page.evaluate(() => { location.hash = "#budget"; });
 });
 
+// Username sign-in and join links, against a stand-in server that says it takes passwords. Nothing reaches the live one.
+const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
+pw.on("pageerror", (e) => errors.push(`page error (sign-in): ${e.message}`));
+await pw.route(/^https:\/\/[^/]*workers\.dev\//, (r) => {
+  const path = new URL(r.request().url()).pathname;
+  const json = (status, body) => r.fulfill({ status, headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" } });
+  if (path === "/auth/config") return json(200, { ready: false, googleClientId: null, passwords: true });
+  if (path === "/auth/password/salt") return json(200, { salt: "A".repeat(43), iterations: 600000 });
+  if (path === "/auth/password") return json(401, { error: "That username and password don’t match", code: "BAD_LOGIN" });
+  if (path === "/auth/invite/peek") return json(200, { invite: { kind: "link", household: "Test", invitedBy: "Pat", name: "Sam" } });
+  return json(503, {});
+});
+const pwStep = async (name, fn) => {
+  try { await fn(); } catch (e) { errors.push(`${name}: ${e.message.split("\n")[0]}`); }
+  await pw.screenshot({ path: join(shots, `${name}.png`) });
+};
+await pwStep("30-password-sign-in", async () => {
+  await pw.goto(base, { waitUntil: "networkidle" });
+  await pw.getByPlaceholder("Username").fill("sam");
+  await pw.getByPlaceholder("Password", { exact: true }).fill("wrong-password");
+  await pw.getByRole("button", { name: "Sign in", exact: true }).click();
+  await pw.getByText("don’t match").waitFor({ timeout: 15000 });
+});
+await pwStep("31-join-link", async () => {
+  await pw.goto(base + "#join=i_AbCdEfGhIjKlMn.0123456789abcdefghijABCDEFGHIJ", { waitUntil: "networkidle" });
+  await pw.getByText("Pat invited Sam to join Test.").waitFor({ timeout: 5000 });
+  await pw.getByRole("button", { name: "Join" }).waitFor({ timeout: 2000 });
+  if (/#join=/.test(pw.url())) throw new Error("the join code stayed in the address bar");
+});
+
 await browser.close();
 server.close();
 if (errors.length) { console.log(`\nFAILED (${errors.length}):\n  ${errors.join("\n  ")}`); process.exit(1); }
