@@ -96,6 +96,7 @@ await pwStep("30-password-sign-in", async () => {
   await pw.getByText("don’t match").waitFor({ timeout: 15000 });
 });
 await pwStep("31-join-link", async () => {
+  await pw.goto("about:blank"); // a link from a text opens the app fresh, not as a hash change
   await pw.goto(base + "#join=i_AbCdEfGhIjKlMn.0123456789abcdefghijABCDEFGHIJ", { waitUntil: "networkidle" });
   await pw.getByText("Pat invited Sam to join Test.").waitFor({ timeout: 5000 });
   await pw.getByRole("button", { name: "Join" }).waitFor({ timeout: 2000 });
