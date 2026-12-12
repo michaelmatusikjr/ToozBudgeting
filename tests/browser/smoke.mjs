@@ -23,12 +23,13 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 // The sample with one monthly goal half funded this month, so the Fund goals banner and sheet have something to show.
 function sampleWithShortGoal() {
-  const b = buildSampleBudget();
+  const backup = buildSampleBudget();
+  const b = backup.budgets[0];
   const d = new Date();
   const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   const cat = (b.categories || []).find((c) => c.goal?.type === "monthly");
   if (cat) b.monthlyBudgets = { ...b.monthlyBudgets, [mk]: { ...(b.monthlyBudgets?.[mk] || {}), [cat.id]: Math.round(cat.goal.target / 2) } };
-  return b;
+  return backup;
 }
 await mkdir(shots, { recursive: true });
 const browser = await chromium.launch();
