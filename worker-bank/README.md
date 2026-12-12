@@ -16,10 +16,14 @@ Household accounts, shared budget sync, and Plaid bank sync for ToozBudgeting. I
 4. It returns a session token (`s_<id>.<secret>`, 180 days, sliding). Only a SHA-256 of the secret is stored. The app sends it as `Authorization: Bearer`.
 5. The installed iPhone app uses Google's redirect mode: Google posts to `/auth/google/redirect`, the Worker redirects back to `APP_URL#signin=<code>`, and the app trades the one-time code (2 minutes) at `POST /auth/redeem`.
 
+**Username and password** (`src/auth/password.js`, server 2.4.0): the app asks `POST /auth/password/salt` for the login's salt (unknown names get a steady made-up one), runs PBKDF2-SHA-256 with 600,000 rounds on the phone, and sends the 256-bit result (`authKey`) to `POST /auth/password`. The password never leaves the phone. The server keeps `SHA-256("tooz-login|" + userId + "|" + authKey)` in `logins`. Wrong tries count per network (20 an hour, shared with Google) and per username (10 an hour). A person who joins with a password alone gets `users.google_sub = 'pw:' + id` and no email. Tooz data is not end-to-end encrypted: the server can read records, as before.
+
+**Link invites** (`src/auth/links.js`): an owner makes a link for a named person with budget roles (`POST /household/invites` with `link: true`, 7 days). The answer's `code` is `<inviteId>.<secret>`; the app puts it after `#join=` so it never reaches a web server log, and the server keeps only a SHA-256 of the secret. Whoever opens it first picks a username and password (`POST /auth/join`) or signs in with Google (`join` on `/auth/google`, or `?join=` on `/auth/google/start`). An owner can also send one person a new sign-in link (`POST /household/members/:id/reset-link`, 24 hours): it sets a new username and password and signs out their other devices.
+
 **Roles** (`src/roles.js`) come in two layers:
 
 - **Household role** (`memberships.role`): `owner` manages people, invites and banks, and is Owner of every budget in the household. Everyone else is a `member`. (Older `viewer` memberships read as members.)
-- **Budget role** (`budget_access`, one row per person per budget): `owner`, `member` (reads and writes that budget), or `viewer` (View only, read-only, enforced on the server). A member sees only the budgets they have a row for. Only a budget's owners change its access (`PUT /budgets/:id/access`), its `bankLinks`, or delete it (a tombstone on the budget header record; the server keeps it restorable and lists it at `/budgets/deleted`).
+- **Budget role** (`budget_access`, one row per person per budget): `owner`, `member` (reads and writes that budget), `spender` (reads the budget, adds transactions and new payees, and changes or deletes only transactions they added, tracked in `records.created_by`), or `viewer` (View only, read-only, enforced on the server). A member sees only the budgets they have a row for. Only a budget's owners change its access (`PUT /budgets/:id/access`), its `bankLinks`, or delete it (a tombstone on the budget header record; the server keeps it restorable and lists it at `/budgets/deleted`).
 
 Category scopes are gone (decision D11): the server never reads `scopes`, and migration 0005 stops if any are still set. Changing someone's access bumps their `access_rev`, and their app re-pulls from the start and drops budgets it may no longer see (never on a household owner's device).
 
@@ -50,13 +54,19 @@ The free Plaid Trial allows **10 Items (bank logins) for the life of the account
 | POST | `/auth/google/redirect` | Google form post + `tz_signin` cookie | Redirect sign-in for the installed iPhone app |
 | GET | `/auth/invite/:id` | none | Who sent an invite link (the email is masked) |
 | POST | `/auth/redeem` | one-time code | Trade the redirect code for a session |
+| POST | `/auth/password/salt` | none | The salt for a username (made up for unknown names) |
+| POST | `/auth/password` | username + authKey | Sign in with a username and password (10 bad tries per username per hour) |
+| POST | `/auth/invite/peek` | link code | What a link invite or new sign-in link is for |
+| POST | `/auth/join` | link code | Join with a username and password, or set a new one from a sign-in link |
+| PUT | `/me/login` | session | Add or change your username and password (changing needs the current one, or a sign-in in the last 15 minutes) |
 | POST | `/auth/logout` | session | Sign out this device (`?all=1` for every device) |
 | GET, PATCH | `/me` | session | Who's signed in, household, role; change display name |
 | PATCH | `/household` | owner | Rename the household |
 | GET | `/household/members` | session | People (and pending invites, for owners) |
 | GET | `/household/log` | owner | People and access changes |
 | PATCH, DELETE | `/household/members/:userId` | owner | Change household role or display name; remove (anyone can remove themselves) |
-| POST | `/household/invites` | owner | Invite an email with a role (14 days) |
+| POST | `/household/invites` | owner | Invite an email with a role (14 days), or make a link invite (`link: true`, 7 days) |
+| POST | `/household/members/:userId/reset-link` | owner | A new sign-in link for one person (24 hours) |
 | DELETE | `/household/invites/:id` | owner | Cancel an invite |
 | GET | `/budgets/deleted` | session | Deleted budgets this person owned, to restore |
 | GET, PUT | `/budgets/:id/access` | budget owner | Who can see or edit this budget |
