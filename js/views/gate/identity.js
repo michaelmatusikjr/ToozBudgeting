@@ -1,0 +1,143 @@
+// First screen (signed out): sign in, invite links, device-only accounts, and the loading screen.
+import { h, field, textInput, btn } from "../../ui.js";
+import { genUserId, guestSuffix } from "../../util.js";
+import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL } from "../../account.js";
+
+function logo(title = "ToozBudgeting") {
+  return h("div", { class: "gate-brand" },
+    h("img", { class: "gate-logo", src: "./icons/icon-192.png", alt: "", width: "64", height: "64" }),
+    h("div", { class: "gate-title", text: title }),
+  );
+}
+
+export function renderIdentity(root, ctx, { invite = null } = {}) {
+  root.append(h("main", { class: "gate" },
+    h("div", { class: "gate-inner" },
+      logo(),
+      h("div", { id: "gate-body" }),
+    ),
+  ));
+  const body = document.getElementById("gate-body");
+  if (invite) showInvite(body, ctx, invite.id);
+  else showChoice(body, ctx);
+}
+
+/** Opened from an invite link: who invited you, then straight to Sign in with Google. */
+function showInvite(host, ctx, id) {
+  const card = h("div", { class: "invite-card" }, h("p", { class: "hint", text: "Checking your invite…" }));
+  const gsi = h("div", { class: "gsi-host" });
+  const err = h("p", { class: "error", text: ctx.signedOutReason || "" });
+  host.replaceChildren(card, gsi, err,
+    btn("Not now", { kind: "quiet", block: true, onClick: async () => { await setPendingInvite(null); ctx.pendingInvite = null; ctx.render(); } }),
+  );
+  inviteDetails(id).then(({ invite }) => {
+    const who = invite.invitedBy || "A household owner";
+    card.replaceChildren(
+      h("p", { class: "kicker", text: "You’re invited" }),
+      h("p", { class: "invite-who", text: `${who} invited you to join ${invite.household} as ${(ROLE_LABEL[invite.role] || invite.role).toLowerCase()}.` }),
+      h("p", { class: "hint", text: `Sign in with Google using ${invite.emailHint}, the address the invite was sent to.` }),
+    );
+  }).catch((e) => {
+    card.replaceChildren(h("p", { class: "error", text: e.message }), h("p", { class: "hint", text: "If you’re already in the household, you can still sign in with Google." }));
+  });
+  renderGoogleButton(gsi, {
+    onSignedIn: (acct) => ctx.accountSignedIn(acct),
+    onError: (m) => { err.textContent = m; },
+  }).catch((e) => { err.textContent = e.message; });
+}
+
+/** Shown while a signed-in device downloads the household budget for the first time. */
+export function renderLoading(root, text) {
+  root.append(h("main", { class: "gate gate-loading" },
+    h("div", { class: "gate-inner" },
+      logo(),
+      h("div", { class: "gate-load-text", text: text || "Loading…" }),
+    ),
+  ));
+}
+
+function showChoice(host, ctx) {
+  const gsi = h("div", { class: "gsi-host" });
+  const err = h("p", { class: "error", text: ctx.signedOutReason || "" });
+  const local = h("div", { class: "gate-choice" });
+  host.replaceChildren(
+    h("p", { class: "gate-hint", text: "Sign in with Google to share one budget with your household on every device." }),
+    gsi, err,
+    h("p", { class: "gate-or", text: "or use it on this device only" }),
+    local,
+  );
+  renderGoogleButton(gsi, {
+    onSignedIn: (acct) => ctx.accountSignedIn(acct),
+    onError: (m) => { err.textContent = m; },
+  }).catch((e) => { err.textContent = e.message; });
+  showLocal(local, ctx);
+}
+
+function showLocal(host, ctx) {
+  host.replaceChildren(
+    btn("Continue as Guest", { block: true, onClick: () => {
+      const userId = genUserId();
+      ctx.signIn({
+        userId, displayName: `Guest-${guestSuffix(userId)}`, isGuest: true,
+        email: "", passwordHash: "", createdAt: new Date().toISOString(),
+      }, { create: true });
+    }}),
+    btn("Sign Up", { block: true, kind: "navy-out", onClick: () => showSignup(host, ctx) }),
+    btn("Log In", { block: true, kind: "ghost", onClick: () => showLogin(host, ctx) }),
+    h("p", { class: "gate-hint", text: "Guests and device accounts budget fully on this device only. Sign in with Google any time from Settings to start sharing." }),
+    h("p", { class: "hint legal-links" }, h("a", { href: "./privacy.html", text: "Privacy" }), " · ", h("a", { href: "./terms.html", text: "Terms" })),
+  );
+}
+
+function showSignup(host, ctx) {
+  const name = textInput({ placeholder: "e.g. Mick", autocomplete: "name" });
+  const email = textInput({ type: "email", placeholder: "you@example.com", autocomplete: "email" });
+  const pass = textInput({ type: "password", placeholder: "At least 6 characters", autocomplete: "new-password" });
+  const err = h("p", { class: "error", text: "" });
+  host.replaceChildren(
+    field("Display Name", name),
+    field("Email", email),
+    field("Password", pass),
+    err,
+    btn("Sign Up", { block: true, onClick: () => {
+      const displayName = name.value.trim();
+      const em = email.value.trim();
+      if (!displayName) { err.textContent = "Please enter a display name."; return; }
+      if (!em.includes("@")) { err.textContent = "Please enter a valid email."; return; }
+      if ((pass.value || "").length < 6) { err.textContent = "Password must be at least 6 characters."; return; }
+      if ((ctx.state.users || []).some((u) => u.email.toLowerCase() === em.toLowerCase())) {
+        err.textContent = "That email already has an account on this device. Log in instead.";
+        return;
+      }
+      ctx.signIn({
+        userId: genUserId(), displayName, isGuest: false, email: em,
+        passwordHash: pass.value, createdAt: new Date().toISOString(),
+      }, { create: true });
+    }}),
+    btn("Back", { block: true, kind: "ghost", onClick: () => showLocal(host, ctx) }),
+  );
+  name.focus();
+}
+
+function showLogin(host, ctx) {
+  const email = textInput({ type: "email", placeholder: "you@example.com", autocomplete: "username" });
+  const pass = textInput({ type: "password", placeholder: "Password", autocomplete: "current-password" });
+  const err = h("p", { class: "error", text: "" });
+  host.replaceChildren(
+    field("Email", email),
+    field("Password", pass),
+    err,
+    btn("Log In", { block: true, onClick: () => {
+      const em = email.value.trim().toLowerCase();
+      const found = (ctx.state.users || []).find((u) => (u.email || "").toLowerCase() === em && u.passwordHash === pass.value);
+      if (!found) {
+        err.textContent = "No account on this device matches that email and password. Accounts only exist on the device that created them.";
+        return;
+      }
+      ctx.signIn(found, { create: false });
+    }}),
+    btn("Back", { block: true, kind: "ghost", onClick: () => showLocal(host, ctx) }),
+  );
+  email.focus();
+}
+
