@@ -21,6 +21,15 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.once("listening", r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
+// The sample with one monthly goal half funded this month, so the Fund goals banner and sheet have something to show.
+function sampleWithShortGoal() {
+  const b = buildSampleBudget();
+  const d = new Date();
+  const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const cat = (b.categories || []).find((c) => c.goal?.type === "monthly");
+  if (cat) b.monthlyBudgets = { ...b.monthlyBudgets, [mk]: { ...(b.monthlyBudgets?.[mk] || {}), [cat.id]: Math.round(cat.goal.target / 2) } };
+  return b;
+}
 await mkdir(shots, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -43,7 +52,7 @@ await step("02-guest", () => page.getByRole("button", { name: "Start a budget on
 await step("02b-back-to-sign-in", () => page.getByRole("button", { name: "Back to sign in" }).click());
 await step("02c-guest-again", () => page.getByRole("button", { name: "Start a budget on this device" }).click());
 await step("03-restore", async () => {
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(buildSampleBudget())) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(sampleWithShortGoal())) });
   await page.waitForTimeout(1500);
 });
 for (const nav of ["budget", "transactions", "accounts", "payees", "settings"]) {
