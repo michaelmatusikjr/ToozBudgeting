@@ -1,6 +1,7 @@
 # Loads a YNAB plan into ToozBudgeting as a new budget that starts on a chosen month, by hand only
 # (Actions › Import YNAB › Run workflow). "preview" reads YNAB and writes nothing; "load" writes the new budget to D1 and
-# needs Mickey's OK each time, after a D1 restore point. The repo is public, so the log shows only pass/fail: counts,
+# needs Mickey's OK each time, after a D1 restore point. "remove-hidden" takes unused hidden categories out of the budget
+# named in `name` (an earlier import), also after a restore point and on his OK. The repo is public, so the log shows only pass/fail: counts,
 # totals and differences go into a report encrypted to report_key (an RSA public key, base64 PEM).
 # Secrets: YNAB_API_TOKEN; load also uses CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 name: Import YNAB
@@ -8,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'preview (writes nothing) or load (writes the new budget)'
+        description: 'preview (writes nothing), load (writes the new budget) or remove-hidden (cleans an imported budget)'
         type: choice
-        options: [preview, load]
+        options: [preview, load, remove-hidden]
         default: preview
       plan:
         description: 'YNAB plan name or id'
@@ -53,7 +54,7 @@ jobs:
           START: ${{ inputs.start }}
         run: '[[ "$START" =~ ^[0-9]{4}-[0-9]{2}-01$ ]] || { echo "::error::start must be the 1st of a month"; exit 1; }'
       - name: D1 restore point (Time Travel bookmark)
-        if: inputs.mode == 'load'
+        if: inputs.mode != 'preview'
         working-directory: worker-bank
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -75,6 +76,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           ALLOW: ${{ inputs.allow_mismatch }}
         run: |
+          if [ "$MODE" = remove-hidden ]; then node tools/ynab-import.mjs --remove-hidden --name "$NAME"; exit; fi
           set -- --plan "$PLAN" --start "$START" --name "$NAME"
           [ "$MODE" = load ] && set -- "$@" --load
           [ "$ALLOW" = true ] && set -- "$@" --allow-mismatch

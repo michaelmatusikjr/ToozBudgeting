@@ -19,7 +19,7 @@ export function convertYnab(y, { start, prefix, name, now = new Date().toISOStri
   const nid = (id) => (id ? prefix + id : null);
   const startMonth = start.slice(0, 7);
   const openDay = prevDay(start);
-  const stats = { skippedTx: 0, splitTransfers: 0, loanAccounts: 0, deletedCatMoney: 0 };
+  const stats = { skippedTx: 0, splitTransfers: 0, loanAccounts: 0, deletedCatMoney: 0, hiddenSkipped: 0, hiddenKept: 0 };
 
   const live = (y.transactions || []).filter((t) => !t.deleted && t.date >= start);
   const txByAcct = new Map();
@@ -40,7 +40,15 @@ export function convertYnab(y, { start, prefix, name, now = new Date().toISOStri
   }
   const isCard = (id) => imported.get(id) === "card";
 
-  // Categories. YNAB's internal group holds Ready to Assign and Uncategorized; hidden ones go to "Hidden Categories".
+  // Categories. YNAB's internal group holds Ready to Assign and Uncategorized. Hidden ones stay out (Mickey doesn't want
+  // them in Tooz), unless one still holds money or has a transaction from the start on: those go to "Hidden Categories",
+  // so the budget still matches YNAB. A group left with no categories stays out too.
+  const usedCats = new Set();
+  for (const t of live) { usedCats.add(t.category_id); for (const s of t.subtransactions || []) if (!s.deleted) usedCats.add(s.category_id); }
+  for (const [mk, m] of Object.entries(y.months || {})) {
+    if (mk < startMonth) continue;
+    for (const c of m.categories || []) if (Number(c.balance) || Number(c.budgeted) || Number(c.activity)) usedCats.add(c.id);
+  }
   let rtaId = null;
   const groups = []; const categories = []; const catIds = new Set();
   const cardByName = new Map();
@@ -55,23 +63,28 @@ export function convertYnab(y, { start, prefix, name, now = new Date().toISOStri
       continue;
     }
     const gid = nid(g.id);
-    groups.push({ id: gid, name: g.name, sort: groups.length });
+    const group = { id: gid, name: g.name, sort: groups.length };
+    let inGroup = 0;
     for (const c of g.categories || []) {
       if (c.deleted) continue;
       const hidden = !!(c.hidden || g.hidden);
+      const cardOf = g.name === "Credit Card Payments" ? cardByName.get(c.name) : null;
+      if (hidden && !usedCats.has(c.id) && !cardOf) { stats.hiddenSkipped++; continue; }
       let groupId = gid;
-      if (hidden) {
+      if (hidden && !cardOf) {
+        stats.hiddenKept++;
         if (!hiddenGroup) hiddenGroup = { id: prefix + "hidden-group", name: "Hidden Categories", sort: -1 };
         groupId = hiddenGroup.id;
-      }
+      } else inGroup++;
       const cat = { id: nid(c.id), groupId, name: c.name, rollover: "rollover", archived: false, sort: sort++ };
-      const cardId = g.name === "Credit Card Payments" ? cardByName.get(c.name) : null;
+      const cardId = cardOf;
       if (cardId && !payCatOfCard.has(cardId)) { cat.creditCardId = nid(cardId); payCatOfCard.set(cardId, cat.id); }
       // Monthly targets only: a dated goal changes how Tooz rolls money over, and YNAB doesn't.
       if ((c.goal_type === "MF" || c.goal_type === "NEED") && c.goal_target) cat.goal = { type: "monthly", target: dollars(c.goal_target) };
       categories.push(cat);
       catIds.add(c.id);
     }
+    if (inGroup || g.name === "Credit Card Payments") groups.push({ ...group, sort: groups.length });
   }
   if (hiddenGroup) { hiddenGroup.sort = groups.length; groups.push(hiddenGroup); }
   const mapCat = (id) => (!id ? null : id === rtaId ? RTA : catIds.has(id) ? nid(id) : null);

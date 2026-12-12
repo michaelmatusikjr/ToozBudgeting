@@ -97,3 +97,21 @@ test("YNAB import's records are all kinds the server takes, in the new budget, w
   assert.deepEqual([t.startingCash, t.startingCardDebt, t.startingInCategories, t.transactions], [4000, 400, 550, 6]);
   assert.ok(built.transactions.filter((x) => x.splits).every((x) => x.splits.every((s) => s.categoryId !== RTA)));
 });
+
+test("YNAB import leaves out hidden categories and empty groups, unless a hidden one still holds money", () => {
+  const y = sample();
+  y.categoryGroups.push(
+    { id: "g3", name: "Old Trips", hidden: true, deleted: false, categories: [cat("trip", "Trip")] },
+    { id: "g4", name: "Hidden Categories", hidden: false, deleted: false, categories: [cat("tv", "TV", { hidden: true }), cat("tax", "Taxes", { hidden: true })] },
+  );
+  y.months["2026-09"].categories.push(mcat("trip", "Trip", 0, 0, 0), mcat("tv", "TV", 0, 0, 0), mcat("tax", "Taxes", 75, 0, 0));
+  y.months["2026-10"].categories.push(mcat("tax", "Taxes", 75, 0, 0));
+  y.accounts[0].balance += k(75);
+  const { built, map, stats } = build(y);
+  assert.deepEqual([stats.hiddenSkipped, stats.hiddenKept], [2, 1]);
+  assert.ok(!built.categories.some((c) => c.id === "p-trip" || c.id === "p-tv"));
+  assert.deepEqual(built.categoryGroups.map((g) => g.name), ["Frequent", "Credit Card Payments", "Hidden Categories"]);
+  assert.equal(built.categories.find((c) => c.id === "p-tax").groupId, "p-hidden-group");
+  const r = checkAgainstYnab(built, y, { map, start: "2026-09-01", today: "2026-10" });
+  assert.equal(r.ok, true, "the 75 still in Taxes keeps the budget matching YNAB");
+});

@@ -6,6 +6,7 @@
 //
 //   node tools/ynab-import.mjs --plan "Matusik Budget" --start 2026-09-01 --report-key <base64 PEM>          # preview, writes nothing
 //   node tools/ynab-import.mjs ... --load [--allow-mismatch]                                                  # writes the new budget to D1
+//   node tools/ynab-import.mjs --remove-hidden --name "Matusik Budget (from 2026-09)"                          # takes unused hidden categories out of an imported budget
 import { constants, createCipheriv, publicEncrypt, randomBytes } from "node:crypto";
 import { convertYnab } from "./ynab-import/convert.mjs";
 import { checkAgainstYnab, previewTotals } from "./ynab-import/check.mjs";
@@ -120,6 +121,54 @@ async function load(budget, records) {
   }
   return { written, changes, sent: rows.length };
 }
+
+// Takes the categories an earlier import put under "Hidden Categories" out of that budget (tombstones, like a delete in
+// the app), when they have no transaction and no money assigned; then any group left empty. Needs no YNAB key.
+async function removeHidden(name) {
+  const hid = (await d1("SELECT id FROM households")).results.map((r) => r.id);
+  if (hid.length !== 1) fail("Expected exactly one household");
+  const owner = (await d1("SELECT user_id FROM memberships WHERE household_id = ? AND role = 'owner' LIMIT 1", [hid[0]])).results[0]?.user_id;
+  if (!owner) fail("No household owner found");
+  const live = (kind, bid, cols) => d1(`SELECT id, ${cols} FROM records WHERE household_id = ? AND kind = ? AND deleted = 0 AND budget_id = ?`, [hid[0], kind, bid]).then((r) => r.results);
+  const budgets = (await d1("SELECT id, json_extract(body, '$.name') AS name FROM records WHERE household_id = ? AND kind = 'budget' AND deleted = 0", [hid[0]])).results.filter((b) => b.name === name);
+  if (budgets.length !== 1) fail(budgets.length ? "More than one budget has that name" : "No budget with that name");
+  const bid = budgets[0].id.slice("budget:".length);
+  const prefix = (bid.match(/^y[0-9a-z]+-/) || [])[0];
+  if (!prefix) fail("That budget wasn't made by this import");
+  const cats = await live("category", bid, "body, json_extract(body, '$.groupId') AS groupId");
+  const groups = await live("categoryGroup", bid, "body, json_extract(body, '$.name') AS name");
+  const used = new Set();
+  for (const t of await live("transaction", bid, "json_extract(body, '$.categoryId') AS c, json_extract(body, '$.splits') AS s")) {
+    used.add(t.c);
+    for (const sp of JSON.parse(t.s || "[]")) used.add(sp.categoryId);
+  }
+  for (const c of await live("assignmentCell", bid, "json_extract(body, '$.categoryId') AS c, json_extract(body, '$.amount') AS a")) if (Number(c.a)) used.add(c.c);
+  const hiddenGroup = prefix + "hidden-group";
+  const inHidden = cats.filter((c) => c.groupId === hiddenGroup);
+  const gone = inHidden.filter((c) => !used.has(c.id.slice("category:".length)));
+  const left = new Set(cats.filter((c) => !gone.includes(c)).map((c) => c.groupId));
+  const emptyGroups = groups.filter((g) => !left.has(g.id.slice("group:".length)) && g.name !== "Credit Card Payments" && g.name !== "Uncategorized");
+  const now = Date.now();
+  const rows = [...gone.map((c) => ({ ...c, kind: "category" })), ...emptyGroups.map((g) => ({ ...g, kind: "categoryGroup" }))]
+    .map((r) => ({ id: r.id, kind: r.kind, budgetId: bid, body: r.body, t: now, dev: "ynab-import" }));
+  let changes = 0;
+  if (rows.length) {
+    const res = await d1("UPDATE households SET seq = seq + ? WHERE id = ? RETURNING seq", [String(rows.length), hid[0]]);
+    const end = Number(res.results[0].seq);
+    const r = await d1(`INSERT INTO records (household_id, id, kind, budget_id, body, deleted, t, dev, seq, updated_by, updated_at)
+      SELECT ?1, json_extract(value, '$.id'), json_extract(value, '$.kind'), json_extract(value, '$.budgetId'), json_extract(value, '$.body'),
+        1, json_extract(value, '$.t'), json_extract(value, '$.dev'), ?2 + key + 1, ?3, ?4
+      FROM json_each(?5) WHERE true
+      ON CONFLICT(household_id, id) DO UPDATE SET deleted = 1, t = excluded.t, dev = excluded.dev, seq = excluded.seq,
+        updated_by = excluded.updated_by, updated_at = excluded.updated_at WHERE records.deleted = 0`,
+      [hid[0], String(end - rows.length), owner, String(now), JSON.stringify(rows)]);
+    changes = r.meta?.changes || 0;
+  }
+  say(`Removed ${gone.length} hidden categories and ${emptyGroups.length} empty groups; kept ${inHidden.length - gone.length} hidden categories that still have money or transactions.`);
+  if (changes !== rows.length) fail(`Only ${changes} of ${rows.length} removals were written`);
+}
+
+if (flag("--remove-hidden")) { await removeHidden(NAME); process.exit(0); }
 
 const { y, today } = await readYnab();
 const prefix = `y${Date.now().toString(36)}-`;
