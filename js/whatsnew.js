@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.9.0",
-    slides: [
-      {
-        title: "Undo you can see coming.",
-        body: "Swipe the bottom bar and an Undo (or Redo) button grows in from the edge. Let go once it's full to run it, or slide back to cancel.",
-      },
-      {
-        title: "Themes that read clearly.",
-        body: "Every theme now keeps text readable everywhere, and custom colors adjust their text automatically. Match this phone lets you pick one theme for light mode and one for dark, and you can switch to a night theme for the hours you choose (Settings › Appearance).",
-      },
-    ],
-  },
-  {
     version: "1.10.0",
     slides: [
       {
@@ -139,6 +126,15 @@ const RELEASES = [
       {
         title: "Spenders.",
         body: "Give someone the Spender role on a budget and they can add transactions, and change the ones they added, without changing the budget itself.",
+      },
+    ],
+  },
+  {
+    version: "1.16.0",
+    slides: [
+      {
+        title: "Choose how much each category gives.",
+        body: "When you fund goals from the banner, each category you tick to take money from gets a slider. Slide it to choose how much stays in that category; the rest can go to your goals.",
       },
     ],
   },
