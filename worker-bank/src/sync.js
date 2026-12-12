@@ -90,7 +90,7 @@ export async function push(env, req, session) {
   // its kind, so permission is checked against the budget the record is stored under, not only the one claimed.
   const previousById = new Map();
   if (cleaned.length) {
-    const prev = (await env.DB.prepare("SELECT id, kind, budget_id, body, deleted FROM records WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))")
+    const prev = (await env.DB.prepare("SELECT id, kind, budget_id, body, deleted, created_by FROM records WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))")
       .bind(hid, JSON.stringify([...new Set(cleaned.map((r) => r.id))])).all()).results || [];
     for (const row of prev) previousById.set(row.id, row);
   }
@@ -123,7 +123,7 @@ export async function push(env, req, session) {
       if (bid) creates.add(bid);
     } else if (creates.has(bid) && canCreateBudget(session)) {
       // Same-push child records of a budget this person is creating.
-    } else if (!canWriteRecord(session, c)) {
+    } else if (!canWriteRecord(session, c, stored || null)) {
       denied.push(c.id);
       continue;
     }
@@ -152,10 +152,10 @@ export async function push(env, req, session) {
 
   if (list.length) {
     const stmts = [
-      env.DB.prepare(`INSERT INTO records (household_id, id, kind, budget_id, body, deleted, t, dev, seq, updated_by, updated_at)
+      env.DB.prepare(`INSERT INTO records (household_id, id, kind, budget_id, body, deleted, t, dev, seq, updated_by, updated_at, created_by)
         SELECT ?1, json_extract(value, '$.id'), json_extract(value, '$.kind'), json_extract(value, '$.budgetId'), json_extract(value, '$.body'),
           json_extract(value, '$.deleted'), json_extract(value, '$.t'), json_extract(value, '$.dev'),
-          (SELECT seq FROM households WHERE id = ?1) + key + 1, ?2, ?3
+          (SELECT seq FROM households WHERE id = ?1) + key + 1, ?2, ?3, ?2
         FROM json_each(?4) WHERE true
         ON CONFLICT(household_id, id) DO UPDATE SET
           kind = excluded.kind, budget_id = excluded.budget_id, body = excluded.body, deleted = excluded.deleted,

@@ -12,6 +12,7 @@
  */
 import { plaidClient, PlaidError } from "./plaid.js";
 import { HttpError, corsHeaders, json } from "./http.js";
+import { passwordSalt, passwordSignIn, setLogin, peekInvite, joinWithPassword, createResetLink } from "./auth.js";
 import { authSession, signInGoogle, signInRedirect, redeemCode, signOut, meView, updateMe, listMembers, listHouseholdLog, createInvite, revokeInvite, updateMember, removeMember, renameHousehold, signInStart, inviteInfo, listBudgetAccess, setBudgetAccess, isDbLimit, dbLimitError } from "./auth.js";
 import { push, pull } from "./sync.js";
 import { listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
@@ -42,6 +43,10 @@ export function makeHandler({ fetchImpl } = {}) {
       if (path === "/auth/config" && m === "GET") return json(authConfig(env), 200, cors);
       if (path === "/auth/google" && m === "POST") return json(await signInGoogle(env, req, doFetch), 200, cors);
       if (path === "/auth/redeem" && m === "POST") return json(await redeemCode(env, req), 200, cors);
+      if (path === "/auth/password/salt" && m === "POST") return json(await passwordSalt(env, req), 200, cors);
+      if (path === "/auth/password" && m === "POST") return json(await passwordSignIn(env, req), 200, cors);
+      if (path === "/auth/invite/peek" && m === "POST") return json(await peekInvite(env, req), 200, cors);
+      if (path === "/auth/join" && m === "POST") return json(await joinWithPassword(env, req), 200, cors);
       if (/^\/auth\/invite\/[^/]+$/.test(path) && m === "GET") return json(await inviteInfo(env, decodeURIComponent(path.split("/")[3])), 200, cors);
       if (path === "/push/key" && m === "GET") return json(pushKey(env), 200, cors);
       if (path === "/bank/pair") throw new HttpError(410, "Pairing was replaced by Sign in with Google. Update the app.");
@@ -49,6 +54,7 @@ export function makeHandler({ fetchImpl } = {}) {
       let out;
       if (path === "/me" && m === "GET") out = await meView(env, s);
       else if (path === "/me" && m === "PATCH") out = await updateMe(env, req, s);
+      else if (path === "/me/login" && m === "PUT") out = await setLogin(env, req, s);
       else if (path === "/auth/logout" && m === "POST") out = await signOut(env, s, url.searchParams.get("all") === "1");
       else if (path === "/household" && m === "PATCH") out = await renameHousehold(env, req, s);
       else if (path === "/household/members" && m === "GET") out = await listMembers(env, s);
@@ -56,6 +62,7 @@ export function makeHandler({ fetchImpl } = {}) {
       else if (/^\/household\/members\/[^/]+$/.test(path) && m === "PATCH") out = await updateMember(env, req, s, decodeURIComponent(path.split("/")[3]));
       else if (/^\/household\/members\/[^/]+$/.test(path) && m === "DELETE") out = await removeMember(env, s, decodeURIComponent(path.split("/")[3]));
       else if (path === "/household/invites" && m === "POST") out = await createInvite(env, req, s);
+      else if (/^\/household\/members\/[^/]+\/reset-link$/.test(path) && m === "POST") out = await createResetLink(env, s, decodeURIComponent(path.split("/")[3]));
       else if (/^\/household\/invites\/[^/]+$/.test(path) && m === "DELETE") out = await revokeInvite(env, s, decodeURIComponent(path.split("/")[3]));
       else if (path === "/budgets/deleted" && m === "GET") out = await listDeletedBudgets(env, s);
       else if (/^\/budgets\/[^/]+\/access$/.test(path) && m === "GET") out = await listBudgetAccess(env, s, decodeURIComponent(path.split("/")[2]));

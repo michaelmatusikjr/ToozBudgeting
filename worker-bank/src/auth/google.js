@@ -126,7 +126,8 @@ const INVITE_MESSAGES = {
 /** GET /auth/invite/<id> (no sign-in): who invited you, shown before Google sign-in. */
 export async function inviteInfo(env, id) {
   const clean = cleanInviteId(id);
-  const row = clean ? await inviteRow(env, clean) : null;
+  let row = clean ? await inviteRow(env, clean) : null;
+  if (row?.kind) row = null; // link and reset invites are read with their secret (POST /auth/invite/peek)
   const bad = inviteState(row);
   if (bad) throw new HttpError(bad === "INVITE_NOT_FOUND" ? 404 : 410, INVITE_MESSAGES[bad], { code: bad });
   return {
@@ -140,7 +141,7 @@ export async function inviteInfo(env, id) {
 /** A different Google account on an invite link gets a clear error, not "not invited". */
 export async function checkInviteEmail(env, id, email) {
   const row = await inviteRow(env, id);
-  if (inviteState(row)) return; // stale link: the normal checks apply
+  if (inviteState(row) || row.kind) return; // stale link, or not an email invite: the normal checks apply
   if (row.email !== email) {
     throw new HttpError(403, `This invite is for ${maskEmail(row.email)}. Sign in with that Google account.`, { code: "INVITE_EMAIL_MISMATCH", emailHint: maskEmail(row.email) });
   }

@@ -53,7 +53,7 @@ test("Google keys are cached by max-age", async () => {
 test("sign-in isn't possible until GOOGLE_CLIENT_ID is set; config tells the app", async () => {
   const t = setup({ GOOGLE_CLIENT_ID: "" });
   const cfg = await t.call("GET", "/auth/config");
-  assert.deepEqual(cfg.data, { googleClientId: null, ready: false });
+  assert.deepEqual(cfg.data, { googleClientId: null, ready: false, passwords: true });
   assert.equal((await t.call("POST", "/auth/google", { credential: await idToken() })).status, 503);
   const t2 = setup();
   assert.equal((await t2.call("GET", "/auth/config")).data.googleClientId, CLIENT_ID);

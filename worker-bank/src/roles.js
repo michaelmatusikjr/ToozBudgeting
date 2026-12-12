@@ -5,7 +5,9 @@
  *   household.read  — everyone in the household
  *   household.manage, bank.manage — household Owners
  *
- * Budget roles (per person, per budget): owner, member, viewer (View only), or no row (No access).
+ * Budget roles (per person, per budget): owner, member, spender, viewer (View only), or no row (No access).
+ *   A spender reads the budget and adds transactions (and new payees for them); they change or delete only
+ *   transactions they created (records.created_by). Everything else they push is refused and the server copy returned.
  * Household Owners are Owner of every budget, even without a budget_access row (D2).
  *
  * The legacy `role` field returned to old apps is computed by legacyRole(): owner for household
@@ -14,7 +16,7 @@
 // Household roles in use are owner and member. "viewer" remains assignable on
 // invites and memberships until WU-43, and session loading treats it as a household member.
 export const ROLES = ["owner", "member", "viewer"];
-export const BUDGET_ROLES = ["owner", "member", "viewer"];
+export const BUDGET_ROLES = ["owner", "member", "spender", "viewer"];
 
 const HOUSEHOLD_ACTIONS = {
   owner: new Set(["household.read", "household.manage", "budget.read", "budget.write", "bank.view", "bank.apply", "bank.manage"]),
@@ -79,9 +81,16 @@ export function canReadRecord(sessionOrMember, rec) {
   return budgetRole(sessionOrMember, recordBudgetId(rec)) != null;
 }
 
-export function canWriteRecord(sessionOrMember, rec) {
+/** stored: the server's copy of the record (with created_by), or null when the push creates it. */
+export function canWriteRecord(sessionOrMember, rec, stored = null) {
   if (!SYNC_KINDS.has(rec.kind)) return false;
   const role = budgetRole(sessionOrMember, recordBudgetId(rec));
+  if (role === "spender") {
+    const me = sessionOrMember?.user?.id || sessionOrMember?.userId || null;
+    if (rec.kind === "transaction") return !stored || (!!me && stored.created_by === me);
+    if (rec.kind === "payee") return !stored;
+    return false;
+  }
   if (role !== "owner" && role !== "member") return false;
   if (rec.kind === "budget" && rec.deleted) return role === "owner";
   return true;

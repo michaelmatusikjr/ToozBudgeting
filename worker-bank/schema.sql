@@ -1,7 +1,7 @@
 -- toozbudgeting-bank D1 schema for a fresh database. Safe to run more than once.
 -- An existing database from v1 (device pairing) also needs migrations/0002_households.sql.
 -- Existing databases also need 0004_link_sessions.sql and 0005_budget_roles_activity.sql
--- (0005 is numbered after 0004_link_sessions, which already shipped).
+-- (0005 is numbered after 0004_link_sessions, which already shipped), and 0009_logins_spender.sql.
 
 -- Household accounts
 CREATE TABLE IF NOT EXISTS households (
@@ -45,9 +45,26 @@ CREATE TABLE IF NOT EXISTS invites (
   expires_at INTEGER,
   accepted_at INTEGER,
   accepted_by TEXT,
-  revoked_at INTEGER
+  revoked_at INTEGER,
+  -- kind: NULL = email invite (joins with that Google email); 'link' = anyone holding the link's secret joins;
+  -- 'reset' = sets a new username and password for target_user. Link and reset invites store email as ''.
+  kind TEXT,
+  name TEXT,
+  token_hash TEXT,
+  target_user TEXT
 );
 CREATE INDEX IF NOT EXISTS invites_email ON invites (email);
+-- Username and password sign-in. The phone sends a PBKDF2 key (never the password); the server keeps only a
+-- hash of it. A person who signs up with a password alone gets users.google_sub = 'pw:' + their id, which never
+-- matches a Google account id (those are digits).
+CREATE TABLE IF NOT EXISTS logins (
+  user_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  salt TEXT NOT NULL,
+  verifier TEXT NOT NULL,
+  created_at INTEGER,
+  updated_at INTEGER
+);
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   token_hash TEXT NOT NULL,
@@ -78,6 +95,8 @@ CREATE TABLE IF NOT EXISTS records (
   seq INTEGER NOT NULL,
   updated_by TEXT,
   updated_at INTEGER,
+  -- Who first saved the record (set on insert only). A Spender may change only transactions they created.
+  created_by TEXT,
   PRIMARY KEY (household_id, id)
 );
 CREATE INDEX IF NOT EXISTS records_seq ON records (household_id, seq);
@@ -146,7 +165,7 @@ CREATE TABLE IF NOT EXISTS budget_access (
   household_id TEXT NOT NULL,
   budget_id TEXT NOT NULL,
   user_id TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('owner', 'member', 'viewer')),
+  role TEXT NOT NULL CHECK (role IN ('owner', 'member', 'viewer', 'spender')),
   granted_by TEXT,
   granted_at INTEGER,
   PRIMARY KEY (household_id, budget_id, user_id)

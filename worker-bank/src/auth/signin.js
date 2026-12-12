@@ -4,6 +4,7 @@ import { HttpError, now, readJson } from "../http.js";
 import { can, legacyRole } from "../roles.js";
 import { CODE_MS, MAX_SESSIONS_PER_USER, SESSION_DAYS, SIGNIN_FAILS_PER_HOUR, checkInviteEmail, cleanInviteId, clientIds, dbLimitError, fail, isDbLimit, noteSignInFailure, ownerEmails, verifyGoogleIdToken } from "./google.js";
 import { householdRoleFromInvite, meView, parseBudgetRoles } from "./household.js";
+import { joinLinkAsUser, linkInvite, parseJoinCode } from "./links.js";
 
 /* ---------- households and membership ---------- */
 
@@ -57,7 +58,7 @@ async function resolveMembership(env, user) {
   throw new HttpError(403, "This Google account hasn’t been invited. Ask the household owner to invite your email in Settings.", { code: "NOT_INVITED" });
 }
 
-async function newSession(env, user, householdId, deviceName) {
+export async function newSession(env, user, householdId, deviceName) {
   const id = "s_" + randomToken(12);
   const secret = randomToken(32);
   const old = (await env.DB.prepare("SELECT id FROM sessions WHERE user_id = ? ORDER BY last_seen DESC LIMIT -1 OFFSET ?").bind(user.id, MAX_SESSIONS_PER_USER - 1).all()).results || [];
@@ -68,14 +69,14 @@ async function newSession(env, user, householdId, deviceName) {
   return `${id}.${secret}`;
 }
 
-async function checkRate(env, req) {
+export async function checkRate(env, req) {
   const ip = req.headers.get("CF-Connecting-IP") || "unknown";
   const fails = (await env.DB.prepare("SELECT COUNT(*) AS n FROM attempts WHERE ip = ? AND at > ?").bind(ip, now() - 3600000).first())?.n || 0;
   if (fails >= SIGNIN_FAILS_PER_HOUR) throw new HttpError(429, "Too many sign-in tries. Wait an hour.");
   return ip;
 }
 
-async function signInWithCredential(env, req, fetchImpl, credential, deviceName, { nonce = null, via = "popup", fields = null, inviteId = null } = {}) {
+async function signInWithCredential(env, req, fetchImpl, credential, deviceName, { nonce = null, via = "popup", fields = null, inviteId = null, joinCode = null } = {}) {
   const ip = await checkRate(env, req);
   let g;
   try { g = await verifyGoogleIdToken(env, fetchImpl, String(credential || ""), { nonce }); }
@@ -88,8 +89,14 @@ async function signInWithCredential(env, req, fetchImpl, credential, deviceName,
   try {
     // An invite link only says which invite to expect. Access still comes from the Google email matching it.
     if (inviteId) await checkInviteEmail(env, inviteId, g.email);
+    // A link invite lets any Google account join, once. Someone already in the household just signs in.
+    let link = null;
+    if (joinCode) {
+      const known = await env.DB.prepare("SELECT 1 AS x FROM users u JOIN memberships m ON m.user_id = u.id WHERE u.google_sub = ? LIMIT 1").bind(g.sub).first();
+      if (!known) link = await linkInvite(env, joinCode, ["link"]);
+    }
     user = await upsertUser(env, g);
-    res = await resolveMembership(env, user);
+    res = link ? await joinLinkAsUser(env, link, user) : await resolveMembership(env, user);
   }
   catch (e) { await noteSignInFailure(env, { via, code: e?.extra?.code || "ERROR", ua: uaFamily(req) }, e); throw e; }
   const token = await newSession(env, user, res.membership.household_id, deviceName);
@@ -106,7 +113,7 @@ function uaFamily(req) {
 /** POST /auth/google { credential, deviceName } -> { token, me } */
 export async function signInGoogle(env, req, fetchImpl) {
   const body = await readJson(req);
-  const { token, joined } = await signInWithCredential(env, req, fetchImpl, body.credential, body.deviceName, { inviteId: cleanInviteId(body.invite) });
+  const { token, joined } = await signInWithCredential(env, req, fetchImpl, body.credential, body.deviceName, { inviteId: cleanInviteId(body.invite), joinCode: parseJoinCode(body.join) });
   const session = await sessionFromToken(env, token);
   return { token, joined, me: await meView(env, session) };
 }
@@ -145,7 +152,8 @@ export async function signInStart(env, req) {
   const nonce = randomToken(16);
   const bind = randomToken(16);
   const invite = cleanInviteId(new URL(req.url).searchParams.get("invite"));
-  const state = await sealToken(env.TOKEN_ENC_KEY, "oidc-state", JSON.stringify({ nonce, bind, exp: now() + STATE_MS, ...(invite ? { invite } : {}) }));
+  const join = parseJoinCode(new URL(req.url).searchParams.get("join"));
+  const state = await sealToken(env.TOKEN_ENC_KEY, "oidc-state", JSON.stringify({ nonce, bind, exp: now() + STATE_MS, ...(invite ? { invite } : {}), ...(join ? { join: `${join.id}.${join.secret}` } : {}) }));
   const q = new URLSearchParams({
     client_id: id,
     redirect_uri: publicBase(env, req) + "/auth/google/redirect",
@@ -192,7 +200,7 @@ export async function signInRedirect(env, req, fetchImpl) {
     if (!credential) throw fail(401, "NO_CREDENTIAL", "Google didn’t send a sign-in. Try again.");
     const nonce = st.nonce;
     const inviteId = cleanInviteId(st.invite);
-    const { token } = await signInWithCredential(env, req, fetchImpl, credential, "Installed app", { nonce, via, fields, inviteId });
+    const { token } = await signInWithCredential(env, req, fetchImpl, credential, "Installed app", { nonce, via, fields, inviteId, joinCode: parseJoinCode(st.join) });
     const code = randomToken(24);
     await env.DB.prepare("INSERT INTO login_codes (code_hash, sealed, expires_at) VALUES (?, ?, ?)")
       .bind(await sha256Hex(code), await sealToken(env.TOKEN_ENC_KEY, "login-code", token), now() + CODE_MS).run();
@@ -220,13 +228,14 @@ export async function redeemCode(env, req) {
 
 /* ---------- sessions ---------- */
 
-async function sessionFromToken(env, token) {
+export async function sessionFromToken(env, token) {
   const m = /^(s_[\w-]+)\.([\w-]+)$/.exec(String(token || ""));
   if (!m) throw new HttpError(401, "Sign in first", { code: "SIGNED_OUT" });
   const row = await env.DB.prepare(`SELECT s.id AS session_id, s.token_hash, s.expires_at, s.last_seen, s.household_id, s.device_name,
-      u.id AS user_id, u.email, u.name, u.picture,
+      s.created_at AS session_created, u.id AS user_id, u.email, u.name, u.picture, l.username,
       m.role, m.display_name, m.access_rev
     FROM sessions s JOIN users u ON u.id = s.user_id
+    LEFT JOIN logins l ON l.user_id = s.user_id
     LEFT JOIN memberships m ON m.household_id = s.household_id AND m.user_id = s.user_id
     WHERE s.id = ?`).bind(m[1]).first();
   if (!row || !(await safeEqual(row.token_hash, await sha256Hex(m[2])))) throw new HttpError(401, "You’re signed out. Sign in again.", { code: "SIGNED_OUT" });
@@ -244,7 +253,8 @@ async function sessionFromToken(env, token) {
     sessionId: row.session_id,
     householdId: row.household_id,
     deviceName: row.device_name,
-    user: { id: row.user_id, email: row.email, name: row.name, picture: row.picture },
+    user: { id: row.user_id, email: row.email, name: row.name, picture: row.picture, username: row.username || null },
+    createdAt: row.session_created || 0,
     access,
     member: { householdRole: household, access, displayName: row.display_name || row.name, accessRev: row.access_rev || 1 },
     lastSeen: row.last_seen,
