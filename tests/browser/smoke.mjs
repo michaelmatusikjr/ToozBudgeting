@@ -91,7 +91,11 @@ await step("23-fund-goals", async () => {
   const boxes = page.locator(".fg-list").nth(1).locator('input[type="checkbox"]:not([disabled])');
   if ((await boxes.count()) > 1) await boxes.nth(1).check();
   const slider = page.locator(".fg-slider").last();
-  if (await slider.count()) await slider.fill("5");
+  if (!(await slider.count())) throw new Error("no keep-at-least slider under a picked source");
+  await slider.fill("5");
+  const kept = await page.locator(".fg-keep-t").last().innerText();
+  if (!/5\.00/.test(kept)) throw new Error(`slider label reads "${kept}"`);
+  console.log(`23-fund-goals sheet: ${(await page.locator(".fg-list").nth(1).innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
 });
 await page.keyboard.press("Escape");
 
