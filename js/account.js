@@ -82,6 +82,12 @@ export async function pendingInvite() { const v = await deviceGet("pendingInvite
 export async function setPendingInvite(id) { await deviceSet("pendingInvite", id && INVITE_RE.test(id) ? { id, at: Date.now() } : null); }
 export const isInviteId = (id) => INVITE_RE.test(String(id || ""));
 
+/** A #join= link (link invite or new sign-in link): "<inviteId>.<secret>". Kept until sign-in uses it. */
+const JOIN_RE = /^i_[\w-]{8,40}\.[\w-]{20,64}$/;
+export const isJoinCode = (v) => JOIN_RE.test(String(v || ""));
+export async function pendingJoin() { const v = await deviceGet("pendingJoin"); return isJoinCode(v?.code) ? v : null; }
+export async function setPendingJoin(code) { await deviceSet("pendingJoin", isJoinCode(code) ? { code, at: Date.now() } : null); }
+
 /** Who invited you and to what (no sign-in needed). The email comes back masked. */
 export const inviteDetails = (id) => api("GET", `/auth/invite/${encodeURIComponent(id)}`, undefined, { auth: false });
 
@@ -106,8 +112,9 @@ export async function shareInvite(inv, householdName) {
   catch { return "manual"; }
 }
 
-async function finishSignIn(res) {
+export async function finishSignIn(res) {
   await setPendingInvite(null);
+  await setPendingJoin(null);
   const prev = await account();
   const sameHousehold = prev?.me?.household?.id === res.me?.household?.id && prev?.me?.user?.id === res.me?.user?.id;
   return saveAccount({
@@ -122,7 +129,8 @@ async function finishSignIn(res) {
 /** Trade a Google ID token (from the Sign in with Google button) for a household session. */
 export async function signInWithCredential(credential) {
   const invite = (await pendingInvite())?.id;
-  const res = await api("POST", "/auth/google", { credential, deviceName: deviceName(), ...(invite ? { invite } : {}) }, { auth: false });
+  const join = (await pendingJoin())?.code;
+  const res = await api("POST", "/auth/google", { credential, deviceName: deviceName(), ...(invite ? { invite } : {}), ...(join ? { join } : {}) }, { auth: false });
   return finishSignIn(res);
 }
 
@@ -203,11 +211,18 @@ export async function downloadActivityCsv(budgetId, filters = {}) {
 
 
 
-export const ROLE_LABEL = { owner: "Owner", member: "Member", viewer: "View only" };
+/** Household roles. */
+export const ROLE_LABEL = { owner: "Account owner", member: "Member", viewer: "Member" };
 export const ROLE_HINT = {
-  owner: "Everything, including people and banks.",
-  member: "Edits the budget and brings in bank transactions. Can’t manage people or banks.",
-  viewer: "Sees the budget. Can’t change anything.",
+  owner: "Every budget in the household, plus people and banks.",
+  member: "Only the budgets you give them, with the role you pick for each.",
+  viewer: "Only the budgets you give them, with the role you pick for each.",
+};
+/** Budget roles. Member works like Budget owner in a budget, so the app offers only Budget owner. */
+export const BUDGET_ROLE_LABEL = { owner: "Budget owner", member: "Budget owner", spender: "Spender", viewer: "View only" };
+export const BUDGET_ROLE_HINT = {
+  owner: "Edits everything in the budget and chooses who else can use it.",
+  spender: "Sees the budget and adds transactions. Changes only the ones they added.",
 };
 
 
@@ -223,7 +238,13 @@ export function hasBudgetAccess(account, budgetId) {
 /** Signed in and the budget's role is View only. Guests are never view-only. */
 export function isViewOnlyBudget(account, budgetId) {
   if (!account?.token) return false;
-  return account.me?.access?.[budgetId] === "viewer";
+  const role = account.me?.access?.[budgetId];
+  return role === "viewer" || role === "spender";
+}
+
+/** Signed in as a Spender on this budget: read-only except for adding transactions (see spender.js). */
+export function isSpenderBudget(account, budgetId) {
+  return !!account?.token && account.me?.access?.[budgetId] === "spender" && !isHouseholdOwner(account);
 }
 
 export function isHouseholdOwner(account) {
@@ -327,7 +348,9 @@ export async function renderGoogleButton(host, { onSignedIn, onError } = {}) {
   }
   if (isStandaloneIOS()) {
     const invite = (await pendingInvite())?.id;
-    return redirectButton(host, (await serverUrl()) + "/auth/google/start" + (invite ? `?invite=${encodeURIComponent(invite)}` : ""));
+    const join = (await pendingJoin())?.code;
+    const q = join ? `?join=${encodeURIComponent(join)}` : invite ? `?invite=${encodeURIComponent(invite)}` : "";
+    return redirectButton(host, (await serverUrl()) + "/auth/google/start" + q);
   }
   let google;
   try { google = await loadGis(); }

@@ -111,7 +111,7 @@ export function openTx(ctx, existing, opts = {}) {
 
       const refreshActions = () => {
         const saveBtn = host.querySelector(".btn-row .btn.primary");
-        if (saveBtn) saveBtn.disabled = !formCanSave(form, budget) || !!ctx.readOnly();
+        if (saveBtn) saveBtn.disabled = !formCanSave(form, budget) || !!ctx.txReadOnly(existing);
         const splitBtn = host.querySelector(".tx-split-toggle");
         if (splitBtn) splitBtn.disabled = !form.amount;
         paintBalance();
@@ -368,14 +368,14 @@ export function openTx(ctx, existing, opts = {}) {
           }));
         }
         if (form.splits) kids.push(splitEditor());
-        if (editing && existing.type === "payment" && existing.paymentLinkStatus && existing.paymentLinkStatus !== "linked" && !ctx.readOnly()) {
+        if (editing && existing.type === "payment" && existing.paymentLinkStatus && existing.paymentLinkStatus !== "linked" && !ctx.txReadOnly(existing)) {
           kids.push(h("button", { type: "button", class: "tx-split-toggle", text: "⛓️ Enter the other side of this payment", onclick: () => { sheet.close(); openMissingSide(ctx, existing); } }));
         }
         const note = h("input", { class: "input", type: "text", placeholder: "Add a note...", value: form.note || "" });
         note.addEventListener("input", () => { form.note = note.value; });
         kids.push(field("Note (optional)", note));
         if (locked) {
-          if (!ctx.readOnly()) {
+          if (!ctx.txReadOnly(existing)) {
             const actions = [h("div", { class: "btn-row tx-edit-actions" }, btn("Save & Close", { kind: "primary", onClick: () => {
               const patch = { note: form.note };
               if (form.categoryId) patch.categoryId = form.categoryId === RTA ? null : form.categoryId;
@@ -400,7 +400,7 @@ export function openTx(ctx, existing, opts = {}) {
             } }));
             kids.push(h("div", { class: "tx-form-actions" }, ...actions));
           }
-        } else if (!ctx.readOnly()) {
+        } else if (!ctx.txReadOnly(existing)) {
           const actions = [];
           if (editing) {
             actions.push(h("div", { class: "btn-row tx-edit-actions" },

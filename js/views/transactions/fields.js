@@ -146,7 +146,7 @@ export function openTxApproval(ctx, txId) {
   }
   const open = () => {
     const live = (ctx.budget()?.transactions || []).find((t) => t.id === txId) || found.tx;
-    const ro = !!ctx.readOnly();
+    const ro = !!ctx.txReadOnly(live);
     const showApproval = !ro && !!live.accountId && needsApproval(live);
     ctx.go("transactions");
     queueMicrotask(() => openTx(ctx, live, { approval: showApproval }));

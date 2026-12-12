@@ -39,6 +39,8 @@ export function renderBudget(root, ctx) {
       { icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" },
     );
     if (showAssign) actions.push({ icon: "✨", label: "Assign", run: () => openAuto(ctx), tone: "accent" });
+  } else if (!ctx.txReadOnly(null)) {
+    actions.push({ icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" });
   }
   if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
   ctx.ui.budgetActions = actions;

@@ -1,9 +1,5 @@
-// Invite links and new sign-in links.
-//
-// A link invite works for whoever holds it, so its secret is the key: the server keeps only a hash, and the
-// app puts it after # in the link so it never reaches a web server's logs. The person opening it picks a
-// username and password, or signs in with Google. A reset link ("new sign-in link") lets one existing member
-// set a new username and password, and signs out their other devices.
+// Invite links and new sign-in links. Whoever holds the link can use it, so the server keeps only a hash of
+// its secret, and the app puts it after # so it never reaches a web server's logs.
 import { randomToken, safeEqual, sha256Hex } from "../crypto.js";
 import { HttpError, now, readJson } from "../http.js";
 import { budgetRole } from "../roles.js";
@@ -15,7 +11,6 @@ import { maskEmail } from "./google.js";
 export const LINK_INVITE_DAYS = 7;
 export const RESET_LINK_HOURS = 24;
 
-/** "i_<id>.<secret>" from the app's #join= link. Null when it isn't one. */
 export function parseJoinCode(v) {
   const m = /^(i_[\w-]{8,40})\.([\w-]{20,64})$/.exec(String(v || "").trim());
   return m ? { id: m[1], secret: m[2] } : null;
@@ -29,7 +24,6 @@ const BAD = {
 };
 const bad = (code) => new HttpError(BAD[code][0], BAD[code][1], { code });
 
-/** The open invite behind a join code, checked against its secret. kinds: which kinds this caller accepts. */
 export async function linkInvite(env, code, kinds = ["link", "reset"]) {
   const parsed = typeof code === "string" ? parseJoinCode(code) : code;
   if (!parsed) throw bad("INVITE_NOT_FOUND");
@@ -45,14 +39,13 @@ export async function linkInvite(env, code, kinds = ["link", "reset"]) {
   return row;
 }
 
-/** Marks the invite used. False when someone else used it a moment ago. */
+// False when someone else used it a moment ago.
 async function claim(env, row, userId) {
   const r = await env.DB.prepare("UPDATE invites SET accepted_at = ?, accepted_by = ? WHERE id = ? AND accepted_at IS NULL AND revoked_at IS NULL")
     .bind(now(), userId, row.id).run();
   return (r?.meta?.changes ?? 1) > 0;
 }
 
-/** Statements that add userId to the household with the invite's roles. */
 function joinStatements(env, row, userId, displayName) {
   const at = now();
   const stmts = [
@@ -66,7 +59,6 @@ function joinStatements(env, row, userId, displayName) {
   return stmts;
 }
 
-/** A Google account joins through a link invite. Returns what resolveMembership returns. */
 export async function joinLinkAsUser(env, row, user) {
   if (!(await claim(env, row, user.id))) throw bad("INVITE_USED");
   await env.DB.batch(joinStatements(env, row, user.id, row.name || user.name));
@@ -76,7 +68,6 @@ export async function joinLinkAsUser(env, row, user) {
   };
 }
 
-/** POST /household/invites { link: true, name, householdRole?, budgetRoles } -> { invite, code } */
 export async function createLinkInvite(env, session, body) {
   requireAction(session, "household.manage", "Only an owner can invite people");
   const name = String(body.name || "").trim().slice(0, 60);
@@ -96,7 +87,7 @@ export async function createLinkInvite(env, session, body) {
   return { invite: inviteView(await env.DB.prepare("SELECT * FROM invites WHERE id = ?").bind(id).first()), code: `${id}.${secret}` };
 }
 
-/** POST /household/members/<id>/reset-link -> { code, expiresAt }. One open link per person; a new one cancels the last. */
+// One open sign-in link per person; a new one cancels the last.
 export async function createResetLink(env, session, userId) {
   requireAction(session, "household.manage", "Only an owner can send a new sign-in link");
   const mem = await env.DB.prepare("SELECT display_name FROM memberships WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId).first();
@@ -116,7 +107,6 @@ export async function createResetLink(env, session, userId) {
   return { code: `${id}.${secret}`, expiresAt };
 }
 
-/** POST /auth/invite/peek { code } (no sign-in): what the link is for, shown before they choose how to join. */
 export async function peekInvite(env, req) {
   const body = await readJson(req);
   const row = await linkInvite(env, body.code);
@@ -135,11 +125,7 @@ export async function peekInvite(env, req) {
   };
 }
 
-/**
- * POST /auth/join { code, username, salt, authKey, deviceName, displayName? } -> { token, joined, me }
- * A link invite makes a new person with that username and password. A reset link sets a new username and
- * password for the person it was made for and signs out their other devices.
- */
+// A reset link also signs out the person's other devices.
 export async function joinWithPassword(env, req) {
   await checkRate(env, req);
   const body = await readJson(req);

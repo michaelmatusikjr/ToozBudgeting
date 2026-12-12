@@ -17,7 +17,9 @@ import { announceIfUpdated } from "./whatsnew.js";
 import { startThemeClock } from "./theme.js";
 import { describeStateChange } from "./changeLabel.js";
 import { monthAccessible, globalFree, assignedAhead } from "./calc.js";
-import { account, redeemSignInCode, onAccountChange, signOut, withCode, setPendingInvite, pendingInvite, isInviteId, isViewOnlyBudget } from "./account.js";
+import { checkCommit, spenderOwns } from "./spender.js";
+import { account, redeemSignInCode, onAccountChange, signOut, withCode, isViewOnlyBudget } from "./account.js";
+import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, renderNotifPanel, renderShortcuts } from "./app/panels.js";
@@ -51,14 +53,14 @@ export const ctx = {
     return ctx.state?.budgets?.find((b) => b.id === ctx.state.activeBudgetId) || ctx.state?.budgets?.[0] || null;
   },
   readOnly() { return isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
+  /** Read-only for this transaction: View only, or a Spender looking at one they didn't add. */
+  txReadOnly(tx) { return ctx.readOnly() && !spenderOwns(ctx.account, ctx.state?.activeBudgetId, tx); },
   clearHistory() { undoStack.length = 0; redoStack.length = 0; },
   async commit(next, { undo = true, op } = {}) {
     if (!next) return;
-    if (ctx.readOnly() && next.budgets !== ctx.state?.budgets) {
-      toast(`You have view-only access to ${ctx.budget()?.name || "this budget"}. Ask a budget owner if you need to make changes.`);
-      ctx.render();
-      return;
-    }
+    const checked = checkCommit(ctx.account, ctx.state, next);
+    if (checked.refused) { toast(checked.refused); ctx.render(); return; }
+    next = checked.next;
     if (undo && ctx.state?.setupComplete) {
       undoStack.push({ state: deepClone(ctx.state), label: op?.label || describeStateChange(ctx.state, next) || "" });
       if (undoStack.length > 30) undoStack.shift();
@@ -527,28 +529,17 @@ async function finishRedirectSignIn() {
   catch (x) { setTimeout(() => toast(withCode(x.message, x.code || "REDEEM"), { ms: 9000 }), 300); return null; }
 }
 
-/** Opened from an invite link (?invite=<id>): remember it for sign-in, then tidy the address bar. */
-async function captureInvite() {
-  const params = new URLSearchParams(location.search);
-  const id = params.get("invite");
-  if (!id) return;
-  params.delete("invite");
-  const q = params.toString();
-  history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
-  if (isInviteId(id)) await setPendingInvite(id);
-}
-
 async function boot() {
   // Times always follow this device's own time zone; drop any zone picked by hand in older versions.
   setTimeZoneOverride(null);
   if (await deviceGet("timeZone")) await deviceSet("timeZone", null);
   ctx.state = await loadState();
-  await captureInvite();
-  ctx.pendingInvite = await pendingInvite();
+  await captureLinks();
+  ctx.pendingInvite = await pendingLink();
   const redirected = await finishRedirectSignIn();
   ctx.account = await account();
-  if (ctx.account?.token && (await pendingInvite())) {
-    await setPendingInvite(null);
+  if (ctx.account?.token && (await pendingLink())) {
+    await clearPendingLinks();
     ctx.pendingInvite = null;
     setTimeout(() => toast(`You’re already signed in as ${ctx.account.me?.user?.email || "a household member"}. Sign out first to use that invite with another account.`, { ms: 8000 }), 400);
   }

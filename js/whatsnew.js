@@ -9,23 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.8.0",
-    slides: [
-      {
-        title: "Swipe the bottom bar to undo.",
-        body: "Swipe the tab bar left to undo your last change, and right to redo it. The Undo and Redo buttons are gone from the bar.",
-      },
-      {
-        title: "Reorder that actually works.",
-        body: "Tap ↕ next to Category (or long-press a row and pick Reorder), then drag the ≡ handle. Rows slide out of the way and the list scrolls when you reach the edge. Tap Done when you're finished.",
-      },
-      {
-        title: "History, as far back as you like.",
-        body: "Budget History has range tabs (6M, 1Y, 2Y, All) and can group by Month or Year, so a long history stays easy to read. Jump to Today opens this month's budget.",
-      },
-    ],
-  },
-  {
     version: "1.9.0",
     slides: [
       {
@@ -139,6 +122,23 @@ const RELEASES = [
       {
         title: "Back to sign in.",
         body: "Started a budget on this device by mistake? The Welcome screen has a Back to sign in button. Device-only accounts are under Use a device account.",
+      },
+    ],
+  },
+  {
+    version: "1.15.0",
+    slides: [
+      {
+        title: "Sign in with a username and password.",
+        body: "Everyone in your household can sign in with a username and password, or with Google. Add one for yourself in Settings › People.",
+      },
+      {
+        title: "Invite with a link.",
+        body: "In People, enter a name and leave the email blank to get a link. They open it and pick a username and password. If someone forgets theirs, an account owner can make them a new sign-in link from their name.",
+      },
+      {
+        title: "Spenders.",
+        body: "Give someone the Spender role on a budget and they can add transactions, and change the ones they added, without changing the budget itself.",
       },
     ],
   },

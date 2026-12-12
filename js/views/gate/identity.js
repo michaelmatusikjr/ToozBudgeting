@@ -1,7 +1,9 @@
 // First screen (signed out): sign in, invite links, device-only accounts, and the loading screen.
 import { h, field, textInput, btn } from "../../ui.js";
 import { genUserId, guestSuffix } from "../../util.js";
-import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL } from "../../account.js";
+import { renderGoogleButton, inviteDetails, setPendingInvite, ROLE_LABEL, authConfig } from "../../account.js";
+import { signInWithPassword } from "../../login.js";
+import { showJoin } from "./join.js";
 
 function logo(title = "ToozBudgeting") {
   return h("div", { class: "gate-brand" },
@@ -18,7 +20,8 @@ export function renderIdentity(root, ctx, { invite = null } = {}) {
     ),
   ));
   const body = document.getElementById("gate-body");
-  if (invite) showInvite(body, ctx, invite.id);
+  if (invite?.code) showJoin(body, ctx, invite.code);
+  else if (invite) showInvite(body, ctx, invite.id);
   else showChoice(body, ctx);
 }
 
@@ -59,16 +62,36 @@ export function renderLoading(root, text) {
 /** The sign-in part of the first screen. Every way to sign in to a synced household goes here. */
 function signInArea(ctx) {
   const gsi = h("div", { class: "gsi-host" });
+  const pw = h("div", { class: "gate-password" });
   const err = h("p", { class: "error", text: ctx.signedOutReason || "" });
   renderGoogleButton(gsi, {
     onSignedIn: (acct) => ctx.accountSignedIn(acct),
     onError: (m) => { err.textContent = m; },
   }).catch((e) => { err.textContent = e.message; });
+  authConfig().then((cfg) => { if (cfg.passwords) passwordSignIn(pw, ctx, err); });
   return h("section", { class: "gate-signin" },
     h("h2", { class: "gate-h", text: "Sign in" }),
     h("p", { class: "gate-hint", text: "Open your household’s budgets on any device." }),
-    gsi, err,
+    pw, gsi, err,
   );
+}
+
+/** Username and password (server 2.4.0+). Shown above Sign in with Google. */
+function passwordSignIn(host, ctx, err) {
+  const user = textInput({ placeholder: "Username", autocomplete: "username" });
+  user.autocapitalize = "none";
+  const pass = textInput({ type: "password", placeholder: "Password", autocomplete: "current-password" });
+  const label = "Sign in";
+  const go = btn(label, { block: true, onClick: async () => {
+    if (!user.value.trim() || !pass.value) { err.textContent = "Enter your username and password."; return; }
+    err.textContent = "";
+    go.disabled = true;
+    go.lastChild.textContent = "Signing in…";
+    try { ctx.accountSignedIn(await signInWithPassword(user.value, pass.value)); }
+    catch (e) { err.textContent = e.message; go.disabled = false; go.lastChild.textContent = label; }
+  } });
+  pass.addEventListener("keydown", (e) => { if (e.key === "Enter") go.click(); });
+  host.replaceChildren(field("Username", user), field("Password", pass), go, h("p", { class: "gate-or", text: "or" }));
 }
 
 function legalLinks() {

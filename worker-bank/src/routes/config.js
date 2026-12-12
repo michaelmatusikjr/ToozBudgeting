@@ -145,7 +145,6 @@ async function healthDetail(env) {
 /** Public settings for before sign-in (the Google client ID is not a secret). */
 export function authConfig(env) {
   const id = String(env.GOOGLE_CLIENT_ID || "").split(",").map((s) => s.trim()).filter(Boolean)[0] || null;
-  // passwords: this server takes username and password sign-in and link invites (2.4.0+).
   return { googleClientId: id, ready: !!id, passwords: true };
 }
 

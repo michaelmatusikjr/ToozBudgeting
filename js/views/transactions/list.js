@@ -415,7 +415,7 @@ function txRow(ctx, tx, selected) {
 function swipeActions(ctx, tx, side) {
   const budget = ctx.budget();
   const live = (budget.transactions || []).find((t) => t.id === tx.id) || tx;
-  const ro = !!ctx.readOnly();
+  const ro = !!ctx.txReadOnly(live);
   const locked = isLocked(budget, live);
   const sb = live.subtype === "starting_balance";
   const edit = () => openTx(ctx, live, { approval: !ro && !!live.accountId && needsApproval(live) });

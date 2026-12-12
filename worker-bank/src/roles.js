@@ -6,12 +6,8 @@
  *   household.manage, bank.manage — household Owners
  *
  * Budget roles (per person, per budget): owner, member, spender, viewer (View only), or no row (No access).
- *   A spender reads the budget and adds transactions (and new payees for them); they change or delete only
- *   transactions they created (records.created_by). Everything else they push is refused and the server copy returned.
+ *   A spender adds transactions and new payees, and changes only transactions they created (records.created_by).
  * Household Owners are Owner of every budget, even without a budget_access row (D2).
- *
- * The legacy `role` field returned to old apps is computed by legacyRole(): owner for household
- * Owners, viewer when every budget they can see is View only, otherwise member.
  */
 // Household roles in use are owner and member. "viewer" remains assignable on
 // invites and memberships until WU-43, and session loading treats it as a household member.
