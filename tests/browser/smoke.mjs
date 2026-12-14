@@ -414,7 +414,7 @@ await tStep("51-touch-fab-open", async () => {
   }));
   console.log(`::notice::touch budget menu: ${m.map((x) => x.t.replace(/\s+/g, " ")).join(" | ")}`);
   if (m.length < 3) throw new Error(`the + menu shows ${m.length} actions`);
-  if (!/Transaction/.test(m[0].t)) throw new Error(`the action nearest the + button is "${m[0].t}"`);
+  if (!/transaction/i.test(m[0].t)) throw new Error(`the action nearest the + button is "${m[0].t}"`);
   if (m.some((x) => !x.in)) throw new Error("a + menu action runs off the screen");
   if (m.some((x) => x.o !== "1")) throw new Error("a + menu action didn't finish popping in");
 });

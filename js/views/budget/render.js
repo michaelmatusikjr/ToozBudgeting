@@ -55,7 +55,7 @@ export function renderBudget(root, ctx) {
   actions.sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
   ctx.ui.budgetActions = actions;
   const actBar = hoverUi() && !reorder && actions.length ? budgetActionBar(actions) : null;
-  const fab = !hoverUi() && !reorder && actions.length ? actionFab({ side: actionSide(ctx), getItems: () => ctx.ui.budgetActions || [] }) : null;
+  const fab = !hoverUi() && !reorder && actions.length ? actionFab({ side: actionSide(ctx), getItems: () => (ctx.ui.budgetActions || []).map((x) => ({ ...x, label: BAR[x.label] || x.label })) }) : null;
 
   // Goals short this month: tap to fund them from Ready to Assign or other categories; × hides it for this month.
   if (!ctx.ui.goalBannerLoaded) {
