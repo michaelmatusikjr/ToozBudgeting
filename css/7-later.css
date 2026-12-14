@@ -283,7 +283,7 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .ctx-scrim.at .ctx-cancel { display: none; }
 @keyframes ctx-pop { from { opacity: 0; transform: scale(.97); } }
 /* Its own band, pinned just under the header while the budget scrolls. */
-.bud-actbar { position: sticky; top: var(--top-h, 56px); z-index: 15; display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 12px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bud-actbar { position: sticky; top: var(--top-h, 56px); z-index: 15; display: flex; flex-wrap: nowrap; justify-content: safe center; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 12px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
 /* On a wide screen the app column sits centered between the sidebar and the window's right edge. */
 @media (min-width: 960px) { .view { margin-inline: auto; } .bud-actbar { margin-top: -8px; padding: 10px 32px; } }
 .bud-abtn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: 600 13.5px var(--font); white-space: nowrap; cursor: pointer; transition: background-color .12s, border-color .12s; }
@@ -294,6 +294,25 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .bud-abtn-ico .art { width: 18px; height: 18px; }
 .bud-abtn.primary .art .art-a { fill: currentColor; }
 .bud-abtn.primary .art .art-f { fill: currentColor; opacity: .22; }
+/* Wide screens: the header row lines up with the centered app column, its middle sits on the column's center, and
+   there is room for larger controls. */
+@media (min-width: 960px) {
+  .hdr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; max-width: 880px; margin: 0 auto; padding: 12px 32px 8px; }
+  .hdr-row > .hdr-bell { justify-self: start; }
+  .hdr-row > .hdr-rta { justify-self: end; }
+  .hdr-bell { min-width: 46px; padding: 8px 12px; border-radius: 12px; font-size: 14px; }
+  .hdr-bell .art { width: 26px; height: 26px; }
+  .hdr-bell-n { font-size: 15px; }
+  .hdr-month { gap: 10px; }
+  .hdr-mo-btn { font-size: 20px; padding: 8px 14px; border-radius: 10px; }
+  .hdr-mo-label { min-width: 220px; padding: 7px 20px; border-radius: 10px; }
+  .hdr-mo-name { font-size: 20px; }
+  .hdr-budget-name { font-size: 12.5px; margin-top: 2px; }
+  .hdr-page { font-size: 20px; }
+  .hdr-rta-kicker { font-size: 11px; }
+  .hdr-rta-amt { font-size: 26px; margin-top: 2px; }
+  .hdr-ahead { font-size: 13.5px; padding: 0 32px 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .row-acts, .row-more, .row-act { transition: none; } .ctx-scrim.at .ctx-menu { animation: none; } }
 .pick-title { font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: -0.02em; color: var(--navy-ink); margin: 4px 0 0; }
 .pick-list { display: flex; flex-direction: column; gap: 10px; }

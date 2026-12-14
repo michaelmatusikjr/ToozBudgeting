@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.20.1",
-    slides: [
-      {
-        title: "Names with an apostrophe read right.",
-        body: "Payees like Newk's, Trader Joe's and McDonald's no longer show a capital S after the apostrophe, everywhere they appear. Names already saved that way show correctly too, and keep their categories.",
-      },
-    ],
-  },
-  {
     version: "1.21.0",
     slides: [
       {
@@ -103,6 +94,15 @@ const RELEASES = [
       {
         title: "Tidier on a computer.",
         body: "The app now sits in the middle of the space beside the sidebar instead of against the left. On Budget, the action buttons are compact and fit on one row under the header.",
+      },
+    ],
+  },
+  {
+    version: "1.24.5",
+    slides: [
+      {
+        title: "A roomier header on a computer.",
+        body: "The month picker, the alerts bell, Ready to Assign and the assigned-in-future-months line are larger and line up with the budget below. The month picker, that line and the Budget action buttons all sit centered.",
       },
     ],
   },

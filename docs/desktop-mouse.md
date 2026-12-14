@@ -9,3 +9,4 @@ On a phone, some actions are reached only by swiping or long-pressing. On a comp
 - Undo and redo were already on the desktop sidebar and Ctrl+Z.
 - 1.24.1 (Dec 14): Mick asked for the hover buttons as in the options mockup (labeled, outlined row) and a single sticky Budget action row.
 - 1.24.4 (Dec 14): the Budget buttons were stretched because `.bud-act` is already the Activity cell's class; they are `.bud-abtn` now. `.view` is centered beside the sidebar at 960px and up. The browser smoke check measures both at 1250px.
+- 1.24.5 (Dec 14): at 960px and up the header row is a 3-column grid as wide as the app column (bell, centered month, Ready to Assign), with larger controls; the Budget buttons are centered. The smoke check measures the centering.

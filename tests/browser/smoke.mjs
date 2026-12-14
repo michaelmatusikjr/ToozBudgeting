@@ -315,9 +315,15 @@ await step("40-desktop-budget", async () => {
     const view = document.querySelector(".view").getBoundingClientRect();
     const main = document.querySelector(".view").parentElement.getBoundingClientRect();
     const btns = [...document.querySelectorAll(".bud-abtn")].map((b) => Math.round(b.getBoundingClientRect().width));
-    return { bar: !!bar, fits: bar ? bar.scrollWidth <= bar.clientWidth + 1 : false, btns, left: Math.round(view.left - main.left), right: Math.round(main.right - view.right) };
+    const mid = (r) => (r.left + r.right) / 2;
+    const all = [...document.querySelectorAll(".bud-abtn")].map((b) => b.getBoundingClientRect());
+    const row = all.length ? { left: all[0].left, right: all[all.length - 1].right } : view;
+    const off = (el) => Math.round(mid(document.querySelector(el).getBoundingClientRect()) - mid(view));
+    return { bar: !!bar, fits: bar ? bar.scrollWidth <= bar.clientWidth + 1 : false, btns, left: Math.round(view.left - main.left), right: Math.round(main.right - view.right),
+      btnOff: Math.round(mid(row) - mid(view)), monthOff: off(".hdr-month"), aheadOff: document.querySelector(".hdr-ahead") ? off(".hdr-ahead") : 0 };
   });
-  console.log(`::notice::desktop budget: buttons ${m.btns.join(", ")} px; app column gaps left ${m.left}, right ${m.right}`);
+  console.log(`::notice::desktop budget: buttons ${m.btns.join(", ")} px; app column gaps left ${m.left}, right ${m.right}; off center: buttons ${m.btnOff}, month ${m.monthOff}, future line ${m.aheadOff}`);
+  if ([m.btnOff, m.monthOff, m.aheadOff].some((d) => Math.abs(d) > 3)) throw new Error(`the buttons, month or future line are off center (${m.btnOff}, ${m.monthOff}, ${m.aheadOff})`);
   if (!m.bar) throw new Error("no Budget action bar with a mouse");
   if (!m.fits) throw new Error("the Budget action buttons don't fit on one row");
   if (m.btns.some((w) => w > 240)) throw new Error(`a Budget action button is ${Math.max(...m.btns)}px wide`);
