@@ -383,12 +383,14 @@ async function paintInner() {
     const nextOk = monthAccessible(budget, nextMk);
     const isToday = ctx.month === monthKey();
     center = h("div", { class: "hdr-month" },
-      h("button", { class: "hdr-mo-btn", type: "button", "aria-label": "Previous month", text: "‹", disabled: !prevOk, onclick: () => { if (prevOk) ctx.setMonth(prevMk); } }),
+      // Before the budget's first month there is nothing to see, so Previous hides (keeping its space).
+      h("button", { class: `hdr-mo-btn${prevOk ? "" : " gone"}`, type: "button", "aria-label": "Previous month", "aria-hidden": prevOk ? null : "true", tabindex: prevOk ? null : "-1", text: "‹", onclick: () => { if (prevOk) ctx.setMonth(prevMk); } }),
       h("button", { class: isToday ? "hdr-mo-label today" : "hdr-mo-label", type: "button", "aria-label": monthLabel(ctx.month), onclick: () => openHistory(ctx) },
         h("div", { class: "hdr-mo-name", text: monthLabel(ctx.month) }),
         h("div", { class: "hdr-budget-name", text: budget.name }),
       ),
-      h("button", { class: "hdr-mo-btn", type: "button", "aria-label": "Next month", text: "›", disabled: !nextOk, onclick: () => {
+      // A locked Next stays tappable so it can say why it is locked.
+      h("button", { class: `hdr-mo-btn${nextOk ? "" : " locked"}`, type: "button", "aria-label": "Next month", "aria-disabled": nextOk ? null : "true", text: "›", onclick: () => {
         if (!nextOk) { toast("Assign money in the previous month first"); return; }
         ctx.setMonth(nextMk);
       } }),

@@ -95,7 +95,8 @@ function accountMenuItems(ctx, a, card) {
 function accountRow(ctx, a, balance, card, last) {
   const budget = ctx.budget();
   const recDate = lastReconciledDate(budget, a.id);
-  const recLabel = recDate ? `✅ ${daysSince(recDate)}d ago` : "Never reconciled";
+  const recDays = recDate ? daysSince(recDate) : null;
+  const recLabel = recDate ? (recDays <= 0 ? "✅ Reconciled today" : `✅ Reconciled ${recDays} day${recDays === 1 ? "" : "s"} ago`) : "Never reconciled";
   const row = h("div", { class: `acc-row${last ? " last" : ""}`, tabindex: "0" });
   const meta = h("div", { class: "acc-meta" });
   if (!card) {
