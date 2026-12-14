@@ -25,6 +25,8 @@ import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sy
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { popScreen } from "./ui/motion.js";
+import { trackHeight } from "./app/layout.js";
+import { bindPullSync, refreshButton } from "./pullsync.js";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
@@ -257,14 +259,6 @@ function showRescue(err) {
 
 /** Swipe the bottom tab bar: left = Undo, right = Redo. A swipe never also taps the tab it started on. */
 let themeClock = null;
-const heightObservers = {};
-/** Publish a bar's real height (safe area included) as a CSS variable, so bars docked to it sit flush. */
-function trackHeight(el, name) {
-  heightObservers[name]?.disconnect();
-  const set = () => { if (el.offsetHeight) document.documentElement.style.setProperty(name, `${el.offsetHeight}px`); };
-  if (typeof ResizeObserver === "function") { heightObservers[name] = new ResizeObserver(set); heightObservers[name].observe(el); }
-  requestAnimationFrame(set);
-}
 async function loadThemeSettings() {
   const [theme, light, dark, night, custom] = await Promise.all(["theme", "themeLight", "themeDark", "themeNight", "customTheme"].map((k) => deviceGet(k)));
   return { theme: theme || "system", light, dark, night, custom };
@@ -426,7 +420,7 @@ async function paintInner() {
     h("div", { class: "hdr-rta-amt", style: `color:${rtaColor}`, text: fmt(free) }),
   );
   const top = h("header", { class: "topbar" },
-    h("div", { class: "hdr-row" }, bell, center, rtaBox),
+    h("div", { class: "hdr-row" }, bell, refreshButton(ctx), center, rtaBox),
     (ctx.nav === "budget" && ahead > 0.001)
       ? h("div", { class: "hdr-ahead" }, art("calendar"), ` ${fmt(ahead)} assigned in future months`)
       : null,
@@ -598,6 +592,7 @@ async function boot() {
     return !!el && el !== document.body && (el.isContentEditable || el.matches?.("input, textarea, select")) && String(el.value ?? el.textContent ?? "").trim() !== "";
   });
   registerSW();
+  bindPullSync(ctx);
   ctx.render();
   if (ctx.budget()) {
     scheduleLocal(ctx.budget(), ctx.month);

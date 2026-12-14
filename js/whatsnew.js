@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.28.0",
-    slides: [
-      {
-        title: "A heads-up when a category keeps running over.",
-        body: "When a category spends more than you assigned in each of the last three full months, the bell shows it, like \"Groceries ran over 3 months in a row.\" Tap it to see those months side by side and raise the category's monthly target, starting from what you spent on average. Not now hides it until another month runs over. It covers categories with a same-amount-each-month target or no target, and a phone notice pops up at most once a month.",
-      },
-    ],
-  },
-  {
     version: "1.28.1",
     slides: [
       {
@@ -91,6 +82,15 @@ const RELEASES = [
   },
   {
     version: "1.31.0",
+    slides: [
+      {
+        title: "Pull down to sync.",
+        body: "On your phone, pull down from the top of any page to sync your household's budget and check your bank for new transactions. A round arrow shows as you pull; let go once it turns dark. On a computer, click ↻ at the top. The two Sync now buttons in Settings are gone. The app still syncs by itself every minute and checks the bank when it opens.",
+      },
+    ],
+  },
+  {
+    version: "1.32.0",
     slides: [
       {
         title: "Tap a short goal to fund it.",

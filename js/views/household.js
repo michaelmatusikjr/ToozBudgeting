@@ -8,7 +8,7 @@ import {
 } from "../account.js";
 import { makeLinkInvite, joinMessage } from "../login.js";
 import { shareJoinButton } from "./login.js";
-import { syncNow, syncStatus } from "../sync.js";
+import { syncStatus } from "../sync.js";
 import { openActivity, activityBudgets } from "./activity.js";
 
 /** "Share invite link": the share sheet, or copy. If neither works, show the message to copy by hand. */
@@ -61,18 +61,13 @@ export async function householdSection(ctx) {
         h("span", { class: "muted", text: [contact(me.user), roleLine({ ...me, budgetRoles: me.access }, ctx.state?.budgets)].filter(Boolean).join(" · ") }),
       ),
     ),
-    h("p", { class: "hint", text: `${me.household?.name || "Household"}. ${line}` }),
+    h("p", { class: "hint", text: `${me.household?.name || "Household"}. ${line} ${SYNC_HINT}` }),
     btn("People", { kind: "ghost", block: true, onClick: () => openPeople(ctx) }),
-    btn("Sync now", { kind: "quiet", block: true, onClick: async (e) => {
-      const b = e.currentTarget; b.disabled = true;
-      try { const r = await syncNow(ctx); toast(r?.changed ? "Synced. Updates from your household are in." : "Up to date"); }
-      catch (x) { toast(x.message || "Couldn’t sync"); }
-      ctx.render();
-    } }),
   ];
   return kids;
 }
 
+const SYNC_HINT = "To sync now, pull down from the top of any page, or click ↻ at the top on a computer.";
 const OWNER_HINT = "Account owner: every budget, plus people and banks";
 const PICK_HINT = "Only the budgets picked below";
 

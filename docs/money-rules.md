@@ -54,7 +54,7 @@ Still open, and left alone on purpose:
 - The old text list `goalChanges` is no longer added to; the Goal tab and the category page (since 1.29.2, with Target history) show it as Earlier changes (its lines have no year, so they weren't turned into months).
 - No server change: a category's fields sync as one record.
 
-## Fund one goal (Dec 14, 1.31.0)
+## Fund one goal (Dec 14, 1.32.0)
 
 - Tapping a short goal's amber amount (or Fund this goal on the category page) opens the Fund goals sheet for that one category (`js/views/budget/fundone.js`, logic in `js/fundone.js`).
 - Sources, per Mick: Ready to Assign first, then money already assigned in later months, in Free up money's order (furthest month first; within a month no goal, savings, date goals latest due first, monthly targets last). Not this month's other categories. Credit card payments and the goal's own category are left out.

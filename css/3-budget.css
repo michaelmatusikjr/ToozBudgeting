@@ -574,3 +574,15 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .fs-check { width: 18px; text-align: center; color: var(--muted); }
 .fs-list li.done .fs-check { color: var(--good); }
 .fs-text { flex: 1; }
+
+/* Sync: the header's ↻ shows only with a mouse or trackpad; on touch, pulling down from the top shows the round chip. */
+.hdr-sync { display: none; flex-shrink: 0; width: 32px; height: 30px; border: none; border-radius: 10px; background: color-mix(in srgb, var(--on-navy) 15%, transparent); color: var(--on-navy); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .hdr-sync { display: inline-flex; align-items: center; justify-content: center; } }
+.hdr-sync:hover { background: color-mix(in srgb, var(--on-navy) 25%, transparent); }
+.hdr-sync-ico, .pull-sync-ico { display: inline-block; line-height: 1; }
+.hdr-sync.spin .hdr-sync-ico, .pull-sync.spin .pull-sync-ico { animation: sync-spin .8s linear infinite; }
+@keyframes sync-spin { to { transform: rotate(360deg); } }
+.pull-sync { position: fixed; left: 50%; top: calc(var(--top-h, 64px) - 40px); z-index: 60; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--muted); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.18); font-size: 20px; font-weight: 700; pointer-events: none; opacity: var(--p, 0); transform: translateY(var(--d, 0px)) rotate(var(--r, 0deg)) scale(calc(.7 + var(--p, 0) * .3)); transition: color .15s ease, background .15s ease, border-color .15s ease; }
+.pull-sync.armed, .pull-sync.spin { color: var(--on-navy); background: var(--navy); border-color: var(--navy); }
+.pull-sync.spin { opacity: 1; transform: translateY(var(--d, 0px)); transition: transform .2s var(--pop-ease, ease); }
+@media (prefers-reduced-motion: reduce) { .hdr-sync.spin .hdr-sync-ico, .pull-sync.spin .pull-sync-ico { animation-duration: 2s; } }
