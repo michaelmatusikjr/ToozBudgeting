@@ -162,6 +162,36 @@ await step("28-fix-confirm", async () => {
 });
 await page.keyboard.press("Escape");
 
+await step("29-payees", async () => {
+  await page.evaluate(() => { location.hash = "#payees"; });
+  await page.locator(".pay-row").first().waitFor({ timeout: 3000 });
+  const wide = await page.evaluate(() => [...document.querySelectorAll(".pay-row, .pay-filters")].filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+  if (wide) throw new Error(`${wide} payee rows are wider than the screen`);
+});
+await step("29b-payee-sheet", async () => {
+  const none = page.locator(".pay-row", { has: page.locator(".pay-status.none") }).first();
+  await (await none.count() ? none : page.locator(".pay-row").first()).click();
+  await page.locator(".pay-seg").waitFor({ timeout: 3000 });
+});
+await step("29c-payee-picker", async () => {
+  await page.locator(".pay-seg-btn", { hasText: "Suggested" }).click();
+  if (!(await page.locator(".ssel-panel").count())) await page.locator(".sheet .ssel-trigger").click();
+  await page.locator(".ssel-option .ssel-note").first().waitFor({ timeout: 3000 });
+});
+await step("29d-payee-set", async () => {
+  await page.locator(".ssel-option").first().click();
+  await page.locator(".pay-seg-btn.on.suggested").waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.locator(".pay-status.suggested").first().waitFor({ timeout: 3000 });
+});
+await step("29e-payees-select", async () => {
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  const boxes = page.locator(".pay-row.selecting input[type=checkbox]");
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await page.getByRole("button", { name: "Merge 2 payees" }).waitFor({ timeout: 3000 });
+});
+
 // First screen and join links, against a stand-in server. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
 pw.on("pageerror", (e) => errors.push(`page error (sign-in): ${e.message}`));

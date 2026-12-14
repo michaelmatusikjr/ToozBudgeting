@@ -9,27 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.12.0",
-    slides: [
-      {
-        title: "Fund goals from the banner.",
-        body: "Tap the goals banner on the Budget page to fund the goals that are short. Pick the goals, then pick where the money comes from: Ready to Assign, other categories, or both. Don't want to fund them this month? Tap ✕ to hide the banner until next month.",
-      },
-      {
-        title: "Done finishes the amount, not the form.",
-        body: "Tapping Done on the number pad now only fills in the amount. The transaction or account card stays open until you save it.",
-      },
-      {
-        title: "Calmer screens.",
-        body: "Explanations moved behind small ⓘ buttons, so screens show just the controls. Backup & Restore is two buttons. Payee options (merge suggestions, exclusion words, clearing payee categories) are in Settings › Budgets.",
-      },
-      {
-        title: "Merge without scrolling.",
-        body: "Tick two or more payees and the Merge button floats above the tab bar. Edit All Goals is gone: set a goal from its category.",
-      },
-    ],
-  },
-  {
     version: "1.13.0",
     slides: [
       {
@@ -142,7 +121,20 @@ const RELEASES = [
     ],
   },
   {
-    version: "1.18.1",
+    version: "1.19.0",
+    slides: [
+      {
+        title: "Payees fits your phone.",
+        body: "Each payee is one tidy row with its name, how many transactions it has, and what new ones get, like Suggested · Gifts. Tap a payee to choose None, Default or Suggested, pick its category from the full list with what's Available, rename it or see its transactions. Chips at the top show just the payees with no category, Suggested or Default.",
+      },
+      {
+        title: "Merge with Select.",
+        body: "To combine payees that are really the same one, tap Select, tick two or more, then tap Merge. Switching a payee from Default to Suggested now sticks, too.",
+      },
+    ],
+  },
+  {
+    version: "1.19.1",
     slides: [
       {
         title: "The category list shows the transaction.",
