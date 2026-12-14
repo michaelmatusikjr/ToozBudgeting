@@ -43,6 +43,7 @@ const SHELL = [
   "./js/sync.js",
   "./js/syncmerge.js",
   "./js/ui.js",
+  "./js/ui/searchsel.js",
   "./js/util.js",
   "./js/theme.js",
   "./js/time.js",
