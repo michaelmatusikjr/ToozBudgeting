@@ -4,7 +4,7 @@ import { formatTime } from "../time.js";
 import { bankSettings, setBankLink, setBankSettings } from "../bankmap.js";
 import {
   bankState, bankConfig, setBankConfig, bankAccess, listItems, linkToken, openLink,
-  pendingOAuth, pullBank, requestSync, disconnectItem, rememberItems, plainBankError, bankHealth, BANK_DEFAULTS,
+  pendingOAuth, pullBank, disconnectItem, rememberItems, plainBankError, bankHealth, BANK_DEFAULTS,
 } from "../banksync.js";
 import { isIOS, isStandalone } from "../pwa.js";
 
@@ -102,17 +102,7 @@ async function paint(ctx, host, repaint, sheet) {
       h("span", { class: "hint", text: "Off: only posted ones. On: pending ones show up early and update when they post." }),
     )),
   );
-  if (access.canApply) kids.push(btn("Sync now", { block: true, kind: "ghost", disabled: !!offline, onClick: async (e) => {
-    const b = e.currentTarget; b.disabled = true;
-    try {
-      const res = await requestSync();
-      const errs = (res.results || []).filter((r) => r.error);
-      const out = await pullBank(ctx);
-      toast(errs.length ? `${out.text || "Synced"}. ${errs.length} bank${errs.length === 1 ? "" : "s"} need attention.` : (out.text || "Synced"));
-    } catch (err) { toast(plainBankError(err)); }
-    repaint();
-  } }));
-  kids.push(h("p", { class: "hint", text: s.lastPull ? `Last checked ${formatTime(s.lastPull)}. Bank sync also checks when the app opens, and the server checks twice a day.` : "Bank sync checks when the app opens, and the server checks twice a day." }));
+  kids.push(h("p", { class: "hint", text: s.lastPull ? `Last checked ${formatTime(s.lastPull)}. Bank sync also checks when the app opens and when you pull down from the top of a page (↻ at the top on a computer). The server checks twice a day.` : "Bank sync checks when the app opens and when you pull down from the top of a page (↻ at the top on a computer). The server checks twice a day." }));
   kids.push(btn("Server", { kind: "quiet", block: true, onClick: () => editServer(repaint) }));
   host.replaceChildren(...kids);
   void sheet;

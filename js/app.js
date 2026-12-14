@@ -26,6 +26,7 @@ import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { popScreen } from "./ui/motion.js";
 import { trackHeight } from "./app/layout.js";
+import { bindPullSync, refreshButton } from "./pullsync.js";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
@@ -419,7 +420,7 @@ async function paintInner() {
     h("div", { class: "hdr-rta-amt", style: `color:${rtaColor}`, text: fmt(free) }),
   );
   const top = h("header", { class: "topbar" },
-    h("div", { class: "hdr-row" }, bell, center, rtaBox),
+    h("div", { class: "hdr-row" }, bell, refreshButton(ctx), center, rtaBox),
     (ctx.nav === "budget" && ahead > 0.001)
       ? h("div", { class: "hdr-ahead" }, art("calendar"), ` ${fmt(ahead)} assigned in future months`)
       : null,
@@ -591,6 +592,7 @@ async function boot() {
     return !!el && el !== document.body && (el.isContentEditable || el.matches?.("input, textarea, select")) && String(el.value ?? el.textContent ?? "").trim() !== "";
   });
   registerSW();
+  bindPullSync(ctx);
   ctx.render();
   if (ctx.budget()) {
     scheduleLocal(ctx.budget(), ctx.month);
