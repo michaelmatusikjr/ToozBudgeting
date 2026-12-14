@@ -113,7 +113,7 @@ export function renderNotifPanel(ctx, notes) {
         }
         if (n.action) {
           detail.append(btn(n.action.label, {
-            kind: n.action.color || "primary",
+            kind: "primary",
             onClick: () => { close(); runAlertAction(ctx, n); },
           }));
         }

@@ -1,7 +1,7 @@
 /** Local reminders while the app is open. Closed-app delivery is js/push.js. */
 import { deviceGet, deviceSet } from "./store.js";
 import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js";
-import { overspentMonths, staleReconcile, ccMismatches, moneyCheck } from "./calc.js";
+import { overspentMonths, staleReconcile, ccMismatches, moneyCheck, available } from "./calc.js";
 import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js";
 
 const timers = new Set();
@@ -85,8 +85,8 @@ export function collectReminders(budget, month) {
     push({
       id: "merge-suggestions", kind: "merge", icon: "🔀", tag: "Payees",
       title: `${n} payee merge suggestion${n !== 1 ? "s" : ""}`,
-      body: `${n} group${n !== 1 ? "s" : ""} of payees look like they might be the same vendor. Merging duplicates keeps your payee list clean and makes reports more accurate.`,
-      action: { label: "Review Merge Suggestions", color: "purple" },
+      body: `${n} group${n !== 1 ? "s" : ""} of payees look like the same store.`,
+      action: { label: "Review payees", color: "primary" },
       panelOnly: true,
     });
   }
@@ -112,8 +112,8 @@ export function collectReminders(budget, month) {
     push({
       id: "unconfirmed-transactions", kind: "unconfirmed", icon: "❓", tag: "Transactions",
       title: `${n} transaction${n !== 1 ? "s" : ""} need${n === 1 ? "s" : ""} attention`,
-      body: `${parts}. Tap to review — assign categories, confirm suggestions with ✓, or change them with ✕.`,
-      action: { label: "Review Transactions", color: "gold" },
+      body: `${parts}. Tap one to review it.`,
+      action: { label: "Review transactions", color: "primary" },
       panelOnly: true,
       items,
     });
@@ -123,12 +123,15 @@ export function collectReminders(budget, month) {
   if (overs.length) {
     const oldest = overs[0].month;
     const count = overs.length;
-    const more = count > 1 ? ` (+${count - 1} more month${count - 1 !== 1 ? "s" : ""})` : "";
+    const short = overs[0].cats.map((c) => ({ name: c.name, amt: -available(budget, c.id, oldest) })).filter((x) => x.amt > 0.005);
+    const total = short.reduce((s, x) => s + x.amt, 0);
+    const what = short.length === 1 ? `${short[0].name} is ${fmt(short[0].amt)} overspent` : `${short.length || overs[0].cats.length} categories are ${fmt(total)} overspent`;
+    const later = count > 1 ? ` ${count - 1} later month${count - 1 !== 1 ? "s" : ""} also need${count - 1 === 1 ? "s" : ""} covering after this one.` : "";
     push({
       id: `overspend:${oldest}`, kind: "overspend", icon: "🔴", tag: "Budget",
-      title: `Overspending in ${monthLabel(oldest)}${more}`,
-      body: `${count > 1 ? `${count} months have` : `${monthLabel(oldest)} has`} unresolved overspending. Covering overspending moves funds from other categories to bring the overspent categories back to zero. Start with the oldest month first — after covering it the notification will advance to the next.`,
-      action: { label: `Cover Overspending in ${monthLabel(oldest)}`, color: "danger" },
+      title: `${what} in ${monthLabel(oldest)}`,
+      body: `Move money from another category to cover it.${later}`,
+      action: { label: "Cover overspending", color: "primary" },
       url: `./#budget/${oldest}`, targetMonth: oldest,
     });
   }
@@ -138,8 +141,8 @@ export function collectReminders(budget, month) {
     push({
       id: `money-check:${gap.month}`, kind: "moneycheck", icon: "🧮", tag: "Budget",
       title: `Your money doesn't add up, starting in ${monthLabel(gap.month)}`,
-      body: `At the end of ${monthLabel(gap.month)}, your accounts hold ${fmt(Math.abs(gap.gap))} ${more} than your categories plus Ready to Assign. Nothing is lost: the balances in your accounts are still right. This usually means a transaction in that month was changed in a way the budget math doesn't follow. Check that month's transactions against your bank, and report it if you can't find the cause.`,
-      action: { label: `Open ${monthLabel(gap.month)}`, color: "danger" },
+      body: `At the end of ${monthLabel(gap.month)}, your accounts hold ${fmt(Math.abs(gap.gap))} ${more} than your categories plus Ready to Assign. Your account balances are still right. Check that month's transactions against your bank.`,
+      action: { label: `Open ${monthLabel(gap.month)}`, color: "primary" },
       url: `./#budget/${gap.month}`, targetMonth: gap.month,
     });
   }
@@ -156,9 +159,9 @@ export function collectReminders(budget, month) {
       id: `payment:${tx.id}`, kind: "payment", icon: "⛓️‍💥", tag: who,
       title: `${amt} payment on ${when} — unmatched`,
       body: cardSide
-        ? `A ${amt} payment on ${when} was recorded on ${who} but hasn't been matched to the bank side. Tap to enter the missing bank transaction.`
-        : `A ${amt} payment on ${when} from ${who} hasn't been matched to the credit card side. Tap to enter the missing card transaction.`,
-      action: { label: "Enter Missing Transaction", color: "primary" },
+        ? `The bank account side of this ${who} payment is missing.`
+        : `The card side of this payment from ${who} is missing.`,
+      action: { label: "Add the missing side", color: "primary" },
       url: "./#transactions",
     });
   }
@@ -166,9 +169,9 @@ export function collectReminders(budget, month) {
   for (const m of ccMismatches(budget, mk)) {
     push({
       id: `cc:${m.card.id}`, kind: "cc", icon: "💳", tag: "Credit Cards",
-      title: `${m.card.name} payment category is underfunded`,
-      body: `Your ${m.card.name} balance is ${fmt(m.owed)}, but you've only set aside ${fmt(Math.max(0, m.setAside))} in the payment category — a shortfall of ${fmt(m.short)}. Budget an additional ${fmt(m.short)} to the ${m.card.name} payment category to cover the full balance.`,
-      action: { label: "Go to Budget", color: "primary" },
+      title: `${m.card.name} payment is ${fmt(m.short)} short`,
+      body: `You owe ${fmt(m.owed)} and have ${fmt(Math.max(0, m.setAside))} set aside for it.`,
+      action: { label: "Go to budget", color: "primary" },
       url: `./#budget/${mk}`,
     });
   }
@@ -177,7 +180,7 @@ export function collectReminders(budget, month) {
     push({
       id: `recon:${s.id}`, kind: "reconcile", icon: "📋", tag: s.isCard ? "Credit Card" : "Account",
       title: `${s.name} hasn't been reconciled${days !== null ? ` in ${days} days` : " yet"}`,
-      body: `Regular reconciliation confirms your ToozBudgeting balances match your actual bank statements and helps catch errors early. ${days !== null ? `${s.name} was last reconciled ${days} days ago.` : `${s.name} has never been reconciled.`} Go to the Accounts tab to reconcile.`,
+      body: "Check its balance against your bank so mistakes show up early.",
       action: { label: `Reconcile ${s.name}`, color: "primary" },
       url: `./#accounts/${s.id}`,
     });
@@ -188,8 +191,8 @@ export function collectReminders(budget, month) {
     push({
       id: "fuzzy-duplicates", kind: "fuzzy", icon: "⚠️", tag: "Transactions",
       title: `Potential duplicate transaction${n !== 1 ? "s" : ""} found`,
-      body: `${n} transaction${n !== 1 ? "s" : ""} may be duplicated — similar amount and date found in the same account. Review each pair and choose which to keep.`,
-      action: { label: "Review Duplicates", color: "gold" },
+      body: `${n} transaction${n !== 1 ? "s" : ""} may be duplicated: same account, similar amount and date.`,
+      action: { label: "Review duplicates", color: "primary" },
       panelOnly: true,
     });
   }

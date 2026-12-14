@@ -204,3 +204,13 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 .bud-goal.need .goal-ring-arc { stroke: var(--amber); }
 .hdr-mo-btn.gone { visibility: hidden; }
 .hdr-mo-btn.locked { opacity: 0.4; }
+/* Phone: every pop-up is a bottom sheet (review #22). */
+@media (max-width: 639px) {
+  .scrim, .notif-overlay { align-items: flex-end; padding: env(safe-area-inset-top) 0 var(--kb) 0; }
+  .sheet, .notif-modal { max-width: 100%; border-radius: 18px 18px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); max-height: calc(100dvh - var(--kb) - env(safe-area-inset-top) - 12px); }
+  .sheet.tx-sheet { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+/* One main button color; red only for delete and sign out. */
+.btn.good, .btn.primary.good, .sheet .btn.good, .sheet .btn.good.block, .sheet .btn.primary.good, .btn.purple { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
+.btn.purple:disabled, .btn.purple[disabled] { background: var(--bg-2); color: var(--muted); border-color: var(--line); opacity: 1; }
+.bud-reorder-done { background: var(--navy); color: var(--on-navy); }

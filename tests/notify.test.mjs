@@ -54,7 +54,7 @@ test("collectReminders includes possible payee merges and marks them panel-only"
   assert.equal(merge.id, "merge-suggestions");
   assert.equal(merge.panelOnly, true);
   assert.match(merge.title, /1 payee merge suggestion$/);
-  assert.equal(merge.action.label, "Review Merge Suggestions");
+  assert.equal(merge.action.label, "Review payees");
   assert.ok(!rules.some((r) => r.kind === "fuzzy"));
 });
 
@@ -75,7 +75,7 @@ test("collectReminders includes pending fuzzy duplicates and marks them panel-on
   assert.equal(fuzzy.panelOnly, true);
   assert.equal(fuzzy.title, "Potential duplicate transaction found");
   assert.match(fuzzy.body, /^1 transaction may be duplicated/);
-  assert.equal(fuzzy.action.label, "Review Duplicates");
+  assert.equal(fuzzy.action.label, "Review duplicates");
   const dropped = { ...budget, transactions: budget.transactions.filter((t) => t.id !== "n1") };
   assert.ok(!collectReminders(dropped, month).some((r) => r.kind === "fuzzy"));
 });
@@ -131,8 +131,8 @@ test("the unconfirmed-transactions alert matches JSX count, copy, and item order
   assert.equal(alert.panelOnly, true);
   assert.equal(alert.title, "3 transactions need attention");
   assert.match(alert.body, /^1 missing a category, 2 with an unconfirmed category/);
-  assert.match(alert.body, /Tap to review/);
-  assert.equal(alert.action.label, "Review Transactions");
+  assert.match(alert.body, /Tap one to review/);
+  assert.equal(alert.action.label, "Review transactions");
   assert.equal(alert.items.length, 3);
   assert.deepEqual(alert.items.map((i) => i.txId), ["t-miss", "t-sug", "t-old"]);
   assert.match(alert.items[0].label, /Nov 26 · Mystery Shop · \$22\.50 · No category/);
@@ -156,3 +156,20 @@ test("the alert follows confirmCategories and setting a category", () => {
   assert.ok(!collectReminders(b, month).some((r) => r.id === "unconfirmed-transactions"));
 });
 
+
+test("the overspending alert names the category and the amount", () => {
+  const budget = {
+    accounts: [{ id: "chk", name: "Checking", type: "checking" }],
+    categoryGroups: [{ id: "g", name: "Everyday" }],
+    categories: [{ id: "groc", name: "Groceries", groupId: "g" }],
+    monthlyBudgets: { [month]: { groc: 45 } },
+    transactions: [
+      { id: "s", type: "income", subtype: "starting_balance", amount: 100, accountId: "chk", date: `${month}-01` },
+      { id: "x", type: "expense", amount: 62.45, accountId: "chk", categoryId: "groc", date: `${month}-02` },
+    ],
+  };
+  const alert = collectReminders(budget, month).find((r) => r.kind === "overspend");
+  assert.ok(alert);
+  assert.match(alert.title, /^Groceries is \$17\.45 overspent in /);
+  assert.equal(alert.action.label, "Cover overspending");
+});
