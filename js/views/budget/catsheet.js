@@ -4,6 +4,7 @@ import { fmt, monthLabel } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, trailingAvg } from "../../calc.js";
 import { goalStatusLine } from "../../goalbadge.js";
 import { describeGoal } from "../../goalnotes.js";
+import { goalFor } from "../../goalhistory.js";
 import { goMonthActivity, noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
 
@@ -38,7 +39,7 @@ export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
       }
       if (Math.abs(activity) > 0.005) host.append(btn("View this month's activity", { kind: "ghost", onClick: () => { sheet.close(); goMonthActivity(ctx, { categoryId: cat.id }); } }));
       host.append(h("div", { class: "cat-sheet-k", text: "Goal" }));
-      host.append(h("p", { class: "cat-sheet-line", text: cat.goal?.type ? describeGoal(cat.goal) : "No goal yet." }));
+      host.append(h("p", { class: "cat-sheet-line", text: goalFor(cat, month)?.type ? describeGoal(goalFor(cat, month)) : "No goal yet." }));
       const status = goalStatusLine(metrics, budgeted);
       if (status) host.append(h("p", { class: "cat-sheet-line muted", text: status }));
       host.append(h("div", { class: "cat-sheet-k", text: "Notes" }));

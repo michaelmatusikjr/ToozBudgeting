@@ -1,6 +1,7 @@
 // Budget mutations: accounts, and category goal settings.
 import { uid, toTitleCase, monthKey, todayKey, ccPayCat, round2, RTA } from "../util.js";
 import { touch } from "./assign.js";
+import { goalFor, withGoalFrom } from "../goalhistory.js";
 
 export const ARCHIVE_RE = /^\(\d{8}\) /;
 export function dateStamp() {
@@ -107,7 +108,10 @@ export function setCategory(budget, cat) {
 }
 
 export function expiredDateGoals(budget, today = monthKey()) {
-  return (budget.categories || []).filter((c) => c.goal?.type === "date" && c.goal.targetDate && c.goal.targetDate < today && !c.archived);
+  return (budget.categories || []).filter((c) => {
+    const g = goalFor(c, today);
+    return g?.type === "date" && g.targetDate && g.targetDate < today && !c.archived;
+  });
 }
 
 export function validateNewDateGoal({ date, amount, todayMonth }) {
@@ -123,8 +127,9 @@ export function applyExpiredGoalResolutions(budget, resolutions) {
     if (!res) continue;
     const cat = (next.categories || []).find((c) => c.id === id);
     if (!cat) continue;
-    if (res === "remove") next = setCategory(next, { ...cat, goal: null, rollover: "rollover" });
-    else next = setCategory(next, { ...cat, goal: { type: "date", target: Number(res.amount), targetDate: res.date } });
+    const mk = monthKey();
+    if (res === "remove") next = setCategory(next, { ...withGoalFrom(cat, mk, null), rollover: "rollover" });
+    else next = setCategory(next, withGoalFrom(cat, mk, { type: "date", target: Number(res.amount), targetDate: res.date }));
   }
   return next;
 }

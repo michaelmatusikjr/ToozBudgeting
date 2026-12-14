@@ -1,6 +1,7 @@
 // Budget mutations: assigning, moving money, goals funding, covering overspending and Auto-Assign.
 import { prevMonth, round2, deepClone, uid } from "../util.js";
 import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, inflowsOf } from "../calc.js";
+import { goalFor } from "../goalhistory.js";
 
 export const stamp = () => new Date().toISOString();
 
@@ -111,10 +112,11 @@ export function coverOverspending(budget, month, sources) {
   });
 }
 
-function unassignPriority(cat) {
-  if (!cat.goal?.type) return 0;
-  if (cat.goal.type === "savings") return 1;
-  if (cat.goal.type === "date") return 2;
+function unassignPriority(cat, mk) {
+  const type = goalFor(cat, mk)?.type;
+  if (!type) return 0;
+  if (type === "savings") return 1;
+  if (type === "date") return 2;
   return 3;
 }
 
@@ -134,9 +136,10 @@ export function planClawback(budget, month, catId, newVal) {
     const cats = (budget.categories || [])
       .filter((c) => !c.archived && ((working[mk] || {})[c.id] || 0) > 1e-6)
       .sort((a, b) => {
-        const p = unassignPriority(a) - unassignPriority(b);
+        const p = unassignPriority(a, mk) - unassignPriority(b, mk);
         if (p) return p;
-        if (a.goal?.type === "date" && b.goal?.type === "date") return String(b.goal.targetDate || "").localeCompare(String(a.goal.targetDate || ""));
+        const ga = goalFor(a, mk), gb = goalFor(b, mk);
+        if (ga?.type === "date" && gb?.type === "date") return String(gb.targetDate || "").localeCompare(String(ga.targetDate || ""));
         return 0;
       });
     for (const c of cats) {
@@ -214,7 +217,7 @@ export function computeMonthAssignments(budget, mk, mb, inf) {
     pool = round2(pool - amt);
     assignments.push({ categoryId: catId, amount: round2(amt) });
   };
-  for (const cat of (budget.categories || []).filter((c) => c.goal?.type === "monthly" && !c.archived)) {
+  for (const cat of (budget.categories || []).filter((c) => goalFor(c, mk)?.type === "monthly" && !c.archived)) {
     if (pool <= 0.005) break;
     const avail = available(budget, cat.id, mk, working, inf);
     const m = getGoalMetrics(cat, avail, budgetsForMonth[cat.id] || 0, mk);
@@ -223,8 +226,8 @@ export function computeMonthAssignments(budget, mk, mb, inf) {
     if (n > 0.005) assign(cat.id, Math.min(n, pool));
   }
   const dated = (budget.categories || [])
-    .filter((c) => c.goal?.type === "date" && c.goal.targetDate && !c.archived)
-    .sort((a, b) => a.goal.targetDate.localeCompare(b.goal.targetDate));
+    .filter((c) => goalFor(c, mk)?.type === "date" && goalFor(c, mk).targetDate && !c.archived)
+    .sort((a, b) => goalFor(a, mk).targetDate.localeCompare(goalFor(b, mk).targetDate));
   for (const cat of dated) {
     if (pool <= 0.005) break;
     const avail = available(budget, cat.id, mk, working, inf);

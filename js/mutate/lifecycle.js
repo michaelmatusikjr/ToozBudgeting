@@ -3,6 +3,7 @@ import { uid, toTitleCase, monthKey, todayKey, round2, deepClone, RTA } from "..
 import { accountBalances } from "../calc.js";
 import { logMove, stamp, touch } from "./assign.js";
 import { archiveAccount } from "./accounts.js";
+import { goalFor } from "../goalhistory.js";
 
 export function zeroAccountByUnassign(budget, accountId, month, pulls) {
   let mb = deepClone(budget.monthlyBudgets || {});
@@ -117,7 +118,7 @@ export function copyCategories(from) {
   });
   const categories = (from.categories || []).filter((c) => !c.creditCardId && !c.archived).map((c) => ({
     id: uid(), groupId: idMap[c.groupId] || groups[0]?.id, name: c.name,
-    rollover: c.rollover || "rollover", rolloverMax: c.rolloverMax, goal: c.goal ? { ...c.goal } : undefined, notes: c.notes,
+    rollover: c.rollover || "rollover", rolloverMax: c.rolloverMax, goal: goalFor(c, monthKey()) ? { ...goalFor(c, monthKey()) } : undefined, notes: c.notes,
   })).filter((c) => c.groupId);
   return { groups, categories };
 }

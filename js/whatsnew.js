@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.24.6",
-    slides: [
-      {
-        title: "Picked transactions stand out.",
-        body: "When you select transactions, every picked row now gets an accent-colored outline and tint, and the check mark is in the accent color too. Before, picked rows on the shaded every-other lines were hard to tell apart.",
-      },
-    ],
-  },
-  {
     version: "1.25.0",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "The target sheet fits.",
         body: "The \"ran over 3 months in a row\" sheet no longer cuts off its first line, and the amount box has one label, New monthly target. A line under it says the new target counts from this month on and doesn't move any money by itself.",
+      },
+    ],
+  },
+  {
+    version: "1.29.0",
+    slides: [
+      {
+        title: "Targets keep their history.",
+        body: "When you change a category's target, the new one counts from the month you're on. Earlier months keep the target they had, so their goal checks, Fund goals and Auto-Assign stay as they were. Viewing a later month sets the change from that month on. The Goal tab lists the target history, and the old list of changes stays below it as Earlier changes. Raising a target from the ran-over alert works the same way.",
       },
     ],
   },

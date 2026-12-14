@@ -53,7 +53,7 @@ function namedLabel(d, noun) {
       if (a.name !== b.name) return `Renamed ${a.name || noun} to ${b.name}`;
       if (!a.archived && b.archived) return `Archived ${b.name}`;
       if (a.archived && !b.archived) return `Restored ${b.name}`;
-      if (!same(a.goal, b.goal) || !same(a.target, b.target)) return `Changed the goal for ${b.name}`;
+      if (!same(a.goal, b.goal) || !same(a.goalHistory, b.goalHistory) || !same(a.target, b.target)) return `Changed the goal for ${b.name}`;
       return `Edited ${b.name || noun}`;
     }
     return `Edited ${d.changed.length} ${noun === "group" ? "groups" : "categories"}`;

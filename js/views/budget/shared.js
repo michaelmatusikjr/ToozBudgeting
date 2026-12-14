@@ -4,6 +4,7 @@ import { deviceGet } from "../../store.js";
 import { DEFAULT_SIDE } from "../../actionMenu.js";
 import { fmt, fmtSigned } from "../../util.js";
 import { getGoalMetrics } from "../../calc.js";
+import { goalFor } from "../../goalhistory.js";
 import { addGroup, placeGroup, placeCategory } from "../../mutate.js";
 import { applyTxNav } from "../transactions.js";
 
@@ -29,7 +30,7 @@ export function goalMetricsFor(cat, snap, month) {
 
 export function openGoalCategories(budget, snap, month) {
   return (budget.categories || []).filter((cat) => {
-    if (!cat.goal?.type || cat.archived) return false;
+    if (!goalFor(cat, month)?.type || cat.archived) return false;
     const m = goalMetricsFor(cat, snap, month);
     if (!m) return false;
     if (m.type === "savings") return !m.complete;
@@ -41,7 +42,7 @@ export function openGoalCategories(budget, snap, month) {
 
 export function underfundedGoalCats(budget, snap, month) {
   return (budget.categories || []).filter((cat) => {
-    if (!cat.goal?.type || cat.archived) return false;
+    if (!goalFor(cat, month)?.type || cat.archived) return false;
     const m = goalMetricsFor(cat, snap, month);
     if (!m || m.complete) return false;
     return (m.type === "monthly" && m.underfunded) || (m.type === "date" && !m.onTrack);

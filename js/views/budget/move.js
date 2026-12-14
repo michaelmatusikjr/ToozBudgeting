@@ -2,6 +2,7 @@
 import { h, setText, btn, openSheet, field, toast, moneyButton, amountInput, btnRow } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
 import { budgetSnapshot, overspentMonths, available, accountBalances } from "../../calc.js";
+import { goalFor } from "../../goalhistory.js";
 import { moveMoney, fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
 import { opMove, opCover } from "../../op.js";
 import { openAllocate } from "./allocate.js";
@@ -245,7 +246,7 @@ export function openExpiredGoals(ctx) {
       card.append(h("div", { class: "eg-card-h" },
         h("div", {},
           h("div", { class: "eg-name", text: cat.name }),
-          h("div", { class: "eg-meta", text: `Goal: ${fmt(cat.goal.target)} by ${cat.goal.targetDate}` }),
+          h("div", { class: "eg-meta", text: `Goal: ${fmt(goalFor(cat, monthKey()).target)} by ${goalFor(cat, monthKey()).targetDate}` }),
         ),
         res ? h("div", { class: "eg-check", text: "✅" }) : null,
       ));
