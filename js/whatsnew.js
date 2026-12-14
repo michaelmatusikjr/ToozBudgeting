@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.18.0",
-    slides: [
-      {
-        title: "Fix transactions is quicker.",
-        body: "The yellow notice on Transactions is one slim line now. Tap it to open Fix transactions. Tap ✓ beside a suggested category to keep it, or Confirm all to keep every suggestion at once. Tap a category to pick another from the full list, with search and what's Available in each.",
-      },
-      {
-        title: "Focus outlines fit.",
-        body: "The green outline around the box you're in now sits inside its edge, so it's never cut off. The Needs a category filter chip is easier to read.",
-      },
-    ],
-  },
-  {
     version: "1.19.0",
     slides: [
       {
@@ -111,6 +98,15 @@ const RELEASES = [
       {
         title: "Type amounts on your keyboard.",
         body: "While the keypad is open on a computer, the number keys and number pad type on it, cents first as always. Backspace removes a digit, Enter saves, Delete clears and Esc closes without saving.",
+      },
+    ],
+  },
+  {
+    version: "1.24.0",
+    slides: [
+      {
+        title: "Choose your budget when you sign in.",
+        body: "When you sign in on a phone or computer and your household has two or more budgets, a page asks which one to open. Each budget shows your role and its Ready to Assign. After that the app opens the budget you used last, and you can switch any time in Settings › Budgets. With one budget, it opens right away.",
       },
     ],
   },
