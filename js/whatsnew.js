@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.19.0",
-    slides: [
-      {
-        title: "Payees fits your phone.",
-        body: "Each payee is one tidy row with its name, how many transactions it has, and what new ones get, like Suggested · Gifts. Tap a payee to choose None, Default or Suggested, pick its category from the full list with what's Available, rename it or see its transactions. Chips at the top show just the payees with no category, Suggested or Default.",
-      },
-      {
-        title: "Merge with Select.",
-        body: "To combine payees that are really the same one, tap Select, tick two or more, then tap Merge. Switching a payee from Default to Suggested now sticks, too.",
-      },
-    ],
-  },
-  {
     version: "1.19.1",
     slides: [
       {
@@ -102,7 +89,16 @@ const RELEASES = [
     ],
   },
   {
-    version: "1.23.1",
+    version: "1.24.0",
+    slides: [
+      {
+        title: "Choose your budget when you sign in.",
+        body: "When you sign in on a phone or computer and your household has two or more budgets, a page asks which one to open. Each budget shows your role and its Ready to Assign. After that the app opens the budget you used last, and you can switch any time in Settings › Budgets. With one budget, it opens right away.",
+      },
+    ],
+  },
+  {
+    version: "1.24.1",
     slides: [
       {
         title: "Clearer buttons for the mouse.",

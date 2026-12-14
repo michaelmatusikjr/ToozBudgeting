@@ -110,6 +110,7 @@ export function explode(state, prevMap = memoryRecords) {
     setupComplete: !!state.setupComplete,
     activeBudgetId: state.activeBudgetId || null,
     activeUserId: state.activeUserId || null,
+    pickBudget: !!state.pickBudget,
   }, prevMap.get("app")));
   for (const u of state.users || []) put(rec("user", "user:" + u.userId, null, u, prevMap.get("user:" + u.userId)));
   for (const b of state.budgets || []) {
@@ -189,6 +190,7 @@ export function assemble(records) {
     setupComplete: !!app.setupComplete && budgets.length > 0,
     activeBudgetId: app.activeBudgetId || budgets[0]?.id || null,
     activeUserId: app.activeUserId || null,
+    pickBudget: !!app.pickBudget,
     users, budgets,
   };
   if (state.activeUserId && !users.some((u) => u.userId === state.activeUserId)) state.activeUserId = null;

@@ -7,4 +7,4 @@ On a phone, some actions are reached only by swiping or long-pressing. On a comp
 - **Budget sideways swipe wheel**: `budgetActionBar()` in `js/views/budget/render.js` shows the same actions as one row of buttons in its own band, sticky just under the header (`--top-h`, measured in `js/app.js`).
 - **Custom keypad**: while `openPad` shows, a window keydown listener (removed in `closePad`) maps keys through `padKey()`: digits and the number pad type, + − × ÷ work, Backspace, Enter saves, Delete clears, Esc discards. "." and "," are ignored because entry is cents-first (1250 = $12.50).
 - Undo and redo were already on the desktop sidebar and Ctrl+Z.
-- 1.23.1 (Dec 14): Mick asked for the hover buttons as in the options mockup (labeled, outlined row) and a single sticky Budget action row.
+- 1.24.1 (Dec 14): Mick asked for the hover buttons as in the options mockup (labeled, outlined row) and a single sticky Budget action row.

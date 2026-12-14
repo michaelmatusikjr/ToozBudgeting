@@ -2,7 +2,8 @@
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js";
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
 import { h, art, clear, toast, closeAllModals, btn } from "./ui.js";
-import { renderIdentity, renderWizard, renderLoading } from "./views/gate.js";
+import { renderIdentity, renderWizard, renderLoading, renderPicker } from "./views/gate.js";
+import { pickerStep, skipPicker } from "./pickbudget.js";
 import { renderBudget, openHistory } from "./views/budget.js";
 import { renderTransactions, openTx, applyTxNav } from "./views/transactions.js";
 import { renderAccounts } from "./views/accounts.js";
@@ -92,7 +93,9 @@ export const ctx = {
     const user = accountUser(acct);
     if (!user) return;
     const users = [...(ctx.state.users || []).filter((u) => u.userId !== user.userId), user];
-    await ctx.commit({ ...ctx.state, users, activeUserId: user.userId }, { undo: false });
+    // A sign-in from the first screen (no one was using the app here) asks which budget to open.
+    const fresh = !(ctx.state.users || []).some((u) => u.userId === ctx.state.activeUserId);
+    await ctx.commit({ ...ctx.state, users, activeUserId: user.userId, pickBudget: fresh || !!ctx.state.pickBudget }, { undo: false });
     toast(`Signed in as ${user.displayName}`);
     startAutoSync(ctx);
   },
@@ -122,11 +125,11 @@ export const ctx = {
   },
   finishSetup(budget) {
     const b = normalizeBudget(budget);
-    ctx.commit({ ...ctx.state, setupComplete: true, activeBudgetId: b.id, budgets: [...ctx.state.budgets, b] }, { undo: false });
+    ctx.commit({ ...ctx.state, setupComplete: true, pickBudget: false, activeBudgetId: b.id, budgets: [...ctx.state.budgets, b] }, { undo: false });
   },
   addBudget(budget) {
     const b = normalizeBudget(budget);
-    ctx.commit({ ...ctx.state, setupComplete: true, activeBudgetId: b.id, budgets: [...ctx.state.budgets, b] });
+    ctx.commit({ ...ctx.state, setupComplete: true, pickBudget: false, activeBudgetId: b.id, budgets: [...ctx.state.budgets, b] });
   },
   restore(state) {
     const next = state?.budgets ? state : importData(state);
@@ -344,6 +347,13 @@ async function paintInner() {
   // An invite link goes straight to Sign in with Google, even on a device that already has a local profile.
   const invite = ctx.account?.token ? null : ctx.pendingInvite;
   if (!user || invite) { ctx.signedOutReason = ctx.account?.signedOutReason || ""; renderIdentity(root, ctx, { invite }); return; }
+  if (ctx.state.pickBudget) {
+    const step = ctx.account?.token ? pickerStep(ctx.state, ctx.account, syncStatus()) : "skip";
+    if (step === "wait") { renderLoading(root); return; }
+    if (step === "pick") { renderPicker(root, ctx); return; }
+    ctx.state = skipPicker(ctx.state, ctx.account);
+    saveState(ctx.state);
+  }
   if (!ctx.state.setupComplete || !ctx.budget()) {
     const st = syncStatus();
     if (ctx.account?.token && (!ctx.account.linked || st.busy) && !st.error) {
@@ -548,7 +558,7 @@ async function boot() {
     ctx.account = await account();
     if (before && !ctx.account?.token) ctx.render();
   });
-  onSyncChange((st) => { if (!ctx.budget() && ctx.account?.token) renderWhenFree(); void st; });
+  onSyncChange((st) => { if ((!ctx.budget() || ctx.state.pickBudget) && ctx.account?.token) renderWhenFree(); void st; });
   themeClock = startThemeClock(loadThemeSettings);
   await themeClock.refresh();
   ctx.ui.showReconciled = !!(await deviceGet("showReconciled"));
