@@ -33,7 +33,7 @@ export const FIXED_CATEGORY = "Transfers and matched card payments keep their ca
 export function categorySelect(budget, accountId, includeRta) {
   const sel = h("select", { class: "input" });
   sel.append(h("option", { value: "", text: "No category" }));
-  if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign (income)" }));
+  if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign" }));
   const card = (budget.creditCards || []).some((c) => c.id === accountId);
   if (card) {
     for (const a of budget.accounts.filter((a) => !a.archived)) sel.append(h("option", { value: makePayFrom(a.id), text: `Payment from ${a.name}` }));

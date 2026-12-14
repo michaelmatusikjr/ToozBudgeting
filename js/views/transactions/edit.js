@@ -83,6 +83,10 @@ export function openTx(ctx, existing, opts = {}) {
         ctx.updateBudget((b) => {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
           if (res.error) { toast(res.error); return b; }
+          if (!editing) {
+            const had = new Set((b.transactions || []).map((t) => t.id));
+            ctx.ui.flashTxId = (res.budget.transactions || []).find((t) => !had.has(t.id))?.id || null;
+          }
           sheet.close();
 
           return res.budget;

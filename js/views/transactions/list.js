@@ -349,7 +349,12 @@ function txRow(ctx, tx, selected) {
   if (locked) cls.push("rec");
   if (expandable) cls.push("expandable");
   if (expanded) cls.push("open");
+  if (ctx.ui.flashTxId === tx.id) {
+    cls.push("flash");
+    ctx.ui.flashTxId = null;
+  }
   const row = h("article", { class: cls.join(" "), "data-txid": tx.id });
+  if (cls.includes("flash")) requestAnimationFrame(() => row.scrollIntoView?.({ block: "nearest" }));
   const startSelecting = () => {
     if (ctx.readOnly()) return;
     ctx.ui.selected = new Set([tx.id]);
@@ -378,6 +383,7 @@ function txRow(ctx, tx, selected) {
   const hasPayee = !!(payee && payee !== "—");
   const title = hasPayee ? payee : (acct?.name || payee);
   const marks = [];
+  if (!cleared) marks.push(h("span", { class: "tx-unclr-dot", title: "Uncleared", "aria-label": "Uncleared" }));
   if (hasNote) marks.push(h("span", { class: "tx-mark", title: "Has a note", "aria-label": "Has a note", text: "📝" }));
   if (isSplit) marks.push(h("span", { class: "tx-mark", title: "Split", "aria-label": "Split", text: "🔀" }));
   row.append(

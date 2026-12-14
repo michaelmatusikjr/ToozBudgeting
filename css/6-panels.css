@@ -326,8 +326,12 @@ kbd.sc-key {
 .tx-note-text { font-size: 13px; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tx-note-text::before { content: "📝 "; }
 .tx-list > .tx.expandable.open { background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 10px; padding-left: 8px; padding-right: 8px; }
-/* Uncleared: the whole row is dimmed (its contents, so the swipe slot behind it stays solid). */
-.tx-list > .tx.unclr > :not(.swipe-under) { opacity: .5; }
+/* Uncleared: full strength, marked by a small hollow circle after the payee. */
+.tx-unclr-dot { flex: none; width: 9px; height: 9px; border: 1.5px solid var(--muted); border-radius: 50%; margin-left: 2px; align-self: center; }
+/* A just-added row glows briefly so it can be found. */
+@keyframes tx-flash { from { background: color-mix(in srgb, var(--navy) 18%, transparent); } to { background: transparent; } }
+.tx-list > .tx.flash { animation: tx-flash 1.8s ease-out; border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .tx-list > .tx.flash { animation: none; outline: 2px solid var(--navy); } }
 /* Reconciled: a ledger double rule under the amount, like a closed figure in a paper ledger. */
 .tx-amt.rec { text-decoration-line: underline; text-decoration-style: double; text-decoration-thickness: 1px; text-underline-offset: 3px; -webkit-text-decoration-line: underline; -webkit-text-decoration-style: double; }
 
