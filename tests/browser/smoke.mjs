@@ -424,7 +424,7 @@ await step("33c-overrun-not-now", async () => {
   await page.locator(".notif-close").click();
   if (left) throw new Error("Not now didn't hide the alert");
 });
-await step("33a-settings-payees-card", async () => {
+await step("33p-settings-payees-card", async () => {
   await page.evaluate(() => { location.hash = "#settings"; });
   await page.waitForTimeout(400);
   await page.getByRole("tab", { name: "Budgets" }).click();
@@ -432,11 +432,11 @@ await step("33a-settings-payees-card", async () => {
   if (await page.getByText("Accounts and cards").count()) throw new Error("Accounts and cards is still in This budget");
   await page.locator(".set-count").first().scrollIntoViewIfNeeded();
 });
-await step("33b-payee-reset-list", async () => {
+await step("33q-payee-reset-list", async () => {
   await page.getByRole("button", { name: /^Words to strip from payee names: \d+/ }).click();
   await page.locator(".reset-row").first().waitFor({ timeout: 3000 });
 });
-await step("33c-back-to-account-tab", async () => {
+await step("33r-back-to-account-tab", async () => {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
   await page.getByRole("tab", { name: "Account" }).click();
