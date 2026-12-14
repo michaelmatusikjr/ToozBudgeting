@@ -123,7 +123,13 @@ await step("25-filter-sheet", async () => {
   })}`);
   await b.click({ timeout: 5000 });
   await page.locator(".tx-amt-mode").waitFor({ timeout: 3000 });
-  await page.getByRole("button", { name: "More than" }).click();
+  const more = page.locator('.tx-amt-mode .seg-btn').first();
+  await more.scrollIntoViewIfNeeded();
+  console.log(`25-more-than: ${await more.evaluate((el) => {
+    const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} vh=${innerHeight} hit=${t ? `${t.tagName}.${t.className}` : "none"} inside=${el.contains(t)} text=${el.textContent}`;
+  })}`);
+  await more.click({ timeout: 5000 });
 });
 await page.keyboard.press("Escape");
 
