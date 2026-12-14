@@ -410,6 +410,7 @@ await step("33b-overrun-alert", async () => {
   await page.getByText(`Set a ${overrunCat.name} target?`).waitFor({ timeout: 3000 });
   const rows = await page.locator(".overrun-table span").count();
   if (rows !== 12) throw new Error(`the ran-over table has ${rows} cells, expected 12`);
+  if (!(await page.getByRole("button", { name: "Keep it without a target" }).count())) throw new Error("the ran-over sheet has no Keep button");
 });
 await step("33c-overrun-not-now", async () => {
   await page.getByRole("button", { name: "Not now" }).click();

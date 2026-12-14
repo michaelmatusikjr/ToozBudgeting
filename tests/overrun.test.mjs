@@ -100,3 +100,22 @@ test("the bell alert names the category and pops up once per month", () => {
     assert.equal(n.url, "./#overrun/g");
   } finally { globalThis.Date = RealDate; Date.now = realNow; }
 });
+
+test("Keep target stays quiet until three new months, all after the choice, run over", () => {
+  const cat = { id: "g", name: "Groceries", goal: { type: "monthly", target: 300 } };
+  const b = budget([cat], assign(400), { "2026-09": { g: 450 }, "2026-10": { g: 480 }, "2026-11": { g: 420 } });
+  const kept = applyOverrun(cat, "2026-11", "keep");
+  assert.deepEqual(kept.goal, cat.goal);
+  assert.equal(kept.overrunKeep, "2026-11");
+  const over = (mk) => {
+    b.monthlyBudgets[mk] = { g: 400 };
+    b.transactions.push({ id: `x${mk}`, type: "expense", accountId: "chk", categoryId: "g", amount: 470, date: `${mk}-10`, payee: "Store" });
+  };
+  const withKept = () => ({ ...b, categories: [kept] });
+  over("2026-12");
+  assert.equal(overrunCategories(withKept(), "2027-01").length, 0, "Not now would ask again here; Keep doesn't");
+  over("2027-01");
+  assert.equal(overrunCategories(withKept(), "2027-02").length, 0);
+  over("2027-02");
+  assert.equal(overrunCategories(withKept(), "2027-03").length, 1);
+});

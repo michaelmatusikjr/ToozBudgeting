@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.24.2",
-    slides: [
-      {
-        title: "The selection toolbar stands out.",
-        body: "When you pick transactions, the toolbar is now a green panel with rounded corners that rises over the tab bar, with each action on its own tile and Delete in red, so it's clear a new menu is open.",
-      },
-    ],
-  },
-  {
     version: "1.24.3",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "A heads-up when a category keeps running over.",
         body: "When a category spends more than you assigned in each of the last three full months, the bell shows it, like \"Groceries ran over 3 months in a row.\" Tap it to see those months side by side and raise the category's monthly target, starting from what you spent on average. Not now hides it until another month runs over. It covers categories with a same-amount-each-month target or no target, and a phone notice pops up at most once a month.",
+      },
+    ],
+  },
+  {
+    version: "1.28.1",
+    slides: [
+      {
+        title: "Keep a category's target as it is.",
+        body: "The \"ran over 3 months in a row\" sheet now has a Keep button. It leaves the target alone and hides the alert until that category runs over for three more months in a row. Not now still asks again if next month runs over too.",
       },
     ],
   },

@@ -1,6 +1,6 @@
 // Budget screen: the "ran over 3 months in a row" sheet, which offers a higher monthly target.
-import { h, openSheet, field, amountInput, btnRow, toast } from "../../ui.js";
-import { fmt, monthLabelShort } from "../../util.js";
+import { h, openSheet, field, amountInput, btn, btnRow, toast } from "../../ui.js";
+import { fmt, monthLabel, monthLabelShort, nextMonth } from "../../util.js";
 import { setCategory } from "../../mutate.js";
 import { opGoal } from "../../op.js";
 import { overrunCategories, applyOverrun } from "../../overrun.js";
@@ -40,6 +40,12 @@ export function openOverrun(ctx, catId) {
           toast(`${cat.name} target is now ${fmt(next.goal.target)} a month`);
         } },
       ));
+      host.append(btn(o.current ? `Keep ${fmt(o.current)} target` : "Keep it without a target", { kind: "ghost", block: true, disabled: ro, onClick: () => {
+        ctx.updateBudget((b) => setCategory(b, applyOverrun(cat, last, "keep")));
+        sheet.close();
+        toast(`Kept. You'll hear about ${cat.name} again only if it runs over 3 more months in a row.`);
+      } }));
+      host.append(h("p", { class: "form-muted center", text: `Not now asks again if ${monthLabel(nextMonth(last))} runs over too. Keep stays quiet unless the next 3 months all run over.` }));
     },
   });
 }

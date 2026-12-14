@@ -31,6 +31,8 @@ export function overrunCategories(budget, today = monthKey()) {
     const type = cat.goal?.type || "";
     if (type && type !== "monthly") continue;
     if (cat.overrunSnooze && cat.overrunSnooze >= last) continue;
+    // "Keep target": quiet until three new full months, all after that choice, run over again.
+    if (cat.overrunKeep && cat.overrunKeep >= months[0]) continue;
     const rows = months.map((m) => ({
       month: m,
       assigned: round2(Number(mb[m]?.[cat.id] || 0)),
@@ -46,9 +48,13 @@ export function overrunCategories(budget, today = monthKey()) {
   return out;
 }
 
-/** The category after "Raise target" (or "Not now" when target is null): this alert stays hidden until another month closes. */
+/**
+ * The category after a choice on the alert: a number raises the target, "keep" keeps it (quiet for three new months),
+ * null is "Not now" (back when another month closes over).
+ */
 export function applyOverrun(cat, last, target = null) {
   const next = { ...cat, overrunSnooze: last };
   if (target === null) return next;
+  if (target === "keep") return { ...next, overrunKeep: last };
   return { ...next, goal: { ...(cat.goal?.type === "monthly" ? cat.goal : {}), type: "monthly", target: round2(target) } };
 }
