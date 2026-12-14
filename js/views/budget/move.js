@@ -2,8 +2,9 @@
 import { h, setText, btn, openSheet, field, toast, moneyButton, amountInput, btnRow } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
 import { budgetSnapshot, overspentMonths, available, accountBalances } from "../../calc.js";
-import { moveMoney, coverOverspending, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
+import { moveMoney, fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
 import { opMove, opCover } from "../../op.js";
+import { openAllocate } from "./allocate.js";
 
 export function openMove(ctx, fromId, toId) {
   const budget = ctx.budget();
@@ -110,123 +111,44 @@ export function catName(budget, id) {
   return budget.categories?.find((c) => c.id === id)?.name || "Unknown";
 }
 
-export function openCover(ctx, month, note) {
+/** Cover overspending: the same tick-and-slide sheet as Fund goals. onlyCatId starts with just that category ticked. */
+export function openCover(ctx, month, note, onlyCatId) {
   const budget = ctx.budget();
   const snap = budgetSnapshot(budget, month);
   const overs = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId && (snap.available[c.id] || 0) < -0.005);
   if (!overs.length) { toast("Nothing overspent this month"); return; }
-  const total = overs.reduce((s, c) => s + Math.abs(snap.available[c.id] || 0), 0);
-  const rta = Math.max(0, snap.free);
-  const availOf = (id) => (id === "rta" ? rta : (snap.available[id] || 0));
-  const sources = [];
+  const overIds = new Set(overs.map((c) => c.id));
+  const sources = [{ id: null, name: "Ready to Assign", amount: round2(Math.max(0, snap.free)) }];
+  for (const g of budget.categoryGroups || []) {
+    for (const c of budget.categories || []) {
+      if (c.groupId !== g.id || c.archived || c.creditCardId || overIds.has(c.id)) continue;
+      const av = round2(snap.available[c.id] || 0);
+      if (av > 0.005) sources.push({ id: c.id, name: c.name, amount: av });
+    }
+  }
   const before = new Set(overspentMonths(budget, monthKey()).map((o) => o.month));
-  const sheet = openSheet({
-    title: `Cover overspending — ${monthLabel(month)}`,
-    body: (host) => {
-      const paint = () => {
-        const covered = sources.reduce((s, src) => s + src.amount, 0);
-        const gap = Math.max(0, round2(total - covered));
-        const used = new Set(sources.map((s) => s.id));
-        const options = [];
-        if (rta > 0.005 && !used.has("rta")) options.push({ id: "rta", name: "Ready to Assign", available: rta, group: "" });
-        for (const g of budget.categoryGroups || []) {
-          for (const c of budget.categories || []) {
-            if (c.groupId !== g.id || c.archived || c.creditCardId || used.has(c.id)) continue;
-            const av = snap.available[c.id] || 0;
-            if (av > 0.005) options.push({ id: c.id, name: c.name, available: av, group: g.name });
-          }
-        }
-        const pool = options.reduce((s, o) => s + o.available, 0) + sources.reduce((s, src) => s + availOf(src.id), 0);
-        const noMoney = pool < 0.005 && sources.length === 0;
-        const kids = [];
-        if (note) kids.push(h("p", { class: "lede", text: note }));
-        kids.push(h("p", { class: "kicker", text: "Overspent categories" }));
-        for (const c of overs) {
-          kids.push(h("div", { class: "line" }, h("span", { text: c.name }), h("span", { class: "money neg", text: fmt(snap.available[c.id]) })));
-        }
-        kids.push(h("div", { class: "line" }, h("strong", { text: "Total to cover" }), h("span", { class: "money neg", text: fmt(-total) })));
-        if (noMoney) {
-          kids.push(h("p", { class: "hint", text: "There are no available funds in any category or Ready to Assign to cover this overspending. Add income or reduce spending in another category first." }));
-        } else {
-          if (sources.length) {
-            kids.push(h("p", { class: "kicker", text: "Pulling from" }));
-            for (const src of sources) {
-              kids.push(h("div", { class: "line" },
-                h("span", { text: catName(budget, src.id) }),
-                h("span", { class: "muted", text: `Available ${fmt(availOf(src.id))}` }),
-                h("button", { class: "text-link", type: "button", text: "Remove", onclick: () => {
-                  const i = sources.findIndex((s) => s.id === src.id);
-                  if (i >= 0) sources.splice(i, 1);
-                  paint();
-                } }),
-              ));
-              kids.push(moneyButton(src.amount, (n) => {
-                const avail = availOf(src.id);
-                const coveredNow = sources.reduce((s, x) => s + x.amount, 0);
-                const room = Math.max(0, total - coveredNow) + src.amount;
-                src.amount = round2(Math.min(Math.max(0, n), Math.min(avail, room)));
-                paint();
-              }, { label: catName(budget, src.id) }));
-            }
-            kids.push(h("div", { class: "line" },
-              h("strong", { text: "Remaining gap" }),
-              h("span", { class: gap < 0.005 ? "money pos" : "money neg", text: gap < 0.005 ? "Covered" : fmt(-gap) }),
-            ));
-          }
-          if (options.length && gap > 0.005) {
-            const sel = h("select", { class: "input" });
-            sel.append(h("option", { value: "", text: "Select a category to add..." }));
-            let last = null;
-            let group = null;
-            for (const o of options) {
-              if (o.group !== last) {
-                if (group) sel.append(group);
-                last = o.group;
-                group = o.group ? h("optgroup", { label: o.group }) : null;
-              }
-              const opt = h("option", { value: o.id, text: `${o.name} (${fmt(o.available)} available)` });
-              if (group) group.append(opt);
-              else sel.append(opt);
-            }
-            if (group) sel.append(group);
-            sel.addEventListener("change", () => {
-              const id = sel.value;
-              if (!id || sources.some((s) => s.id === id)) return;
-              const avail = availOf(id);
-              if (avail <= 0.005) return;
-              const coveredNow = sources.reduce((s, x) => s + x.amount, 0);
-              const rem = Math.max(0, total - coveredNow);
-              sources.push({ id, amount: round2(Math.min(avail, rem)) });
-              paint();
-            });
-            kids.push(field("Pull from", sel));
-          }
-          if (!options.length && gap > 0.005) {
-            kids.push(h("p", { class: "hint", text: "No more sources available. You can partially cover and return later." }));
-          }
-        }
-        const canApply = !noMoney && sources.some((s) => s.amount > 0.005);
-        kids.push(btn("Apply", { block: true, disabled: !canApply, onClick: () => {
-          if (!canApply) return;
-          const use = sources.filter((s) => s.amount > 0.005).map((s) => ({ id: s.id, amount: s.amount }));
-          const coverAmt = use.reduce((s, x) => s + Number(x.amount || 0), 0);
-          ctx.updateBudget((b) => coverOverspending(b, month, use), { op: opCover(coverAmt) });
-          sheet.close();
-          const b = ctx.budget();
-          const today = monthKey();
-          const next = overspentMonths(b, today).find((o) => o.month > month);
-          if (next) {
-            const created = !before.has(next.month);
-            ctx.setMonth(next.month);
-            openCover(ctx, next.month, created ? `Covering overspending in ${monthLabel(month)} created overspending in ${monthLabel(next.month)}. Please cover it below.` : null);
-            return;
-          }
-          const stillHere = (b.categories || []).some((c) => !c.archived && !c.creditCardId && available(b, c.id, month) < -0.005);
-
-        }}));
-        host.replaceChildren(...kids);
-      };
-      paint();
+  openAllocate({
+    title: `Cover overspending · ${monthLabel(month)}`,
+    lead: note || "",
+    targets: overs.map((c) => ({ id: c.id, name: c.name, need: round2(Math.abs(snap.available[c.id] || 0)) })),
+    pickTargets: onlyCatId && overIds.has(onlyCatId) ? [onlyCatId] : null,
+    sources,
+    targetHead: "Overspent",
+    targetInfo: "Tick the categories to cover. Each gets what it is short, filling from the top, as far as the money you pick goes.",
+    sourceInfo: "Ready to Assign and any category with money in it this month. Money is taken from the top of the list down. Slide to choose how much stays in a category.",
+    empty: "Nothing has money to cover this yet. Add income or move money in later.",
+    applyLabel: "Cover",
+    onApply: (moves, total) => {
+      ctx.updateBudget((b) => fundGoals(b, month, moves, "cover"), { op: opCover(total) });
+      const b = ctx.budget();
+      const next = overspentMonths(b, monthKey()).find((o) => o.month > month);
+      if (next) {
+        const created = !before.has(next.month);
+        ctx.setMonth(next.month);
+        openCover(ctx, next.month, created ? `Covering ${monthLabel(month)} left ${monthLabel(next.month)} overspent too. You can cover it here.` : null);
+        return;
+      }
+      undoToast(ctx, `Covered ${fmt(total)}`);
     },
   });
 }

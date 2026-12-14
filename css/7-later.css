@@ -237,3 +237,7 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .warn-line { color: var(--danger); font-weight: 600; font-size: 14px; margin: 4px 0; }
 @keyframes bud-flash { from { background: color-mix(in srgb, var(--navy) 20%, transparent); } to { background: transparent; } }
 .bud-cat.flash { animation: bud-flash 2s ease-out; }
+.fg-drag { flex: none; cursor: grab; touch-action: none; color: var(--muted); font-size: 18px; padding: 4px 2px; user-select: none; }
+.fg-give { width: 100%; margin: 0; accent-color: var(--navy); }
+.fg-amt small { color: var(--ink-2); font-weight: 600; }
+.bud-underfund-none { cursor: default; }

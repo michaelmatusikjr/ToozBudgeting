@@ -84,7 +84,7 @@ await step("22-budget-again", async () => {
 // Fund goals sheet with a keep-at-least slider, when the sample month has a goal short (it depends on today's date).
 await step("23-fund-goals", async () => {
   await page.waitForTimeout(500);
-  const banner = page.locator(".bud-underfund-main");
+  const banner = page.locator("button.bud-underfund-main");
   if (!(await banner.count())) { console.log("23-fund-goals: no goal short this month, skipped"); return; }
   await banner.first().click();
   await page.locator(".fg-list").first().waitFor({ timeout: 3000 });
@@ -92,9 +92,14 @@ await step("23-fund-goals", async () => {
   if ((await boxes.count()) > 1) await boxes.nth(1).check();
   const slider = page.locator(".fg-slider").last();
   if (!(await slider.count())) throw new Error("no keep-at-least slider under a picked source");
-  await slider.fill("5");
-  const kept = await page.locator(".fg-keep-t").last().innerText();
-  if (!/5\.00/.test(kept)) throw new Error(`slider label reads "${kept}"`);
+  // The keep slider starts at the least that matters (money the goals don't need stays anyway).
+  const [min, max] = await slider.evaluate((el) => [Number(el.min), Number(el.max), el.disabled]);
+  if (!(await slider.isDisabled())) {
+    const v = Math.round((min + max) / 2);
+    await slider.fill(String(v));
+    const kept = await page.locator(".fg-keep-t").last().innerText();
+    if (!kept.includes(`$${v}.00`) && !kept.includes(`$${v.toLocaleString("en-US")}.00`)) throw new Error(`slider label reads "${kept}", expected $${v}.00`);
+  }
   console.log(`23-fund-goals sheet: ${(await page.locator(".fg-list").nth(1).innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
 });
 await page.keyboard.press("Escape");

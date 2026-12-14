@@ -70,7 +70,7 @@ export function planGoalFunding(targets, sources) {
 }
 
 /** Apply a goal-funding plan as one money move (one undo step, one History entry). */
-export function fundGoals(budget, month, moves) {
+export function fundGoals(budget, month, moves, type = "move") {
   const use = (moves || []).filter((m) => m.amount > 0.005 && m.to && m.from !== m.to);
   if (!use.length) return budget;
   const mb = deepClone(budget.monthlyBudgets || {});
@@ -82,7 +82,7 @@ export function fundGoals(budget, month, moves) {
   mb[month] = row;
   return touch(budget, {
     monthlyBudgets: mb,
-    moneyMoveLog: logMove(budget, { type: "move", month, entries: use.map((m) => ({ from: m.from || "rta", to: m.to, amount: round2(m.amount) })) }),
+    moneyMoveLog: logMove(budget, { type, month, entries: use.map((m) => ({ from: m.from || "rta", to: m.to, amount: round2(m.amount) })) }),
   });
 }
 

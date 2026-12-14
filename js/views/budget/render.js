@@ -8,7 +8,7 @@ import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
 import { goalBadgeInfo } from "../../goalbadge.js";
 import { activityClass, availableClass, bindBudgetActionsOnce, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
-import { maybeOpenExpiredGoals, openMove } from "./move.js";
+import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, openNote } from "./category.js";
 import { openFundGoals, openGroup, openLog } from "./sheets.js";
@@ -58,12 +58,18 @@ export function renderBudget(root, ctx) {
     deviceGet("goalBannerHidden").then((v) => { if (v && typeof v === "object" && Object.keys(v).length) { ctx.ui.goalBannerHidden = v; ctx.render(); } });
   }
   const bannerKey = `${budget.id}:${month}`;
+  // With no money anywhere to fund from, the banner says what to do first instead of opening an empty sheet.
+  const shortIds = new Set(underfunded.map((c) => c.id));
+  const canFund = snap.free > 0.005 || (budget.categories || []).some((c) => !c.archived && !c.creditCardId && !shortIds.has(c.id) && (snap.available[c.id] || 0) > 0.005);
+  const bannerText = `${underfunded.length} goal${underfunded.length !== 1 ? "s" : ""} need${underfunded.length === 1 ? "s" : ""} ${fmt(needed)}`;
   const banner = underfunded.length && !ctx.ui.goalBannerHidden?.[bannerKey]
     ? h("div", { class: "bud-underfund" },
-      h("button", { type: "button", class: "bud-underfund-main", disabled: ro, onclick: () => openFundGoals(ctx) },
-        h("span", { class: "bud-underfund-t", text: `${underfunded.length} goal${underfunded.length !== 1 ? "s" : ""} need${underfunded.length === 1 ? "s" : ""} ${fmt(needed)}` }),
-        ro ? null : h("span", { class: "bud-underfund-go", text: "Fund ›" }),
-      ),
+      canFund
+        ? h("button", { type: "button", class: "bud-underfund-main", disabled: ro, onclick: () => openFundGoals(ctx) },
+          h("span", { class: "bud-underfund-t", text: bannerText }),
+          ro ? null : h("span", { class: "bud-underfund-go", text: "Fund ›" }))
+        : h("div", { class: "bud-underfund-main bud-underfund-none" },
+          h("span", { class: "bud-underfund-t", text: `${bannerText}. Assign money first.` })),
       h("button", { type: "button", class: "bud-underfund-x", "aria-label": "Hide for this month", text: "✕", onclick: () => {
         // Keep only this and recent months, so the stored list never grows.
         const keep = Object.fromEntries(Object.entries(ctx.ui.goalBannerHidden || {}).filter(([k]) => k.slice(-7) >= prevMonth(prevMonth(monthKey()))));
@@ -375,7 +381,8 @@ function categoryRow(ctx, cat, snap, month, today) {
     onclick: (isPos || isNeg) && !ro ? (e) => {
       e.stopPropagation();
       if (isPos) openMove(ctx, cat.id, null);
-      else openMove(ctx, null, cat.id);
+      else if (cat.creditCardId) openMove(ctx, null, cat.id);
+      else openCover(ctx, month, null, cat.id);
     } : undefined,
   });
   row.append(av);
