@@ -159,6 +159,28 @@ function findManualMatch(budget, accountId, t, claimed) {
   return best?.tx || null;
 }
 
+const nameKey = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const namesClose = (a, c) => a.length >= 3 && c.length >= 3 && (a.includes(c) || c.includes(a) || a.slice(0, 5) === c.slice(0, 5));
+
+/** An unlinked pending charge this posted one completes; 30% (min $3) leeway covers a tip or a grocery substitution. */
+export function findPendingMatch(budget, accountId, t) {
+  const amt = Math.abs(t.amount);
+  const dir = Math.sign(t.amount);
+  const keys = [nameKey(payeeFromPlaid(t)), nameKey(t.name)];
+  let best = null;
+  for (const tx of budget.transactions || []) {
+    if (!tx.bankPending || !tx.bankId || tx.accountId !== accountId || tx.type === "transfer") continue;
+    if (plaidSign(budget, tx) !== dir || dateDiffDays(tx.date, t.date) > 7) continue;
+    const was = Math.abs(Number(tx.amount) || 0);
+    const diff = Math.abs(was - amt);
+    if (diff > Math.max(3, was * 0.3)) continue;
+    const k = nameKey(tx.bankName || tx.payee);
+    if (!keys.some((c) => namesClose(k, c))) continue;
+    if (!best || diff < best.diff) best = { tx, diff };
+  }
+  return best?.tx || null;
+}
+
 /** Find which card a bank-side payment went to. */
 function resolveCard(budget, t, batchCardSide) {
   const amt = Math.abs(t.amount);
@@ -243,7 +265,7 @@ function amountFor(tx, t) {
   return round2(Math.abs(t.amount));
 }
 
-const emptyStats = () => ({ added: 0, matched: 0, updated: 0, removed: 0, locked: 0, old: 0, pending: 0, skipped: 0, held: 0, transfers: 0 });
+const emptyStats = () => ({ added: 0, matched: 0, updated: 0, removed: 0, locked: 0, old: 0, pending: 0, skipped: 0, held: 0, transfers: 0, replaced: 0, changes: [] });
 
 /**
  * Apply one decrypted batch from the bank Worker.
@@ -278,19 +300,25 @@ export function applyBankBatch(budget, batch, opts = {}) {
     ready.push({ t, target });
   }
 
-  // A posted transaction replaces the pending one it came from, keeping any category already chosen.
+  // Only a pending bank record is replaced, only by a posted one, in place so category, memo and split stay (Mickey, Dec 14).
   const rest = [];
   for (const r of ready) {
-    const prev = r.t.pending_transaction_id ? findBankTx(b, r.t.pending_transaction_id) : null;
-    if (!prev) { rest.push(r); continue; }
+    if (r.t.pending) { rest.push(r); continue; }
+    const linked = r.t.pending_transaction_id ? findBankTx(b, r.t.pending_transaction_id) : null;
+    const prev = linked?.bankPending ? linked : (!linked ? findPendingMatch(b, r.target.id, r.t) : null);
+    if (!prev || prev.type === "transfer") { rest.push(r); continue; }
     if (isLocked(b, prev)) {
       b = annotate(b, [prev.id], bankFields(r.t));
       stats.locked++;
       continue;
     }
-    b = updateTransaction(b, prev.id, { date: r.t.date, amount: amountFor(prev, r.t) });
+    const amount = amountFor(prev, r.t);
+    const was = Math.abs(Number(prev.amount) || 0);
+    if (round2(Math.abs(amount)) !== round2(was)) stats.changes.push({ payee: prev.payee, from: was, to: Math.abs(amount) });
+    b = updateTransaction(b, prev.id, { date: r.t.date, amount });
     b = annotate(b, [prev.id], bankFields(r.t));
     stats.updated++;
+    stats.replaced++;
   }
 
   // Transfers between two mapped bank accounts in this batch become one app transfer.
@@ -400,14 +428,23 @@ function transferPartner(budget, accountId, t) {
 /** Add up stats from several batches. */
 export function sumStats(list) {
   const out = emptyStats();
-  for (const s of list) for (const k of Object.keys(out)) out[k] += s?.[k] || 0;
+  for (const s of list) for (const k of Object.keys(out)) {
+    if (Array.isArray(out[k])) out[k] = out[k].concat(s?.[k] || []);
+    else out[k] += s?.[k] || 0;
+  }
   return out;
 }
 
 export function statsLine(s) {
   const parts = [];
   if (s.added) parts.push(`${s.added} new`);
-  if (s.updated) parts.push(`${s.updated} updated`);
+  const ch = s.changes || [];
+  const money = (n) => "$" + n.toFixed(2);
+  if (s.replaced) parts.push(`${s.replaced} pending replaced by posted`);
+  if (ch.length === 1) parts.push(`${ch[0].payee} changed from ${money(ch[0].from)} to ${money(ch[0].to)}`);
+  else if (ch.length > 1) parts.push(`${ch.length} with a new amount`);
+  const other = s.updated - (s.replaced || 0);
+  if (other > 0) parts.push(`${other} updated`);
   if (s.removed) parts.push(`${s.removed} removed`);
   if (s.matched) parts.push(`${s.matched} matched to ones you entered`);
   if (s.locked) parts.push(`${s.locked} left alone because they’re reconciled`);
