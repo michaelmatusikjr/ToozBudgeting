@@ -9,23 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.13.2",
-    slides: [
-      {
-        title: "Updates install themselves.",
-        body: "When a new version is ready, the app switches to it on its own as soon as you aren't typing, in a form or syncing. No more Reload button.",
-      },
-      {
-        title: "A What's new banner.",
-        body: "After an update a small banner at the top says which version you're on. Tap it to read what changed, or swipe it away.",
-      },
-      {
-        title: "What's new is plain text.",
-        body: "What changed is now a short list instead of animated pages. Settings › What's new lists every update.",
-      },
-    ],
-  },
-  {
     version: "1.13.3",
     slides: [
       {
@@ -135,6 +118,15 @@ const RELEASES = [
       {
         title: "The transaction stands out in the category list.",
         body: "In Fix transactions, the transaction you're picking a category for now sits in its own shaded box at the top of the list, with the payee and amount larger.",
+      },
+    ],
+  },
+  {
+    version: "1.20.0",
+    slides: [
+      {
+        title: "A new selection toolbar.",
+        body: "When you press and hold a transaction, the tab bar at the bottom turns into a toolbar: Edit, Category, Account, Clear and Delete, with the count, Select all and Done above them. It no longer covers the transactions at the top of the list.",
       },
     ],
   },

@@ -174,7 +174,6 @@ button.pill { color: var(--ink); }
 .tx-main { flex: 1 1 0%; min-width: 0px; background: none; border: 0px; text-align: left; padding: 4px 0px; display: flex; flex-direction: column; }
 .tx-payee { flex: 1 1 0%; min-width: 0px; }
 .tx-amt { font-weight: 600; white-space: nowrap; }
-.bulk { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .empty { color: var(--muted); padding: 24px 8px; text-align: center; }
 .suggest { display: flex; flex-wrap: wrap; gap: 6px; }
 .sug { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; min-height: 36px; padding: 0px 12px; }

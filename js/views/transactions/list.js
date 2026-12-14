@@ -1,10 +1,10 @@
 // Transactions screen: the list, its rows, swipes and delete confirm.
-import { h, btn, toast, confirmDialog, keepFocus, iconBtn, bindLongPress, clear } from "../../ui.js";
+import { h, btn, confirmDialog, keepFocus, iconBtn, bindLongPress, clear } from "../../ui.js";
 import { fmt, RTA, uid } from "../../util.js";
 import { deviceSet } from "../../store.js";
 import { displayName } from "../../payees.js";
-import { deleteTransactions, isLocked, confirmCategories, setTransactionsCleared } from "../../mutate.js";
-import { opApprove, opDeleteTx } from "../../op.js";
+import { deleteTransactions, isLocked, setTransactionsCleared } from "../../mutate.js";
+import { opDeleteTx } from "../../op.js";
 import { needsApproval } from "../../notify.js";
 import { makeSwipeable } from "../../swipe.js";
 import { openTxDetails } from "../txDetails.js";
@@ -12,7 +12,8 @@ import { blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAtt
 import { openTx } from "./edit.js";
 import { openImport } from "./import.js";
 import { openTxFilters } from "./filtersheet.js";
-import { openBulkAccount, openBulkCat, openDupes, openFixTransactions } from "./fix.js";
+import { openDupes, openFixTransactions } from "./fix.js";
+import { selectionBar } from "./selbar.js";
 
 export function renderTransactions(root, ctx) {
   const budget = ctx.budget();
@@ -204,64 +205,6 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
       h("span", { class: "notice-go", text: "Review" }),
     ));
   }
-  if (selected.size) {
-    const allIds = rows.map((tx) => tx.id);
-    const allOn = allIds.length > 0 && allIds.every((id) => selected.has(id));
-    const selTxs = [...selected].map((id) => (budget.transactions || []).find((tx) => tx.id === id)).filter(Boolean);
-    const hasSuggested = selTxs.some((tx) => !tx.splits && tx.categoryConfirmed === false && tx.categoryId && tx.type === "expense");
-    const allCleared = selTxs.length > 0 && selTxs.every((tx) => tx.cleared || isLocked(budget, tx));
-    const endSelection = () => { selected.clear(); renderKeepingPlace(ctx); };
-    const bar = h("div", { class: "bulk" },
-      h("span", { class: "bulk-count", text: `${selected.size} selected` }),
-      h("button", { class: "text-link", type: "button", text: allOn ? "Deselect All" : "Select All", onclick: () => {
-        if (allOn) selected.clear();
-        else allIds.forEach((id) => selected.add(id));
-        ctx.render();
-      }}),
-    );
-    if (selected.size === 1) {
-      bar.append(btn("✏️ Edit", { kind: "ghost small", onClick: () => {
-        const tx = (budget.transactions || []).find((item) => item.id === [...selected][0]);
-        selected.clear();
-        if (tx) openTx(ctx, tx);
-        else ctx.render();
-      }}));
-    }
-    if (hasSuggested) {
-      bar.append(btn("✓ Confirm", { kind: "ghost small", onClick: () => {
-        const first = (budget.transactions || []).find((item) => selected.has(item.id));
-        ctx.updateBudget((b) => confirmCategories(b, [...selected]), { op: opApprove(budget, first) });
-        selected.clear();
-        toast("Categories confirmed");
-      }}));
-    }
-    bar.append(
-      btn("🏷 Category", { kind: "ghost small", onClick: () => openBulkCat(ctx) }),
-      btn("Account", { kind: "ghost small", onClick: () => openBulkAccount(ctx) }),
-      btn(allCleared ? "Unclear" : "Clear", { kind: "ghost small", onClick: () => {
-        // Reconciled rows stay cleared.
-        const ids = [...selected].filter((id) => !allCleared || !isLocked(budget, (budget.transactions || []).find((t) => t.id === id)));
-        selected.clear();
-        ctx.updateBudget((b) => setTransactionsCleared(b, ids, !allCleared));
-        toast(allCleared ? "Marked as uncleared" : "Marked as cleared");
-      } }),
-      btn("🗑 Delete", { kind: "danger small", onClick: () => confirmDialog({
-        title: "Delete Transactions?",
-        message: `Delete ${selected.size} transaction${selected.size !== 1 ? "s" : ""}? This cannot be undone. Locked (reconciled) transactions will be skipped.`,
-        confirm: "Yes, delete",
-        danger: true,
-        onConfirm: () => {
-          const first = (budget.transactions || []).find((item) => selected.has(item.id));
-          ctx.updateBudget((b) => deleteTransactions(b, [...selected]), { op: opDeleteTx(first, selected.size) });
-          selected.clear();
-
-        },
-      }) }),
-      btn("Cancel", { kind: "quiet small", onClick: endSelection }),
-    );
-    root.append(bar);
-  }
-
   const list = h("div", { class: "tx-list" });
   if (!rows.length) list.append(h("p", { class: "empty", text: (budget.transactions || []).length === 0 ? "No transactions yet. Tap + Add Transaction to get started." : "No transactions match your search/filters" }));
   const PAGE = 80;
@@ -277,6 +220,10 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
   if (rows.length > shown.length) {
     root.append(btn("Show more", { kind: "ghost", onClick: () => { ctx.ui.txLimit = limit + PAGE; ctx.render(); } }));
     root.lastElementChild.classList.add("tx-show-more");
+  }
+  if (selected.size) {
+    root.append(h("div", { class: "bulk-space", "aria-hidden": "true" }));
+    root.append(selectionBar(ctx, { budget, rows, selected, endSelection: () => { selected.clear(); renderKeepingPlace(ctx); } }));
   }
 }
 
@@ -304,8 +251,7 @@ function shortTxDate(date) {
 }
 
 /**
- * Re-renders without moving the list under the finger: the row (or the first row on screen) stays where it was,
- * even when the selection bar appears or goes away above it.
+ * Re-renders without moving the list under the finger: the row (or the first row on screen) stays where it was.
  */
 function renderKeepingPlace(ctx, anchorId) {
   const rowTop = (id) => document.querySelector(`.tx-list > .tx[data-txid="${CSS.escape(id)}"]`)?.getBoundingClientRect().top;

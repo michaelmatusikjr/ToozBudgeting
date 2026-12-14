@@ -192,6 +192,47 @@ await step("29e-payees-select", async () => {
   await page.getByRole("button", { name: "Merge 2 payees" }).waitFor({ timeout: 3000 });
 });
 
+// The selection toolbar sits over the tab bar: no row is ever hidden behind it, and it fits a phone.
+await step("30-tx-select", async () => {
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { location.hash = "#transactions"; });
+  await page.locator(".tx-list > .tx").nth(3).waitFor({ timeout: 3000 });
+  const row = page.locator(".tx-list > .tx").nth(3);
+  await row.click({ button: "right" });
+  const bar = page.locator(".bulk");
+  await bar.waitFor({ timeout: 3000 });
+  await page.waitForTimeout(300);
+  const check = await page.evaluate(() => {
+    const bar = document.querySelector(".bulk").getBoundingClientRect();
+    const sel = document.querySelector(".tx-list > .tx.sel");
+    const r = sel.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    const wide = [...document.querySelectorAll(".bulk, .bulk-tools, .bulk-tool")].filter((el) => el.scrollWidth > el.clientWidth + 1).length;
+    return { covered: !sel.contains(hit), barTop: bar.top, barW: bar.width, vw: innerWidth, wide, tools: document.querySelectorAll(".bulk-tool").length };
+  });
+  console.log(`30-tx-select: ${JSON.stringify(check)}`);
+  if (check.covered) throw new Error("the picked row is covered");
+  if (check.wide || check.barW > check.vw) throw new Error("the selection toolbar is wider than the screen");
+  if (check.tools < 4) throw new Error(`only ${check.tools} tools on the selection toolbar`);
+});
+await step("31-tx-select-bottom", async () => {
+  await page.locator(".tx-list > .tx").nth(4).click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(300);
+  const gap = await page.evaluate(() => {
+    const items = document.querySelectorAll(".tx-list > .tx, .tx-show-more");
+    const last = items[items.length - 1].getBoundingClientRect();
+    return document.querySelector(".bulk").getBoundingClientRect().top - last.bottom;
+  });
+  console.log(`31-tx-select-bottom: last row ends ${Math.round(gap)}px above the toolbar`);
+  if (gap < 0) throw new Error("the last row is hidden behind the selection toolbar");
+});
+await step("32-tx-select-done", async () => {
+  await page.locator(".bulk-link.done").click();
+  await page.waitForTimeout(300);
+  if (await page.locator(".bulk").count()) throw new Error("Done left the toolbar up");
+});
+
 // First screen and join links, against a stand-in server. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
 pw.on("pageerror", (e) => errors.push(`page error (sign-in): ${e.message}`));
