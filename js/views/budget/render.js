@@ -7,7 +7,7 @@ import { setAssigned, planClawback, applyClawback, archiveCategory } from "../..
 import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
 import { goalBadgeInfo } from "../../goalbadge.js";
-import { activityClass, availableClass, bindBudgetActionsOnce, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
+import { activityClass, availableClass, bindBudgetActionsOnce, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, openNote } from "./category.js";
@@ -284,7 +284,7 @@ function categoryRow(ctx, cat, snap, month, today) {
   const avail = Number(snap.available[cat.id] || 0);
   const metrics = getGoalMetrics(cat, avail, budgeted, month);
   const monthNote = noteOf(budget, month, cat);
-  const persistentNote = cat.note || "";
+  const persistentNote = userNote(cat);
   const hasNote = !!(monthNote || persistentNote);
   const returned = catReturned(budget, cat, month, budget.monthlyBudgets || {}, inflowsOf(budget));
   const ro = ctx.readOnly();

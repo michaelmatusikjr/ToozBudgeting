@@ -11,38 +11,7 @@ export function noteOf(budget, month, cat) {
   return budget.categoryNotes?.[month]?.[cat.id] || "";
 }
 
-const GOAL_HEADING = "--- Goal Changes ---";
-
-function describeGoal(g) {
-  if (!g?.type) return "No goal";
-  if (g.type === "monthly") return `Monthly: ${fmt(g.target || 0)}`;
-  if (g.type === "savings") return `Savings target: ${fmt(g.target || 0)}`;
-  if (g.type === "date") return `By ${g.targetDate || "?"}: ${fmt(g.target || 0)}`;
-  return "No goal";
-}
-
-export function splitGoalNote(full) {
-  const text = full || "";
-  const i = text.indexOf(GOAL_HEADING);
-  if (i < 0) return { editable: text, changes: "" };
-  return { editable: text.slice(0, i).trimEnd(), changes: text.slice(i + GOAL_HEADING.length).trim() };
-}
-
-export function joinGoalNote(editable, changes) {
-  if (!changes) return editable || "";
-  const head = (editable || "").trimEnd();
-  return (head ? `${head}\n\n` : "") + `${GOAL_HEADING}\n${changes}`;
-}
-
-export function withGoalChange(note, oldGoal, newGoal) {
-  const oldDesc = describeGoal(oldGoal);
-  const newDesc = describeGoal(newGoal);
-  if (oldDesc === newDesc) return note || "";
-  const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const parts = splitGoalNote(note);
-  const changes = parts.changes ? `${parts.changes}\n${oldDesc} → ${newDesc} on ${today}` : `${oldDesc} → ${newDesc} on ${today}`;
-  return joinGoalNote(parts.editable, changes);
-}
+export { splitGoalNote, joinGoalNote, withGoalChange, userNote, goalChangeLines, nextGoalChanges } from "../../goalnotes.js";
 
 export function showActivityCol() {
   return !isTouchUi();

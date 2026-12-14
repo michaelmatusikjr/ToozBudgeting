@@ -14,6 +14,7 @@ const SHELL = [
   "./js/login.js",
   "./js/activityfmt.js",
   "./js/goalbadge.js",
+  "./js/goalnotes.js",
   "./js/app.js",
   "./js/app/panels.js",
   "./js/bankmap.js",

@@ -17,3 +17,13 @@ test("date goal: matches the banner's figure", () => {
   assert.equal(goalBadgeInfo(m, 0).need, 40);
   assert.equal(goalBadgeInfo(null), null);
 });
+
+test("goal changes leave the note alone and move an old note log into their own list", async () => {
+  const sh = await import("../js/goalnotes.js");
+  const cat = { id: "c", note: "Buy in bulk\n\n--- Goal Changes ---\nNo goal → Monthly: $300.00 on Dec 12", goal: { type: "monthly", target: 300 } };
+  assert.equal(sh.userNote(cat), "Buy in bulk");
+  const list = sh.nextGoalChanges(cat, cat.goal, { type: "monthly", target: 350 });
+  assert.equal(list.length, 2);
+  assert.match(list[0].text, /No goal → Monthly: \$300\.00/);
+  assert.match(list[1].text, /Monthly: \$300\.00 → Monthly: \$350\.00/);
+});

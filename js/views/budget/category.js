@@ -3,7 +3,7 @@ import { h, btn, openSheet, field, textInput, amountInput, btnRow } from "../../
 import { fmt, monthLabel, monthKey, toTitleCase } from "../../util.js";
 import { setCategory, addCategory, archiveCategory, deleteCategory, setMonthNote } from "../../mutate.js";
 import { opGoal } from "../../op.js";
-import { GOAL_TYPES, ROLLOVER_OPTS, errLine, joinGoalNote, noteOf, optCard, splitGoalNote, withGoalChange } from "./shared.js";
+import { GOAL_TYPES, ROLLOVER_OPTS, errLine, goalChangeLines, nextGoalChanges, noteOf, optCard, userNote } from "./shared.js";
 
 export function openCategory(ctx, cat) {
   const budget = ctx.budget();
@@ -14,7 +14,7 @@ export function openCategory(ctx, cat) {
   let name = cat.name;
   let nameError = "";
   let groupId = cat.groupId;
-  let note = cat.note || "";
+  let note = userNote(cat);
   const changes = cat.rolloverChanges || [];
   const applicable = changes.filter((c) => c.month <= month).sort((a, b) => b.month.localeCompare(a.month));
   let rollover = applicable[0]?.type || cat.rollover || "rollover";
@@ -108,18 +108,17 @@ export function openCategory(ctx, cat) {
             }
           }
         }
+        if (tab === "goal" && goalChangeLines(cat).length) {
+          kids.push(h("div", { class: "goal-log" },
+            h("div", { class: "goal-log-h", text: "Goal changes" }),
+            h("div", { class: "goal-log-b", text: goalChangeLines(cat).slice().reverse().join("\n") }),
+          ));
+        }
         if (tab === "note") {
-          const parts = splitGoalNote(note);
           const ta = h("textarea", { class: "input note-area", rows: "6", placeholder: "Add a note about this category..." });
-          ta.value = parts.editable;
-          ta.addEventListener("input", () => { note = joinGoalNote(ta.value, parts.changes); });
+          ta.value = note;
+          ta.addEventListener("input", () => { note = ta.value; });
           kids.push(field("Note", ta));
-          if (parts.changes) {
-            kids.push(h("div", { class: "goal-log" },
-              h("div", { class: "goal-log-h", text: "Goal changes" }),
-              h("div", { class: "goal-log-b", text: parts.changes }),
-            ));
-          }
         }
         kids.push(btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
@@ -132,7 +131,6 @@ export function openCategory(ctx, cat) {
               return;
             }
             const goalObj = cat.creditCardId ? (cat.goal || null) : (goalType ? { type: goalType, target: goalTarget, ...(goalType === "date" ? { targetDate: goalDate } : {}) } : null);
-            const nextNote = cat.creditCardId ? note : withGoalChange(note, cat.goal, goalObj);
             let rolloverChanges = [...(cat.rolloverChanges || [])];
             const effectiveMonth = past ? today : month;
             const cur = (cat.rolloverChanges || []).filter((c) => c.month <= effectiveMonth).sort((a, b) => b.month.localeCompare(a.month))[0]?.type || cat.rollover || "rollover";
@@ -142,7 +140,7 @@ export function openCategory(ctx, cat) {
             }
             const max = goalType === "savings" ? Math.max(rolloverMax, goalTarget || 0) : rolloverMax;
             const goalChanged = JSON.stringify(cat.goal || null) !== JSON.stringify(goalObj || null);
-            ctx.updateBudget((b) => setCategory(b, { ...cat, name: titled, groupId, note: nextNote, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0, goal: goalObj }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
+            ctx.updateBudget((b) => setCategory(b, { ...cat, name: titled, groupId, note, goalChanges: cat.creditCardId ? cat.goalChanges : nextGoalChanges(cat, cat.goal, goalObj), rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0, goal: goalObj }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
             sheet.close();
           }},
         ));
@@ -178,7 +176,7 @@ export function openNote(ctx, cat) {
     body: (host) => {
       host.append(h("p", { class: "hint", text: `Note for ${monthLabel(month)}. Shown beside the category and on transactions in this month.` }));
       host.append(field("Month note", ta));
-      if (cat.note) host.append(h("p", { class: "hint", text: cat.note }));
+      if (userNote(cat)) host.append(h("p", { class: "hint", text: userNote(cat) }));
       host.append(btn("Save note", { block: true, onClick: () => { ctx.updateBudget((b) => setMonthNote(b, month, cat.id, ta.value)); sheet.close(); } }));
     },
   });
