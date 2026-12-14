@@ -9,23 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.15.0",
-    slides: [
-      {
-        title: "Sign in with a username and password.",
-        body: "Everyone in your household can sign in with a username and password, or with Google. Add one for yourself in Settings › People.",
-      },
-      {
-        title: "Invite with a link.",
-        body: "In People, enter a name and leave the email blank to get a link. They open it and pick a username and password. If someone forgets theirs, an account owner can make them a new sign-in link from their name.",
-      },
-      {
-        title: "Spenders.",
-        body: "Give someone the Spender role on a budget and they can add transactions, and change the ones they added, without changing the budget itself.",
-      },
-    ],
-  },
-  {
     version: "1.16.0",
     slides: [
       {
@@ -127,6 +110,15 @@ const RELEASES = [
       {
         title: "Charges you typed in are matched too.",
         body: "Typed in a charge before the tip? When the bank's charge posts with a close name, within 7 days and within 30% of the amount, it replaces yours and keeps your category and memo. Reconciled charges are never changed. Turn on Include pending in Bank settings to get pending charges.",
+      },
+    ],
+  },
+  {
+    version: "1.22.0",
+    slides: [
+      {
+        title: "Fix transactions while you reconcile.",
+        body: "In the reconcile sheet, swipe a row right to edit it or left to delete it (Undo brings it back). Add transaction starts with the leftover difference as its amount. The sheet stays open, and the balance and difference update after each change.",
       },
     ],
   },
