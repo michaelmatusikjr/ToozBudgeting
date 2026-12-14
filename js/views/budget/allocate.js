@@ -8,20 +8,14 @@ const keyOf = (id) => (id === null || id === "rta" ? RTA_KEY : id);
 // Whole dollars, except the far right end means exactly all of it.
 const snapDollar = (v, max) => (v >= max - 0.5 ? max : Math.min(max, Math.max(0, Math.round(v))));
 
-/**
- * The plan for the sheet's current settings. Targets fill from the top; a target's cap (its slider) can only lower
- * what it gets, and what it leaves goes to the next target down. Sources give from the top, keeping `keep` each.
- */
+/** Targets fill from the top; a target's cap only lowers what it gets, and the rest goes to the next one down. */
 export function allocationPlan(targets, sources, { pickT, pickS, cap = new Map(), keep = new Map() }) {
   const ts = targets.filter((t) => pickT.has(t.id)).map((t) => ({ ...t, need: Math.min(t.need, cap.has(t.id) ? cap.get(t.id) : t.need) }));
   const ss = sources.filter((s) => pickS.has(keyOf(s.id))).map((s) => ({ ...s, keep: keep.get(keyOf(s.id)) || 0 }));
   return planGoalFunding(ts, ss);
 }
 
-/**
- * Opens the sheet. targets: [{ id, name, need }] in fill order; sources: [{ id (null = Ready to Assign), name, amount }].
- * onApply(moves, total) makes the change; pickTargets chooses which targets start ticked (default all).
- */
+/** targets: [{ id, name, need }] in fill order; sources: [{ id (null = Ready to Assign), name, amount }]. */
 export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", reorder = false, pickTargets, lead, empty, onApply, onReorder }) {
   const order = [...targets];
   const pickT = new Set(pickTargets || targets.map((t) => t.id));
@@ -44,7 +38,6 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
         const p = plan();
         const gave = {};
         for (const m of p.moves) gave[keyOf(m.from)] = round2((gave[keyOf(m.from)] || 0) + m.amount);
-        // Targets: each slider's top is what it still needs or what is left after the ones above, whichever is less.
         let left = round2(pool());
         for (const t of order) {
           const L = live.get(`t:${t.id}`);
@@ -110,7 +103,6 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
         return el;
       };
 
-      // Drag the handle up or down to change which target fills first.
       const dragHandle = (t, list) => {
         const hd = h("span", { class: "fg-drag", role: "button", "aria-label": `Move ${t.name} up or down`, text: "⠿" });
         hd.addEventListener("click", (e) => e.preventDefault());
