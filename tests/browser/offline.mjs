@@ -90,7 +90,13 @@ const watch = (p) => {
   p.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|net::/.test(m.text())) errors.push(`console: ${m.text()}`); });
 };
-const newPage = async () => { page = await context.newPage(); watch(page); return page; };
+const netLog = [];
+const newPage = async () => {
+  page = await context.newPage(); watch(page);
+  page.on("requestfailed", (r) => { if (r.url().startsWith(apiBase)) netLog.push(`${phase} ${r.method()} ${r.url().slice(apiBase.length)} failed: ${r.failure()?.errorText}`); });
+  page.on("requestfinished", (r) => { if (r.url().startsWith(apiBase)) netLog.push(`${phase} ${r.method()} ${r.url().slice(apiBase.length)} ok`); });
+  return page;
+};
 const shot = (name) => page.screenshot({ path: join(shots, `offline-${name}.png`) });
 const fail = (msg) => { throw new Error(msg); };
 const step = async (name, fn) => {
@@ -223,6 +229,7 @@ await step("30-back-online", async () => {
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   const synced = await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 70000, polling: 500 }).then(() => true, () => false);
   console.log(`30: sync state ${await syncState()}; server saw ${JSON.stringify(hits)}`);
+  console.log(`30: requests: ${netLog.slice(-25).join(" | ")}`);
   console.log(`30: a plain fetch now: ${await page.evaluate((u) => fetch(u + "/sync/pull?since=0", { headers: { Authorization: "Bearer x" } }).then((r) => `HTTP ${r.status}`, (e) => `failed: ${e.message}`), apiBase)}`);
   if (!synced) fail("changes still waiting 70 seconds after the connection came back");
   await page.waitForTimeout(800);
