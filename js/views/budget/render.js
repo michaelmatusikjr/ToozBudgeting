@@ -191,27 +191,36 @@ export function renderBudget(root, ctx) {
   maybeOpenExpiredGoals(ctx, ro);
 }
 
-function commitAssigned(ctx, cat, month, val) {
+function commitAssigned(ctx, cat, month, val, inp) {
   if (!Number.isFinite(val)) return;
+  const old = Number((ctx.budget().monthlyBudgets?.[month] || {})[cat.id] || 0);
   const plan = planClawback(ctx.budget(), month, cat.id, val);
   if (plan.direct) {
     ctx.updateBudget((b) => setAssigned(b, month, cat.id, val), { op: opAssign(ctx.budget(), cat.id, val) });
     return;
   }
   if (plan.insufficient) {
-    const sheet = openSheet({
-      title: "🚫 Not enough money",
-      body: (host) => {
-        host.append(h("p", { class: "lede" }, "That change needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than Ready to Assign has right now, but only ", h("strong", { text: fmt(plan.available) }), " is assigned in future months that could be freed up."));
-        host.append(h("p", { class: "hint", text: "This change can't be made, because you'd be assigning money you don't have." }));
-        host.append(btn("OK", { block: true, onClick: () => sheet.close() }));
-      },
-    });
+    // Nothing changed, so the box goes back to the old amount and one message says what is possible.
+    inp?.setAmount?.(old);
+    const most = round2(val - plan.shortfall);
+    const rowEl = inp?.closest?.(".bud-cat");
+    if (!rowEl) { toast(`You have ${fmt(Math.max(0, most - old))} to assign.`); return; }
+    rowEl.parentElement.querySelector(".bud-short-msg")?.remove();
+    const msg = h("div", { class: "bud-short-msg", role: "alert" },
+      h("span", { text: most > old + 0.005 ? `${cat.name} can get ${fmt(most - old)} more. That's all Ready to Assign has.` : "Ready to Assign has nothing left to give." }),
+      most > old + 0.005 ? btn(`Assign the ${fmt(most - old)} you have`, { kind: "primary", onClick: () => {
+        msg.remove();
+        ctx.updateBudget((b) => setAssigned(b, month, cat.id, most), { op: opAssign(ctx.budget(), cat.id, most) });
+      } }) : null,
+      h("button", { type: "button", class: "link-btn", text: "Close", onclick: () => msg.remove() }));
+    rowEl.after(msg);
     return;
   }
   if (plan.ok && plan.plan) {
+    let freed = false;
     const sheet = openSheet({
-      title: "💎 Free Up Money From Future Months?",
+      title: "💎 Free up money from future months?",
+      onClose: () => { if (!freed) inp?.setAmount?.(old); },
       body: (host) => {
         host.append(h("p", { class: "lede" }, "This change to ", h("strong", { text: cat.name }), " needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than Ready to Assign has right now. That much is already assigned in future months."));
         host.append(h("p", { class: "kicker", text: "Unassign to cover it:" }));
@@ -225,6 +234,7 @@ function commitAssigned(ctx, cat, month, val) {
         host.append(btnRow(
           { label: "No, cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Yes, free it up", kind: "primary purple", onClick: () => {
+            freed = true;
             ctx.updateBudget((b) => applyClawback(b, month, plan.plan, cat.id, val, plan.shortfall), { op: opFreeUp(plan.shortfall) });
             sheet.close();
 
@@ -330,7 +340,7 @@ function categoryRow(ctx, cat, snap, month, today) {
     allowNegative: true,
     disabled: ro || reorder,
     label: cat.name,
-    onCommit: (val) => commitAssigned(ctx, cat, month, val),
+    onCommit: (val) => commitAssigned(ctx, cat, month, val, inp),
   });
   const inp = built.matches?.("input.amount-input") ? built : (built.querySelector?.("input") || built);
   inp.classList.add("bud-amt");

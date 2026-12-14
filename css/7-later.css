@@ -231,3 +231,5 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 /* Google's dark button style in dark themes. */
 :root[data-theme="dark"] .gsi-link, :root[data-theme="ink"] .gsi-link, :root[data-theme="dusk"] .gsi-link { background: #131314; color: #e3e3e3; border-color: #8e918f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .gsi-link { background: #131314; color: #e3e3e3; border-color: #8e918f; } }
+.bud-short-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 8px 8px; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft, #f8e8e5); color: var(--ink); font-size: 14px; }
+.bud-short-msg > span { flex: 1 1 100%; }

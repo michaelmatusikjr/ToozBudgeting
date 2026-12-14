@@ -561,7 +561,20 @@ export function amountInput({ value = 0, onCommit, onChange, label, allowNegativ
     disabled: !!disabled,
     autocomplete: "off",
   });
-  const commitFromRaw = () => onCommit?.(amountEntryValue(raw));
+  // Enter commits and the blur that follows would commit again: only a changed amount is committed.
+  let last = amountEntryValue(raw);
+  const commitFromRaw = () => {
+    const v = amountEntryValue(raw);
+    if (v === last) return;
+    last = v;
+    onCommit?.(v);
+  };
+  input.setAmount = (n) => {
+    raw = amountDigits(n);
+    if (n < 0 && raw) raw = `-${raw}`;
+    input.value = raw ? amountEntryText(raw) : "";
+    last = amountEntryValue(raw);
+  };
   input.addEventListener("focus", (e) => {
     if (disabled) return;
     if (isTouchUi()) {
@@ -574,9 +587,7 @@ export function amountInput({ value = 0, onCommit, onChange, label, allowNegativ
         fieldEl: input,
         onChange,
         onCommit: (n) => {
-          raw = amountDigits(n);
-          if (n < 0 && raw) raw = `-${raw}`;
-          input.value = raw ? amountEntryText(raw) : "";
+          input.setAmount(n);
           onCommit?.(n);
         },
       });
