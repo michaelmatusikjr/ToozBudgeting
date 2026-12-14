@@ -181,6 +181,24 @@ export function findPendingMatch(budget, accountId, t) {
   return best?.tx || null;
 }
 
+/** A typed-in charge the bank's version completes at a new amount (tip, substitution); same leeway as a pending match. */
+function findTypedMatch(budget, accountId, t, claimed) {
+  const amt = Math.abs(t.amount);
+  const keys = [nameKey(payeeFromPlaid(t)), nameKey(t.name)];
+  let best = null;
+  for (const tx of budget.transactions || []) {
+    if (tx.bankId || claimed.has(tx.id) || tx.accountId !== accountId || tx.subtype === "starting_balance") continue;
+    if ((tx.type !== "expense" && tx.type !== "income") || isLocked(budget, tx)) continue;
+    if (plaidSign(budget, tx) !== Math.sign(t.amount) || dateDiffDays(tx.date, t.date) > 7) continue;
+    const was = Math.abs(Number(tx.amount) || 0);
+    const diff = Math.abs(was - amt);
+    if (diff > Math.max(3, was * 0.3)) continue;
+    if (!keys.some((c) => namesClose(nameKey(tx.payee), c))) continue;
+    if (!best || diff < best.diff) best = { tx, diff };
+  }
+  return best?.tx || null;
+}
+
 /** Find which card a bank-side payment went to. */
 function resolveCard(budget, t, batchCardSide) {
   const amt = Math.abs(t.amount);
@@ -351,6 +369,17 @@ export function applyBankBatch(budget, batch, opts = {}) {
       stats.matched++;
       continue;
     }
+    const typed = findTypedMatch(b, target.id, t, claimed);
+    if (typed) {
+      claimed.add(typed.id);
+      const amount = amountFor(typed, t);
+      const was = Math.abs(Number(typed.amount) || 0);
+      stats.changes.push({ payee: typed.payee, from: was, to: Math.abs(amount) });
+      b = updateTransaction(b, typed.id, { date: t.date, amount });
+      b = annotate(b, [typed.id], bankFields(t));
+      stats.matched++;
+      continue;
+    }
     if (!target.card && isTransferPfc(t)) {
       const partner = transferPartner(b, target.id, t);
       if (partner) {
@@ -441,13 +470,13 @@ export function statsLine(s) {
   const ch = s.changes || [];
   const money = (n) => "$" + n.toFixed(2);
   if (s.replaced) parts.push(`${s.replaced} pending replaced by posted`);
-  if (ch.length === 1) parts.push(`${ch[0].payee} changed from ${money(ch[0].from)} to ${money(ch[0].to)}`);
-  else if (ch.length > 1) parts.push(`${ch.length} with a new amount`);
   const other = s.updated - (s.replaced || 0);
   if (other > 0) parts.push(`${other} updated`);
   if (s.removed) parts.push(`${s.removed} removed`);
   if (s.matched) parts.push(`${s.matched} matched to ones you entered`);
   if (s.locked) parts.push(`${s.locked} left alone because they’re reconciled`);
   if (s.held) parts.push(`${s.held} waiting for an account choice`);
+  if (ch.length === 1) parts.push(`${ch[0].payee} changed from ${money(ch[0].from)} to ${money(ch[0].to)}`);
+  else if (ch.length > 1) parts.push(`${ch.length} with a new amount`);
   return parts.length ? parts.join(", ") : "Nothing new";
 }

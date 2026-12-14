@@ -1,7 +1,7 @@
 // A posted bank charge replaces its pending version, also when the bank didn't link them and the amount changed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { freshBudgetShell, addAccount, addCategory, normalizeBudget, updateTransaction } from "../js/mutate.js";
+import { freshBudgetShell, addAccount, addCategory, addTransaction, normalizeBudget, updateTransaction } from "../js/mutate.js";
 import { applyBankBatch, setBankLink, setBankSettings, findBankTx, statsLine, sumStats } from "../js/bankmap.js";
 
 function fixture() {
@@ -99,4 +99,28 @@ test("sumStats adds up amount changes from every batch", () => {
   assert.equal(s.replaced, 2);
   assert.equal(s.changes.length, 2);
   assert.equal(statsLine(s), "2 pending replaced by posted, 2 with a new amount");
+});
+
+test("a charge typed in before the tip is replaced by the bank's posted version", () => {
+  const { b, cat } = fixture();
+  const typed = addTransaction(b, { type: "expense", date: "2026-12-06", payee: "Newk's", amount: 50, accountId: b.accounts[0].id, categoryId: cat("Dining Out"), note: "Team lunch" }).budget;
+  const id = typed.transactions.at(-1).id;
+  const r = applyBankBatch(typed, batch({ added: [T("post1", 58.4)] }));
+  const t = r.budget.transactions.find((x) => x.id === id);
+  assert.equal(t.bankId, "post1");
+  assert.equal(t.amount, 58.4);
+  assert.equal(t.date, "2026-12-08");
+  assert.equal(t.categoryId, cat("Dining Out"));
+  assert.equal(t.note, "Team lunch");
+  assert.equal(r.budget.transactions.filter((x) => x.payee !== "Starting Balance" && x.subtype !== "starting_balance").length, 1);
+  assert.match(statsLine(r.stats), /1 matched to ones you entered, Newk.S changed from \$50\.00 to \$58\.40/);
+});
+
+test("a typed-in charge with another payee or a far-off amount stays apart", () => {
+  const { b, cat } = fixture();
+  const typed = addTransaction(b, { type: "expense", date: "2026-12-06", payee: "Kroger", amount: 50, accountId: b.accounts[0].id, categoryId: cat("Groceries") }).budget;
+  const other = applyBankBatch(typed, batch({ added: [T("post1", 52)] }));
+  assert.ok(!other.budget.transactions.find((x) => x.payee === "Kroger").bankId);
+  const far = applyBankBatch(typed, batch({ added: [T("post2", 90, { merchant_name: "Kroger", name: "KROGER" })] }));
+  assert.ok(!far.budget.transactions.find((x) => x.payee === "Kroger").bankId);
 });
