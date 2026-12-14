@@ -1,6 +1,8 @@
-// Row actions for a mouse: what a phone reaches by swiping a row, as small icon buttons that show on hover.
+// Row actions for a mouse: what a phone reaches by swiping a row, as small labeled buttons that show on hover.
 import { h, hoverUi } from "./ui.js";
 import { swIcon } from "./swipe.js";
+
+const isDelete = (a) => a.danger || a.name === "delete";
 
 /** actions: [{ name, label, icon, run, danger }]. Adds nothing on a touch screen, where the swipe is the way in. */
 export function rowActions(el, actions) {
@@ -9,11 +11,11 @@ export function rowActions(el, actions) {
   const bar = h("div", { class: "row-acts", role: "toolbar", "aria-label": "Actions" },
     ...actions.map((a) => h("button", {
       type: "button",
-      class: `row-act${a.danger || a.name === "delete" ? " danger" : ""}`,
+      class: `row-act${isDelete(a) ? " danger" : ""}`,
       "aria-label": a.label,
-      "data-tip": a.label,
+      title: isDelete(a) ? a.label : null,
       onclick: (e) => { e.preventDefault(); e.stopPropagation(); a.run(); },
-    }, swIcon(a.icon))));
+    }, swIcon(a.icon), isDelete(a) ? null : h("span", { text: a.label }))));
   // A press on a button must not start the row's long-press (selection) timer.
   bar.addEventListener("pointerdown", (e) => e.stopPropagation());
   el.append(bar);

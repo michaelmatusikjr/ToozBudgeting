@@ -207,7 +207,7 @@ export function renderBudget(root, ctx) {
 const BAR = { Transaction: "Add transaction", "Auto-Assign": "Auto-Assign", Category: "Add category", Group: "Add group", History: "History" };
 const BAR_ORDER = Object.keys(BAR);
 
-/** With a mouse, the swipe menu's actions sit in a row of buttons above the categories. */
+/** With a mouse, the swipe menu's actions sit in one row of buttons pinned under the header. */
 function budgetActionBar(actions) {
   const sorted = [...actions].sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
   return h("div", { class: "bud-actbar", role: "toolbar", "aria-label": "Budget actions" }, ...sorted.map((a) => h("button", {

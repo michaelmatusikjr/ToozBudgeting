@@ -245,12 +245,12 @@ function showRescue(err) {
 
 /** Swipe the bottom tab bar: left = Undo, right = Redo. A swipe never also taps the tab it started on. */
 let themeClock = null;
-let tabsObserver = null;
-/** Publish the tab bar's real height (safe area included) as --tabs-h, so bars docked above it sit flush. */
-function trackTabsHeight(tabs) {
-  tabsObserver?.disconnect();
-  const set = () => { if (tabs.offsetHeight) document.documentElement.style.setProperty("--tabs-h", `${tabs.offsetHeight}px`); };
-  if (typeof ResizeObserver === "function") { tabsObserver = new ResizeObserver(set); tabsObserver.observe(tabs); }
+const heightObservers = {};
+/** Publish a bar's real height (safe area included) as a CSS variable, so bars docked to it sit flush. */
+function trackHeight(el, name) {
+  heightObservers[name]?.disconnect();
+  const set = () => { if (el.offsetHeight) document.documentElement.style.setProperty(name, `${el.offsetHeight}px`); };
+  if (typeof ResizeObserver === "function") { heightObservers[name] = new ResizeObserver(set); heightObservers[name].observe(el); }
   requestAnimationFrame(set);
 }
 async function loadThemeSettings() {
@@ -443,7 +443,8 @@ async function paintInner() {
   // Desktop: Undo/Redo sit at the bottom of the sidebar. Phone: swipe the bottom bar left to undo, right to redo.
   side.append(undoRedo());
   bindUndoSwipe(tabs);
-  trackTabsHeight(tabs);
+  trackHeight(tabs, "--tabs-h");
+  trackHeight(top, "--top-h");
   main.append(top, view);
   shell.append(side, main, tabs);
   root.append(shell);
