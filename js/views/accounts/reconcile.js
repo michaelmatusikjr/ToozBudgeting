@@ -1,15 +1,32 @@
 // Accounts: reconcile and adding a new account.
-import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear } from "../../ui.js";
+import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear, confirmDialog } from "../../ui.js";
 import { fmt, todayKey } from "../../util.js";
-import { findUnclearedSuggestion, txBalanceEffect } from "../../calc.js";
-import { addAccount, addCreditCard, reconcileAccount, isLocked } from "../../mutate.js";
-import { opReconcile } from "../../op.js";
+import { accountBalances, findUnclearedSuggestion, txBalanceEffect } from "../../calc.js";
+import { addAccount, addCreditCard, reconcileAccount, isLocked, deleteTransactions } from "../../mutate.js";
+import { opReconcile, opDeleteTx } from "../../op.js";
+import { makeSwipeable } from "../../swipe.js";
+import { openTx } from "../transactions/edit.js";
 import { displayName } from "../../payees.js";
+
+/** The amount for a new transaction that closes the gap: a charge (positive) or a refund (negative), to the cent. */
+export function gapAmount(diff, card) {
+  if (Math.abs(diff) < 0.005) return 0;
+  return Math.round((card ? diff : -diff) * 100) / 100;
+}
+
+/** Ticks after the list changes: ticks on rows still listed stay as they were; rows new to the list start ticked. */
+export function nextTicks(checked, prevIds, nextIds) {
+  const prev = new Set(prevIds);
+  return new Set(nextIds.filter((id) => checked.has(id) || !prev.has(id)));
+}
+
+/** Transactions on this account that block reconciling: no category, or a category not yet confirmed. */
+const uncategorized = (txs) => txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
 
 export function openReconcile(ctx, a, card, computed, after) {
   const budget = ctx.budget();
   const txs = (budget.transactions || []).filter((t) => t.accountId === a.id);
-  const uncat = txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
+  const uncat = uncategorized(txs);
   if (uncat.length) {
     const count = uncat.length;
     const sheet = openSheet({
@@ -28,13 +45,57 @@ export function openReconcile(ctx, a, card, computed, after) {
     });
     return;
   }
-  const unlocked = txs.filter((t) => !isLocked(budget, t));
+  let unlocked = txs.filter((t) => !isLocked(budget, t));
   const effect = (tx) => txBalanceEffect(tx, card);
   const checked = new Set(unlocked.map((t) => t.id));
   let date = todayKey();
   let real = Math.abs(computed);
   let userEdited = false;
   let suggestedIds = [];
+  let paint = () => {};
+  // The sheet stays open while transactions are added, edited or deleted, so re-read the budget after each change.
+  // Ticks the person set are kept; a transaction that wasn't in the list before starts ticked.
+  const refresh = () => {
+    const b = ctx.budget();
+    if (!b) return;
+    const prevIds = unlocked.map((t) => t.id);
+    computed = accountBalances(b)[a.id] || 0;
+    unlocked = (b.transactions || []).filter((t) => t.accountId === a.id && !isLocked(b, t));
+    const ticks = nextTicks(checked, prevIds, unlocked.map((t) => t.id));
+    checked.clear();
+    ticks.forEach((id) => checked.add(id));
+    if (!userEdited) real = Math.abs(computed);
+    suggestedIds = [];
+    paint();
+  };
+  // The editor closes inside its own budget update, before the new budget is in place, so read it a tick later.
+  const refreshSoon = () => setTimeout(refresh, 0);
+  const editTx = (tx) => openTx(ctx, tx, { onClose: refreshSoon });
+  const deleteTx = (tx) => {
+    const name = displayName(ctx.budget(), tx.originalPayee || tx.payee) || tx.payee || "this transaction";
+    let message = `Delete ${name} (${fmt(Math.abs(tx.amount))} on ${tx.date})?`;
+    if (tx.type === "transfer" && tx.transferLinkId) message += " Both sides of this transfer will be deleted.";
+    if (tx.type === "payment" && tx.paymentLinkStatus === "linked") message += " The matching payment on the other account will be deleted too.";
+    confirmDialog({
+      title: "Delete Transaction?", message, confirm: "Yes, delete", danger: true,
+      onConfirm: () => {
+        ctx.updateBudget((b) => deleteTransactions(b, [tx.id]), { op: opDeleteTx(tx) });
+        refresh();
+        toast("Deleted", { action: () => { ctx.undo(); refresh(); } });
+      },
+    });
+  };
+  // Add starts with whatever still separates the two balances, as a charge or a refund on this account.
+  const addTx = (diff) => {
+    openTx(ctx, { accountId: a.id, date, payee: "", type: "expense", amount: gapAmount(diff, card) }, { onClose: refreshSoon });
+  };
+  const swipeFor = (tx) => (side) => {
+    const live = (ctx.budget().transactions || []).find((t) => t.id === tx.id);
+    if (!live || ctx.txReadOnly(live) || live.subtype === "starting_balance") return [];
+    return side === "right"
+      ? [{ name: "edit", label: "Edit", icon: "edit", run: () => editTx(live) }]
+      : [{ name: "delete", label: "Delete", icon: "trash", run: () => deleteTx(live) }];
+  };
   const sheet = openSheet({
     title: `Reconcile ${a.name}`,
     body: (host) => {
@@ -47,6 +108,7 @@ export function openReconcile(ctx, a, card, computed, after) {
       const finish = btn("✅ Finish reconciliation", { kind: "good", onClick: () => {
         const { matches } = figures();
         if (!matches) { toast("Uncheck transactions that haven’t cleared, or add an adjustment"); return; }
+        if (blocked()) return;
         ctx.updateBudget((b) => reconcileAccount(b, a.id, date, 0, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
         sheet.close();
         toast("Reconciled");
@@ -54,12 +116,17 @@ export function openReconcile(ctx, a, card, computed, after) {
       }});
       const adjust = btn("Add adjustment & reconcile", { kind: "purple", onClick: () => {
         const { diff, matches } = figures();
-        if (matches) return;
+        if (matches || blocked()) return;
         ctx.updateBudget((b) => reconcileAccount(b, a.id, date, diff, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
         sheet.close();
 
         after?.();
       }});
+      const blocked = () => {
+        const n = uncategorized((ctx.budget().transactions || []).filter((t) => t.accountId === a.id)).length;
+        if (n) toast(`${n} transaction${n !== 1 ? "s need" : " needs"} a confirmed category before reconciling`);
+        return n > 0;
+      };
       const figures = () => {
         const uncheckedSum = unlocked.filter((t) => !checked.has(t.id)).reduce((s, t) => s + effect(t), 0);
         const adjusted = computed - uncheckedSum;
@@ -79,7 +146,7 @@ export function openReconcile(ctx, a, card, computed, after) {
           }
         }
       };
-      const paint = () => {
+      paint = () => {
         const { adjusted, diff, matches, uncheckedSum } = figures();
         clear(diffRow);
         diffRow.append(h("span", { text: "Difference" }), h("span", { class: matches ? "ok" : "bad", text: matches ? "None — matches!" : fmt(diff) }));
@@ -123,8 +190,13 @@ export function openReconcile(ctx, a, card, computed, after) {
             ),
             h("div", { class: amt < -0.005 ? "acc-rec-tx-amt in" : "acc-rec-tx-amt", text: fmt(amt) }),
           );
+          makeSwipeable(row, swipeFor(tx));
           list.append(row);
         }
+        empty.hidden = unlocked.length > 0;
+        list.hidden = !unlocked.length;
+        shows.textContent = `ToozBudgeting shows: ${fmt(computed)}${card ? " owed" : ""}`;
+        add.textContent = Math.abs(diff) < 0.005 ? "+ Add transaction" : `+ Add transaction (${fmt(diff)} gap)`;
       };
       const onReal = (n) => {
         real = Math.abs(n);
@@ -132,9 +204,12 @@ export function openReconcile(ctx, a, card, computed, after) {
         applySuggestion();
         paint();
       };
+      const shows = h("p", { class: "acc-rec-shows" });
+      const add = btn("+ Add transaction", { kind: "ghost", block: true, onClick: () => addTx(figures().diff) });
+      const empty = h("p", { class: "acc-rec-empty", text: "No unreconciled transactions." });
       append(host,
         field("Date", dateEl),
-        h("p", { class: "acc-rec-shows", text: `ToozBudgeting shows: ${fmt(computed)}${card ? " owed" : ""}` }),
+        shows,
         amountInput({
           label: card ? "Actual balance owed, from your statement ($)" : "Actual balance, from your bank ($)",
           value: real, placeholder: "0.00", allowNegative: !card,
@@ -147,16 +222,17 @@ export function openReconcile(ctx, a, card, computed, after) {
         ),
         finish,
       );
-      if (unlocked.length) {
-        host.append(
-          h("div", { class: "acc-rec-block" },
-            h("div", { class: "acc-rec-kicker", text: "Unreconciled transactions — uncheck any that haven't cleared yet" }),
-            suggest,
-            adjNote,
-            list,
-          ),
-        );
-      }
+      host.append(
+        h("div", { class: "acc-rec-block" },
+          h("div", { class: "acc-rec-kicker", text: "Unreconciled transactions — uncheck any that haven't cleared yet" }),
+          h("p", { class: "acc-rec-hint", text: "Swipe a row right to edit it, or left to delete it." }),
+          suggest,
+          adjNote,
+          list,
+          empty,
+          add,
+        ),
+      );
       paint();
     },
   });

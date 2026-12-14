@@ -248,3 +248,6 @@
 .gate-more { margin-top: 10px; text-align: center; }
 .gate-more summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 12px; min-height: 44px; }
 .gate-more .btn { margin-top: 6px; }
+.acc-rec-hint { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.acc-rec-empty { font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+.acc-rec-block > .btn { margin-top: 8px; }

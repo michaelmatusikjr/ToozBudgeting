@@ -34,6 +34,16 @@ function sampleWithShortGoal() {
   for (const t of open) t.categoryConfirmed = false;
   return backup;
 }
+const sample = sampleWithShortGoal();
+// An account the reconcile sheet opens for: open lines to list, none waiting on a category.
+const recAccount = (() => {
+  const b = sample.budgets[0];
+  const blocks = (t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false);
+  return [...b.accounts, ...b.creditCards].find((a) => {
+    const txs = b.transactions.filter((t) => t.accountId === a.id);
+    return !txs.some(blocks) && txs.filter((t) => !t.reconciled && t.subtype !== "starting_balance").length >= 2;
+  });
+})();
 await mkdir(shots, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -56,7 +66,7 @@ await step("02-guest", () => page.getByRole("button", { name: "Try it on this de
 await step("02b-back-to-sign-in", () => page.getByRole("button", { name: "Back to sign in" }).click());
 await step("02c-guest-again", () => page.getByRole("button", { name: "Try it on this device" }).click());
 await step("03-restore", async () => {
-  await page.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(sampleWithShortGoal())) });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(sample)) });
   await page.waitForTimeout(1500);
 });
 for (const nav of ["budget", "transactions", "accounts", "payees", "settings"]) {
@@ -232,6 +242,54 @@ await step("32-tx-select-done", async () => {
   await page.waitForTimeout(300);
   if (await page.locator(".bulk").count()) throw new Error("Done left the toolbar up");
 });
+// Reconcile: swipe a row to delete (then Undo) or edit it, and Add; the sheet stays open and its figures follow.
+const swipe = (loc, dx) => loc.evaluate(async (el, dx) => {
+  const r = el.getBoundingClientRect(), y = r.top + r.height / 2, x0 = r.left + r.width / 2;
+  const t = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+  const fire = (type, x, on) => el.dispatchEvent(new TouchEvent(type, { touches: on ? [t(x)] : [], changedTouches: [t(x)], bubbles: true, cancelable: true }));
+  fire("touchstart", x0, true);
+  for (let i = 1; i <= 8; i++) { fire("touchmove", x0 + (dx * i) / 8, true); await new Promise((ok) => setTimeout(ok, 16)); }
+  fire("touchend", x0 + dx, false);
+}, dx);
+const recRows = () => page.locator(".acc-rec-tx");
+const recShows = () => page.locator(".acc-rec-shows").innerText();
+let recCount = 0, recBefore = "";
+await step("33-reconcile", async () => {
+  if (!recAccount) throw new Error("the sample has no account to reconcile");
+  await page.evaluate((id) => { location.hash = `#accounts/${id}`; }, recAccount.id);
+  await page.locator(".acc-rec-list").waitFor({ timeout: 3000 });
+  recCount = await recRows().count();
+  recBefore = await recShows();
+  console.log(`33-reconcile ${recAccount.name}: ${recCount} rows, ${recBefore}, ${await page.locator(".acc-rec-block > .btn").innerText()}`);
+});
+await step("33b-reconcile-delete", async () => {
+  await swipe(recRows().first(), -110);
+  await page.locator(".sw-delete").click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await page.waitForTimeout(300);
+  if ((await recRows().count()) !== recCount - 1) throw new Error(`after a delete the sheet lists ${await recRows().count()} rows, expected ${recCount - 1}`);
+  if ((await recShows()) === recBefore) throw new Error("the balance didn't change after a delete");
+});
+await step("33c-reconcile-undo", async () => {
+  await page.locator(".toast-action").click({ timeout: 3000 });
+  await page.waitForTimeout(300);
+  if ((await recRows().count()) !== recCount || (await recShows()) !== recBefore) throw new Error("Undo didn't bring the transaction back into the sheet");
+});
+await step("33d-reconcile-edit", async () => {
+  await swipe(recRows().first(), 110);
+  await page.locator(".sw-edit").click({ timeout: 3000 });
+  await page.locator(".sheet-title", { hasText: "Edit Transaction" }).waitFor({ timeout: 3000 });
+  await page.locator('.sheet input[placeholder="Add a note..."]').fill("smoke note");
+  await page.getByRole("button", { name: "Save & close" }).click();
+  await page.waitForTimeout(300);
+  if (!(await page.locator(".acc-rec-list").count())) throw new Error("the reconcile sheet closed after an edit");
+});
+await step("33e-reconcile-add", async () => {
+  await page.locator(".acc-rec-block > .btn").click();
+  await page.locator(".sheet-title", { hasText: "New Transaction" }).waitFor({ timeout: 3000 });
+});
+await page.keyboard.press("Escape");
+await page.keyboard.press("Escape");
 
 // First screen and join links, against a stand-in server. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });

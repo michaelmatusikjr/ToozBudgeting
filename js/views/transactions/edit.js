@@ -50,6 +50,7 @@ export function openTx(ctx, existing, opts = {}) {
   const sheet = openSheet({
     title: existing?.draft ? "Enter the other side" : (editing ? "Edit Transaction" : "New Transaction"),
     closeLabel: "Discard",
+    onClose: opts.onClose,
     body: (host) => {
       if (!editing && !existing?.draft && !hasUsableAccount(budget)) {
         append(host,
