@@ -1,0 +1,54 @@
+// The sheet a tap on a category name opens: this month's figures, average spend, goal and notes.
+import { h, btn, openSheet } from "../../ui.js";
+import { fmt, monthLabel } from "../../util.js";
+import { budgetSnapshot, getGoalMetrics, trailingAvg } from "../../calc.js";
+import { goalStatusLine } from "../../goalbadge.js";
+import { describeGoal } from "../../goalnotes.js";
+import { goMonthActivity, noteOf, userNote } from "./shared.js";
+
+export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
+  const budget = ctx.budget();
+  const month = ctx.month;
+  const snap = budgetSnapshot(budget, month);
+  const budgeted = Number(budget.monthlyBudgets?.[month]?.[cat.id] || 0);
+  const activity = Number(snap.activity[cat.id] || 0);
+  const avail = Number(snap.available[cat.id] || 0);
+  const metrics = getGoalMetrics(cat, avail, budgeted, month);
+  const monthNote = noteOf(budget, month, cat);
+  const catNote = userNote(cat);
+  const ro = ctx.readOnly();
+  const sheet = openSheet({
+    title: cat.name,
+    closeLabel: "Close",
+    body: (host) => {
+      const fig = (k, v, cls = "") => h("div", { class: "cat-fig" }, h("div", { class: "cat-fig-k", text: k }), h("div", { class: `cat-fig-v ${cls}`, text: v }));
+      host.append(h("div", { class: "cat-sheet-k", text: monthLabel(month) }),
+        h("div", { class: "cat-figs" },
+          fig("Assigned", fmt(budgeted)),
+          fig("Activity", fmt(activity)),
+          fig("Available", fmt(avail), avail < -0.005 ? "neg" : "")));
+      if (!cat.creditCardId) {
+        const ta = trailingAvg(budget, cat.id, month);
+        if (ta) {
+          const over = ta.avg > budgeted + 0.005;
+          host.append(h("p", { class: "cat-sheet-line" + (over ? " warn" : ""),
+            text: `Average spend over the last ${ta.monthsUsed} month${ta.monthsUsed === 1 ? "" : "s"}: ${fmt(ta.avg)}${over ? `, which is ${fmt(ta.avg - budgeted)} more than assigned` : ""}.` }));
+        }
+      }
+      if (Math.abs(activity) > 0.005) host.append(btn("View this month's activity", { kind: "ghost", onClick: () => { sheet.close(); goMonthActivity(ctx, { categoryId: cat.id }); } }));
+      host.append(h("div", { class: "cat-sheet-k", text: "Goal" }));
+      host.append(h("p", { class: "cat-sheet-line", text: cat.goal?.type ? describeGoal(cat.goal) : "No goal yet." }));
+      const status = goalStatusLine(metrics, budgeted);
+      if (status) host.append(h("p", { class: "cat-sheet-line muted", text: status }));
+      host.append(h("div", { class: "cat-sheet-k", text: "Notes" }));
+      if (!monthNote && !catNote) host.append(h("p", { class: "cat-sheet-line muted", text: "No notes." }));
+      if (monthNote) host.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "This month: " }), monthNote));
+      if (catNote) host.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "Category: " }), catNote));
+      if (!ro) {
+        host.append(h("div", { class: "btn-row" },
+          btn(monthNote ? "Edit this month's note" : "Add a note for this month", { kind: "ghost", onClick: () => { sheet.close(); openNote(ctx, cat); } }),
+          btn("Settings", { onClick: () => { sheet.close(); openCategory(ctx, cat); } })));
+      }
+    },
+  });
+}

@@ -3,7 +3,7 @@ import { fmt } from "./util.js";
 
 const GOAL_HEADING = "--- Goal Changes ---";
 
-function describeGoal(g) {
+export function describeGoal(g) {
   if (!g?.type) return "No goal";
   if (g.type === "monthly") return `Monthly: ${fmt(g.target || 0)}`;
   if (g.type === "savings") return `Savings target: ${fmt(g.target || 0)}`;

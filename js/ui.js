@@ -326,14 +326,15 @@ function suppressNextClick(el) {
   setTimeout(() => el.removeEventListener("click", stop, true), 700);
 }
 
-export function openContextMenu(items = [], { readOnly = false } = {}) {
+export function openContextMenu(items = [], { readOnly = false, title = "" } = {}) {
   const list = (items || []).filter((it) => it && !(readOnly && it.edit));
   const scrim = h("div", {
     class: "ctx-scrim",
     oncontextmenu: (e) => { e.preventDefault(); dismissCtx(); },
     onclick: (e) => { if (e.target === scrim) dismissCtx(); },
   });
-  const menu = h("div", { class: "ctx-menu", role: "menu", onclick: (e) => e.stopPropagation() });
+  const menu = h("div", { class: "ctx-menu", role: "menu", "aria-label": title || undefined, onclick: (e) => e.stopPropagation() });
+  if (title) menu.append(h("div", { class: "ctx-title", text: title }));
   for (const item of list) {
     menu.append(h("button", {
       type: "button",
@@ -397,13 +398,13 @@ export function bindLongPress(el, fn, { ms = 500 } = {}) {
   return { unbind: clearTimer };
 }
 
-export function bindContextMenu(el, getItems, { readOnly = false } = {}) {
+export function bindContextMenu(el, getItems, { readOnly = false, title = "" } = {}) {
   if (el.tabIndex < 0) el.tabIndex = 0;
   const open = (e) => {
     e?.preventDefault?.();
     const items = typeof getItems === "function" ? getItems() : getItems;
     if (!items || !items.length) return;
-    openContextMenu(items, { readOnly });
+    openContextMenu(items, { readOnly, title });
   };
   bindLongPress(el, () => open());
   el.addEventListener("contextmenu", (e) => { e.preventDefault(); open(e); });

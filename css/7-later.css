@@ -245,3 +245,11 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .swipe-hint-hand { font-size: 26px; animation: swipe-hand 1.4s ease-in-out infinite; }
 @keyframes swipe-hand { 0%, 100% { transform: translateX(-10px) rotate(-10deg); } 50% { transform: translateX(10px) rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .swipe-hint-hand { animation: none; } }
+.ctx-title { padding: 10px 16px 6px; font-weight: 600; color: var(--ink-2); font-size: 13px; }
+.cat-sheet-k { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.cat-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cat-fig { background: var(--input-bg); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.cat-fig-k { font-size: 12px; color: var(--muted); }
+.cat-fig-v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cat-fig-v.neg, .cat-sheet-line.warn { color: var(--danger); }
+.cat-sheet-line { margin: 6px 0; }

@@ -104,6 +104,14 @@ await step("23-fund-goals", async () => {
 });
 await page.keyboard.press("Escape");
 
+await step("24-category-sheet", async () => {
+  await page.waitForTimeout(300);
+  await page.locator(".bud-cat-label").first().click();
+  await page.locator(".cat-figs").waitFor({ timeout: 3000 });
+  console.log(`24-category-sheet: ${(await page.locator(".sheet").last().innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
+});
+await page.keyboard.press("Escape");
+
 // Username sign-in and join links, against a stand-in server that says it takes passwords. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
 pw.on("pageerror", (e) => errors.push(`page error (sign-in): ${e.message}`));

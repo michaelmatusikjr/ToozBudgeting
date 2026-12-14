@@ -27,3 +27,11 @@ test("goal changes leave the note alone and move an old note log into their own 
   assert.match(list[0].text, /No goal → Monthly: \$300\.00/);
   assert.match(list[1].text, /Monthly: \$300\.00 → Monthly: \$350\.00/);
 });
+
+test("category sheet goal line says where the goal stands", async () => {
+  const { goalStatusLine } = await import("../js/goalbadge.js");
+  assert.equal(goalStatusLine(null, 0), null);
+  assert.equal(goalStatusLine({ type: "monthly", target: 100, budgeted: 40, needed: 60, underfunded: true }, 40), "Needs $60.00 more this month.");
+  assert.equal(goalStatusLine({ type: "monthly", target: 100, budgeted: 100, needed: 0, underfunded: false }, 100), "Goal met for this month.");
+  assert.match(goalStatusLine({ type: "date", target: 100, current: 10, expired: true, complete: false, onTrack: false, monthlyNeeded: 90 }, 0), /passed/);
+});

@@ -2,7 +2,7 @@
 import { h, btn, openSheet, toast, isTouchUi, amountInput, bindContextMenu, btnRow } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
 import { fmt, fmtSigned, monthLabel, monthKey, prevMonth, round2 } from "../../util.js";
-import { budgetSnapshot, getGoalMetrics, trailingAvg, catReturned, inflowsOf } from "../../calc.js";
+import { budgetSnapshot, getGoalMetrics, catReturned, inflowsOf } from "../../calc.js";
 import { setAssigned, planClawback, applyClawback, archiveCategory } from "../../mutate.js";
 import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
@@ -12,6 +12,7 @@ import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, openNote } from "./category.js";
 import { openFundGoals, openGroup, openLog } from "./sheets.js";
+import { openCategorySheet } from "./catsheet.js";
 
 export function renderBudget(root, ctx) {
   const budget = ctx.budget();
@@ -83,7 +84,6 @@ export function renderBudget(root, ctx) {
 
   const setReorder = (on) => {
     ctx.ui.reorderMode = on;
-    ctx.ui.avgHintCatId = null;
     ctx.render();
   };
   // Reorder lives in the column header (↕) and in each row's long-press menu; while on, Done floats above the tabs.
@@ -306,7 +306,6 @@ function categoryRow(ctx, cat, snap, month, today) {
   const returned = catReturned(budget, cat, month, budget.monthlyBudgets || {}, inflowsOf(budget));
   const ro = ctx.readOnly();
   const showAct = showActivityCol();
-  const hintOn = ctx.ui.avgHintCatId === cat.id;
   const reorder = !!ctx.ui.reorderMode;
 
   const wrap = h("div", {
@@ -325,11 +324,7 @@ function categoryRow(ctx, cat, snap, month, today) {
     class: "bud-cat-label",
     type: "button",
     text: cat.name,
-    onclick: () => {
-      if (reorder || cat.creditCardId) return;
-      ctx.ui.avgHintCatId = hintOn ? null : cat.id;
-      ctx.render();
-    },
+    onclick: () => { if (!reorder) openCategorySheet(ctx, cat, { openCategory, openNote }); },
   });
   nameCell.append(nameBtn);
   if (hasNote) {
@@ -405,26 +400,13 @@ function categoryRow(ctx, cat, snap, month, today) {
   row.append(av);
   wrap.append(row);
 
-  if (hintOn && !cat.creditCardId) {
-    const ta = trailingAvg(budget, cat.id, month);
-    if (ta) {
-      const over = ta.avg > budgeted + 0.005;
-      wrap.append(h("div", { class: "bud-hint" },
-        h("span", { text: `📊 ${ta.monthsUsed}-mo avg spend:` }),
-        h("span", { class: over ? "warn" : "ok", text: `${fmt(ta.avg)}/mo` }),
-        h("span", { class: "muted", text: `· budgeted ${fmt(budgeted)}` }),
-        over ? h("span", { class: "warn", text: `⚠️ under by ${fmt(ta.avg - budgeted)}` }) : null,
-      ));
-    }
-  }
-
   if (reorder) wrap.append(reorderHandle(ctx, "category", cat.id, cat.name));
   else bindContextMenu(wrap, () => [
-    { label: "↕ Reorder", edit: true, onClick: () => { ctx.ui.reorderMode = true; ctx.ui.avgHintCatId = null; ctx.render(); } },
+    { label: "↕ Reorder", edit: true, onClick: () => { ctx.ui.reorderMode = true; ctx.render(); } },
     { label: "⚙️ Category settings", edit: true, onClick: () => openCategory(ctx, cat) },
     { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)) },
     { label: "📝 Add note for this month", edit: true, onClick: () => openNote(ctx, cat) },
     { label: "📊 View activity", onClick: () => goMonthActivity(ctx, { categoryId: cat.id }) },
-  ], { readOnly: ro });
+  ], { readOnly: ro, title: cat.name });
   return wrap;
 }
