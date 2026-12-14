@@ -453,7 +453,7 @@ function txPill(ctx, tx, flags) {
     );
   }
   if (tx.type === "adjustment") return h("span", { class: "tx-pill adj", text: "⚖️ Adj" });
-  if (tx.type === "income") return h("span", { class: "tx-pill income", text: "Income" });
+  if (tx.type === "income") return h("span", { class: "tx-pill income", text: "Ready to Assign" });
   if (isMissingCat) return h("span", { class: "tx-pill missing", text: "No category" });
   if (isSuggested) return h("span", { class: "tx-pill suggested", title: "Suggested: confirm it in edit or with fix", text: `${cat?.name || "—"}?` });
   if (tx.categoryId === RTA) return h("span", { class: "tx-pill income", text: "Ready to Assign" });

@@ -78,3 +78,12 @@ test("an exact-amount chip matches only that amount, in or out", () => {
   assert.deepEqual(ids("100.00"), ["t4"]);
   assert.deepEqual(ids("1.23"), []);
 });
+
+test("on the same day, the transaction added last is listed first", () => {
+  const b = { ...budget, transactions: [
+    { id: "old", date: "2026-11-05", type: "expense", amount: 1, accountId: "a1", categoryId: "c1" },
+    { id: "earlier-day", date: "2026-11-04", type: "expense", amount: 1, accountId: "a1", categoryId: "c1" },
+    { id: "new", date: "2026-11-05", type: "expense", amount: 2, accountId: "a1", categoryId: "c1" },
+  ] };
+  assert.deepEqual(filterTxRows(b).map((t) => t.id), ["new", "old", "earlier-day"]);
+});

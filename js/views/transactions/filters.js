@@ -57,7 +57,9 @@ export function filterTxRows(budget, { query = "", chips = [], filters = {}, sho
   const search = (query || "").trim().toLowerCase();
   const f = { ...blankTxFilters(), ...filters };
   const amountVal = parseFloat(f.amountVal);
-  const rows = [...(budget.transactions || [])].sort((a, b) => b.date.localeCompare(a.date));
+  // Newest first; on the same day the one added last (later in the array) goes on top.
+  const rows = (budget.transactions || []).map((tx, i) => [tx, i])
+    .sort(([a, i], [b, j]) => b.date.localeCompare(a.date) || j - i).map(([tx]) => tx);
   return rows.filter((tx) => {
     if (!showReconciled && isLocked(budget, tx)) return false;
     if (search) {
