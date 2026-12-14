@@ -49,7 +49,6 @@ export function applyTxNav(ctx, patch = {}) {
   ctx.ui.txFilter = f;
   ctx.ui.txChips = chips;
   ctx.ui.txQuery = "";
-  ctx.ui.showTxFilters = false;
   ctx.ui.showReconciled = true;
 }
 
@@ -191,4 +190,26 @@ export function searchSuggestions(budget, raw) {
   const typeMatches = Object.entries(typeMap).filter(([k]) => k.startsWith(q)).map(([, v]) => ({ type: "txtype", label: v.label, value: v.value, display: v.label }));
   if (typeMatches.length) groups.push({ group: "Type", icon: "🔄", items: typeMatches });
   return groups;
+}
+
+/** The filters that are on, as chips for the row above the list: [{ keys, label }]. Removing one resets its keys. */
+export function filterSummary(budget, f) {
+  const out = [];
+  const add = (keys, label) => out.push({ keys, label });
+  const accounts = [...(budget.accounts || []), ...(budget.creditCards || [])];
+  if (f.accountId) add(["accountId"], accounts.find((a) => a.id === f.accountId)?.name || "Account");
+  if (f.categoryId === UNCONFIRMED_FILTER) add(["categoryId"], "Needs a category");
+  else if (f.categoryId) add(["categoryId"], (budget.categories || []).find((c) => c.id === f.categoryId)?.name || "Category");
+  if (f.categoryIds) add(["categoryIds", "categoryLabel"], `Group: ${f.categoryLabel || "Group"}`);
+  if (f.payee) add(["payee"], `Payee: ${f.payee}`);
+  if (f.type) add(["type"], { expense: "Expenses", income: "Income", payment: "Payments", adjustment: "Adjustments" }[f.type] || toTitleCase(f.type));
+  if (f.cleared) add(["cleared"], f.cleared === "cleared" ? "Cleared only" : "Uncleared only");
+  if (f.dateFrom) add(["dateFrom"], `From ${f.dateFrom}`);
+  if (f.dateTo) add(["dateTo"], `To ${f.dateTo}`);
+  const n = parseFloat(f.amountVal);
+  if (f.amountVal !== "" && !Number.isNaN(n)) {
+    const how = f.amountGT ? "More than" : f.amountLT ? "Less than" : "Exactly";
+    add(["amountVal", "amountGT", "amountEQ", "amountLT"], `${how} ${fmt(n)}`);
+  }
+  return out;
 }

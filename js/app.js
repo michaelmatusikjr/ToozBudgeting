@@ -48,7 +48,7 @@ export const ctx = {
   account: null,
   month: monthKey(),
   nav: "budget",
-  ui: { collapsed: {}, showArchived: false, txFilter: {}, txQuery: "", txChips: [], showTxFilters: false, showReconciled: false, selected: new Set(), payeeQuery: "", avg: null },
+  ui: { collapsed: {}, showArchived: false, txFilter: {}, txQuery: "", txChips: [], showReconciled: false, selected: new Set(), payeeQuery: "", avg: null },
   budget() {
     return ctx.state?.budgets?.find((b) => b.id === ctx.state.activeBudgetId) || ctx.state?.budgets?.[0] || null;
   },
@@ -158,11 +158,8 @@ export const ctx = {
   },
   setMonth(m) { ctx.month = m; closeAllModals(); if (location.hash.startsWith("#budget")) history.replaceState(null, "", `#budget/${m}`); ctx.render(); },
   go(nav, filter) {
-    // Arriving on Transactions from another page: every transaction, reconciled ones too, with the filter panel closed.
-    if (nav === "transactions" && ctx.nav !== "transactions") {
-      ctx.ui.showReconciled = true;
-      ctx.ui.showTxFilters = false;
-    }
+    // Arriving on Transactions from another page: every transaction, reconciled ones too.
+    if (nav === "transactions" && ctx.nav !== "transactions") ctx.ui.showReconciled = true;
     ctx.nav = nav;
     closeAllModals();
     if (nav === "transactions" && filter) applyTxNav(ctx, filter);

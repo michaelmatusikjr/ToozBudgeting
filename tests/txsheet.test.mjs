@@ -54,3 +54,10 @@ test("category choices show each category's Available", () => {
   assert.equal(out[1].note, "−$4.00");
   assert.equal(out[1].noteClass, "neg");
 });
+
+test("filters that are on show as chips", async () => {
+  const { filterSummary, blankTxFilters, UNCONFIRMED_FILTER } = await import("../js/views/transactions/filters.js");
+  assert.deepEqual(filterSummary(budget, blankTxFilters()), []);
+  const on = filterSummary(budget, { ...blankTxFilters(), accountId: "chk", payee: "Shop", categoryId: UNCONFIRMED_FILTER, amountVal: "20", amountGT: true });
+  assert.deepEqual(on.map((c) => c.label), ["Checking", "Needs a category", "Payee: Shop", "More than $20.00"]);
+});

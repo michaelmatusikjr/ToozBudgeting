@@ -379,12 +379,6 @@ kbd.sc-key {
 .tx-sheet .tx-split-toggle { padding: 4px 0 8px; }
 .tx-sheet .tx-form-actions { padding: 8px 0 2px; }
 .tx-sheet .btn-row { margin-top: 0; }
-.tx-filter-panel { grid-template-columns: minmax(0, 1fr); }
-.tx-filter-panel .input { width: 100%; min-width: 0; box-sizing: border-box; }
-.tx-filter-row.cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.tx-filter-row > * { min-width: 0; }
-.tx-date-wrap .input { flex: 1 1 auto; }
-.tx-filter-panel .hint { display: block; text-align: left; }
 .tx-payee-drop { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 /* The lifted card is 10px wider than the row on each side, so the date and amount aren't on its edge. */
 .tx-list > .tx.swiping::after, .tx-list > .tx > .swipe-under { left: -10px; right: -10px; }
@@ -413,3 +407,8 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .bud-view.reordering { padding-bottom: 64px; }
 .act-sub { margin: -2px 0 6px 44px; padding: 4px 10px; border-left: 2px solid var(--line); font-size: 13px; }
 .act-sub-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.tx-amt-filter { display: grid; gap: 8px; }
+.tx-amt-mode { display: flex; gap: 4px; background: var(--input-bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.tx-amt-mode .seg-btn { flex: 1; min-height: 40px; border: 0; background: transparent; color: var(--ink-2); font: 600 14px var(--font); border-radius: 8px; cursor: pointer; }
+.tx-amt-mode .seg-btn.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.tx-chip.filter .tx-chip-open { border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }

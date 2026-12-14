@@ -112,6 +112,15 @@ await step("24-category-sheet", async () => {
 });
 await page.keyboard.press("Escape");
 
+await step("25-filter-sheet", async () => {
+  await page.evaluate(() => { location.hash = "#transactions"; });
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "Filters" }).first().click();
+  await page.locator(".tx-amt-mode").waitFor({ timeout: 3000 });
+  await page.getByRole("button", { name: "More than" }).click();
+});
+await page.keyboard.press("Escape");
+
 // Username sign-in and join links, against a stand-in server that says it takes passwords. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
 pw.on("pageerror", (e) => errors.push(`page error (sign-in): ${e.message}`));

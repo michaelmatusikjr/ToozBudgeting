@@ -1,93 +1,10 @@
-// Transactions: the filter panel and CSV import.
-import { h, setText, btn, openSheet, field, toast, iconBtn, searchableSel, amountInput, btnRow, append, clear } from "../../ui.js";
+// Transactions: CSV import.
+import { h, setText, btn, openSheet, field, toast, searchableSel, btnRow, append, clear } from "../../ui.js";
 import { fmt, toTitleCase, RTA } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../../payees.js";
 import { addTransaction } from "../../mutate.js";
 import { parseCSV, guessColumnMapping, prepareImportRows } from "../../csv.js";
-import { UNCONFIRMED_FILTER } from "./filters.js";
 import { accountSelectOptions, catOptionsForAccount } from "./fields.js";
-
-export function txFilterPanel(ctx, budget, f, clearAllFilters) {
-  const setF = (patch) => { ctx.ui.txFilter = { ...ctx.ui.txFilter, ...patch }; ctx.render(); };
-  const acct = h("select", { class: "input", onchange: (e) => setF({ accountId: e.target.value }) }, h("option", { value: "", text: "All accounts" }));
-  const accts = (budget.accounts || []).filter((a) => !a.archived);
-  const cards = (budget.creditCards || []).filter((a) => !a.archived);
-  if (accts.length) {
-    const og = h("optgroup", { label: "Accounts" });
-    for (const a of accts) og.append(h("option", { value: a.id, text: a.name }));
-    acct.append(og);
-  }
-  if (cards.length) {
-    const og = h("optgroup", { label: "Credit cards" });
-    for (const a of cards) og.append(h("option", { value: a.id, text: a.name }));
-    acct.append(og);
-  }
-  acct.value = f.accountId || "";
-  const cat = h("select", { class: "input", onchange: (e) => setF({ categoryId: e.target.value, categoryIds: null, categoryLabel: "" }) },
-    h("option", { value: "", text: "All categories" }),
-    h("option", { value: UNCONFIRMED_FILTER, text: "⚠️ Missing or unconfirmed" }),
-  );
-  for (const g of budget.categoryGroups || []) {
-    const og = h("optgroup", { label: g.name });
-    for (const c of (budget.categories || []).filter((c) => c.groupId === g.id)) og.append(h("option", { value: c.id, text: c.name }));
-    cat.append(og);
-  }
-  cat.value = f.categoryId || "";
-  const typ = h("select", { class: "input", onchange: (e) => setF({ type: e.target.value }) },
-    h("option", { value: "", text: "All types" }),
-    h("option", { value: "expense", text: "Expense" }),
-    h("option", { value: "income", text: "Income" }),
-    h("option", { value: "payment", text: "Payment" }),
-    h("option", { value: "adjustment", text: "Adjustment" }),
-  );
-  typ.value = f.type || "";
-  const clr = h("select", { class: "input", "aria-label": "Cleared", onchange: (e) => setF({ cleared: e.target.value }) },
-    h("option", { value: "", text: "Cleared: all" }),
-    h("option", { value: "cleared", text: "Cleared only" }),
-    h("option", { value: "uncleared", text: "Uncleared only" }),
-  );
-  clr.value = f.cleared || "";
-  // iPhone fills in a date as soon as its picker opens and fires change for every tap in it. Re-rendering then would
-  // close the picker, so the value is kept quietly and the list updates once the picker is closed.
-  const dateInput = (key) => {
-    const el = h("input", { class: "input", type: "date", value: f[key] || "" });
-    const keep = () => { ctx.ui.txFilter = { ...ctx.ui.txFilter, [key]: el.value }; };
-    el.addEventListener("input", keep);
-    el.addEventListener("change", () => { keep(); if (document.activeElement !== el) ctx.render(); });
-    el.addEventListener("blur", () => { keep(); if ((f[key] || "") !== el.value) ctx.render(); });
-    return el;
-  };
-  const from = dateInput("dateFrom");
-  const to = dateInput("dateTo");
-  const kids = [];
-  if (f.payee) kids.push(h("div", { class: "tx-filter-tag" }, h("span", { text: "Payee:" }), h("span", { text: f.payee }), h("button", { type: "button", text: "×", onclick: () => setF({ payee: "" }) })));
-  if (f.categoryIds) kids.push(h("div", { class: "tx-filter-tag" }, h("span", { text: "Group:" }), h("span", { text: f.categoryLabel || "Group" }), h("button", { type: "button", text: "×", onclick: () => setF({ categoryIds: null, categoryLabel: "" }) })));
-  kids.push(acct, cat);
-  kids.push(h("div", { class: "tx-filter-row cols" }, typ, clr));
-  kids.push(h("div", { class: "tx-filter-row cols" },
-    h("div", {}, h("label", { class: "hint", text: "From date" }), h("div", { class: "tx-date-wrap" }, from, f.dateFrom ? h("button", { type: "button", class: "tx-date-x", text: "×", onclick: () => setF({ dateFrom: "" }) }) : null)),
-    h("div", {}, h("label", { class: "hint", text: "To date" }), h("div", { class: "tx-date-wrap" }, to, f.dateTo ? h("button", { type: "button", class: "tx-date-x", text: "×", onclick: () => setF({ dateTo: "" }) }) : null)),
-  ));
-  const setAmount = (n) => {
-    const v = n ? String(Math.abs(n)) : "";
-    const cur = ctx.ui.txFilter || f;
-    if (v === (cur.amountVal || "")) return;
-    const next = { amountVal: v };
-    if (v && !cur.amountGT && !cur.amountEQ && !cur.amountLT) next.amountEQ = true;
-    setF(next);
-  };
-  const amt = amountInput({ value: Number(f.amountVal) || 0, placeholder: "Amount", onCommit: setAmount });
-  kids.push(h("div", { class: "tx-filter-row amt" },
-    h("div", { class: "tx-amt-ops" },
-      iconBtn({ text: ">", active: !!f.amountGT, label: "Greater than", onClick: () => setF({ amountGT: !f.amountGT, amountLT: f.amountGT ? f.amountLT : false }) }),
-      iconBtn({ text: "=", active: !!f.amountEQ, label: "Equal to", onClick: () => setF({ amountEQ: !f.amountEQ }) }),
-      iconBtn({ text: "<", active: !!f.amountLT, label: "Less than", onClick: () => setF({ amountLT: !f.amountLT, amountGT: f.amountLT ? f.amountGT : false }) }),
-    ),
-    amt,
-    btn("Clear all filters", { kind: "ghost small", onClick: clearAllFilters }),
-  ));
-  return h("div", { class: "tx-filter-panel" }, ...kids);
-}
 
 export function openImport(ctx) {
   if (ctx.readOnly()) { toast("View only — importing is turned off"); return; }

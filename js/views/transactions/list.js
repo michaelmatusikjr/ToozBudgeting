@@ -8,9 +8,10 @@ import { opApprove, opDeleteTx } from "../../op.js";
 import { needsApproval } from "../../notify.js";
 import { makeSwipeable } from "../../swipe.js";
 import { openTxDetails } from "../txDetails.js";
-import { UNCONFIRMED_FILTER, blankTxFilters, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
+import { UNCONFIRMED_FILTER, blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
 import { openTx } from "./edit.js";
-import { openImport, txFilterPanel } from "./import.js";
+import { openImport } from "./import.js";
+import { openTxFilters } from "./filtersheet.js";
 import { openBulkAccount, openBulkCat, openDupes, openFixTransactions } from "./fix.js";
 
 export function renderTransactions(root, ctx) {
@@ -126,9 +127,9 @@ export function renderTransactions(root, ctx) {
       iconBtn({
         text: "⚙️",
         // Lit while the panel is open, or while it is closed with a filter set in it.
-        active: !!ctx.ui.showTxFilters || filtersAreActive("", [], ctx.ui.txFilter),
+        active: filtersAreActive("", [], ctx.ui.txFilter),
         label: "Filters",
-        onClick: () => { ctx.ui.showTxFilters = !ctx.ui.showTxFilters; ctx.render(); },
+        onClick: () => openTxFilters(ctx),
       }),
     ),
   ));
@@ -154,7 +155,8 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
     ctx.render();
   };
 
-  if (chips.length) {
+  const onFilters = filterSummary(budget, f);
+  if (chips.length || onFilters.length) {
     const row = h("div", { class: "tx-chips" });
     for (const chip of chips) {
       const kind = chip.type.startsWith("amount") ? "amount" : chip.type;
@@ -163,17 +165,24 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
         h("button", { type: "button", text: "×", "aria-label": `Remove ${chip.label}`, onclick: () => removeChip(chip.id) }),
       ));
     }
+    const blank = blankTxFilters();
+    for (const on of onFilters) {
+      row.append(h("span", { class: "tx-chip filter" },
+        h("button", { type: "button", class: "tx-chip-open", text: on.label, onclick: () => openTxFilters(ctx) }),
+        h("button", { type: "button", text: "×", "aria-label": `Remove ${on.label}`, onclick: () => {
+          ctx.ui.txFilter = { ...ctx.ui.txFilter, ...Object.fromEntries(on.keys.map((k) => [k, blank[k]])) };
+          ctx.render();
+        } }),
+      ));
+    }
     row.append(h("button", { class: "tx-chip-clear", type: "button", text: "Clear all", onclick: clearAllFilters }));
     root.append(row);
   }
-
-  if (ctx.ui.showTxFilters) root.append(txFilterPanel(ctx, budget, f, clearAllFilters));
 
   if (attentionAll.length) {
     const filterAttn = () => {
       ctx.ui.txFilter = { ...blankTxFilters(), categoryId: UNCONFIRMED_FILTER };
       ctx.ui.txQuery = "";
-      ctx.ui.showTxFilters = true;
       ctx.render();
     };
     root.append(h("div", { class: "tx-attn-row" },
