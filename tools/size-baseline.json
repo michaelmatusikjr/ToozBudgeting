@@ -1,8 +1,4 @@
 {
- "js/actionMenu.js#comments": {
-  "max": 0.183,
-  "reason": "over 10% before the rule; trim when the file is next changed"
- },
  "js/bankmap.js#comments": {
   "max": 0.116,
   "reason": "over 10% before the rule; trim when the file is next changed"

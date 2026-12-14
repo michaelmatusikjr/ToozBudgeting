@@ -5,6 +5,7 @@ import { deviceGet, deviceSet } from "../../store.js";
 import { requestPermission, scheduleLocal } from "../../notify.js";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../../pwa.js";
 import { openWhatsNew } from "../../whatsnew.js";
+import { DEFAULT_SIDE } from "../../actionMenu.js";
 import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../../account.js";
 import { bankSection, openBankSheet } from "../bank.js";
 import { householdSection, avatar } from "../household.js";
@@ -257,17 +258,17 @@ function editLocalName(ctx, user, nameBox, current) {
   input.focus();
 }
 
-/** Settings › This device: time zone and which side the Budget page's swipe menu opens on. */
+/** Settings › This device: time zone and which corner holds the Budget page's + button. */
 async function deviceSection(ctx) {
   const tz = getTimeZone().replace(/_/g, " ");
-  const sideSel = h("select", { class: "input set-row-sel", "aria-label": "Budget actions menu side" });
-  for (const [v, t] of [["left", "Left side"], ["right", "Right side"]]) sideSel.append(h("option", { value: v, text: t }));
-  sideSel.value = (await deviceGet("actionSide")) || "left";
+  const sideSel = h("select", { class: "input set-row-sel", "aria-label": "Budget + button corner" });
+  for (const [v, t] of [["right", "Bottom right"], ["left", "Bottom left"]]) sideSel.append(h("option", { value: v, text: t }));
+  sideSel.value = (await deviceGet("actionSide")) || DEFAULT_SIDE;
   sideSel.addEventListener("change", async () => { await deviceSet("actionSide", sideSel.value); ctx.ui.actionSide = sideSel.value; toast("Saved"); });
   return setSec("This device", h("div", { class: "set-card set-rows" },
     h("div", { class: "set-row" },
-      h("span", { class: "set-row-l" }, h("span", { text: "Swipe menu" }),
-        infoBtn("Budget actions menu", "On the Budget page, swipe sideways anywhere for Transaction, Category, Group, Goals and Assign. Swipe right to open it on the left, or swipe left to open it on the right. Keep holding and move your thumb up or down to turn it; let go on an action to run it, or let go first and tap.")),
+      h("span", { class: "set-row-l" }, h("span", { text: "Budget + button" }),
+        infoBtn("Budget + button", "On the Budget page, tap the + button for Add transaction, Auto-Assign, Add category, Add group and History, then tap one. Or press the button, slide onto an action and let go. Pick the corner that suits your thumb.")),
       sideSel,
     ),
     h("div", { class: "set-row" },

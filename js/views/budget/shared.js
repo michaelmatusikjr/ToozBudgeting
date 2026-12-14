@@ -1,7 +1,7 @@
 // Budget screen helpers: goal text, activity colors, note peek, Add Group and the row reorder drag.
 import { h, openSheet, field, textInput, isTouchUi, btnRow } from "../../ui.js";
 import { deviceGet } from "../../store.js";
-import { bindActionMenu, DEFAULT_SIDE } from "../../actionMenu.js";
+import { DEFAULT_SIDE } from "../../actionMenu.js";
 import { fmt, fmtSigned } from "../../util.js";
 import { getGoalMetrics } from "../../calc.js";
 import { addGroup, placeGroup, placeCategory } from "../../mutate.js";
@@ -58,21 +58,15 @@ export function totalGoalNeeded(cats, snap, month) {
   }, 0);
 }
 
-let actionsBound = false;
-/** One page-wide listener: a sideways swipe anywhere on the Budget page (not the tab bar, not over a sheet) opens the menu. */
-export function bindBudgetActionsOnce(ctx) {
+/** The + button's corner (Settings › This device). Loaded once; a saved corner re-renders the page. */
+export function actionSide(ctx) {
   if (!ctx.ui.actionSideLoaded) {
     ctx.ui.actionSideLoaded = true;
-    deviceGet("actionSide").then((v) => { ctx.ui.actionSide = v === "right" || v === "left" ? v : DEFAULT_SIDE; });
+    deviceGet("actionSide").then((v) => {
+      if ((v === "left" || v === "right") && v !== DEFAULT_SIDE) { ctx.ui.actionSide = v; ctx.render(); }
+    });
   }
-  if (actionsBound) return;
-  actionsBound = true;
-  bindActionMenu(document, {
-    getSide: () => ctx.ui.actionSide || DEFAULT_SIDE,
-    getItems: () => ctx.ui.budgetActions || [],
-    blocked: (t) => ctx.nav !== "budget" || !!ctx.ui.reorderMode || document.body.classList.contains("modal-open")
-      || !!document.querySelector(".sheet, .modal, .pad-overlay") || !!(t instanceof Element && t.closest(".tabs, input, textarea, select")),
-  });
+  return ctx.ui.actionSide || DEFAULT_SIDE;
 }
 
 export const ROLLOVER_OPTS = [

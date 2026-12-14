@@ -380,6 +380,52 @@ await step("34-sign-out-from-settings", async () => {
   if (await page.getByText("Couldn’t open").count()) throw new Error("signing out from Settings showed the error screen");
 });
 
+// Phone with touch: the Budget page's + button and its pop-out menu.
+const tp = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+tp.on("pageerror", (e) => errors.push(`page error (touch): ${e.message}`));
+await tp.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
+const tStep = async (name, fn) => {
+  try { await fn(); } catch (e) { errors.push(`${name}: ${e.message.split("\n")[0]}`); }
+  await tp.waitForTimeout(500);
+  await tp.screenshot({ path: join(shots, `${name}.png`) });
+};
+await tStep("50-touch-budget-fab", async () => {
+  await tp.goto(base, { waitUntil: "networkidle" });
+  await tp.getByRole("button", { name: "Try it on this device" }).click();
+  await tp.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(sample)) });
+  await tp.waitForTimeout(1500);
+  await tp.evaluate(() => { location.hash = "#budget"; });
+  await tp.locator(".am-fab").waitFor({ timeout: 4000 });
+  const m = await tp.evaluate(() => {
+    const f = document.querySelector(".am-fab").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect();
+    const tot = document.querySelector(".bud-totals")?.getBoundingClientRect();
+    return { above: f.bottom <= t.top, clearTotals: !tot || f.bottom <= tot.top || f.top >= tot.bottom, right: Math.round(innerWidth - f.right), bar: !!document.querySelector(".bud-actbar") };
+  });
+  console.log(`::notice::touch budget: + button ${m.right}px from the right edge, above the tab bar ${m.above}, clear of the totals bar ${m.clearTotals}`);
+  if (!m.above) throw new Error("the + button covers the tab bar");
+  if (m.bar) throw new Error("the desktop button row shows on a touch phone");
+});
+await tStep("51-touch-fab-open", async () => {
+  await tp.locator(".am-fab").first().tap();
+  await tp.waitForTimeout(600);
+  const m = await tp.evaluate(() => [...document.querySelectorAll(".am-stack .am-item")].map((b) => {
+    const r = b.getBoundingClientRect();
+    return { t: b.innerText.trim(), in: r.left >= 0 && r.right <= innerWidth && r.top >= 0, o: getComputedStyle(b).opacity };
+  }));
+  console.log(`::notice::touch budget menu: ${m.map((x) => x.t.replace(/\s+/g, " ")).join(" | ")}`);
+  if (m.length < 3) throw new Error(`the + menu shows ${m.length} actions`);
+  if (!/Transaction/.test(m[0].t)) throw new Error(`the action nearest the + button is "${m[0].t}"`);
+  if (m.some((x) => !x.in)) throw new Error("a + menu action runs off the screen");
+  if (m.some((x) => x.o !== "1")) throw new Error("a + menu action didn't finish popping in");
+});
+await tStep("52-touch-fab-action", async () => {
+  await tp.locator(".am-item", { hasText: "Category" }).tap();
+  await tp.waitForTimeout(500);
+  if (await tp.locator(".am-wrap").count()) throw new Error("the + menu stayed open after picking an action");
+  if (!(await tp.locator(".sheet").count())) throw new Error("Category from the + menu didn't open its sheet");
+});
+await tp.close();
+
 // First screen and join links, against a stand-in server. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
 pw.on("pageerror", (e) => errors.push(`page error (sign-in): ${e.message}`));

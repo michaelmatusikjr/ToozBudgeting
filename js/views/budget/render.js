@@ -7,7 +7,7 @@ import { setAssigned, planClawback, applyClawback, archiveCategory } from "../..
 import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
 import { goalBadgeInfo } from "../../goalbadge.js";
-import { activityClass, availableClass, bindBudgetActionsOnce, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
+import { activityClass, availableClass, actionSide, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, openNote } from "./category.js";
@@ -15,6 +15,7 @@ import { openFundGoals, openGroup, openLog } from "./sheets.js";
 import { openCategorySheet } from "./catsheet.js";
 import { openGroupHistory } from "./cathistory.js";
 import { firstStepsCard } from "./firststeps.js";
+import { actionFab } from "../../actionMenu.js";
 
 export function renderBudget(root, ctx) {
   const budget = ctx.budget();
@@ -38,7 +39,7 @@ export function renderBudget(root, ctx) {
   const totalActivity = Object.values(snap.activity).reduce((s, v) => s + Number(v), 0);
   const totalAvailable = (budget.categories || []).reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
 
-  // Actions live in the swipe menu (js/actionMenu.js): swipe sideways anywhere on the Budget page.
+  // Touch: a + button (js/actionMenu.js). Mouse: a row of buttons under the header.
   const actions = [];
   if (!ro) {
     actions.push(
@@ -51,9 +52,10 @@ export function renderBudget(root, ctx) {
     actions.push({ icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" });
   }
   if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
+  actions.sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
   ctx.ui.budgetActions = actions;
-  bindBudgetActionsOnce(ctx);
   const actBar = hoverUi() && !reorder && actions.length ? budgetActionBar(actions) : null;
+  const fab = !hoverUi() && !reorder && actions.length ? actionFab({ side: actionSide(ctx), getItems: () => ctx.ui.budgetActions || [] }) : null;
 
   // Goals short this month: tap to fund them from Ready to Assign or other categories; × hides it for this month.
   if (!ctx.ui.goalBannerLoaded) {
@@ -195,7 +197,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), cols, groups, archivedBox, totals, reorderDone));
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), cols, groups, archivedBox, fab ? h("div", { class: "am-fab-room" }) : null, totals, reorderDone, fab));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;
@@ -203,7 +205,6 @@ export function renderBudget(root, ctx) {
     if (cat) openCategory(ctx, cat);
   }
   maybeOpenExpiredGoals(ctx, ro);
-  maybeSwipeHint(ctx, root);
 }
 
 const BAR = { Transaction: "Add transaction", "Auto-Assign": "Auto-Assign", Category: "Add category", Group: "Add group", History: "History" };
@@ -211,28 +212,11 @@ const BAR_ORDER = Object.keys(BAR);
 
 /** With a mouse, the swipe menu's actions sit in one row of buttons pinned under the header. */
 function budgetActionBar(actions) {
-  const sorted = [...actions].sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
-  return h("div", { class: "bud-actbar", role: "toolbar", "aria-label": "Budget actions" }, ...sorted.map((a) => h("button", {
+  return h("div", { class: "bud-actbar", role: "toolbar", "aria-label": "Budget actions" }, ...actions.map((a) => h("button", {
     type: "button",
     class: `bud-abtn${a.label === "Transaction" ? " primary" : ""}`,
     onclick: () => a.run(),
   }, h("span", { class: "bud-abtn-ico", "aria-hidden": "true" }, ...artLabel(a.icon || "").filter((x) => x !== "")), h("span", { text: BAR[a.label] || a.label }))));
-}
-
-// The budget actions open with a sideways swipe; the first three times the Budget opens, a hand shows how.
-function maybeSwipeHint(ctx, root) {
-  if (ctx.ui.swipeHintDone || !isTouchUi() || !ctx.ui.budgetActions?.length) return;
-  ctx.ui.swipeHintDone = true;
-  deviceGet("swipeHintCount").then((n) => {
-    const count = Number(n) || 0;
-    if (count >= 3 || !root.isConnected) return;
-    deviceSet("swipeHintCount", count + 1);
-    const hint = h("div", { class: "swipe-hint", role: "status", onclick: () => hint.remove() },
-      h("span", { class: "swipe-hint-hand", "aria-hidden": "true", text: "👆" }),
-      h("span", { text: "Swipe sideways anywhere on this page for the menu: add a transaction, Auto-Assign and more." }));
-    root.append(hint);
-    setTimeout(() => hint.remove(), 6000);
-  });
 }
 
 function commitAssigned(ctx, cat, month, val, inp) {

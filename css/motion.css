@@ -1,0 +1,15 @@
+/* Shared motion: the pop-in style used wherever something appears (Budget + button menu first). */
+/* Add class "pop-in" (or "pop-out" to leave); set --pop-i to 0, 1, 2… to stagger a group. Tune the feel here only. */
+:root {
+  --pop-ease: cubic-bezier(.3, 1.45, .5, 1); --pop-dur: .34s; --pop-fade: .2s; --pop-step: 38ms;
+  --pop-from: translateY(18px) scale(.6); --pop-out-dur: .16s;
+}
+@keyframes pop-move { from { transform: var(--pop-from); } }
+@keyframes pop-fade { from { opacity: 0; } }
+@keyframes pop-leave { to { opacity: 0; transform: scale(.85); } }
+.pop-in {
+  animation: pop-move var(--pop-dur) var(--pop-ease) both, pop-fade var(--pop-fade) ease-out both;
+  animation-delay: calc(var(--pop-i, 0) * var(--pop-step));
+}
+.pop-out { animation: pop-leave var(--pop-out-dur) ease-in both; animation-delay: calc(var(--pop-i, 0) * var(--pop-step) / 3); }
+@media (prefers-reduced-motion: reduce) { .pop-in, .pop-out { animation-duration: .01s; animation-delay: 0s; } }
