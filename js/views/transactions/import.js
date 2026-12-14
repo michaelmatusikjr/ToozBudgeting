@@ -129,8 +129,8 @@ export function openImport(ctx) {
       };
 
       const paintSelect = () => {
-        setTitle("📥 Import Transactions");
-        const file = h("input", { class: "input", type: "file", accept: ".csv,text/csv" });
+        setTitle("📥 Import transactions");
+        const file = h("input", { class: "visually-hidden", type: "file", accept: ".csv,text/csv", tabindex: "-1", "aria-hidden": "true" });
         file.addEventListener("change", async () => {
           const f = file.files?.[0]; if (!f) return;
           const rows = parseCSV(await f.text());
@@ -140,8 +140,10 @@ export function openImport(ctx) {
           paint();
         });
         const kids = [
-          h("p", { class: "tx-import-lede", text: "Import a CSV export from your bank. You'll map the columns and review categories before anything is added." }),
-          field("CSV file", file),
+          h("p", { class: "tx-import-lede", text: "Import a CSV file from your bank. You'll match the columns and check categories before anything is added." }),
+          h("p", { class: "hint tx-import-banks", text: "Most banks and card companies offer one on their website, often under Statements or Download transactions. Any file with a date, a description and an amount (or separate debit and credit columns) works." }),
+          file,
+          btn(st.fileName ? "Choose a different file" : "Choose a CSV file", { kind: st.fileName ? "ghost" : "primary", block: true, onClick: () => file.click() }),
         ];
         if (st.fileName) kids.push(h("div", { class: "tx-import-fileok", text: `✓ ${st.fileName} — ${Math.max(0, st.rows.length - 1)} rows found` }));
         kids.push(searchableSel({

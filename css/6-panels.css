@@ -412,3 +412,5 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .tx-amt-mode .seg-btn { flex: 1; min-height: 40px; border: 0; background: transparent; color: var(--ink-2); font: 600 14px var(--font); border-radius: 8px; cursor: pointer; }
 .tx-amt-mode .seg-btn.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .tx-chip.filter .tx-chip-open { border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tx-import-banks { margin: 0 0 12px; }
