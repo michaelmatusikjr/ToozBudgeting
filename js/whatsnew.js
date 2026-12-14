@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.20.0",
-    slides: [
-      {
-        title: "A new selection toolbar.",
-        body: "When you press and hold a transaction, the tab bar at the bottom turns into a toolbar: Edit, Category, Account, Clear and Delete, with the count, Select all and Done above them. It no longer covers the transactions at the top of the list.",
-      },
-    ],
-  },
-  {
     version: "1.20.1",
     slides: [
       {
@@ -99,6 +90,15 @@ const RELEASES = [
   },
   {
     version: "1.24.3",
+    slides: [
+      {
+        title: "Fixes for signing in and out.",
+        body: "One tap on a budget in the sign-in budget list opens it. Signing out from Settings goes straight back to the first screen instead of an error page.",
+      },
+    ],
+  },
+  {
+    version: "1.24.4",
     slides: [
       {
         title: "Tidier on a computer.",

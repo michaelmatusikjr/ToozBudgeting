@@ -12,13 +12,9 @@ function logo(title = "ToozBudgeting") {
 }
 
 export function renderIdentity(root, ctx, { invite = null } = {}) {
-  root.append(h("main", { class: "gate" },
-    h("div", { class: "gate-inner" },
-      logo(),
-      h("div", { id: "gate-body" }),
-    ),
-  ));
-  const body = document.getElementById("gate-body");
+  // Keep the element itself: the page may be built off-screen, where getElementById finds nothing.
+  const body = h("div", { id: "gate-body" });
+  root.append(h("main", { class: "gate" }, h("div", { class: "gate-inner" }, logo(), body)));
   if (invite?.code) showJoin(body, ctx, invite.code);
   else if (invite) showInvite(body, ctx, invite.id);
   else showChoice(body, ctx);

@@ -3,7 +3,7 @@ import { h } from "../../ui.js";
 import { fmt, monthKey } from "../../util.js";
 import { globalFree } from "../../calc.js";
 import { BUDGET_ROLE_LABEL } from "../../account.js";
-import { budgetChoices } from "../../pickbudget.js";
+import { budgetChoices, pickerKey } from "../../pickbudget.js";
 import { newBudget } from "../settings/data.js";
 
 function roleOf(account, id) {
@@ -31,7 +31,7 @@ export function renderPicker(root, ctx) {
       h("span", { class: "pick-go", "aria-hidden": "true", text: "›" }),
     );
   };
-  root.append(h("main", { class: "gate gate-pick" },
+  root.append(h("main", { class: "gate gate-pick", "data-key": pickerKey(ctx.state, ctx.account) },
     h("div", { class: "gate-inner" },
       h("div", { class: "gate-brand" },
         h("img", { class: "gate-logo", src: "./icons/icon-192.png", alt: "", width: "64", height: "64" }),
