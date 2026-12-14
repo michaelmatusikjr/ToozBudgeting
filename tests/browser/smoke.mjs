@@ -423,6 +423,17 @@ await tStep("50-touch-budget-fab", async () => {
   console.log(`::notice::touch budget: + button ${m.right}px from the right edge, above the tab bar ${m.above}, clear of the totals bar ${m.clearTotals}`);
   if (!m.above) throw new Error("the + button covers the tab bar");
   if (m.bar) throw new Error("the desktop button row shows on a touch phone");
+  await tp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await tp.waitForTimeout(400);
+  const end = await tp.evaluate(() => {
+    const r = (sel) => [...document.querySelectorAll(sel)].pop()?.getBoundingClientRect();
+    const f = r(".am-fab"), t = r(".tabs"), tot = r(".bud-totals"), row = r(".bud-cat");
+    return { gap: Math.round(t.top - tot.bottom), overTotals: f.bottom > tot.top, overRow: !!row && row.bottom > f.top && row.right > f.left };
+  });
+  console.log(`::notice::touch budget, scrolled to the end: totals ${end.gap}px above the tab bar`);
+  if (Math.abs(end.gap) > 1) throw new Error(`at the end of the budget the totals bar floats ${end.gap}px above the tab bar`);
+  if (end.overTotals) throw new Error("the + button covers the totals bar");
+  if (end.overRow) throw new Error("at the end of the budget the + button covers the last row");
 });
 await tStep("51-touch-fab-open", async () => {
   await tp.locator(".am-fab").first().tap();

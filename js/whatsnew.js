@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.24.0",
-    slides: [
-      {
-        title: "Choose your budget when you sign in.",
-        body: "When you sign in on a phone or computer and your household has two or more budgets, a page asks which one to open. Each budget shows your role and its Ready to Assign. After that the app opens the budget you used last, and you can switch any time in Settings › Budgets. With one budget, it opens right away.",
-      },
-    ],
-  },
-  {
     version: "1.24.1",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "Everything pops in.",
         body: "Screens, sheets, menus, alerts and toasts now spring into place with the same pop as the + button's actions, one row after another, so you can see what just appeared. It only happens when something first shows up, never while your budget syncs or updates, and it's skipped when your phone's Reduce Motion setting is on.",
+      },
+    ],
+  },
+  {
+    version: "1.27.1",
+    slides: [
+      {
+        title: "A tidier end to the Budget page.",
+        body: "On your phone, the totals bar now rests right on the tab bar when you scroll to the bottom, and the + button sits just above the totals instead of covering them. The last category row stays clear of the button.",
       },
     ],
   },

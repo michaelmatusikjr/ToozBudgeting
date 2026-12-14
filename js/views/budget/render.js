@@ -180,7 +180,8 @@ export function renderBudget(root, ctx) {
   }
 
   const actNet = round2(-totalActivity);
-  const totals = h("div", { class: "bud-totals" },
+  // The + button rides on the totals bar, so it always sits just above it and never covers it.
+  const totals = h("div", { class: "bud-totals" }, fab,
     h("div", { class: "bud-totals-row" },
       h("div", { class: "bud-tot" },
         h("span", { class: "bud-tot-k", text: "Budgeted " }),
@@ -197,7 +198,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), cols, groups, archivedBox, fab ? h("div", { class: "am-fab-room" }) : null, totals, reorderDone, fab));
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), cols, groups, archivedBox, fab ? h("div", { class: "am-fab-room" }) : null, totals, reorderDone));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;

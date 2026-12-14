@@ -20,3 +20,6 @@ Mick asked for the same pop everywhere things appear. `js/ui/motion.js` does it 
 - `openSheet` pops the sheet up from its bottom edge and staggers its contents; `toast` and `openContextMenu` pop too (small items grow from 60%).
 - `popIn` takes `pop-in` off after the move ends, because a held animation would override a swiped row's transform. `.pop-row` (rows, scale .92) and `.sheet.pop-in` (rise 36 px) tune `--pop-from` in `css/motion.css`.
 - Unit test `tests/motion.test.mjs`; smoke step `22b-pop-in` checks rows pop, the classes come off, and reduce motion skips it.
+
+## 1.27.1 (Dec 14): the bottom of the Budget page
+Mick's iPhone showed the totals floating ~40 px above the tab bar (`.view` bottom padding is `--tabh` + 24 px, more than the real tab bar) with the + button over the Available total. Now `.view:has(> .bud-view)` pads exactly `--tabs-h` (0 on desktop), the + button lives inside `.bud-totals` (absolute, 10 px above it), and `.am-fab-room` is 78 px so the last row ends above the button. Smoke step 50 scrolls to the end and checks all three.

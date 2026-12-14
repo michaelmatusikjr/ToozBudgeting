@@ -48,7 +48,11 @@
 .am-fab:active { transform: scale(.92); }
 .am-fab.open { opacity: 0; }
 .am-plus { font-size: 30px; line-height: 1; font-weight: 400; display: block; transition: transform .32s var(--pop-ease); }
-.am-fab-room { height: 72px; }
+.bud-totals > .am-fab { position: absolute; bottom: calc(100% + 10px); }
+.am-fab-room { height: 78px; } /* the + button's own space at the end of the list, so it covers no row */
+/* The view's bottom padding equals the tab bar, so the sticky totals rests on it at the end with no gap. */
+.view:has(> .bud-view) { padding-bottom: var(--tabs-h, calc(var(--tabh) + env(safe-area-inset-bottom))); }
+@media (min-width: 960px) { .view:has(> .bud-view) { padding-bottom: 0; } }
 .am-wrap { position: fixed; inset: 0; z-index: 70; }
 .am-scrim { position: absolute; inset: 0; background: rgba(10,12,20,.34); animation: pop-fade .2s ease-out both; }
 .am-wrap.closing .am-scrim { animation: pop-unfade .2s ease-in both; }
