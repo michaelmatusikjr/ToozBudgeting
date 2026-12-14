@@ -13,6 +13,7 @@ import { payeeSettingsCard } from "../payees.js";
 import { getTimeZone } from "../../time.js";
 import { appearanceSection } from "./appearance.js";
 import { bankPushControl, budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
+import { syncStatus } from "../../sync.js";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();
@@ -217,6 +218,11 @@ function accountCard(ctx, user, signedIn, me) {
   return wrap;
 }
 
+function unsyncedWarning() {
+  const n = syncStatus().pending;
+  return n ? `${n.toLocaleString("en-US")} change${n === 1 ? " on this device hasn’t" : "s on this device haven’t"} reached your household yet. Sign out now and ${n === 1 ? "it stays" : "they stay"} only here. ` : "";
+}
+
 function logOutButton(ctx, user, signedIn) {
   return btn(signedIn ? "Sign out of this device" : "Back to sign in", {
     kind: "ghost danger",
@@ -224,7 +230,7 @@ function logOutButton(ctx, user, signedIn) {
     onClick: () => confirmDialog({
       title: signedIn ? "Sign out?" : "Back to sign in?",
       message: signedIn
-        ? "This device stops syncing with your household. The budget stays on this device until you sign in again."
+        ? unsyncedWarning() + "This device stops syncing with your household. The budget stays on this device until you sign in again."
         : "The budget stays on this device. Choose Try it on this device on the first screen to come back to it.",
       confirm: signedIn ? "Sign out" : "Back to sign in",
       danger: true,

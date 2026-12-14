@@ -424,3 +424,9 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .overrun-table span:not(:nth-child(3n+1)) { text-align: right; }
 .overrun-table .oh { font-size: 12px; color: var(--muted); }
 .overrun-table .over { color: var(--danger); font-weight: 600; }
+
+/* Offline / waiting-to-sync line under the header (js/netline.js). */
+.hdr-net { padding: 0 12px 5px; text-align: center; font-size: 11px; color: var(--on-navy-soft); }
+.hdr-net[hidden] { display: none; }
+.hdr-net::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; border-radius: 50%; background: currentColor; opacity: 0.75; vertical-align: middle; }
+@media (min-width: 960px) { .hdr-net { font-size: 13.5px; padding: 0 32px 10px; } }

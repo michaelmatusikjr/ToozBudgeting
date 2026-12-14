@@ -3,6 +3,7 @@
  */
 import { h, btn, openSheet, field, toast, btnRow } from "../ui.js";
 import { formatTime } from "../time.js";
+import { deviceGet, deviceSet } from "../store.js";
 import { fmt } from "../util.js";
 import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js";
 import { activityEmoji } from "../activityfmt.js";
@@ -65,6 +66,19 @@ export function activityBudgets(ctx) {
   return (ctx.state?.budgets || []).filter((b) => canManageBudgetAccess(ctx.account, b.id));
 }
 
+const ACT_CACHE = "activityCache";
+const ACT_KEEP = 8;
+const ACT_EVENTS = 100;
+/** The last few activity lists stay on this device, so Activity still shows something offline. */
+async function keepForOffline(key, events, people) {
+  const all = { ...((await deviceGet(ACT_CACHE)) || {}) };
+  delete all[key];
+  all[key] = { at: Date.now(), events: events.slice(0, ACT_EVENTS), people };
+  const keys = Object.keys(all);
+  for (const k of keys.slice(0, Math.max(0, keys.length - ACT_KEEP))) delete all[k];
+  await deviceSet(ACT_CACHE, all);
+}
+
 /** Merge pages from several budgets, newest first. */
 export function mergeEvents(lists) {
   return lists.flat().sort((x, y) => Number(y.at || 0) - Number(x.at || 0));
@@ -82,16 +96,22 @@ export function openActivity(ctx, scope) {
   let events = [];
   let cursors = {}; // budgetId → { next, more }
   let people = [];
+  let savedAt = null;
   const title = person ? `📜 Activity — ${person.name || person.email}` : `📜 Activity — ${budget?.name || "Budget"}`;
   openSheet({
     title,
     body: (host) => {
       const budgetsInView = () => (filters.budgetId ? allowed.filter((b) => b.id === filters.budgetId) : allowed);
+      const offlineCopy = async () => {
+        const saved = (await deviceGet(ACT_CACHE))?.[JSON.stringify(filters)];
+        if (!saved) { host.replaceChildren(h("p", { class: "error", text: "Activity needs a connection." })); return; }
+        events = saved.events; people = saved.people || people; cursors = {};
+        savedAt = saved.at;
+        render();
+      };
       const paint = async ({ append = false } = {}) => {
-        if (typeof navigator !== "undefined" && navigator.onLine === false) {
-          host.replaceChildren(h("p", { class: "error", text: "Activity needs a connection." }));
-          return;
-        }
+        savedAt = null;
+        if (typeof navigator !== "undefined" && navigator.onLine === false) { await offlineCopy(); return; }
         if (!budgetsInView().length) {
           host.replaceChildren(h("p", { class: "hint", text: "You can see activity for budgets you own. A household owner can see every budget." }));
           return;
@@ -110,8 +130,10 @@ export function openActivity(ctx, scope) {
             return (page.events || []).map((ev) => ({ ...ev, budgetId: b.id, budgetName: b.name }));
           }));
           events = mergeEvents([append ? events : [], ...pages]);
+          if (!append) keepForOffline(JSON.stringify(filters), events, people);
         } catch (e) {
-          const offline = e.code === "OFFLINE" || /offline|connection/i.test(e.message || "");
+          const offline = e.status === 0 || e.code === "OFFLINE" || /offline|connection/i.test(e.message || "");
+          if (offline && !append) { await offlineCopy(); return; }
           host.replaceChildren(h("p", { class: "error", text: offline ? "Activity needs a connection." : e.message }));
           return;
         }
@@ -172,6 +194,7 @@ export function openActivity(ctx, scope) {
             } catch (e) { toast(e.message); }
           } }));
         }
+        if (savedAt) kids.push(h("p", { class: "hint", text: `You’re offline. This is the activity from ${activityWhen(savedAt)}.` }));
         if (!events.length) kids.push(h("p", { class: "hint", text: "No activity matches these filters." }));
         const showBudget = !one;
         const list = h("div", { class: "act-list" });

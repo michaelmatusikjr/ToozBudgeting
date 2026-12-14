@@ -41,6 +41,7 @@ const SHELL = [
   "./js/pickbudget.js",
   "./js/push.js",
   "./js/pullsync.js",
+  "./js/netline.js",
   "./js/pwa.js",
   "./js/spender.js",
   "./js/store.js",
@@ -120,8 +121,15 @@ const SHELL = [
   "./icons/apple-touch-icon.png",
 ];
 
+// A slow or half-working connection (one bar, Wi-Fi with no internet) can hold a request for a minute or more.
+// After NET_WAIT_MS the app opens from this device's copy instead, and that whole page load keeps using it, so a
+// page never mixes files from two versions.
+const NET_WAIT_MS = 3000;
+const fromCache = new Set();
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  // "reload" skips the browser's HTTP cache, so the saved copy is one version throughout.
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))));
 });
 
 self.addEventListener("activate", (event) => {
@@ -143,29 +151,61 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // The bank-return and Safari connect pages always come straight from the network, never from this cache.
   if (/\/(oauth|connect)\.html$/.test(url.pathname)) return;
-  event.respondWith(networkFirst(req));
+  event.respondWith(respond(event));
 });
 
-async function networkFirst(req) {
+async function cachedCopy(cache, req) {
+  const clean = new URL(req.url);
+  clean.search = "";
+  const hit = (await cache.match(req, { ignoreVary: true })) || (await cache.match(clean.toString(), { ignoreVary: true }));
+  if (hit || req.mode !== "navigate") return hit;
+  return (await cache.match("./index.html")) || (await cache.match("./"));
+}
+
+// Safari won't open a page from a redirected response, so a navigation keeps only the final page.
+async function plain(res) {
+  if (!res.redirected) return res;
+  return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
+async function respond(event) {
+  const req = event.request;
   const cache = await caches.open(CACHE);
-  const cleanUrl = new URL(req.url);
-  cleanUrl.search = "";
-  const clean = new Request(cleanUrl.toString());
-  try {
-    const res = await fetch(new Request(req, { cache: "no-cache" }));
-    if (res && res.ok) {
-      cache.put(req, res.clone());
-      cache.put(clean, res.clone());
-    }
-    return res;
-  } catch {
-    const hit = (await cache.match(req)) || (await cache.match(clean));
+  const nav = req.mode === "navigate";
+  if (!nav && fromCache.has(event.clientId)) {
+    const hit = await cachedCopy(cache, req);
     if (hit) return hit;
-    if (req.mode === "navigate") {
-      const home = await cache.match("./index.html");
-      if (home) return home;
-    }
-    return new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
+  }
+  const page = event.resultingClientId;
+  if (nav) fromCache.delete(page);
+  const clean = new URL(req.url);
+  clean.search = "";
+  // A navigation Request can't be copied with new options, so it is fetched by its address.
+  const net = (nav ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(new Request(req, { cache: "no-cache" })))
+    .then((res) => (nav ? plain(res) : res))
+    .then((res) => {
+      if (res && res.ok && res.type !== "opaque") {
+        cache.put(clean.toString(), res.clone());
+        if (req.url !== clean.toString()) cache.put(req.url, res.clone());
+      }
+      return res;
+    });
+  event.waitUntil(net.catch(() => {}));
+  const SLOW = {};
+  let timer;
+  const wait = new Promise((ok) => { timer = setTimeout(() => ok(SLOW), NET_WAIT_MS); });
+  const saved = async () => {
+    const hit = await cachedCopy(cache, req);
+    if (hit && nav && page) fromCache.add(page);
+    return hit;
+  };
+  try {
+    const first = await Promise.race([net, wait]);
+    if (first !== SLOW) { clearTimeout(timer); return first; }
+    return (await saved()) || (await net);
+  } catch {
+    clearTimeout(timer);
+    return (await saved()) || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
   }
 }
 

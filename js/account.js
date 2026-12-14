@@ -6,6 +6,7 @@ import { deviceGet, deviceSet } from "./store.js";
 
 export const SERVER_DEFAULT = "https://toozbudgeting-bank.michael-matusik-jr.workers.dev";
 const GIS_SRC = "https://accounts.google.com/gsi/client";
+const API_WAIT_MS = 30000;
 const listeners = new Set();
 
 export function onAccountChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -41,11 +42,15 @@ export async function api(method, path, body, { auth = true, token } = {}) {
     headers.Authorization = "Bearer " + t;
   }
   let res;
+  // A half-working connection can hold a request for minutes; giving up keeps sync from looking busy forever.
+  // Resending is safe: the server keeps one copy of each record by its id.
+  const stop = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = stop && setTimeout(() => stop.abort(), API_WAIT_MS);
   try {
-    res = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), mode: "cors" });
+    res = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), mode: "cors", signal: stop?.signal });
   } catch { throw new ApiError(0, navigator.onLine ? "Can’t reach the sync server (NETWORK)" : "You’re offline (OFFLINE)", { code: navigator.onLine ? "NETWORK" : "OFFLINE" }); }
   let data = null;
-  try { data = await res.json(); } catch { /* empty */ }
+  try { data = await res.json(); } catch { /* empty */ } finally { clearTimeout(timer); }
   if (!res.ok) {
     if (auth && (res.status === 401 || data?.code === "REMOVED")) await markSignedOut(data?.error);
     const code = data?.code || (data?.error ? null : `HTTP_${res.status}`);
@@ -160,6 +165,7 @@ export async function signOut() {
     }
   } catch { /* ignore */ }
   try { await api("POST", "/auth/logout", {}); } catch { /* already gone */ }
+  await deviceSet("activityCache", null);
   await saveAccount(null);
 }
 

@@ -422,6 +422,8 @@ export async function pendingRecords() {
   } catch { return []; }
 }
 
+export async function pendingCount() { return (await pendingRecords()).length; }
+
 export const REFUSED_RETRY_MS = 60 * 60 * 1000;
 
 /** The server refused these. They stay pending, but wait REFUSED_RETRY_MS before being sent again unless they change. */

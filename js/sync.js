@@ -8,14 +8,14 @@
  * category), so two people editing different things never collide.
  */
 import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js";
-import { pendingRecords, markPushed, markRefused, refusedCount, applyRemote, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js";
+import { pendingRecords, pendingCount, markPushed, markRefused, refusedCount, applyRemote, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js";
 
 const PUSH_BYTES = 350 * 1024;
 const PUSH_MAX = 800;
 const EVERY_MS = 60000;
 const AFTER_EDIT_MS = 1500;
 
-const status = { busy: false, lastSyncAt: null, error: null, uploaded: 0, total: 0, refused: 0 };
+const status = { busy: false, lastSyncAt: null, error: null, uploaded: 0, total: 0, refused: 0, pending: 0, offline: false };
 const listeners = new Set();
 export const syncStatus = () => ({ ...status });
 export function onSyncChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -32,9 +32,35 @@ export function syncNow(ctx) {
       let out;
       do { again = false; out = await syncInner(ctx); } while (again);
       return out;
-    } finally { running = null; }
+    } finally { running = null; refreshPending(); }
   })();
   return running;
+}
+
+const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+let pendTimer = null;
+/** How many changes on this device the server doesn't have yet, and whether the device is offline (the header line). */
+export function refreshPending() {
+  clearTimeout(pendTimer);
+  pendTimer = setTimeout(async () => {
+    const n = (await account())?.token ? await pendingCount() : 0;
+    const offline = isOffline();
+    if (n !== status.pending || offline !== status.offline) { status.pending = n; status.offline = offline; emit(); }
+  }, 250);
+}
+
+// Right after the connection returns the network often isn't usable yet, so a sync that couldn't reach the server
+// is tried again soon rather than only at the next minute tick.
+const RETRY_S = [4, 12, 30];
+let retryN = 0;
+let retryTimer = null;
+function attempt(ctx) {
+  return syncNow(ctx).then((out) => { retryN = 0; return out; }, (e) => {
+    if (e?.status === 0 && !isOffline() && retryN < RETRY_S.length) {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => attempt(ctx), RETRY_S[retryN++] * 1000);
+    }
+  });
 }
 
 function chunks(list) {
@@ -71,7 +97,7 @@ async function firstLink(ctx, a) {
 async function syncInner(ctx) {
   let a = await account();
   if (!a?.token) return { skipped: "signed-out" };
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return { skipped: "offline" };
+  if (isOffline()) return { skipped: "offline" };
   status.busy = true; status.error = null; emit();
   try {
     if (!a.linked) { await firstLink(ctx, a); a = await account(); }
@@ -144,12 +170,14 @@ let started = false;
 let timer = null;
 let editTimer = null;
 export function startAutoSync(ctx) {
-  const run = () => syncNow(ctx).catch(() => { /* shown in Settings */ });
+  const run = () => { retryN = 0; return attempt(ctx); };
   run();
+  refreshPending();
   if (started) return;
   started = true;
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") run(); });
-  window.addEventListener("online", run);
+  window.addEventListener("online", () => { refreshPending(); run(); });
+  window.addEventListener("offline", refreshPending);
   window.addEventListener("focus", run);
   timer = setInterval(() => { if (document.visibilityState === "visible") run(); }, EVERY_MS);
   // Sync when this device signs in (a new token), not on every account save: syncing itself saves the
@@ -168,7 +196,8 @@ export function startAutoSync(ctx) {
 /** Called after every local change; pushes a moment later so quick edits go up together. */
 export function syncSoon(ctx) {
   clearTimeout(editTimer);
-  editTimer = setTimeout(async () => { if ((await account())?.token) syncNow(ctx).catch(() => {}); }, AFTER_EDIT_MS);
+  refreshPending();
+  editTimer = setTimeout(async () => { if ((await account())?.token) attempt(ctx); }, AFTER_EDIT_MS);
 }
 
 export async function preSyncBackup() { return deviceGet("preSyncBackup"); }

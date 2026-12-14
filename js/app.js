@@ -27,6 +27,7 @@ import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderSho
 import { popScreen } from "./ui/motion.js";
 import { trackHeight } from "./app/layout.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
+import { netLine } from "./netline.js";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
@@ -421,6 +422,7 @@ async function paintInner() {
   );
   const top = h("header", { class: "topbar" },
     h("div", { class: "hdr-row" }, bell, refreshButton(ctx), center, rtaBox),
+    netLine(ctx),
     (ctx.nav === "budget" && ahead > 0.001)
       ? h("div", { class: "hdr-ahead" }, art("calendar"), ` ${fmt(ahead)} assigned in future months`)
       : null,

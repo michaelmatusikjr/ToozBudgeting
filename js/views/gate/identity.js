@@ -47,7 +47,7 @@ export function renderLoading(root, text) {
   root.append(h("main", { class: "gate gate-loading" },
     h("div", { class: "gate-inner" },
       logo(),
-      h("div", { class: "gate-load-text", text: text || "Loading…" }),
+      h("div", { class: "gate-load-text", text: text || (navigator.onLine === false ? "You’re offline. Your budgets load once you’re back online." : "Loading…") }),
     ),
   ));
 }
