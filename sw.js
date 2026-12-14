@@ -13,6 +13,7 @@ const SHELL = [
   "./js/account.js",
   "./js/login.js",
   "./js/activityfmt.js",
+  "./js/goalbadge.js",
   "./js/app.js",
   "./js/app/panels.js",
   "./js/bankmap.js",
