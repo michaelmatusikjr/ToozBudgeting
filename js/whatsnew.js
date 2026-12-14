@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.11.0",
-    slides: [
-      {
-        title: "A notification for each new transaction.",
-        body: "Turn on Settings › Notifications › New bank transactions. Each new bank transaction sends a notification with the payee, amount and account, even with the app closed, and the app icon counts them until you open the app. You only hear about accounts in budgets you can see. Needs the Home Screen app on iPhone.",
-      },
-      {
-        title: "New swipes on Transactions.",
-        body: "Swipe left: Delete, and Clear or Unclear on the outside (swipe all the way to clear). Swipe right: Edit, and Details on the outside. Details shows everything about a transaction: account, category, splits, note, status, where it came from, the payee's original name from before a merge, and, if you own the budget or the household, who added and changed it and what they changed.",
-      },
-    ],
-  },
-  {
     version: "1.11.1",
     slides: [
       {
@@ -147,6 +134,19 @@ const RELEASES = [
       {
         title: "A new budget gets a First steps card.",
         body: "It walks you through assigning money, adding a transaction and setting a goal. You can hide it with the ✕. The app also has dozens of smaller fixes to wording, spacing and touch targets.",
+      },
+    ],
+  },
+  {
+    version: "1.18.0",
+    slides: [
+      {
+        title: "Fix transactions is quicker.",
+        body: "The yellow notice on Transactions is one slim line now. Tap it to open Fix transactions. Tap ✓ beside a suggested category to keep it, or Confirm all to keep every suggestion at once. Tap a category to pick another from the full list, with search and what's Available in each.",
+      },
+      {
+        title: "Focus outlines fit.",
+        body: "The green outline around the box you're in now sits inside its edge, so it's never cut off. The Needs a category filter chip is easier to read.",
       },
     ],
   },

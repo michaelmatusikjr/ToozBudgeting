@@ -18,3 +18,6 @@ Server 2.5.0 needs a deploy (with a restore point) before the batch 4 app ships:
 
 ## Released (Dec 14, 2026)
 Server 2.5.0 deployed with a D1 restore point (bookmark in the Deploy server run's notices), then app 1.17.0 shipped all four batches.
+
+## Fix transactions rework (Dec 14, 2026, app 1.18.0)
+Mick's feedback after 1.17.0. The attention notice is one slim button that opens Fix transactions (the separate Fix button is gone). The sheet uses the searchable picker with each category's Available (`searchableSel` with `noteOnTrigger`), a ✓ per suggestion and Confirm all (2+). Picking the suggested category confirms it: a native select fired no change for it, so suggestions couldn't be confirmed before. Focus rings are inset app-wide (`:focus-visible` offset -2px) because scrolling sheets and rounded cards clipped them. The `filter` chip got a background. Smoke steps 26-28 cover the sheet.
