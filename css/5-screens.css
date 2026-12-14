@@ -232,3 +232,6 @@
 .gate-signin { text-align: center; }
 .gate-h { font-size: 18px; font-weight: 800; color: var(--navy-ink); margin: 0 0 2px; }
 .pay-back { display: inline-block; margin: 0 0 6px; }
+.gate-more { margin-top: 10px; text-align: center; }
+.gate-more summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 12px; min-height: 44px; }
+.gate-more .btn { margin-top: 6px; }

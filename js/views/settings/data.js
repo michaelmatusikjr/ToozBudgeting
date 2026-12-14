@@ -234,21 +234,6 @@ export function factoryReset(ctx) {
   });
 }
 
-function upgrade(ctx, user) {
-  const name = textInput({ value: user?.displayName?.startsWith("Guest-") ? "" : (user?.displayName || "") });
-  const email = textInput({ type: "email", placeholder: "you@example.com" });
-  const pass = textInput({ type: "password", placeholder: "At least 6 characters" });
-  const err = h("p", { class: "error", text: "" });
-  const sheet = openSheet({ title: "Save an account", body: (host) => {
-    host.append(field("Display name", name), field("Email", email), field("Password", pass), err,
-      btn("Save on this device", { block: true, onClick: () => {
-        if (!name.value.trim() || !email.value.includes("@") || pass.value.length < 6) { err.textContent = "Name, a valid email, and a 6+ character password are required."; return; }
-        ctx.saveUser({ ...user, displayName: name.value.trim(), email: email.value.trim(), passwordHash: pass.value, isGuest: false });
-        sheet.close();
-      }}));
-  }});
-}
-
 /** Settings › Notifications: "New bank transactions" (closed-app Web Push from the bank server, per device). */
 export async function bankPushControl(ctx) {
   const st = await bankPushStatus();

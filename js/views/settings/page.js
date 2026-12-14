@@ -220,15 +220,15 @@ function accountCard(ctx, user, signedIn, me) {
 }
 
 function logOutButton(ctx, user, signedIn) {
-  return btn(signedIn ? "Sign out of this device" : "Log out", {
+  return btn(signedIn ? "Sign out of this device" : "Back to sign in", {
     kind: "ghost danger",
     block: true,
     onClick: () => confirmDialog({
-      title: signedIn ? "Sign out?" : "Log out?",
+      title: signedIn ? "Sign out?" : "Back to sign in?",
       message: signedIn
         ? "This device stops syncing with your household. The budget stays on this device until you sign in again."
-        : "This ends the session on this device. The budget stays here so you can log in again.",
-      confirm: signedIn ? "Sign out" : "Log out",
+        : "The budget stays on this device. Choose Try it on this device on the first screen to come back to it.",
+      confirm: signedIn ? "Sign out" : "Back to sign in",
       danger: true,
       onConfirm: async () => {
         if (signedIn) { await signOut(); ctx.accountSignedOut(); }
