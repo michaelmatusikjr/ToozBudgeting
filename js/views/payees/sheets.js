@@ -133,6 +133,7 @@ export function openMerge(ctx, preset) {
         const originals = names.flatMap((n) => originalsForCanonical(ctx.budget(), n));
         ctx.updateBudget((b) => setCanonical(b, [...new Set(originals)], finalCanonical));
         ctx.ui.selectedPayees = new Set();
+        ctx.ui.payeeSelecting = false;
         sheet.close();
       }});
       const sync = () => {

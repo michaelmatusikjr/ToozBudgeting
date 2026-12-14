@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.11.1",
-    slides: [
-      {
-        title: "Details shows the original payee.",
-        body: "In a transaction’s Details, the Payee section now shows the name this transaction had before its payee was merged, instead of every name merged into that payee.",
-      },
-    ],
-  },
-  {
     version: "1.12.0",
     slides: [
       {
@@ -147,6 +138,19 @@ const RELEASES = [
       {
         title: "Focus outlines fit.",
         body: "The green outline around the box you're in now sits inside its edge, so it's never cut off. The Needs a category filter chip is easier to read.",
+      },
+    ],
+  },
+  {
+    version: "1.19.0",
+    slides: [
+      {
+        title: "Payees fits your phone.",
+        body: "Each payee is one tidy row with its name, how many transactions it has, and what new ones get, like Suggested · Gifts. Tap a payee to choose None, Default or Suggested, pick its category from the full list with what's Available, rename it or see its transactions. Chips at the top show just the payees with no category, Suggested or Default.",
+      },
+      {
+        title: "Merge with Select.",
+        body: "To combine payees that are really the same one, tap Select, tick two or more, then tap Merge. Switching a payee from Default to Suggested now sticks, too.",
       },
     ],
   },

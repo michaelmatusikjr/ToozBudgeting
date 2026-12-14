@@ -1,8 +1,9 @@
 // Payees screen: the list of payees and each row.
 import { h, btn, keepFocus, bindContextMenu, secHead } from "../../ui.js";
-import { displayName, originalsForCanonical, buildMergeGroups, payeeCategoryState, payeeDirectory } from "../../payees.js";
-import { setPayeeCategory } from "../../mutate.js";
+import { displayName, originalsForCanonical, buildMergeGroups, payeeDirectory } from "../../payees.js";
 import { openDisplayName, askSure, unmergeCanonical, openMerge, openSuggestions } from "./sheets.js";
+import { openPayeeSheet } from "./payeesheet.js";
+import { PAYEE_FILTERS, payeeStatus, countByMode } from "./status.js";
 
 export function renderPayees(root, ctx) {
   const budget = ctx.budget();
@@ -20,17 +21,26 @@ export function renderPayees(root, ctx) {
   const groups = buildMergeGroups(shown, budget.rejectedMerges || [], budget.mergeExcludeWords || ["TST*"]);
   if (!ctx.ui.selectedPayees) ctx.ui.selectedPayees = new Set();
   const selected = ctx.ui.selectedPayees;
+  const selecting = !ro && !!ctx.ui.payeeSelecting;
+  const status = new Map(shown.map((n) => [n, payeeStatus(budget, n)]));
+  const tally = countByMode(status.values());
+  const filter = PAYEE_FILTERS.some(([k]) => k === ctx.ui.payeeFilter) ? ctx.ui.payeeFilter : "all";
+  const visible = filter === "all" ? shown : shown.filter((n) => status.get(n).mode === filter);
 
   const view = h("div", { class: "pay-view" });
   view.append(h("button", { type: "button", class: "link-btn pay-back", text: "‹ Settings", onclick: () => { ctx.ui.settingsTab = "budgets"; ctx.go("settings"); } }));
+  const stopSelecting = () => { ctx.ui.payeeSelecting = false; selected.clear(); ctx.render(); };
   view.append(secHead("Payees", {
     info: [
-      "Default category: new transactions from this payee get its category, already confirmed.",
-      "Suggested: the category is filled in but stays unconfirmed until you approve it. None: no category is filled in.",
-      "Tick two or more payees that are really the same one to combine them under one name. Tap a name to rename it or undo a combine.",
+      "Tap a payee to choose what new transactions from it get: Default fills in its category already confirmed, Suggested fills it in for you to confirm, None leaves it blank.",
+      "To combine payees that are really the same one, tap Select, tick two or more, then tap Merge. To rename one or undo a combine, tap it, then Rename.",
       "Resetting combine suggestions, words to strip and every payee's category is in Settings › Budgets, under Remove or reset.",
     ],
-    action: ro ? null : h("button", { type: "button", class: "link-btn", text: "Options", onclick: () => { ctx.ui.settingsTab = "budgets"; ctx.go("settings"); } }),
+    action: ro ? null : h("button", { type: "button", class: "link-btn", text: selecting ? "Cancel" : "Select", onclick: () => {
+      if (selecting) { stopSelecting(); return; }
+      ctx.ui.payeeSelecting = true;
+      ctx.render();
+    } }),
   }));
 
   const search = h("input", { class: "input", type: "search", placeholder: "Search payees", value: ctx.ui.payeeQuery || "", "aria-label": "Search payees" });
@@ -38,7 +48,7 @@ export function renderPayees(root, ctx) {
   search.addEventListener("input", () => { ctx.ui.payeeQuery = search.value; ctx.ui.payeeTyping = true; ctx.render(); });
   view.append(search);
 
-  if (groups.length) {
+  if (groups.length && !selecting) {
     const n = groups.length;
     view.append(h("button", { class: "pay-merge-banner", type: "button", onclick: () => openSuggestions(ctx, groups) },
       h("span", { text: `🔀 ${n} possible duplicate payee${n !== 1 ? "s" : ""}. Tap to review` }),
@@ -48,24 +58,31 @@ export function renderPayees(root, ctx) {
   if (!shown.length && !q) {
     view.append(h("div", { class: "pay-empty" }, h("div", { class: "pay-empty-ico", text: "👥" }), h("div", { text: "No payees yet" })));
   } else {
-    const table = h("div", { class: "pay-table" });
-    table.append(h("div", { class: "pay-head" },
-      h("span"), h("span", { text: "Payee" }), h("span", { text: "Default category" }), h("span", { class: "pay-count-h", text: "#" }),
-    ));
-    const visible = shown;
-    if (!visible.length) table.append(h("div", { class: "pay-none", text: `No payees match "${ctx.ui.payeeQuery || ""}"` }));
-    for (const name of visible) {
-      table.append(payeeRow(ctx, name, counts[name] || 0, selected, ro));
+    const chips = h("div", { class: "pay-filters", role: "group", "aria-label": "Show payees" });
+    for (const [key, label] of PAYEE_FILTERS) {
+      const on = key === filter;
+      chips.append(h("button", {
+        type: "button",
+        class: `pay-filter${on ? " on" : ""}`,
+        "aria-pressed": String(on),
+        text: `${label} ${tally[key]}`,
+        onclick: () => { ctx.ui.payeeFilter = key; ctx.render(); },
+      }));
     }
-    view.append(table);
+    view.append(chips);
+    const list = h("div", { class: "pay-list" });
+    if (!visible.length) list.append(h("div", { class: "pay-none", text: q ? `No payees match "${ctx.ui.payeeQuery || ""}"` : "No payees here" }));
+    for (const name of visible) list.append(payeeRow(ctx, name, counts[name] || 0, status.get(name), selecting, selected, ro));
+    view.append(list);
   }
 
-  // Two or more picked: the Merge button floats above the tab bar, and the list gets room to scroll past it.
-  if (selected.size >= 2 && !ro) {
+  // While selecting, the Merge button floats above the tab bar, and the list gets room to scroll past it.
+  if (selecting) {
     view.classList.add("has-float");
+    const n = selected.size;
     view.append(h("div", { class: "pay-float" },
-      btn("Clear", { kind: "ghost", onClick: () => { selected.clear(); ctx.render(); } }),
-      btn(`Merge ${selected.size} payees`, { kind: "purple", onClick: () => openMerge(ctx, [...selected]) }),
+      btn("Cancel", { kind: "ghost", onClick: stopSelecting }),
+      btn(n >= 2 ? `Merge ${n} payees` : "Tick 2 or more to merge", { kind: "purple", disabled: n < 2, onClick: () => openMerge(ctx, [...selected]) }),
     ));
   }
 
@@ -73,70 +90,25 @@ export function renderPayees(root, ctx) {
   if (typing) { ctx.ui.payeeTyping = false; keepFocus(search); }
 }
 
-function firstUsableCategory(budget) {
-  return (budget.categories || []).find((c) => !c.archived && !c.creditCardId)?.id || "";
-}
+function payeeRow(ctx, name, count, st, selecting, selected, ro) {
+  const originals = originalsForCanonical(ctx.budget(), name);
+  const nameEl = h("span", { class: "pay-name" }, h("span", { class: "pay-name-t", text: name }));
+  if (originals.some((o) => o !== name)) nameEl.append(h("span", { class: "pay-merged", text: `(${originals.length})` }));
+  const meta = h("span", { class: "pay-meta" }, nameEl, h("span", { class: `pay-status ${st.mode}`, text: st.text }));
+  const num = h("span", { class: "pay-count", text: String(count), "aria-label": `${count} transaction${count !== 1 ? "s" : ""}` });
 
-function setPayeeMode(ctx, name, mode, activeCatId) {
-  const fallback = activeCatId || firstUsableCategory(ctx.budget());
-  ctx.updateBudget((b) => {
-    if (mode === "none") {
-      let n = setPayeeCategory(b, name, "", "default");
-      return setPayeeCategory(n, name, "", "suggested");
-    }
-    if (mode === "default") return setPayeeCategory(b, name, fallback, "default");
-    return setPayeeCategory(b, name, fallback, "suggested");
-  });
-}
-
-function payeeRow(ctx, name, count, selected, ro) {
-  const budget = ctx.budget();
-  const originals = originalsForCanonical(budget, name);
-  const isMerged = originals.some((o) => o !== name);
-  const { mode, catId } = payeeCategoryState(budget, name);
-  const row = h("div", { class: "pay-row" });
-  const box = h("input", { type: "checkbox", checked: selected.has(name), disabled: !!ro });
-  box.addEventListener("change", (e) => {
-    e.stopPropagation();
-    if (box.checked) selected.add(name);
-    else selected.delete(name);
-    ctx.render();
-  });
-  const nameEl = h("button", { type: "button", class: "pay-name", text: name });
-  if (isMerged) nameEl.append(h("span", { class: "pay-merged", text: `(${originals.length})` }));
-  nameEl.addEventListener("click", (e) => { e.stopPropagation(); openDisplayName(ctx, name); });
-  const modes = h("div", { class: "pay-modes", role: "group", "aria-label": `Default category for ${name}` });
-  for (const m of ["none", "default", "suggested"]) {
-    const on = mode === m;
-    modes.append(h("button", {
-      type: "button",
-      class: `pay-mode${on ? ` on ${m}` : ""}`,
-      disabled: !!ro,
-      "aria-pressed": String(on),
-      text: { none: "None", default: "Default", suggested: "Suggested" }[m],
-      onclick: () => { if (!ro && !on) setPayeeMode(ctx, name, m, catId); },
-    }));
-  }
-  const catCell = h("div", { class: "pay-cat" }, modes);
-  if (mode !== "none") {
-    const sel = h("select", { class: "input pay-cat-sel", disabled: !!ro });
-    sel.append(h("option", { value: "", text: "—" }));
-    for (const g of budget.categoryGroups || []) {
-      const og = h("optgroup", { label: g.name });
-      for (const c of (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived)) {
-        og.append(h("option", { value: c.id, text: c.name }));
-      }
-      sel.append(og);
-    }
-    sel.value = catId;
-    sel.addEventListener("change", () => {
-      if (ro) return;
-      ctx.updateBudget((b) => setPayeeCategory(b, name, sel.value, mode === "default" ? "default" : "suggested"));
+  if (selecting) {
+    const box = h("input", { type: "checkbox", checked: selected.has(name) });
+    box.addEventListener("change", () => {
+      if (box.checked) selected.add(name);
+      else selected.delete(name);
+      ctx.render();
     });
-    catCell.append(sel);
+    return h("label", { class: "pay-row selecting" }, box, meta, num);
   }
-  const num = h("button", { type: "button", class: "pay-count", text: String(count), onclick: () => ctx.go("transactions", { payee: name }) });
-  row.append(box, nameEl, catCell, num);
+
+  const row = h("button", { type: "button", class: "pay-row", onclick: () => openPayeeSheet(ctx, name) },
+    meta, num, h("span", { class: "pay-chev", "aria-hidden": "true", text: "›" }));
   bindContextMenu(row, () => {
     const originalsNow = originalsForCanonical(ctx.budget(), name);
     const merged = originalsNow.some((o) => o !== name);
