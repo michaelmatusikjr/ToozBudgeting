@@ -292,3 +292,15 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .bud-act.primary .art .art-a { fill: currentColor; }
 .bud-act.primary .art .art-f { fill: currentColor; opacity: .22; }
 @media (prefers-reduced-motion: reduce) { .row-acts, .row-more, .row-act::after { transition: none; } .ctx-scrim.at .ctx-menu { animation: none; } }
+.pick-title { font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: -0.02em; color: var(--navy-ink); margin: 4px 0 0; }
+.pick-list { display: flex; flex-direction: column; gap: 10px; }
+.pick-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 14px 16px; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow); cursor: pointer; }
+.pick-card:hover { border-color: var(--navy-ink); }
+.pick-card:active { transform: scale(0.99); }
+.pick-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pick-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pick-name { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.pick-meta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pick-meta.neg { color: var(--danger); }
+.pick-go { font-size: 24px; line-height: 1; color: var(--muted); }
+.pick-new { display: block; margin: 18px auto 0; padding: 10px 14px; min-height: var(--tap); font: inherit; font-size: 14px; font-weight: 600; color: var(--navy-ink); background: none; border: 0; cursor: pointer; }

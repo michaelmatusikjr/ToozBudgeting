@@ -332,6 +332,21 @@ await pwStep("31-join-link", async () => {
   if (await pw.getByPlaceholder("Password").count()) throw new Error("the join link still asks for a password");
   if (/#join=/.test(pw.url())) throw new Error("the join code stayed in the address bar");
 });
+await pwStep("32-budget-picker", async () => {
+  const two = [sample.budgets[0], { ...sample.budgets[0], id: "b-copy", name: "Matusik Budget (from 2026-09)" }];
+  const count = await pw.evaluate(async (budgets) => {
+    const { renderPicker } = await import("./js/views/gate/picker.js");
+    const host = document.createElement("div"); // beside #app, so an app re-render can't replace it
+    document.getElementById("app").style.display = "none";
+    document.body.prepend(host);
+    const account = { token: "t", linked: true, me: { householdRole: "owner", access: {}, user: { email: "pat@example.com" } } };
+    renderPicker(host, { state: { budgets }, account, commit() {} });
+    return document.querySelectorAll(".pick-card").length;
+  }, two);
+  if (count !== 2) throw new Error(`the budget picker shows ${count} budgets, expected 2`);
+  const wide = await pw.evaluate(() => [...document.querySelectorAll(".pick-card *")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).length);
+  if (wide) throw new Error("a budget picker card runs off the screen");
+});
 
 await browser.close();
 server.close();
