@@ -304,15 +304,6 @@ await step("33e-reconcile-add", async () => {
 });
 await page.keyboard.press("Escape");
 await page.keyboard.press("Escape");
-await step("34-sign-out-from-settings", async () => {
-  await page.evaluate(() => { location.hash = "#settings"; });
-  await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "Back to sign in" }).first().click({ timeout: 3000 });
-  await page.getByRole("button", { name: "Back to sign in" }).last().click({ timeout: 3000 });
-  await page.getByRole("button", { name: "Try it on this device" }).waitFor({ timeout: 5000 });
-  if (await page.getByText("Couldn’t open").count()) throw new Error("signing out from Settings showed the error screen");
-});
-
 // A computer window: Budget buttons fit one row and stay under the header, the app column is centered, and pointing
 // at a transaction shows its labeled buttons inside the row. The measures print as notices on the run.
 await page.setViewportSize({ width: 1250, height: 900 });
@@ -352,6 +343,16 @@ await step("41-desktop-hover-row", async () => {
   if (!m.shown) throw new Error("pointing at a transaction doesn't show its buttons");
   if (!m.inside) throw new Error("a transaction's buttons run outside the row");
   if (!/Edit/.test(m.labels)) throw new Error(`the hover buttons read "${m.labels}"`);
+});
+
+await page.setViewportSize({ width: 390, height: 844 });
+await step("34-sign-out-from-settings", async () => {
+  await page.evaluate(() => { location.hash = "#settings"; });
+  await page.waitForTimeout(400);
+  await page.getByRole("button", { name: "Back to sign in" }).first().click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Back to sign in" }).last().click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Try it on this device" }).waitFor({ timeout: 5000 });
+  if (await page.getByText("Couldn’t open").count()) throw new Error("signing out from Settings showed the error screen");
 });
 
 // First screen and join links, against a stand-in server. Nothing reaches the live one.
