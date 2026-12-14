@@ -43,7 +43,7 @@ export function renderBudget(root, ctx) {
       { icon: "🏷️", label: "Category", run: () => openAddCategory(ctx) },
       { icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" },
     );
-    if (showAssign) actions.push({ icon: "✨", label: "Assign", run: () => openAuto(ctx), tone: "accent" });
+    if (showAssign) actions.push({ icon: "✨", label: "Auto-Assign", run: () => openAuto(ctx), tone: "accent" });
   } else if (!ctx.txReadOnly(null)) {
     actions.push({ icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" });
   }

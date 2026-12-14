@@ -4,24 +4,20 @@ import { fmt, monthLabel, nextMonth, round2 } from "../../util.js";
 import { getGoalMetrics, available, globalFree, inflowsOf } from "../../calc.js";
 import { computeMonthAssignments, applyAssignments, expiredDateGoals } from "../../mutate.js";
 import { opAutoAssign } from "../../op.js";
-import { openExpiredGoals } from "./move.js";
 
+/** Auto-Assign. Date goals whose month has passed are skipped (named in the preview), not a reason to stop. */
 export function openAuto(ctx) {
-  const expired = expiredDateGoals(ctx.budget());
-  if (expired.length) {
-    const sheet = openSheet({
-      title: "⚠️ Expired goals",
-      body: (host) => {
-        host.append(h("p", { class: "eg-lede", text: "Auto-Assign can't run until all expired target-by-date goals are resolved. Please update or remove them first." }));
-        host.append(btnRow(
-          { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Resolve goals →", onClick: () => { sheet.close(); ctx.ui.expiredGoalsOpen = true; openExpiredGoals(ctx); } },
-        ));
-      },
-    });
-    return;
-  }
   runAuto(ctx, ctx.month, null);
+}
+
+/** The budget as Auto-Assign sees it: expired date goals left out, so it fills everything else. */
+function withoutExpired(budget) {
+  const ids = new Set(expiredDateGoals(budget).map((c) => c.id));
+  if (!ids.size) return { budget, skipped: [] };
+  return {
+    budget: { ...budget, categories: budget.categories.map((c) => (ids.has(c.id) ? { ...c, goal: null } : c)) },
+    skipped: budget.categories.filter((c) => ids.has(c.id)),
+  };
 }
 
 function stillUnderfunded(budget, mk) {
@@ -36,11 +32,12 @@ function stillUnderfunded(budget, mk) {
 }
 
 function runAuto(ctx, month, carried) {
-  const budget = ctx.budget();
-  const result = computeMonthAssignments(budget, month, budget.monthlyBudgets || {}, inflowsOf(budget));
+  const { budget: seen, skipped } = withoutExpired(ctx.budget());
+  const result = computeMonthAssignments(seen, month, seen.monthlyBudgets || {}, inflowsOf(seen));
+  result.skipped = skipped;
   const all = carried ? carried.map((b) => ({ ...b, assignments: [...(b.assignments || [])] })) : [];
   if (!result.assignments.length) {
-    if (!all.length) { toast("Nothing to assign. Goals are funded, or Ready to Assign is empty."); return; }
+    if (!all.length) { toast(skipped.length ? `Nothing to assign. ${skipped.length} goal${skipped.length === 1 ? "'s" : "s'"} target month has passed.` : "Nothing to assign. Goals are funded, or Ready to Assign is empty."); return; }
     proceedAfter(ctx, month, all);
     return;
   }
@@ -52,12 +49,15 @@ function openAssignPreview(ctx, month, result, all) {
   const amounts = {};
   result.assignments.forEach((a) => { amounts[a.categoryId] = a.amount; });
   const sheet = openSheet({
-    title: `✨ Auto-Assign — ${monthLabel(month)}`,
+    title: `Auto-Assign · ${monthLabel(month)}`,
     body: (host) => {
       const paint = () => {
         const total = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
         const remaining = globalFree(ctx.budget(), month) - total;
-        const kids = [secHead("Suggested amounts", { info: "Tap any amount to change it before you confirm." })];
+        const kids = [secHead("Suggested amounts", { info: "Tap any amount to change it before you assign." })];
+        if (result.skipped?.length) {
+          kids.push(h("p", { class: "hint", text: `Skipped ${result.skipped.map((c) => c.name).join(", ")}: the goal's target month has passed. Open the category to give it a new month.` }));
+        }
         for (const a of result.assignments) {
           const cat = budget.categories.find((c) => c.id === a.categoryId);
           kids.push(h("div", { class: "line" }, h("span", { text: cat?.name || "Category" }), moneyButton(amounts[a.categoryId] || 0, (n) => {
@@ -69,11 +69,11 @@ function openAssignPreview(ctx, month, result, all) {
           h("span", { text: "Left in Ready to Assign afterward" }),
           h("span", { class: remaining < -0.001 ? "money neg" : "money pos", text: fmt(remaining) }),
         ));
-        if (remaining < -0.001) kids.push(h("p", { class: "error", text: "Total exceeds your Ready to Assign — reduce one or more amounts." }));
+        if (remaining < -0.001) kids.push(h("p", { class: "error", text: "That's more than Ready to Assign has. Lower one or more amounts." }));
         const ok = remaining >= -0.001 && total > 0.005;
         kids.push(h("div", { class: "row gap" },
           btn("Cancel", { kind: "ghost", onClick: () => sheet.close() }),
-          btn("Confirm & Assign", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
+          btn("Assign", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
             if (!ok) return;
             const autoAmt = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
             ctx.updateBudget((b) => applyAssignments(b, month, amounts), { op: opAutoAssign(autoAmt) });
@@ -112,7 +112,7 @@ function proceedAfter(ctx, month, all) {
 function openSavings(ctx, month, all, goals, left) {
   const amounts = {};
   const sheet = openSheet({
-    title: "💰 Fund Savings Goals?",
+    title: "Fund savings goals too?",
     body: (host) => {
       const paint = () => {
         const allocated = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
@@ -131,14 +131,14 @@ function openSavings(ctx, month, all, goals, left) {
           ));
         }
         kids.push(h("div", { class: "line" },
-          h("span", { text: "Remaining after allocations" }),
+          h("span", { text: "Left in Ready to Assign afterward" }),
           h("span", { class: after < -0.001 ? "money neg" : "money pos", text: fmt(after) }),
         ));
-        if (after < -0.001) kids.push(h("p", { class: "error", text: "You've allocated more than what's available — reduce one or more amounts." }));
+        if (after < -0.001) kids.push(h("p", { class: "error", text: "That's more than Ready to Assign has. Lower one or more amounts." }));
         const ok = after >= -0.001 && allocated > 0.005;
         kids.push(h("div", { class: "row gap" },
           btn("Skip", { kind: "ghost", onClick: () => { sheet.close(); afterSavings(ctx, month, all, left); } }),
-          btn("Assign & continue", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
+          btn("Assign and continue", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
             if (!ok) return;
             const autoAmt = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
             ctx.updateBudget((b) => applyAssignments(b, month, amounts), { op: opAutoAssign(autoAmt) });
@@ -167,16 +167,17 @@ function afterSavings(ctx, month, all, left) {
 function openCascade(ctx, month, all, left) {
   const nxt = nextMonth(month);
   const sheet = openSheet({
-    title: "🎉 This Month's Goals Funded!",
+    title: "This month's goals are funded",
     body: (host) => {
       host.append(h("p", { class: "lede" }, "All goals for ", h("strong", { text: monthLabel(month) }), " are fully funded. You still have ", h("strong", { text: fmt(left) }), " left to assign."));
-      host.append(btn("🚀 Fund all future months", { kind: "primary good", block: true, onClick: () => {
+      host.append(btn("Fund all future months", { kind: "primary good", block: true, onClick: () => {
         ctx.updateBudget((b) => {
           let cur = b;
           let mk = nxt;
           const extra = [];
           for (let i = 0; i < 24; i++) {
-            const res = computeMonthAssignments(cur, mk, cur.monthlyBudgets || {}, inflowsOf(cur));
+            const seen = withoutExpired(cur).budget;
+            const res = computeMonthAssignments(seen, mk, seen.monthlyBudgets || {}, inflowsOf(seen));
             if (!res.assignments.length) break;
             extra.push({ month: mk, assignments: res.assignments.map((a) => ({ categoryId: a.categoryId, amount: a.amount })) });
             const am = {};
@@ -190,7 +191,7 @@ function openCascade(ctx, month, all, left) {
         sheet.close();
         openRecap(ctx, [...all, ...(sheet._extra || [])]);
       }}));
-      host.append(btn(`Continue → ${monthLabel(nxt)} only`, { kind: "ghost", block: true, onClick: () => {
+      host.append(btn(`Fund ${monthLabel(nxt)} only`, { kind: "ghost", block: true, onClick: () => {
         sheet.close();
         runAuto(ctx, nxt, all);
       }}));
@@ -211,10 +212,9 @@ function openRecap(ctx, all) {
   if (!blocks.length) { toast("Assigned"); return; }
   const grand = blocks.reduce((s, b) => s + b.items.reduce((t, i) => t + i.amount, 0), 0);
   const sheet = openSheet({
-    title: "✨ Auto-Assign recap",
+    title: "Auto-Assign: what was assigned",
     body: (host) => {
-      host.append(h("p", { class: "lede", text: "Here's everything that was assigned:" }));
-      for (const block of blocks) {
+            for (const block of blocks) {
         host.append(h("p", { class: "kicker", text: monthLabel(block.month) }));
         for (const item of block.items) {
           host.append(h("div", { class: "line" }, h("span", { text: item.name }), h("span", { class: "money pos", text: `+${fmt(item.amount)}` })));
