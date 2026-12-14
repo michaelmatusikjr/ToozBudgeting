@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.27.0",
-    slides: [
-      {
-        title: "Everything pops in.",
-        body: "Screens, sheets, menus, alerts and toasts now spring into place with the same pop as the + button's actions, one row after another, so you can see what just appeared. It only happens when something first shows up, never while your budget syncs or updates, and it's skipped when your phone's Reduce Motion setting is on.",
-      },
-    ],
-  },
-  {
     version: "1.27.1",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "Target history on the category page.",
         body: "Tap a category's name and the page now lists its target history under the goal, with the older list of changes below it.",
+      },
+    ],
+  },
+  {
+    version: "1.30.0",
+    slides: [
+      {
+        title: "A tidier Budgets page in Settings.",
+        body: "Accounts and cards is gone from This budget, since the Accounts tab has it. Payees now sits at the bottom of Settings › Budgets, with Remove or reset inside it. Each reset shows a number: tap it to see what's in that list, reset one item, or tap Reset all at the top. Resetting one item shows Undo.",
       },
     ],
   },
