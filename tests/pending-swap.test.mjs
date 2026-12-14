@@ -44,7 +44,7 @@ test("a posted charge with a tip replaces the unlinked pending one and keeps cat
   assert.equal(bankCount(r.budget), 1);
   assert.equal(r.stats.replaced, 1);
   assert.equal(r.stats.added, 0);
-  assert.match(statsLine(r.stats), /1 pending replaced by posted, Newk.S Eatery changed from \$13\.04 to \$15\.69/);
+  assert.match(statsLine(r.stats), /1 pending replaced by posted, Newk's Eatery changed from \$13\.04 to \$15\.69/);
 });
 
 test("a split pending charge keeps its split, resized to the posted amount", () => {
@@ -113,7 +113,7 @@ test("a charge typed in before the tip is replaced by the bank's posted version"
   assert.equal(t.categoryId, cat("Dining Out"));
   assert.equal(t.note, "Team lunch");
   assert.equal(r.budget.transactions.filter((x) => x.payee !== "Starting Balance" && x.subtype !== "starting_balance").length, 1);
-  assert.match(statsLine(r.stats), /1 matched to ones you entered, Newk.S changed from \$50\.00 to \$58\.40/);
+  assert.match(statsLine(r.stats), /1 matched to ones you entered, Newk's changed from \$50\.00 to \$58\.40/);
 });
 
 test("a typed-in charge with another payee or a far-off amount stays apart", () => {

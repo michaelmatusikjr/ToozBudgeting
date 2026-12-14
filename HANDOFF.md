@@ -10,6 +10,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/go-live.md`: go-live history and the YNAB import file (finished).
 - `docs/ynab-import.md`: loading YNAB from a start month into a new test budget (Actions › Import YNAB).
 - `docs/ui-review-fixes.md`: the Dec 14 build of the 42 UI/UX review fixes in four batches, and what server 2.5.0 changes.
+- `docs/bank-sync-matching.md`: how bank charges replace pending and typed-in ones (1.21.0).
 - `worker-bank/README.md`: Worker setup, API, migrations.
 
 Add a dated note for each release to the topic file it belongs to, or start a new topic file and add a line here. Keep every doc under 20 KB (`node tools/check-size.mjs`).

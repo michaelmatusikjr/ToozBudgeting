@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.14.0",
-    slides: [
-      {
-        title: "Sign in first.",
-        body: "The first screen now opens with Sign in, so a new phone can open your household's budgets without making a new one. Start a budget on this device is right under it.",
-      },
-      {
-        title: "Back to sign in.",
-        body: "Started a budget on this device by mistake? The Welcome screen has a Back to sign in button. Device-only accounts are under Use a device account.",
-      },
-    ],
-  },
-  {
     version: "1.15.0",
     slides: [
       {
@@ -127,6 +114,19 @@ const RELEASES = [
       {
         title: "Names with an apostrophe read right.",
         body: "Payees like Newk's, Trader Joe's and McDonald's no longer show a capital S after the apostrophe, everywhere they appear. Names already saved that way show correctly too, and keep their categories.",
+      },
+    ],
+  },
+  {
+    version: "1.21.0",
+    slides: [
+      {
+        title: "Posted charges replace pending ones.",
+        body: "When a pending charge posts, even for a little more after a tip or a grocery substitution, the posted charge takes its place. Your category, memo and split stay. Only a pending charge is replaced, and only by a posted one.",
+      },
+      {
+        title: "Charges you typed in are matched too.",
+        body: "Typed in a charge before the tip? When the bank's charge posts with a close name, within 7 days and within 30% of the amount, it replaces yours and keeps your category and memo. Reconciled charges are never changed. Turn on Include pending in Bank settings to get pending charges.",
       },
     ],
   },
