@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.16.0",
-    slides: [
-      {
-        title: "Choose how much each category gives.",
-        body: "When you fund goals from the banner, each category you tick to take money from gets a slider. Slide it to choose how much stays in that category; the rest can go to your goals.",
-      },
-    ],
-  },
-  {
     version: "1.17.0",
     slides: [
       {
@@ -119,6 +110,15 @@ const RELEASES = [
       {
         title: "Fix transactions while you reconcile.",
         body: "In the reconcile sheet, swipe a row right to edit it or left to delete it (Undo brings it back). Add transaction starts with the leftover difference as its amount. The sheet stays open, and the balance and difference update after each change.",
+      },
+    ],
+  },
+  {
+    version: "1.22.1",
+    slides: [
+      {
+        title: "The selection toolbar's buttons show again.",
+        body: "When you pick transactions, Edit, Category, Account, Clear and Delete now sit on top of the tab bar instead of behind it, so you can tap them.",
       },
     ],
   },

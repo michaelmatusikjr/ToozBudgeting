@@ -222,10 +222,12 @@
 .tx-show-more { width: 100%; margin: 10px 0 16px; }
 
 /* selection bar */
-/* Selection toolbar: covers the tab bar while rows are selected, so it never sits over a row. */
-.bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(0,0,0,.08); padding: 0 8px env(safe-area-inset-bottom); animation: bulkIn .16s ease-out; }
+/* Selection toolbar: covers the tab bar while rows are selected, so it never sits over a row. Its z-index must stay
+   above .tabs (30) and below scrims and sheets (40+). */
+.bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(0,0,0,.08); padding: 0 8px env(safe-area-inset-bottom); }
+.bulk.enter { animation: bulkIn .16s ease-out; }
 @keyframes bulkIn { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .bulk { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bulk.enter { animation: none; } }
 .bulk-head { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; border-bottom: 1px solid var(--line); }
 .bulk-count { font-weight: 700; font-size: 15px; margin-right: auto; }
 .bulk-link { background: transparent; border: 0; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 10px; cursor: pointer; }

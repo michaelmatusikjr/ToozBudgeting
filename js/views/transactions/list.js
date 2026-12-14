@@ -223,8 +223,12 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
   }
   if (selected.size) {
     root.append(h("div", { class: "bulk-space", "aria-hidden": "true" }));
-    root.append(selectionBar(ctx, { budget, rows, selected, endSelection: () => { selected.clear(); renderKeepingPlace(ctx); } }));
+    const bar = selectionBar(ctx, { budget, rows, selected, endSelection: () => { selected.clear(); renderKeepingPlace(ctx); } });
+    // Slide in only when selecting starts, not again on every tap that adds a row.
+    if (!ctx.ui.bulkShown) bar.classList.add("enter");
+    root.append(bar);
   }
+  ctx.ui.bulkShown = selected.size > 0;
 }
 
 function signedDisplay(budget, tx) {

@@ -218,15 +218,26 @@ await step("30-tx-select", async () => {
     const r = sel.getBoundingClientRect();
     const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     const wide = [...document.querySelectorAll(".bulk, .bulk-tools, .bulk-tool")].filter((el) => el.scrollWidth > el.clientWidth + 1).length;
-    return { covered: !sel.contains(hit), barTop: bar.top, barW: bar.width, vw: innerWidth, wide, tools: document.querySelectorAll(".bulk-tool").length };
+    // Every tool must be the top element at its own center (the tab bar once sat on top of them).
+    const hidden = [...document.querySelectorAll(".bulk-tool")].filter((el) => {
+      const b = el.getBoundingClientRect();
+      return !el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    }).length;
+    return { covered: !sel.contains(hit), barTop: bar.top, barW: bar.width, vw: innerWidth, wide, hidden, tools: document.querySelectorAll(".bulk-tool").length };
   });
   console.log(`30-tx-select: ${JSON.stringify(check)}`);
   if (check.covered) throw new Error("the picked row is covered");
   if (check.wide || check.barW > check.vw) throw new Error("the selection toolbar is wider than the screen");
   if (check.tools < 4) throw new Error(`only ${check.tools} tools on the selection toolbar`);
+  if (check.hidden) throw new Error(`${check.hidden} selection tools are hidden under something`);
 });
 await step("31-tx-select-bottom", async () => {
   await page.locator(".tx-list > .tx").nth(4).click();
+  const hidden = await page.evaluate(() => [...document.querySelectorAll(".bulk-tool")].filter((el) => {
+    const b = el.getBoundingClientRect();
+    return !el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+  }).length);
+  if (hidden) throw new Error(`with two picked, ${hidden} selection tools are hidden under something`);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(300);
   const gap = await page.evaluate(() => {
