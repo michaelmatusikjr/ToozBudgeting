@@ -4,7 +4,7 @@ import { fmt, monthKey, monthLabel, monthLabelShort, nextMonth } from "../../uti
 import { setCategory } from "../../mutate.js";
 import { opGoal } from "../../op.js";
 import { overrunCategories, applyOverrun } from "../../overrun.js";
-import { nextGoalChanges } from "./shared.js";
+import { goalFor } from "../../goalhistory.js";
 
 export function openOverrun(ctx, catId) {
   const o = overrunCategories(ctx.budget()).find((x) => x.cat.id === catId);
@@ -26,8 +26,7 @@ export function openOverrun(ctx, catId) {
       ));
       if (o.current) host.append(h("p", { class: "hint", text: `Its target now is ${fmt(o.current)} a month.` }));
       host.append(amountInput({ value: target, label: "New monthly target", disabled: ro, onCommit: (v) => { target = v; }, onChange: (v) => { target = v; } }));
-      // A goal has no start month, so a new target counts for the month in progress at once.
-      host.append(h("p", { class: "hint", text: `The new target counts from ${monthLabel(monthKey())} on. It doesn't move any money by itself.` }));
+      host.append(h("p", { class: "hint", text: `The new target counts from ${monthLabel(monthKey())} on. Earlier months keep their old target, and no money moves by itself.` }));
       host.append(btnRow(
         { label: "Not now", kind: "ghost", disabled: ro, onClick: () => {
           ctx.updateBudget((b) => setCategory(b, applyOverrun(cat, last)));
@@ -37,9 +36,9 @@ export function openOverrun(ctx, catId) {
         { label: o.current ? "Raise target" : "Set target", disabled: ro, onClick: () => {
           if (!(target > 0)) { toast("Enter a target above $0.00"); return; }
           const next = applyOverrun(cat, last, target);
-          ctx.updateBudget((b) => setCategory(b, { ...next, goalChanges: nextGoalChanges(cat, cat.goal, next.goal) }), { op: opGoal(ctx.budget(), cat) });
+          ctx.updateBudget((b) => setCategory(b, next), { op: opGoal(ctx.budget(), cat) });
           sheet.close();
-          toast(`${cat.name} target is now ${fmt(next.goal.target)} a month`);
+          toast(`${cat.name} target is now ${fmt(goalFor(next, monthKey()).target)} a month`);
         } },
       ));
       host.append(btn(o.current ? `Keep ${fmt(o.current)} target` : "Keep it without a target", { kind: "ghost", block: true, disabled: ro, onClick: () => {

@@ -1,6 +1,7 @@
 // Budget screen: Auto-Assign, its preview, savings, cascade and month recap sheets.
 import { h, btn, openSheet, toast, moneyButton, btnRow, secHead } from "../../ui.js";
-import { fmt, monthLabel, nextMonth, round2 } from "../../util.js";
+import { fmt, monthKey, monthLabel, nextMonth, round2 } from "../../util.js";
+import { goalFor, withGoalFrom } from "../../goalhistory.js";
 import { getGoalMetrics, available, globalFree, inflowsOf } from "../../calc.js";
 import { computeMonthAssignments, applyAssignments, expiredDateGoals } from "../../mutate.js";
 import { opAutoAssign } from "../../op.js";
@@ -15,14 +16,14 @@ function withoutExpired(budget) {
   const ids = new Set(expiredDateGoals(budget).map((c) => c.id));
   if (!ids.size) return { budget, skipped: [] };
   return {
-    budget: { ...budget, categories: budget.categories.map((c) => (ids.has(c.id) ? { ...c, goal: null } : c)) },
+    budget: { ...budget, categories: budget.categories.map((c) => (ids.has(c.id) ? withGoalFrom(c, monthKey(), null) : c)) },
     skipped: budget.categories.filter((c) => ids.has(c.id)),
   };
 }
 
 function stillUnderfunded(budget, mk) {
   return (budget.categories || []).some((cat) => {
-    if (!cat.goal?.type || cat.archived) return false;
+    if (!goalFor(cat, mk)?.type || cat.archived) return false;
     const avail = available(budget, cat.id, mk);
     const budgeted = (budget.monthlyBudgets?.[mk] || {})[cat.id] || 0;
     const m = getGoalMetrics(cat, avail, budgeted, mk);
@@ -96,16 +97,16 @@ function proceedAfter(ctx, month, all) {
   const left = globalFree(budget, month);
   if (stillUnderfunded(budget, month) || !(left > 0.005)) { openRecap(ctx, all); return; }
   const goals = (budget.categories || []).filter((c) => {
-    if (c.goal?.type !== "savings" || c.archived) return false;
+    if (goalFor(c, month)?.type !== "savings" || c.archived) return false;
     const cur = available(budget, c.id, month);
-    return (c.goal.target || 0) - cur > 0.001;
+    return (goalFor(c, month).target || 0) - cur > 0.001;
   }).map((c) => {
     const current = available(budget, c.id, month);
-    const target = c.goal.target || 0;
+    const target = goalFor(c, month).target || 0;
     return { id: c.id, name: c.name, current, target, need: Math.max(0, target - current) };
   });
   if (goals.length) openSavings(ctx, month, all, goals, left);
-  else if ((budget.categories || []).some((c) => c.goal?.type && !c.archived)) openCascade(ctx, month, all, left);
+  else if ((budget.categories || []).some((c) => goalFor(c, month)?.type && !c.archived)) openCascade(ctx, month, all, left);
   else openRecap(ctx, all);
 }
 
@@ -160,7 +161,7 @@ function openSavings(ctx, month, all, goals, left) {
 
 function afterSavings(ctx, month, all, left) {
   const budget = ctx.budget();
-  if (left > 0.005 && (budget.categories || []).some((c) => c.goal?.type && !c.archived)) openCascade(ctx, month, all, left);
+  if (left > 0.005 && (budget.categories || []).some((c) => goalFor(c, month)?.type && !c.archived)) openCascade(ctx, month, all, left);
   else openRecap(ctx, all);
 }
 

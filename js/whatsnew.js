@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.25.0",
-    slides: [
-      {
-        title: "See a category's history.",
-        body: "Tap a category's name on Budget to see a chart of what you assigned and spent each month, with what was available at month end. The month's figures, goal and notes are still there, under the chart. To see a whole group, press and hold its name (or right-click it) and pick Group history. The Budget history chart no longer draws the Left unassigned line; each month's card still lists it.",
-      },
-    ],
-  },
-  {
     version: "1.26.0",
     slides: [
       {
@@ -90,7 +81,16 @@ const RELEASES = [
     ],
   },
   {
-    version: "1.28.5",
+    version: "1.29.0",
+    slides: [
+      {
+        title: "Targets keep their history.",
+        body: "When you change a category's target, the new one counts from the month you're on. Earlier months keep the target they had, so their goal checks, Fund goals and Auto-Assign stay as they were. Viewing a later month sets the change from that month on. The Goal tab lists the target history, and the old list of changes stays below it as Earlier changes. Raising a target from the ran-over alert works the same way.",
+      },
+    ],
+  },
+  {
+    version: "1.29.1",
     slides: [
       {
         title: "Bank accounts stay in Bank sync.",

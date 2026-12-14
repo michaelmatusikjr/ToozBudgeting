@@ -1,5 +1,6 @@
 /** Zero-based budget math. Matches the ToozBudgeting rules: rollover, return, max, date goals, RTA. */
 import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js";
+import { goalFor } from "./goalhistory.js";
 
 const EMPTY = Object.freeze({});
 const spentCache = new WeakMap();
@@ -227,7 +228,8 @@ function fundingLines(budget) {
 /** Roll forward one spending category's ending available into the next month. */
 function rollFrom(cat, prevAvail, pk) {
   if (prevAvail < 0) return prevAvail;
-  if (cat?.goal?.type === "date") return Math.min(prevAvail, cat.goal.target || 0);
+  const g = goalFor(cat, pk);
+  if (g?.type === "date") return Math.min(prevAvail, g.target || 0);
   const s = effectiveRollover(cat, pk);
   if (s === "return") return 0;
   if (s === "max") return Math.min(prevAvail, cat?.rolloverMax || 0);
@@ -406,13 +408,14 @@ export function catReturned(budget, cat, mk, mb, inf) {
   const start = rangeStart(budget, mb, inf);
   if (!start || prevMonth(mk) < start) return 0;
   const pk = prevMonth(mk);
-  if (cat?.goal?.type !== "date") {
+  const g = goalFor(cat, pk);
+  if (g?.type !== "date") {
     const s = effectiveRollover(cat, pk);
     if (s !== "return" && s !== "max") return 0;
   }
   const pv = available(budget, cat.id, pk, mb, inf);
   if (pv <= 0) return 0;
-  if (cat.goal?.type === "date") return Math.max(0, pv - Math.min(pv, cat.goal.target || 0));
+  if (g?.type === "date") return Math.max(0, pv - Math.min(pv, g.target || 0));
   const s = effectiveRollover(cat, pk);
   if (s === "return") return pv;
   if (s === "max") return Math.max(0, pv - (cat.rolloverMax || 0));
@@ -464,8 +467,9 @@ export function assignedAhead(budget, month) {
 }
 
 export function getGoalMetrics(cat, avail, budgetedThisMonth, month) {
-  if (!cat?.goal?.type) return null;
-  const { type, target, targetDate } = cat.goal;
+  const goal = goalFor(cat, month);
+  if (!goal?.type) return null;
+  const { type, target, targetDate } = goal;
   const tgt = target || 0;
   if (type === "savings") {
     const p = tgt > 0 ? Math.min(100, (avail / tgt) * 100) : 0;

@@ -1,6 +1,7 @@
 // Categories that spent more than was assigned in each of the last three full months, and the target to offer.
 import { monthKey, prevMonth, round2 } from "./util.js";
 import { spentByMonthCat, budgetStart } from "./calc.js";
+import { goalFor, withGoalFrom } from "./goalhistory.js";
 
 export const OVERRUN_MONTHS = 3;
 
@@ -28,7 +29,8 @@ export function overrunCategories(budget, today = monthKey()) {
   const out = [];
   for (const cat of budget.categories || []) {
     if (cat.archived || cat.creditCardId) continue;
-    const type = cat.goal?.type || "";
+    const goal = goalFor(cat, today);
+    const type = goal?.type || "";
     if (type && type !== "monthly") continue;
     if (cat.overrunSnooze && cat.overrunSnooze >= last) continue;
     // "Keep target": quiet until three new full months, all after that choice, run over again.
@@ -40,7 +42,7 @@ export function overrunCategories(budget, today = monthKey()) {
     }));
     if (!rows.every((r) => r.spent > 0 && r.spent > r.assigned + 0.005)) continue;
     const avg = round2(rows.reduce((s, r) => s + r.spent, 0) / rows.length);
-    const current = type === "monthly" ? round2(Number(cat.goal.target || 0)) : 0;
+    const current = type === "monthly" ? round2(Number(goal.target || 0)) : 0;
     const suggested = Math.ceil(avg - 0.005);
     if (suggested <= current) continue;
     out.push({ cat, months: rows, avg, current, suggested, last });
@@ -50,11 +52,12 @@ export function overrunCategories(budget, today = monthKey()) {
 
 /**
  * The category after a choice on the alert: a number raises the target, "keep" keeps it (quiet for three new months),
- * null is "Not now" (back when another month closes over).
+ * null is "Not now" (back when another month closes over). A raise counts from `today`'s month on.
  */
-export function applyOverrun(cat, last, target = null) {
+export function applyOverrun(cat, last, target = null, today = monthKey()) {
   const next = { ...cat, overrunSnooze: last };
   if (target === null) return next;
   if (target === "keep") return { ...next, overrunKeep: last };
-  return { ...next, goal: { ...(cat.goal?.type === "monthly" ? cat.goal : {}), type: "monthly", target: round2(target) } };
+  const now = goalFor(cat, today);
+  return withGoalFrom(next, today, { ...(now?.type === "monthly" ? now : {}), type: "monthly", target: round2(target) });
 }

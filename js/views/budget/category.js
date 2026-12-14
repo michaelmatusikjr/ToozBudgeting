@@ -4,6 +4,8 @@ import { fmt, monthLabel, monthKey, toTitleCase } from "../../util.js";
 import { setCategory, addCategory, archiveCategory, deleteCategory, setMonthNote } from "../../mutate.js";
 import { opGoal } from "../../op.js";
 import { GOAL_TYPES, ROLLOVER_OPTS, errLine, goalChangeLines, nextGoalChanges, noteOf, optCard, userNote } from "./shared.js";
+import { describeGoal } from "../../goalnotes.js";
+import { goalFor, goalChangeMonth, goalHistoryLines, withGoalFrom } from "../../goalhistory.js";
 
 export function openCategory(ctx, cat) {
   const budget = ctx.budget();
@@ -19,9 +21,12 @@ export function openCategory(ctx, cat) {
   const applicable = changes.filter((c) => c.month <= month).sort((a, b) => b.month.localeCompare(a.month));
   let rollover = applicable[0]?.type || cat.rollover || "rollover";
   let rolloverMax = cat.rolloverMax || 0;
-  let goalType = cat.goal?.type || "";
-  let goalTarget = cat.goal?.target || 0;
-  let goalDate = cat.goal?.targetDate || "";
+  // A target change counts from the month in view (this month when a past one is in view); earlier months keep theirs.
+  const goalMonth = goalChangeMonth(month, today);
+  const startGoal = cat.creditCardId ? cat.goal : goalFor(cat, goalMonth);
+  let goalType = startGoal?.type || "";
+  let goalTarget = startGoal?.target || 0;
+  let goalDate = startGoal?.targetDate || "";
   let deleteConfirm = false;
   const used = (budget.transactions || []).some((t) => t.categoryId === cat.id || t.splits?.some((s) => s.categoryId === cat.id));
   const tabs = cat.creditCardId ? [["note", "📝 Note"]] : [["goal", "🎯 Goal"], ["rollover", "🔄 Rollover"], ["note", "📝 Note"]];
@@ -60,6 +65,8 @@ export function openCategory(ctx, cat) {
           kids.push(h("div", { class: "soft-box", text: "Credit card payment categories automatically roll over their full balance each month and don't support goals. The available amount is cash set aside to pay the card. It goes up when funded card spending is moved here, and down when you pay the card. It can differ from the card balance." }));
         }
         if (tab === "goal" && !cat.creditCardId) {
+          if (past) kids.push(h("div", { class: "warn-box", text: `🔒 ${monthLabel(month)} keeps its target: ${describeGoal(goalFor(cat, month))}.` }));
+          kids.push(h("div", { class: "form-muted", text: `Changes count from ${monthLabel(goalMonth)} on. Earlier months keep their target.` }));
           const list = h("div", { class: "opt-list" });
           for (const gt of GOAL_TYPES) {
             list.append(optCard({
@@ -108,9 +115,15 @@ export function openCategory(ctx, cat) {
             }
           }
         }
+        if (tab === "goal" && goalHistoryLines(cat).length) {
+          kids.push(h("div", { class: "goal-log" },
+            h("div", { class: "goal-log-h", text: "Target history" }),
+            h("div", { class: "goal-log-b", text: goalHistoryLines(cat).join("\n") }),
+          ));
+        }
         if (tab === "goal" && goalChangeLines(cat).length) {
           kids.push(h("div", { class: "goal-log" },
-            h("div", { class: "goal-log-h", text: "Goal changes" }),
+            h("div", { class: "goal-log-h", text: "Earlier changes" }),
             h("div", { class: "goal-log-b", text: goalChangeLines(cat).slice().reverse().join("\n") }),
           ));
         }
@@ -139,8 +152,11 @@ export function openCategory(ctx, cat) {
               rolloverChanges.push({ month: effectiveMonth, type: rollover });
             }
             const max = goalType === "savings" ? Math.max(rolloverMax, goalTarget || 0) : rolloverMax;
-            const goalChanged = JSON.stringify(cat.goal || null) !== JSON.stringify(goalObj || null);
-            ctx.updateBudget((b) => setCategory(b, { ...cat, name: titled, groupId, note, goalChanges: cat.creditCardId ? cat.goalChanges : nextGoalChanges(cat, cat.goal, goalObj), rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0, goal: goalObj }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
+            const withGoal = cat.creditCardId ? cat : withGoalFrom(cat, goalMonth, goalObj);
+            const goalChanged = withGoal !== cat;
+            // The old written change list stays (shown as Earlier changes); new changes go to the month-by-month history.
+            const goalChanges = cat.creditCardId ? cat.goalChanges : nextGoalChanges(cat, null, null);
+            ctx.updateBudget((b) => setCategory(b, { ...withGoal, name: titled, groupId, note, goalChanges, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0 }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
             sheet.close();
           }},
         ));

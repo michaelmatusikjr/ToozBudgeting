@@ -47,3 +47,9 @@ Still open, and left alone on purpose:
 - **Activity list.** Clicking Activity on a payment category opens transactions categorized to that payment category. The funded move is included in the activity number, but it is not a transaction, so the list does not show it.
 - **Archived Kaylynn's Budget 2025.** Card payments were imported as uncategorized negative expenses. Import-mapping issue; leave it unless Mickey asks.
 
+
+## Target history (Dec 14, 1.29.0)
+- A target change counts from the month in view, or this month when a past month is in view (`goalChangeMonth`). Earlier months keep theirs. Stored in `cat.goalHistory` as `[{ month, goal }]`; the first entry has month `""` (the target before the first recorded change). `cat.goal` stays the newest entry, for older app versions. Code in `js/goalhistory.js`.
+- Everything that reads a target for a month uses `goalFor(cat, mk)`: goal checks, Fund goals, Auto-Assign, a date goal's rollover cap (the month it rolls from), the ran-over alert (this month).
+- The old text list `goalChanges` is no longer added to; the Goal tab shows it as Earlier changes (its lines have no year, so they weren't turned into months).
+- No server change: a category's fields sync as one record.
