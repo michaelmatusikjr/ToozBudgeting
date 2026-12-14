@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.26.0",
-    slides: [
-      {
-        title: "A + button for Budget actions.",
-        body: "On your phone, the Budget page has a round + button in the bottom corner. Tap it and Add transaction, Auto-Assign, Add category, Add group and History pop out above it; tap one. For speed, press the button, slide onto an action and let go. Tap outside or tap × to close. The sideways swipe is gone. Settings › This device picks the corner.",
-      },
-    ],
-  },
-  {
     version: "1.27.0",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "Bank accounts stay in Bank sync.",
         body: "An account your bank no longer shares now stays listed after you choose Don't bring these in, so you can change your choice later.",
+      },
+    ],
+  },
+  {
+    version: "1.29.2",
+    slides: [
+      {
+        title: "Target history on the category page.",
+        body: "Tap a category's name and the page now lists its target history under the goal, with the older list of changes below it.",
       },
     ],
   },

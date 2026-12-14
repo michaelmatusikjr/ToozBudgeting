@@ -3,8 +3,8 @@ import { h, btn, openSheet } from "../../ui.js";
 import { fmt, monthLabel } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, trailingAvg } from "../../calc.js";
 import { goalStatusLine } from "../../goalbadge.js";
-import { describeGoal } from "../../goalnotes.js";
-import { goalFor } from "../../goalhistory.js";
+import { describeGoal, goalChangeLines } from "../../goalnotes.js";
+import { goalFor, goalHistoryLines } from "../../goalhistory.js";
 import { goMonthActivity, noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
 
@@ -42,6 +42,10 @@ export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
       host.append(h("p", { class: "cat-sheet-line", text: goalFor(cat, month)?.type ? describeGoal(goalFor(cat, month)) : "No goal yet." }));
       const status = goalStatusLine(metrics, budgeted);
       if (status) host.append(h("p", { class: "cat-sheet-line muted", text: status }));
+      const logs = [["Target history", goalHistoryLines(cat)], ["Earlier changes", goalChangeLines(cat).slice().reverse()]];
+      for (const [title, lines] of logs) {
+        if (lines.length) host.append(h("div", { class: "goal-log" }, h("div", { class: "goal-log-h", text: title }), h("div", { class: "goal-log-b", text: lines.join("\n") })));
+      }
       host.append(h("div", { class: "cat-sheet-k", text: "Notes" }));
       if (!monthNote && !catNote) host.append(h("p", { class: "cat-sheet-line muted", text: "No notes." }));
       if (monthNote) host.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "This month: " }), monthNote));
