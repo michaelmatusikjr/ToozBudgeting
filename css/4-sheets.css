@@ -222,8 +222,25 @@
 .tx-show-more { width: 100%; margin: 10px 0 16px; }
 
 /* selection bar */
-.bulk { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 0 0 10px; }
-.bulk-count { font-weight: 700; font-size: 13px; margin-right: 4px; }
+/* Selection toolbar: covers the tab bar while rows are selected, so it never sits over a row. */
+.bulk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgba(0,0,0,.08); padding: 0 8px env(safe-area-inset-bottom); animation: bulkIn .16s ease-out; }
+@keyframes bulkIn { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .bulk { animation: none; } }
+.bulk-head { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; border-bottom: 1px solid var(--line); }
+.bulk-count { font-weight: 700; font-size: 15px; margin-right: auto; }
+.bulk-link { background: transparent; border: 0; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 10px; cursor: pointer; }
+.bulk-link.done { font-weight: 700; }
+.bulk-tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 62px; }
+.bulk-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 62px; padding: 4px 2px; background: transparent; border: 0; border-radius: 12px; color: var(--accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.bulk-tool svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bulk-tool span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bulk-tool.danger { color: var(--danger); }
+.bulk-tool:active, .bulk-link:active { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.bulk-space { height: 48px; }
+@media (min-width: 960px) {
+  .bulk { position: sticky; bottom: 12px; margin-top: 12px; border: 1px solid var(--line); border-radius: 16px; padding: 0 8px; }
+  .bulk-space { display: none; }
+}
 
 /* New Transaction modal */
 .tx-empty-acct { font-size: 14px; color: var(--ink-2); line-height: 1.7; margin: 0 0 16px; }

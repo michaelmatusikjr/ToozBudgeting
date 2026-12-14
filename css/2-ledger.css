@@ -62,9 +62,8 @@ button:active, .text-link:active, .nav-btn:active { opacity: 0.72; }
 .view-head { margin: 0 0 6px; align-items: center; }
 .view-head h1 { font-size: 1.85rem; }
 .view-head .btn { margin-top: 0; }
-.bulk { position: sticky; top: calc(52px + env(safe-area-inset-top)); z-index: 3; background: var(--bg); padding: 4px 0; align-items: center; }
-.bulk .btn, .view > .btn.quiet, .view > .btn.block { background: transparent; border: 0; border-radius: 0; color: var(--accent); box-shadow: none; justify-content: flex-start; padding: 0 10px 0 0; margin-top: 0; }
-.bulk .btn.danger, .view > .btn.danger { color: var(--danger); background: transparent; }
+.view > .btn.quiet, .view > .btn.block { background: transparent; border: 0; border-radius: 0; color: var(--accent); box-shadow: none; justify-content: flex-start; padding: 0 10px 0 0; margin-top: 0; }
+.view > .btn.danger { color: var(--danger); background: transparent; }
 .settings-block > .btn.block { width: 100%; margin: 0; background: transparent; color: var(--ink); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; justify-content: flex-start; padding: 0; font-weight: 600; }
 .settings-block > .btn.danger { color: var(--danger); background: transparent; border-bottom: 0; }
 .settings-block > .row .btn { background: transparent; color: var(--muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; min-height: 44px; padding: 0 14px; }
@@ -147,7 +146,7 @@ button:active, .text-link:active, .nav-btn:active { opacity: 1; }
   color: var(--ink);
 }
 .btn, .settings-block > .btn.block, .sheet .btn.block, .sheet .btn.ghost.block, .sheet .btn.quiet.block,
-.bulk .btn, .view > .btn.quiet, .view > .btn.block, .view-head .btn, .group > .line .btn, .sheet .line .btn, .line .btn {
+.view > .btn.quiet, .view > .btn.block, .view-head .btn, .group > .line .btn, .sheet .line .btn, .line .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -164,7 +163,7 @@ button:active, .text-link:active, .nav-btn:active { opacity: 1; }
 }
 .btn.small { padding: 6px 12px; font-size: 12px; }
 .btn.block, .settings-block > .btn.block, .sheet .btn.block, .view > .btn.block { width: 100%; }
-.btn.ghost, .settings-block > .btn.ghost.block, .sheet .btn.ghost.block, .view > .btn.ghost, .bulk .btn.ghost {
+.btn.ghost, .settings-block > .btn.ghost.block, .sheet .btn.ghost.block, .view > .btn.ghost {
   background: transparent;
   color: var(--ink);
   border-color: var(--muted);
@@ -174,7 +173,7 @@ button:active, .text-link:active, .nav-btn:active { opacity: 1; }
   color: var(--navy-ink);
   border-color: transparent;
 }
-.btn.danger, .sheet .btn.danger.block, .settings-block > .btn.danger, .view > .btn.danger, .bulk .btn.danger, .group > .line .btn.danger, .line .btn.danger {
+.btn.danger, .sheet .btn.danger.block, .settings-block > .btn.danger, .view > .btn.danger, .group > .line .btn.danger, .line .btn.danger {
   background: var(--danger);
   color: var(--on-danger);
   border-color: transparent;
@@ -185,7 +184,7 @@ button:active, .text-link:active, .nav-btn:active { opacity: 1; }
   border-color: var(--line);
   opacity: 1;
 }
-.link-row .btn, .view-head .btn, .line .btn, .bulk .btn, .group > .line .btn, .sheet .line .btn { margin-top: 0; }
+.link-row .btn, .view-head .btn, .line .btn, .group > .line .btn, .sheet .line .btn { margin-top: 0; }
 .line .btn { min-height: 36px; padding: 0 12px; flex: 0 0 auto; }
 .notice, .notice.warn {
   flex-direction: row;
