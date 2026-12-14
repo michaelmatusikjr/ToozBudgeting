@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.22.1",
-    slides: [
-      {
-        title: "The selection toolbar's buttons show again.",
-        body: "When you pick transactions, Edit, Category, Account, Clear and Delete now sit on top of the tab bar instead of behind it, so you can tap them.",
-      },
-    ],
-  },
-  {
     version: "1.23.0",
     slides: [
       {
@@ -99,6 +90,15 @@ const RELEASES = [
       {
         title: "See a category's history.",
         body: "Tap a category's name on Budget to see a chart of what you assigned and spent each month, with what was available at month end. The month's figures, goal and notes are still there, under the chart. To see a whole group, press and hold its name (or right-click it) and pick Group history. The Budget history chart no longer draws the Left unassigned line; each month's card still lists it.",
+      },
+    ],
+  },
+  {
+    version: "1.26.0",
+    slides: [
+      {
+        title: "A + button for Budget actions.",
+        body: "On your phone, the Budget page has a round + button in the bottom corner. Tap it and Add transaction, Auto-Assign, Add category, Add group and History pop out above it; tap one. For speed, press the button, slide onto an action and let go. Tap outside or tap × to close. The sideways swipe is gone. Settings › This device picks the corner.",
       },
     ],
   },

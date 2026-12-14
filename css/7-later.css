@@ -51,11 +51,12 @@
 .am-fab-room { height: 72px; }
 .am-wrap { position: fixed; inset: 0; z-index: 70; }
 .am-scrim { position: absolute; inset: 0; background: rgba(10,12,20,.34); animation: pop-fade .2s ease-out both; }
-.am-wrap.closing .am-scrim { opacity: 0; transition: opacity .2s; }
+.am-wrap.closing .am-scrim { animation: pop-unfade .2s ease-in both; }
 .am-shut { position: absolute; bottom: auto; right: auto; animation: none; }
 .am-shut .am-plus { animation: am-turn var(--pop-dur) var(--pop-ease) both; }
-.am-wrap.closing .am-shut .am-plus { transform: rotate(0deg); animation: none; }
+.am-wrap.closing .am-shut .am-plus { animation: am-unturn .2s ease-in both; }
 @keyframes am-turn { to { transform: rotate(135deg); } }
+@keyframes am-unturn { from { transform: rotate(135deg); } }
 .am-stack { position: absolute; display: flex; flex-direction: column-reverse; gap: 8px; }
 .am-stack.side-right { align-items: flex-end; }
 .am-stack.side-left { align-items: flex-start; }

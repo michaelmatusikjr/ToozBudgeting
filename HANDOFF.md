@@ -13,6 +13,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/budget-picker.md`: which budget opens after a fresh sign-in (1.24.0).
 - `docs/bank-sync-matching.md`: how bank charges replace pending and typed-in ones (1.21.0).
 - `docs/desktop-mouse.md`: how a computer reaches swipe and long-press actions, and keyboard typing on the keypad (1.23.0).
+- `docs/budget-fab.md`: the Budget + button menu and the shared pop-in style in `css/motion.css` (1.26.0).
 - `worker-bank/README.md`: Worker setup, API, migrations.
 
 Add a dated note for each release to the topic file it belongs to, or start a new topic file and add a line here. Keep every doc under 20 KB (`node tools/check-size.mjs`).

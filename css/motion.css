@@ -6,6 +6,7 @@
 }
 @keyframes pop-move { from { transform: var(--pop-from); } }
 @keyframes pop-fade { from { opacity: 0; } }
+@keyframes pop-unfade { to { opacity: 0; } }
 @keyframes pop-leave { to { opacity: 0; transform: scale(.85); } }
 .pop-in {
   animation: pop-move var(--pop-dur) var(--pop-ease) both, pop-fade var(--pop-fade) ease-out both;

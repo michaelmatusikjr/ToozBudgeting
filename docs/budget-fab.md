@@ -1,0 +1,15 @@
+# Budget + button and the shared pop-in style (1.26.0)
+
+Dec 14: Mick picked option 2 of three ("Floating + button") to replace the sideways-swipe wheel. He liked the pop-in and wants that motion used across the app.
+
+## + button (touch screens)
+- `js/actionMenu.js`: `actionFab({ side, getItems })` builds the button; `openActionMenu` puts the scrim, the actions and a × copy of the button in `.am-wrap` on `<body>` (so a re-render can't drop an open menu). Tap opens; press, slide 12 px, then light up the action under the finger and let go to run it; release on nothing leaves it open for taps. Escape and the scrim close it.
+- `js/views/budget/render.js` adds it when `!hoverUi()` (mouse keeps the `.bud-actbar` row) and not reordering, plus `.am-fab-room` before the totals so the last row can scroll clear of it. Actions are sorted nearest-the-button first: Transaction, Auto-Assign, Category, Group, History.
+- Corner: device key `actionSide` (Settings › This device › Budget + button), default `right`; `actionSide(ctx)` in `js/views/budget/shared.js` re-renders once a saved left corner loads.
+- The sideways swipe, `js/arc.js` and the swipe hint are gone.
+- Smoke: steps 50–52 open a touch phone page and tap the button and an action.
+
+## Shared pop-in style: `css/motion.css`
+- Tokens on `:root`: `--pop-ease` (cubic-bezier(.3,1.45,.5,1), a small overshoot), `--pop-dur` .34s, `--pop-fade` .2s, `--pop-step` 38ms between items, `--pop-from` translateY(18px) scale(.6), `--pop-out-dur` .16s.
+- Class `pop-in` on anything that appears; `style="--pop-i:N"` staggers a group (0 first). Class `pop-out` to leave (`pop-unfade` keyframes for a plain fade-out, as the scrim uses) (remove the element after about 200 ms). Set `transform-origin` toward where the thing comes from.
+- Reduced motion turns both off. Don't put `pop-in` on something every render recreates (the + button itself has none for that reason), or it bounces on every edit.

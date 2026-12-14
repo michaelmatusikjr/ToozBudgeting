@@ -2,9 +2,9 @@
 import { h, artLabel } from "./ui.js";
 
 export const DEFAULT_SIDE = "right";
-const SLIDE = 12; // px a press moves before it counts as press-and-slide
+const SLIDE = 12; // px before a press counts as press-and-slide
 
-let current = null; // the open menu, if any
+let current = null;
 
 export function closeActionMenu() { current?.close(); }
 export const actionMenuOpen = () => !!current;
@@ -59,12 +59,10 @@ export function openActionMenu({ side = DEFAULT_SIDE, items, from }) {
   from.classList.add("open");
   current = {
     wrap, close,
-    /** Press-and-slide: light up the action under the finger. */
     hover(x, y) {
       const el = document.elementFromPoint(x, y)?.closest?.(".am-item");
       light(el && stack.contains(el) ? el : null);
     },
-    /** Finger lifted after a slide: run the lit action, or stay open for a tap. */
     release() {
       if (hot) run(cells.indexOf(hot));
     },
@@ -73,7 +71,6 @@ export function openActionMenu({ side = DEFAULT_SIDE, items, from }) {
   return current;
 }
 
-/** The + button. getItems() → the actions, nearest the button first. */
 export function actionFab({ side = DEFAULT_SIDE, getItems }) {
   let press = null;
   const fab = h("button", {
