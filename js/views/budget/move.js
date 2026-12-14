@@ -1,7 +1,7 @@
 // Budget screen: Move money, Cover overspending and expired date goals.
 import { h, setText, btn, openSheet, field, toast, moneyButton, amountInput, btnRow } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
-import { budgetSnapshot, overspentMonths, available } from "../../calc.js";
+import { budgetSnapshot, overspentMonths, available, accountBalances } from "../../calc.js";
 import { moveMoney, coverOverspending, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
 import { opMove, opCover } from "../../op.js";
 
@@ -12,10 +12,14 @@ export function openMove(ctx, fromId, toId) {
   let from = fromId || "rta";
   let to = toId || "";
   let amount = 0;
-  if (toId && fromId == null) {
+  // What the destination is short by: the amount starts at the most the source can give toward it.
+  let need = 0;
+  if (toId) {
     const av = snap.available[toId] || 0;
-    if (av < -0.005) amount = round2(Math.abs(av));
+    if (av < -0.005) need = round2(Math.abs(av));
   }
+  const availOf = (id) => (id === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[id] || 0));
+  if (need) amount = round2(Math.min(need, availOf(from)));
   const sheet = openSheet({
     title: "Move money",
     body: (host) => {
@@ -41,31 +45,64 @@ export function openMove(ctx, fromId, toId) {
         }
         fromSel.value = from;
         toSel.value = to;
-        fromSel.addEventListener("change", () => { from = fromSel.value; if (to === from) to = ""; paint(); });
+        fromSel.addEventListener("change", () => {
+          from = fromSel.value;
+          if (to === from) to = "";
+          if (need) amount = round2(Math.min(need, availOf(from)));
+          paint();
+        });
         toSel.addEventListener("change", () => { to = toSel.value; paint(); });
         const err = h("p", { class: "error", text: "" });
-        const can = to && from !== to && amount > 0.005;
+        const covers = h("p", { class: "hint" });
+        const cardShort = h("p", { class: "warn-line" });
+        const fromCat = from !== "rta" ? budget.categories.find((c) => c.id === from) : null;
+        const card = fromCat?.creditCardId ? (budget.creditCards || []).find((c) => c.id === fromCat.creditCardId) : null;
+        const owed = card ? Math.max(0, Number(accountBalances(budget)[card.id]) || 0) : 0;
+        let moveBtn = null;
+        // The button follows the typed amount live, so the first tap after typing moves the money.
+        const refresh = () => {
+          const ok = !!to && from !== to && amount > 0.005 && amount <= fromAvail + 0.001;
+          if (moveBtn) moveBtn.disabled = !ok;
+          err.textContent = amount > fromAvail + 0.001 ? `Only ${fmt(fromAvail)} can move from ${catName(budget, from)}.` : "";
+          setText(covers, need && to === toId && amount > 0.005 ? `Covers ${fmt(Math.min(amount, need))} of ${fmt(need)}.` : "");
+          const short = card ? round2(owed - ((snap.available[from] || 0) - amount)) : 0;
+          setText(cardShort, card && amount > 0.005 && short > 0.005 ? `${card.name} will be ${fmt(short)} short for its payment.` : "");
+        };
+        const row = btnRow(
+          { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
+          { label: "Move money", kind: "primary purple", onClick: () => {
+            if (!to || from === to || !(amount > 0.005) || amount > fromAvail + 0.001) return;
+            const src = from === "rta" ? null : from;
+            const dst = to === "rta" ? null : to;
+            const moved = amount;
+            ctx.updateBudget((b) => moveMoney(b, month, src, dst, moved), { op: opMove(ctx.budget(), src, dst, moved) });
+            sheet.close();
+            undoToast(ctx, `Moved ${fmt(moved)} to ${catName(budget, to)}`);
+          }},
+        );
+        moveBtn = row.querySelectorAll("button")[1] || null;
         host.replaceChildren(
           field("From", fromSel),
           field("To", toSel),
-          field(`Amount (max ${fmt(fromAvail)})`, amountInput({ value: amount, onCommit: (n) => { amount = round2(n); paint(); }, onChange: (n) => { amount = round2(n); } })),
+          field(`Amount (up to ${fmt(fromAvail)})`, amountInput({ value: amount, onCommit: (n) => { amount = round2(n); refresh(); }, onChange: (n) => { amount = round2(n); refresh(); } })),
+          covers,
+          cardShort,
           err,
-          btnRow(
-            { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-            { label: "Move money", kind: "primary purple", disabled: !can, onClick: () => {
-              const avail = from === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[from] || 0);
-              if (!to || from === to || !(amount > 0.005)) return;
-              if (amount > avail + 0.001) { err.textContent = `Only ${fmt(avail)} available.`; return; }
-              ctx.updateBudget((b) => moveMoney(b, month, from === "rta" ? null : from, to === "rta" ? null : to, amount), { op: opMove(ctx.budget(), from === "rta" ? null : from, to === "rta" ? null : to, amount) });
-              sheet.close();
-
-            }},
-          ),
+          row,
         );
+        refresh();
       };
       paint();
     },
   });
+}
+
+/** A toast with Undo for a money move; Undo only reverses it while it is still the last change. */
+export function undoToast(ctx, message) {
+  setTimeout(() => {
+    const label = ctx.undoLabel?.();
+    toast(message, { label: "Undo", action: () => { if (ctx.undoLabel?.() === label) ctx.undo(); else toast("Something else changed since, so use the Undo button at the top"); } });
+  }, 0);
 }
 
 export function catName(budget, id) {

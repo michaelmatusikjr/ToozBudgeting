@@ -233,3 +233,7 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .gsi-link { background: #131314; color: #e3e3e3; border-color: #8e918f; } }
 .bud-short-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 8px 8px; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft, #f8e8e5); color: var(--ink); font-size: 14px; }
 .bud-short-msg > span { flex: 1 1 100%; }
+.warn-line:empty, .sheet .hint:empty { display: none; }
+.warn-line { color: var(--danger); font-weight: 600; font-size: 14px; margin: 4px 0; }
+@keyframes bud-flash { from { background: color-mix(in srgb, var(--navy) 20%, transparent); } to { background: transparent; } }
+.bud-cat.flash { animation: bud-flash 2s ease-out; }

@@ -45,6 +45,8 @@ function runAlertAction(ctx, n) {
     return;
   }
   if (n.kind === "cc") {
+    const cardId = String(n.id || "").replace(/^cc:/, "");
+    ctx.ui.flashCatId = (ctx.budget().categories || []).find((c) => c.creditCardId === cardId)?.id || null;
     ctx.go("budget");
     return;
   }
