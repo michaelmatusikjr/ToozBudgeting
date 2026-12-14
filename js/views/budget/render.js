@@ -199,6 +199,23 @@ export function renderBudget(root, ctx) {
     if (cat) openCategory(ctx, cat);
   }
   maybeOpenExpiredGoals(ctx, ro);
+  maybeSwipeHint(ctx, root);
+}
+
+// The budget actions open with a sideways swipe; the first three times the Budget opens, a hand shows how.
+function maybeSwipeHint(ctx, root) {
+  if (ctx.ui.swipeHintDone || !ctx.ui.budgetActions?.length) return;
+  ctx.ui.swipeHintDone = true;
+  deviceGet("swipeHintCount").then((n) => {
+    const count = Number(n) || 0;
+    if (count >= 3 || !root.isConnected) return;
+    deviceSet("swipeHintCount", count + 1);
+    const hint = h("div", { class: "swipe-hint", role: "status", onclick: () => hint.remove() },
+      h("span", { class: "swipe-hint-hand", "aria-hidden": "true", text: "👆" }),
+      h("span", { text: "Swipe sideways anywhere to add a transaction, a category or a group, or to Auto-Assign." }));
+    root.append(hint);
+    setTimeout(() => hint.remove(), 6000);
+  });
 }
 
 function commitAssigned(ctx, cat, month, val, inp) {
