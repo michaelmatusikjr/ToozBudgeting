@@ -414,3 +414,5 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .tx-chip.filter .tx-chip-open { border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tx-import-banks { margin: 0 0 12px; }
+.warn-line:not(:empty) { color: var(--amber); }
+.budget-picker[hidden] { display: none; }

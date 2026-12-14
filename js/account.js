@@ -281,6 +281,14 @@ export function budgetAccessControl(member, members, draft = {}) {
   return { disabled: false, reason: "" };
 }
 
+/** One line for a person's role: Account owner, or each budget they can open with their role there. */
+export function roleLine(person, budgets) {
+  if (householdRoleOf(person) === "owner") return "Account owner";
+  const names = Object.fromEntries((budgets || []).filter((b) => !b.archived).map((b) => [b.id, b.name]));
+  const parts = Object.entries(person?.budgetRoles || {}).filter(([id]) => names[id]).map(([id, r]) => `${BUDGET_ROLE_LABEL[r] || r}: ${names[id]}`);
+  return parts.length ? parts.join(" · ") : "No budgets yet";
+}
+
 /** Household roles are only Owner or Member (a leftover "viewer" is shown as Member). */
 export function householdRoleOf(person) {
   const r = person?.householdRole || person?.role;

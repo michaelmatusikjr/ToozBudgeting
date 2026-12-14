@@ -1,13 +1,13 @@
 /** Settings > Household: who's signed in, the people in the household, invites, roles, and sync status. */
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu } from "../ui.js";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog } from "../ui.js";
 import { formatTime } from "../time.js";
 import {
   account, listMembers, listHouseholdLog, invite, revokeInvite, setMember, removeMember, setMyName,
-  renameHousehold, refreshMe, ROLE_LABEL, ROLE_HINT, shareInvite, inviteMessage,
-  isHouseholdOwner, householdRoleOf, ownedBudgets, authConfig,
+  renameHousehold, refreshMe, shareInvite, inviteMessage, setBudgetAccess,
+  isHouseholdOwner, householdRoleOf, ownedBudgets, roleLine,
 } from "../account.js";
-import { makeLinkInvite, makeResetLink, joinMessage } from "../login.js";
-import { openLoginSheet, shareJoinButton } from "./login.js";
+import { makeLinkInvite, joinMessage } from "../login.js";
+import { shareJoinButton } from "./login.js";
 import { syncNow, syncStatus } from "../sync.js";
 import { openActivity, activityBudgets } from "./activity.js";
 
@@ -39,8 +39,7 @@ export function avatar(user, size = 40) {
 
 function when(ts) { return ts ? formatTime(ts) : "not yet"; }
 
-/** Their Google email, or @username for a password-only person. */
-export const contact = (u) => u?.email || (u?.username ? `@${u.username}` : "");
+export const contact = (u) => u?.email || "";
 
 /** The Settings block. */
 export async function householdSection(ctx) {
@@ -59,7 +58,7 @@ export async function householdSection(ctx) {
       avatar(me.user, 44),
       h("span", {},
         h("strong", { text: me.user?.displayName || me.user?.name || "Signed in" }),
-        h("span", { class: "muted", text: `${contact(me.user)} · ${ROLE_LABEL[householdRoleOf(me)]}` }),
+        h("span", { class: "muted", text: [contact(me.user), roleLine({ ...me, budgetRoles: me.access }, ctx.state?.budgets)].filter(Boolean).join(" · ") }),
       ),
     ),
     h("p", { class: "hint", text: `${me.household?.name || "Household"}. ${line}` }),
@@ -74,41 +73,90 @@ export async function householdSection(ctx) {
   return kids;
 }
 
-function householdRoleSelect(value) {
-  const sel = h("select", { class: "input" });
-  for (const r of ["owner", "member"]) {
-    sel.append(h("option", { value: r, text: `${ROLE_LABEL[r]}: ${ROLE_HINT[r]}` }));
-  }
-  sel.value = value === "owner" ? "owner" : "member";
+const OWNER_HINT = "Account owner: every budget, plus people and banks";
+const PICK_HINT = "Only the budgets picked below";
+
+function ownerSelect(isOwner) {
+  const sel = h("select", { class: "input", "aria-label": "Role" },
+    h("option", { value: "member", text: PICK_HINT }),
+    h("option", { value: "owner", text: OWNER_HINT }));
+  sel.value = isOwner ? "owner" : "member";
   return sel;
 }
 
-function budgetRoleSelect(value, spender) {
-  const sel = h("select", { class: "input" });
-  const opts = spender ? [["none", "No access"], ["owner", "Budget owner"], ["spender", "Spender (adds transactions)"]]
-    : [["none", "No access"], ["owner", "Owner"], ["member", "Member"], ["viewer", "View only"]];
-  for (const [v, label] of opts) {
+// View only and Member are no longer offered; a person who has one keeps it until it's changed here.
+function budgetRoleSelect(value, name) {
+  const sel = h("select", { class: "input", "aria-label": name });
+  for (const [v, label] of [["none", "Can’t open"], ["owner", "Budget owner"], ["spender", "Spender (adds transactions)"]]) {
     sel.append(h("option", { value: v, text: label }));
   }
+  if (value === "viewer" || value === "member") sel.append(h("option", { value, text: value === "viewer" ? "View only (old)" : "Budget owner" }));
   sel.value = value || "none";
   return sel;
 }
 
-function changeRoleSheet(member, paint) {
-  const sel = householdRoleSelect(householdRoleOf(member));
-  const sheet = openSheet({ title: "Change role", body: (host) => {
-    host.append(
-      h("p", { class: "hint", text: `Household role for ${member.name}` }),
-      field("Role", sel),
-      btn("Save", { block: true, onClick: async () => {
-        try {
-          await setMember(member.userId, { householdRole: sel.value });
-          toast(`${member.name} is now ${ROLE_LABEL[sel.value].toLowerCase()}`);
-          sheet.close();
-          paint();
-        } catch (e) { toast(e.message); }
-      } }),
-    );
+/** "What they can open": one role per budget, hidden for an account owner, with a warning when none is picked. */
+function budgetPicker(budgets, roles, ownerSel) {
+  const sels = {};
+  const warn = h("p", { class: "hint warn-line", text: "" });
+  const paintWarn = () => {
+    const none = ownerSel.value !== "owner" && Object.values(sels).every((s) => s.value === "none");
+    warn.textContent = none ? "They won’t be able to open any budget. Pick at least one, or make them an account owner." : "";
+  };
+  const rows = budgets.map((b) => {
+    const s = budgetRoleSelect(roles?.[b.id], b.name);
+    s.addEventListener("change", paintWarn);
+    sels[b.id] = s;
+    return field(b.name, s);
+  });
+  const wrap = h("div", { class: "budget-picker" }, h("h3", { class: "kicker", text: "What they can open" }), ...rows, warn);
+  const show = () => { wrap.hidden = ownerSel.value === "owner"; paintWarn(); };
+  ownerSel.addEventListener("change", show);
+  show();
+  return { el: wrap, values: () => Object.fromEntries(Object.entries(sels).map(([id, s]) => [id, s.value])) };
+}
+
+function roleSheet(ctx, a, member, paint) {
+  const isOwner = householdRoleOf(member) === "owner";
+  const sel = ownerSelect(isOwner);
+  const budgets = ownedBudgets(a, ctx.state?.budgets || []);
+  const picker = budgetPicker(budgets, member.budgetRoles || {}, sel);
+  const sheet = openSheet({ title: `${member.name}’s role`, body: (host) => {
+    host.append(field("Role", sel), picker.el, btn("Save", { block: true, onClick: async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try {
+        if ((sel.value === "owner") !== isOwner) await setMember(member.userId, { householdRole: sel.value });
+        if (sel.value !== "owner") {
+          for (const [budgetId, role] of Object.entries(picker.values())) {
+            const was = member.budgetRoles?.[budgetId] || "none";
+            if (role !== was) await setBudgetAccess(budgetId, { [member.userId]: role === "none" ? null : role });
+          }
+        }
+        toast("Saved");
+        sheet.close();
+        paint();
+      } catch (x) { toast(x.message); b.disabled = false; }
+    } }));
+  } });
+}
+
+/** Tapping a person: what you can do with them, on screen instead of behind a long-press. */
+function personSheet(ctx, a, m, { canSee, owner, isMe, paint }) {
+  const sheet = openSheet({ title: m.name, body: (host) => {
+    host.append(h("p", { class: "hint", text: [contact(m), roleLine(m, ctx.state?.budgets)].filter(Boolean).join(" · ") }));
+    if (canSee) host.append(btn("📜 Activity", { block: true, kind: "ghost", onClick: () => { sheet.close(); openActivity(ctx, { person: m }); } }));
+    if (isMe) host.append(btn("✏️ Change my name", { block: true, kind: "ghost", onClick: () => { sheet.close(); editName(a.me, paint); } }));
+    if (owner && !isMe) {
+      host.append(
+        btn("👥 Role and budgets", { block: true, kind: "ghost", onClick: () => { sheet.close(); roleSheet(ctx, a, m, paint); } }),
+        btn("🗑 Remove from household", { block: true, kind: "danger", onClick: () => { sheet.close(); confirmDialog({
+          title: `Remove ${m.name}?`,
+          message: "They’re signed out everywhere and can’t see the budget anymore. You can invite them again later.",
+          confirm: "Remove", danger: true,
+          onConfirm: async () => { try { await removeMember(m.userId); } catch (e) { toast(e.message); } paint(); },
+        }); } }),
+      );
+    }
   } });
 }
 
@@ -135,9 +183,8 @@ export function openPeople(ctx) {
   openSheet({ title: "People", body: (el) => { host = el; } });
   const paint = async () => {
     host.replaceChildren(h("p", { class: "hint", text: "Loading…" }));
-    let a; let data; let log = { changes: [] }; let cfg = {};
+    let a; let data; let log = { changes: [] };
     try {
-      cfg = await authConfig();
       a = (await refreshMe()) || (await account());
       data = await listMembers();
       if (isHouseholdOwner(a)) log = await listHouseholdLog().catch(() => ({ changes: [] }));
@@ -154,37 +201,20 @@ export function openPeople(ctx) {
     kids.push(h("h3", { class: "kicker", text: "In this household" }));
     for (const m of data.members || []) {
       const isMe = m.userId === me.user.id;
-      const role = householdRoleOf(m);
-      // Tap a person to see what they did, in the budgets you're allowed to see (household Owner: all; budget Owner: theirs).
       const canSee = activityBudgets(ctx).length > 0;
-      const row = h("div", { class: `card person${canSee ? " tappable" : ""}` },
+      const tappable = canSee || isMe || owner;
+      const row = h("div", { class: `card person${tappable ? " tappable" : ""}` },
         h("div", { class: "who" }, avatar(m, 36), h("span", {},
           h("strong", { text: `${m.name}${isMe ? " (you)" : ""}` }),
-          h("span", { class: "muted", text: `${contact(m)} · ${ROLE_LABEL[role]}` }),
-        ), canSee ? h("span", { class: "person-go", "aria-hidden": "true", text: "📜 ›" }) : null),
+          h("span", { class: "muted", text: [contact(m), roleLine(m, ctx.state?.budgets)].filter(Boolean).join(" · ") }),
+        ), tappable ? h("span", { class: "person-go", "aria-hidden": "true", text: "›" }) : null),
       );
-      if (canSee) {
+      if (tappable) {
+        const open = () => personSheet(ctx, a, m, { canSee, owner, isMe, paint });
         row.setAttribute("role", "button");
         row.tabIndex = 0;
-        row.addEventListener("click", (e) => { if (!e.target.closest("button")) openActivity(ctx, { person: m }); });
-        row.addEventListener("keydown", (e) => { if (e.key === "Enter") openActivity(ctx, { person: m }); });
-      }
-      if (owner && !isMe) {
-        bindContextMenu(row, () => [
-          ...(canSee ? [{ label: "📜 Activity", onClick: () => openActivity(ctx, { person: m }) }] : []),
-          { label: "✏️ Change role", onClick: () => changeRoleSheet(m, paint) },
-          ...(cfg.passwords ? [{ label: "🔑 New sign-in link", onClick: () => resetLinkSheet(m, me) }] : []),
-          { label: "🗑 Remove", onClick: () => confirmDialog({
-            title: `Remove ${m.name}?`,
-            message: "They’re signed out everywhere and can’t see the budget anymore. You can invite them again later.",
-            confirm: "Remove", danger: true,
-            onConfirm: async () => { try { await removeMember(m.userId); } catch (e) { toast(e.message); } paint(); },
-          }) },
-        ]);
-      }
-      if (isMe) {
-        row.append(btn("Change my name", { kind: "quiet", onClick: () => editName(me, paint) }));
-        if (cfg.passwords) row.append(btn(me.user.username ? "Change username or password" : "Add a username and password", { kind: "quiet", onClick: () => openLoginSheet(me, paint) }));
+        row.addEventListener("click", open);
+        row.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
       }
       kids.push(row);
     }
@@ -192,9 +222,8 @@ export function openPeople(ctx) {
       if ((data.invites || []).length) {
         kids.push(h("h3", { class: "kicker", text: "Invited" }));
         for (const inv of data.invites) {
-          const hh = householdRoleOf(inv);
           kids.push(h("div", { class: "card person invite-row" },
-            h("span", { text: `${inv.email || `${inv.name} (link)`} · ${ROLE_LABEL[hh]} · until ${formatTime(inv.expiresAt, { hour: undefined, minute: undefined })}` }),
+            h("span", { text: `${inv.email || `${inv.name} (link)`} · ${roleLine(inv, ctx.state?.budgets)} · until ${formatTime(inv.expiresAt, { hour: undefined, minute: undefined })}` }),
             h("div", { class: "row-actions" },
               // A link's secret is only shown once, so a lost link is cancelled and made again.
               inv.kind === "link" ? null : shareButton(inv, me.household?.name),
@@ -204,42 +233,36 @@ export function openPeople(ctx) {
         }
       }
       const who = textInput({ placeholder: "e.g. Sam", autocomplete: "off" });
-      const email = textInput({ type: "email", placeholder: cfg.passwords ? "optional" : "their Google email", autocomplete: "off" });
-      const sel = householdRoleSelect("member");
-      const grants = ownedBudgets(a, ctx.state?.budgets || []);
-      const budgetSels = {};
-      const budgetFields = grants.map((b) => {
-        const s = budgetRoleSelect("none", cfg.passwords);
-        budgetSels[b.id] = s;
-        return field(b.name, s);
-      });
+      const email = textInput({ type: "email", placeholder: "optional", autocomplete: "off" });
+      const sel = ownerSelect(false);
+      const picker = budgetPicker(ownedBudgets(a, ctx.state?.budgets || []), {}, sel);
       const out = h("div", { class: "invite-out" });
       if (justInvited?.code) {
         out.append(
-          h("p", { class: "hint", text: `Here’s ${justInvited.invite.name}’s link. Nothing is sent automatically, so share it with them. Anyone who has it can join until it’s used, so send it only to them. It lasts 7 days.` }),
+          h("p", { class: "hint", text: `Here’s ${justInvited.invite.name}’s link. Nothing is sent automatically, so share it with them. They open it and sign in with Google. Anyone who has it can join until it’s used, so send it only to them. It lasts 7 days.` }),
           shareJoinButton(joinMessage(justInvited.code, { name: justInvited.invite.name, householdName: me.household?.name })),
         );
       } else if (justInvited) {
         out.append(
-          h("p", { class: "hint", text: `Invited ${justInvited.email}. Nothing is sent automatically, so share the link with them. They sign in with Google using that email. The invite lasts 14 days.` }),
-          shareButton(justInvited, me.household?.name, { kind: "primary", block: true }),
+          h("p", { class: "hint", text: `Here’s the invite for ${justInvited.email}. Nothing is sent automatically, so share it with them. They sign in with Google using that email. It lasts 7 days.` }),
+          shareButton(justInvited, me.household?.name, { label: "Share invite link", kind: "primary", block: true }),
         );
       }
       kids.push(
         h("h3", { class: "kicker", text: "Invite someone" }),
-        ...(cfg.passwords ? [field("Name", who), h("p", { class: "hint", text: "Leave the email blank to send a link where they pick a username and password, or sign in with Google." })] : []),
-        field(cfg.passwords ? "Google email" : "Email", email),
-        field("Household role", sel),
-        ...budgetFields,
-        btn("Invite", { block: true, onClick: async (e) => {
+        field("Name", who),
+        field("Their Google email", email),
+        h("p", { class: "hint", text: "With an email, only that Google account can use the invite. Without one, anyone with the link can join once with their Google account." }),
+        field("Role", sel),
+        picker.el,
+        btn("Make invite link", { block: true, onClick: async (e) => {
           const b = e.currentTarget; b.disabled = true;
-          const budgetRoles = {};
-          for (const [id, s] of Object.entries(budgetSels)) budgetRoles[id] = s.value;
+          const budgetRoles = sel.value === "owner" ? {} : picker.values();
           try {
-            const link = cfg.passwords && !email.value.trim();
-            if (link && !who.value.trim()) throw new Error("Enter their name.");
-            const r = link ? await makeLinkInvite(who.value, budgetRoles, sel.value) : await invite(email.value, sel.value, budgetRoles);
-            justInvited = link ? r : r.invite;
+            const byEmail = !!email.value.trim();
+            if (!byEmail && !who.value.trim()) throw new Error("Enter their name.");
+            const r = byEmail ? await invite(email.value, sel.value, budgetRoles) : await makeLinkInvite(who.value, budgetRoles, sel.value);
+            justInvited = byEmail ? r.invite : r;
             await paint();
             return;
           } catch (x) { out.replaceChildren(h("p", { class: "error", text: x.message })); }
@@ -275,22 +298,4 @@ function editName(me, after) {
       try { await setMyName(input.value); await refreshMe(); sheet.close(); after?.(); } catch (e) { toast(e.message); }
     } }));
   } });
-}
-
-/** Owner: a one-time link (24 hours) that lets this person set a new username and password. */
-function resetLinkSheet(m, me) {
-  confirmDialog({
-    title: `New sign-in link for ${m.name}?`,
-    message: "It works once, for 24 hours. When they use it they pick a new password, and their other devices are signed out.",
-    confirm: "Make link",
-    onConfirm: async () => {
-      try {
-        const r = await makeResetLink(m.userId);
-        openSheet({ title: "Sign-in link", body: (el) => el.append(
-          h("p", { class: "hint", text: `Send this to ${m.name} only. Anyone who has it can sign in as them until it’s used.` }),
-          shareJoinButton(joinMessage(r.code, { reset: true, householdName: me.household?.name })),
-        ) });
-      } catch (e) { toast(e.message); }
-    },
-  });
 }
