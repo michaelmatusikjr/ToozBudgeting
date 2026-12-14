@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.22.0",
-    slides: [
-      {
-        title: "Fix transactions while you reconcile.",
-        body: "In the reconcile sheet, swipe a row right to edit it or left to delete it (Undo brings it back). Add transaction starts with the leftover difference as its amount. The sheet stays open, and the balance and difference update after each change.",
-      },
-    ],
-  },
-  {
     version: "1.22.1",
     slides: [
       {
@@ -99,6 +90,15 @@ const RELEASES = [
       {
         title: "Picked transactions stand out.",
         body: "When you select transactions, every picked row now gets an accent-colored outline and tint, and the check mark is in the accent color too. Before, picked rows on the shaded every-other lines were hard to tell apart.",
+      },
+    ],
+  },
+  {
+    version: "1.25.0",
+    slides: [
+      {
+        title: "See a category's history.",
+        body: "Tap a category's name on Budget to see a chart of what you assigned and spent each month, with what was available at month end. The month's figures, goal and notes are still there, under the chart. To see a whole group, press and hold its name (or right-click it) and pick Group history. The Budget history chart no longer draws the Left unassigned line; each month's card still lists it.",
       },
     ],
   },
