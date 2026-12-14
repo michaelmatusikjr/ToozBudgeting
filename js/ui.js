@@ -1,6 +1,7 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js";
 import { art, artLabel, stripEmoji } from "./art.js";
+import { popIn, popChildren } from "./ui/motion.js";
 export { art, artLabel, stripEmoji };
 
 export function h(tag, attrs, ...kids) {
@@ -94,6 +95,7 @@ export function toast(message, { action, label, ms = 4200 } = {}) {
   const el = h("div", { class: "toast", role: "status" }, h("span", null, mText === undefined ? mArt : [mArt, mText]));
   if (action) el.append(h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }));
   host.append(el);
+  popIn([el], { small: true });
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { if (host.contains(el)) el.remove(); }, ms);
 }
@@ -166,6 +168,8 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false }
   scrim.append(sheet);
   document.body.append(scrim);
   stack.push(scrim);
+  popIn([sheet]);
+  popChildren(content, { elapsed: -40 });
   (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, select, textarea"))?.focus?.();
   return { content, close: () => dismiss(scrim), blocking: !!blocking };
 }
@@ -360,10 +364,15 @@ export function openContextMenu(items = [], { readOnly = false, title = "", at =
   };
   document.body.append(scrim);
   if (at) {
-    const r = menu.getBoundingClientRect();
+    // offset sizes, not the box: the menu starts its pop-in scaled down.
+    const r = { width: menu.offsetWidth, height: menu.offsetHeight };
+    const up = at.y + r.height > innerHeight - 8;
+    menu.classList.toggle("up", up);
     menu.style.left = `${Math.max(8, Math.min(at.x, innerWidth - r.width - 8))}px`;
-    menu.style.top = `${at.y + r.height > innerHeight - 8 ? Math.max(8, at.y - r.height) : at.y}px`;
+    menu.style.top = `${up ? Math.max(8, at.y - r.height) : at.y}px`;
   }
+  popIn([menu], { small: true });
+  popIn([...menu.querySelectorAll(".ctx-item")], { elapsed: -40 });
   window.addEventListener("keydown", onKey, true);
   menu.querySelector("button:not([disabled])")?.focus?.({ preventScroll: true });
   return { close: dismissCtx };

@@ -14,3 +14,11 @@
 }
 .pop-out { animation: pop-leave var(--pop-out-dur) ease-in both; animation-delay: calc(var(--pop-i, 0) * var(--pop-step) / 3); }
 @media (prefers-reduced-motion: reduce) { .pop-in, .pop-out { animation-duration: .01s; animation-delay: 0s; } }
+
+/* App-wide (js/ui/motion.js): rows and cards rise and settle with a smaller scale; sheets rise from the bottom edge. */
+.pop-in.pop-row { --pop-from: translateY(18px) scale(.92); }
+.sheet.pop-in, .notif-modal.pop-in { --pop-from: translateY(36px) scale(.96); transform-origin: 50% 100%; }
+.ctx-scrim.at .ctx-menu { transform-origin: 0 0; }
+.ctx-scrim.at .ctx-menu.up { transform-origin: 0 100%; }
+.scrim, .ctx-scrim, .notif-overlay.pop-in { animation: pop-fade .18s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .scrim, .ctx-scrim, .notif-overlay.pop-in { animation: none; } }

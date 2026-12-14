@@ -24,6 +24,7 @@ import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, renderNotifPanel, renderShortcuts } from "./app/panels.js";
+import { popScreen } from "./ui/motion.js";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
@@ -180,7 +181,7 @@ export const ctx = {
   },
   /** Repaint the theme from the saved settings (theme, light/dark picks, night window). */
   refreshTheme() { return themeClock?.refresh(); },
-  render() { paint(); },
+  render() { paint().then(() => popScreen(appRoot, ctx.nav + ctx.month)); },
   toast,
 };
 

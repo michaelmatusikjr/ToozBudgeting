@@ -94,6 +94,25 @@ await step("22-budget-again", async () => {
   await page.evaluate(() => { location.hash = "#budget"; });
 });
 
+// Pop-in (js/ui/motion.js) needs real layout and CSS animations: a new screen's rows pop in, the classes come off when
+// done (a held animation would block swipes), and reduce motion skips it.
+await step("22b-pop-in", async () => {
+  await page.evaluate(() => { location.hash = "#accounts"; });
+  await page.waitForTimeout(80);
+  await shot("22b-pop-in-midway");
+  const during = await page.locator("#view .pop-in").count();
+  if (!during) throw new Error("nothing popped in on a new screen");
+  await page.waitForTimeout(1300);
+  if (await page.locator(".pop-row").count()) throw new Error("pop-in classes left on after the animation");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => { location.hash = "#payees"; });
+  await page.waitForTimeout(80);
+  const reduced = await page.locator("#view .pop-in").count();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (reduced) throw new Error("pop-in ran with reduce motion on");
+  await page.evaluate(() => { location.hash = "#budget"; });
+});
+
 // Fund goals sheet with a keep-at-least slider, when the sample month has a goal short (it depends on today's date).
 await step("23-fund-goals", async () => {
   await page.waitForTimeout(500);
