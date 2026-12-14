@@ -38,7 +38,9 @@ let phase = "setup";
 let seq = 1;
 const unknown = new Set();
 const me = { user: { id: "u-test", email: "test@example.com", name: "Test Person" }, household: { id: "h-test", name: "Test", records: 1 }, role: "owner", householdRole: "owner", access: null, accessRev: 1 };
+const hits = {};
 const api = await listen(async (req, res) => {
+  hits[`${phase}:${apiMode}`] = (hits[`${phase}:${apiMode}`] || 0) + 1;
   if (gate(apiMode, req, res)) return;
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE" };
   if (req.method === "OPTIONS") { res.writeHead(204, cors).end(); return; }
@@ -220,7 +222,8 @@ setMode("up", "up");
 await step("30-back-online", async () => {
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   const synced = await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 70000, polling: 500 }).then(() => true, () => false);
-  console.log(`30: sync state ${await syncState()}`);
+  console.log(`30: sync state ${await syncState()}; server saw ${JSON.stringify(hits)}`);
+  console.log(`30: a plain fetch now: ${await page.evaluate((u) => fetch(u + "/sync/pull?since=0", { headers: { Authorization: "Bearer x" } }).then((r) => `HTTP ${r.status}`, (e) => `failed: ${e.message}`), apiBase)}`);
   if (!synced) fail("changes still waiting 70 seconds after the connection came back");
   await page.waitForTimeout(800);
   const sent = pushes.filter((p) => p.phase === "back");
