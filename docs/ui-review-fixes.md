@@ -45,3 +45,7 @@ Dec 14, 1.24.6: picked transactions get an accent tint and outline on every row 
 ## Settings › Budgets tidy (1.30.0, Dec 14)
 - This budget keeps only Rename; Accounts and cards left (the Accounts tab has it). The Payees card is last on the page.
 - Payees card: Open (Payees screen), then "Remove or reset" as counts. A count opens its list (`js/views/payees/settings.js`, logic in `resets.js`): Reset all at the top asks first, each item's Reset acts at once with an Undo toast. The words list has + Add; the inline word chips are gone.
+
+## Pull down to sync (1.31.0, Dec 14)
+- Mickey picked pull down plus a computer icon. `js/pullsync.js`: pulling down from the top of any page (touch, signed in, nothing open, not on a touch-action: none element) or the header's ↻ (shown only for hover + fine pointer) runs household sync, then asks the bank now (`requestSync`) and brings transactions in (`pullBank`), then toasts the result. Both Sync now buttons (Household, Bank sync) are gone; their hints say how to sync.
+- Not yet tried on a real iPhone: the smoke check runs signed out, so it doesn't exercise the pull.
