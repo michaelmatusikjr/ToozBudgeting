@@ -149,9 +149,9 @@ export function renderShortcuts(ctx) {
     { keys: ["?"], desc: "Show this help" },
   ];
   const overlay = h("div", { class: "notif-overlay", onclick: (e) => { if (e.target === overlay) close(); } });
-  const modal = h("div", { class: "notif-modal sc-modal", role: "dialog", "aria-modal": "true", "aria-label": "Keyboard Shortcuts" });
+  const modal = h("div", { class: "notif-modal sc-modal", role: "dialog", "aria-modal": "true", "aria-label": "Keyboard shortcuts" });
   modal.append(h("div", { class: "notif-head" },
-    h("div", { class: "notif-title", text: "⌨️ Keyboard Shortcuts" }),
+    h("div", { class: "notif-title", text: "⌨️ Keyboard shortcuts" }),
     h("button", { class: "notif-close", type: "button", "aria-label": "Close", text: "✕", onclick: close }),
   ));
   rows.forEach((row, i) => {

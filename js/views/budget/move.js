@@ -17,7 +17,7 @@ export function openMove(ctx, fromId, toId) {
     if (av < -0.005) amount = round2(Math.abs(av));
   }
   const sheet = openSheet({
-    title: "Move Money",
+    title: "Move money",
     body: (host) => {
       const paint = () => {
         const fromAvail = from === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[from] || 0);
@@ -52,7 +52,7 @@ export function openMove(ctx, fromId, toId) {
           err,
           btnRow(
             { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-            { label: "Move Money", kind: "primary purple", disabled: !can, onClick: () => {
+            { label: "Move money", kind: "primary purple", disabled: !can, onClick: () => {
               const avail = from === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[from] || 0);
               if (!to || from === to || !(amount > 0.005)) return;
               if (amount > avail + 0.001) { err.textContent = `Only ${fmt(avail)} available.`; return; }
@@ -84,7 +84,7 @@ export function openCover(ctx, month, note) {
   const sources = [];
   const before = new Set(overspentMonths(budget, monthKey()).map((o) => o.month));
   const sheet = openSheet({
-    title: `Cover Overspending — ${monthLabel(month)}`,
+    title: `Cover overspending — ${monthLabel(month)}`,
     body: (host) => {
       const paint = () => {
         const covered = sources.reduce((s, src) => s + src.amount, 0);
@@ -103,11 +103,11 @@ export function openCover(ctx, month, note) {
         const noMoney = pool < 0.005 && sources.length === 0;
         const kids = [];
         if (note) kids.push(h("p", { class: "lede", text: note }));
-        kids.push(h("p", { class: "kicker", text: "Overspent Categories" }));
+        kids.push(h("p", { class: "kicker", text: "Overspent categories" }));
         for (const c of overs) {
           kids.push(h("div", { class: "line" }, h("span", { text: c.name }), h("span", { class: "money neg", text: fmt(snap.available[c.id]) })));
         }
-        kids.push(h("div", { class: "line" }, h("strong", { text: "Total to Cover" }), h("span", { class: "money neg", text: fmt(-total) })));
+        kids.push(h("div", { class: "line" }, h("strong", { text: "Total to cover" }), h("span", { class: "money neg", text: fmt(-total) })));
         if (noMoney) {
           kids.push(h("p", { class: "hint", text: "There are no available funds in any category or Ready to Assign to cover this overspending. Add income or reduce spending in another category first." }));
         } else {
@@ -214,7 +214,7 @@ export function openExpiredGoals(ctx) {
   let subError = "";
 
   const sheet = openSheet({
-    title: "🏁 Goals Past Their Date",
+    title: "🏁 Goals past their date",
     blocking: true,
     body: (host) => paint(host),
     onClose: () => { ctx.ui.expiredGoalsOpen = false; },
@@ -233,7 +233,7 @@ export function openExpiredGoals(ctx) {
       setTitle(`Set New Goal — ${cat.name}`, host);
       host.append(h("p", { class: "eg-lede", text: "Enter a new target amount and date. Both are required." }));
       const amount = amountInput({
-        label: "New Target Amount ($)",
+        label: "New target amount ($)",
         value: newAmount || undefined,
         placeholder: "e.g. 2000",
         onCommit: (v) => {
@@ -254,7 +254,7 @@ export function openExpiredGoals(ctx) {
           if (confirmBtn) confirmBtn.disabled = !newDate || !newAmount;
         },
       });
-      host.append(amount, field("New Target Date", date));
+      host.append(amount, field("New target date", date));
       if (subError) host.append(h("div", { class: "eg-err", text: subError }));
       const confirm = btn("Confirm", {
         kind: "good",

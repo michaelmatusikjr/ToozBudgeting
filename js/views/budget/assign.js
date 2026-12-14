@@ -10,12 +10,12 @@ export function openAuto(ctx) {
   const expired = expiredDateGoals(ctx.budget());
   if (expired.length) {
     const sheet = openSheet({
-      title: "⚠️ Expired Goals",
+      title: "⚠️ Expired goals",
       body: (host) => {
         host.append(h("p", { class: "eg-lede", text: "Auto-Assign can't run until all expired target-by-date goals are resolved. Please update or remove them first." }));
         host.append(btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Resolve Goals →", onClick: () => { sheet.close(); ctx.ui.expiredGoalsOpen = true; openExpiredGoals(ctx); } },
+          { label: "Resolve goals →", onClick: () => { sheet.close(); ctx.ui.expiredGoalsOpen = true; openExpiredGoals(ctx); } },
         ));
       },
     });
@@ -138,7 +138,7 @@ function openSavings(ctx, month, all, goals, left) {
         const ok = after >= -0.001 && allocated > 0.005;
         kids.push(h("div", { class: "row gap" },
           btn("Skip", { kind: "ghost", onClick: () => { sheet.close(); afterSavings(ctx, month, all, left); } }),
-          btn("Assign & Continue", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
+          btn("Assign & continue", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
             if (!ok) return;
             const autoAmt = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
             ctx.updateBudget((b) => applyAssignments(b, month, amounts), { op: opAutoAssign(autoAmt) });
@@ -170,7 +170,7 @@ function openCascade(ctx, month, all, left) {
     title: "🎉 This Month's Goals Funded!",
     body: (host) => {
       host.append(h("p", { class: "lede" }, "All goals for ", h("strong", { text: monthLabel(month) }), " are fully funded. You still have ", h("strong", { text: fmt(left) }), " left to assign."));
-      host.append(btn("🚀 Fund All Future Months", { kind: "primary good", block: true, onClick: () => {
+      host.append(btn("🚀 Fund all future months", { kind: "primary good", block: true, onClick: () => {
         ctx.updateBudget((b) => {
           let cur = b;
           let mk = nxt;
@@ -190,11 +190,11 @@ function openCascade(ctx, month, all, left) {
         sheet.close();
         openRecap(ctx, [...all, ...(sheet._extra || [])]);
       }}));
-      host.append(btn(`Continue → ${monthLabel(nxt)} Only`, { kind: "ghost", block: true, onClick: () => {
+      host.append(btn(`Continue → ${monthLabel(nxt)} only`, { kind: "ghost", block: true, onClick: () => {
         sheet.close();
         runAuto(ctx, nxt, all);
       }}));
-      host.append(btn("Stop Here", { kind: "ghost", block: true, onClick: () => { sheet.close(); openRecap(ctx, all); } }));
+      host.append(btn("Stop here", { kind: "ghost", block: true, onClick: () => { sheet.close(); openRecap(ctx, all); } }));
     },
   });
 }
@@ -211,7 +211,7 @@ function openRecap(ctx, all) {
   if (!blocks.length) { toast("Assigned"); return; }
   const grand = blocks.reduce((s, b) => s + b.items.reduce((t, i) => t + i.amount, 0), 0);
   const sheet = openSheet({
-    title: "✨ Auto-Assign Recap",
+    title: "✨ Auto-Assign recap",
     body: (host) => {
       host.append(h("p", { class: "lede", text: "Here's everything that was assigned:" }));
       for (const block of blocks) {
@@ -222,7 +222,7 @@ function openRecap(ctx, all) {
         const sub = block.items.reduce((s, i) => s + i.amount, 0);
         host.append(h("div", { class: "line" }, h("span", { class: "muted", text: "Subtotal" }), h("span", { text: fmt(sub) })));
       }
-      host.append(h("div", { class: "line" }, h("strong", { text: "Total Assigned" }), h("strong", { text: fmt(grand) })));
+      host.append(h("div", { class: "line" }, h("strong", { text: "Total assigned" }), h("strong", { text: fmt(grand) })));
       host.append(btn("Done", { block: true, onClick: () => sheet.close() }));
     },
   });

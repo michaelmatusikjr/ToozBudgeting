@@ -139,11 +139,11 @@ function showSignup(host, ctx) {
   const pass = textInput({ type: "password", placeholder: "At least 6 characters", autocomplete: "new-password" });
   const err = h("p", { class: "error", text: "" });
   host.replaceChildren(
-    field("Display Name", name),
+    field("Display name", name),
     field("Email", email),
     field("Password", pass),
     err,
-    btn("Sign Up", { block: true, onClick: () => {
+    btn("Sign up", { block: true, onClick: () => {
       const displayName = name.value.trim();
       const em = email.value.trim();
       if (!displayName) { err.textContent = "Please enter a display name."; return; }
@@ -171,7 +171,7 @@ function showLogin(host, ctx) {
     field("Email", email),
     field("Password", pass),
     err,
-    btn("Log In", { block: true, onClick: () => {
+    btn("Log in", { block: true, onClick: () => {
       const em = email.value.trim().toLowerCase();
       const found = (ctx.state.users || []).find((u) => (u.email || "").toLowerCase() === em && u.passwordHash === pass.value);
       if (!found) {

@@ -27,7 +27,7 @@ function labelOf(role) {
 
 export function openManageAccess(ctx, budget) {
   const sheet = openSheet({
-    title: `👥 Manage Access — ${budget.name}`,
+    title: `👥 Manage access — ${budget.name}`,
     body: (host) => {
       host.replaceChildren(h("p", { class: "hint", text: "Loading…" }));
       const paint = async () => {

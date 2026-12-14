@@ -26,7 +26,7 @@ export function openCategory(ctx, cat) {
   const used = (budget.transactions || []).some((t) => t.categoryId === cat.id || t.splits?.some((s) => s.categoryId === cat.id));
   const tabs = cat.creditCardId ? [["note", "📝 Note"]] : [["goal", "🎯 Goal"], ["rollover", "🔄 Rollover"], ["note", "📝 Note"]];
   const sheet = openSheet({
-    title: "Category Settings",
+    title: cat.name,
     closeLabel: "Discard",
     body: (host) => {
       const paint = () => {
@@ -50,7 +50,7 @@ export function openCategory(ctx, cat) {
           }));
         }
         const kids = [
-          field("Category Name", nm),
+          field("Name", nm),
           errLine(nameError),
           field("Group", group),
         ];
@@ -68,12 +68,12 @@ export function openCategory(ctx, cat) {
               onChange: (v) => { goalType = v; paint(); },
             }));
           }
-          kids.push(field("Goal Type", list));
-          if (goalType === "savings") kids.push(field("Savings Target ($)", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g. 1000" })));
-          if (goalType === "monthly") kids.push(field("Monthly Amount ($)", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g. 500" })));
+          kids.push(field("Goal type", list));
+          if (goalType === "savings") kids.push(field("Savings target", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g., $1000.00" })));
+          if (goalType === "monthly") kids.push(field("Amount each month", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g., $500.00" })));
           if (goalType === "date") {
-            kids.push(field("Total Target ($)", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g. 3000" })));
-            kids.push(field("Target Date", h("input", { class: "input", type: "month", value: goalDate, min: today, onchange: (e) => { goalDate = e.target.value; } })));
+            kids.push(field("Total to save", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g., $3000.00" })));
+            kids.push(field("Target month", h("input", { class: "input", type: "month", value: goalDate, min: today, onchange: (e) => { goalDate = e.target.value; } })));
           }
         }
         if (tab === "rollover" && !cat.creditCardId) {
@@ -83,7 +83,7 @@ export function openCategory(ctx, cat) {
             const filtered = goalType === "savings" ? ROLLOVER_OPTS.filter((o) => o.value !== "return") : ROLLOVER_OPTS;
             const effectiveMin = goalType === "savings" ? (goalTarget || 0) : 0;
             if (past) kids.push(h("div", { class: "warn-box", text: "🔒 Rollover changes apply from the current month forward. Viewing a past month — rollover shown is read-only." }));
-            const label = `Rollover Behavior${(!past && month) ? ` (effective from ${monthLabel(month)})` : ""}`;
+            const label = `What happens to leftover money${(!past && month) ? ` (effective from ${monthLabel(month)})` : ""}`;
             const list = h("div", { class: "opt-list" });
             for (const opt of filtered) {
               list.append(optCard({
@@ -95,11 +95,11 @@ export function openCategory(ctx, cat) {
             kids.push(field(label, list));
             if (!past && rollover === "max") {
               kids.push(field(
-                "Maximum rollover ($)" + (effectiveMin > 0 ? " — minimum " + fmt(effectiveMin) : ""),
+                "Most to keep" + (effectiveMin > 0 ? " — minimum " + fmt(effectiveMin) : ""),
                 amountInput({
                   value: Math.max(rolloverMax, effectiveMin),
                   onCommit: (v) => { rolloverMax = Math.max(v, effectiveMin); },
-                  placeholder: "e.g. 200",
+                  placeholder: "e.g., $200.00",
                 }),
               ));
               if (goalType === "savings" && rolloverMax < effectiveMin) {
@@ -116,14 +116,14 @@ export function openCategory(ctx, cat) {
           kids.push(field("Note", ta));
           if (parts.changes) {
             kids.push(h("div", { class: "goal-log" },
-              h("div", { class: "goal-log-h", text: "Goal Changes (auto-recorded)" }),
+              h("div", { class: "goal-log-h", text: "Goal changes" }),
               h("div", { class: "goal-log-b", text: parts.changes }),
             ));
           }
         }
         kids.push(btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Save Changes", onClick: () => {
+          { label: "Save", onClick: () => {
             const titled = toTitleCase(name.trim());
             if (!titled) { nameError = "Category name can't be empty."; paint(); return; }
             if (ctx.budget().categories.some((c) => c.id !== cat.id && c.name.toLowerCase() === titled.toLowerCase())) {
@@ -147,17 +147,18 @@ export function openCategory(ctx, cat) {
           }},
         ));
         const foot = h("div", { class: "cat-foot" });
-        foot.append(btn(cat.archived ? "↩ Restore Category" : "🗂 Archive Category", { kind: "ghost amber", onClick: () => { ctx.updateBudget((b) => archiveCategory(b, cat.id, month)); sheet.close(); } }));
-        if (!cat.archived) foot.append(h("div", { class: "form-muted center", text: "Archiving moves this to \"Uncategorized\" and tags the name with today's date" }));
+        foot.append(h("div", { class: "set-sec-h", text: "Remove or reset" }));
+        foot.append(btn(cat.archived ? "↩ Restore category" : "🗂 Archive category", { kind: "ghost", block: true, onClick: () => { ctx.updateBudget((b) => archiveCategory(b, cat.id, month)); sheet.close(); } }));
+        if (!cat.archived) foot.append(h("div", { class: "form-muted center", text: "Hides it from the budget. Its history stays, and you can restore it." }));
         if (deleteConfirm) {
-          foot.append(h("div", { class: "danger-note", text: `Delete "${cat.name}"? Any money assigned to it (in any month) returns to Ready to Assign. This cannot be undone.` }));
+          foot.append(h("div", { class: "danger-note", text: `Delete "${cat.name}"? You'll lose this category, its goal and its notes. Money assigned to it in any month goes back to Ready to Assign.` }));
           foot.append(h("div", { class: "row gap" },
-            btn("Cancel", { kind: "ghost", onClick: () => { deleteConfirm = false; paint(); } }),
-            btn("Confirm Delete", { kind: "danger", onClick: () => { ctx.updateBudget((b) => deleteCategory(b, cat.id)); sheet.close(); } }),
+            btn("Keep it", { kind: "ghost", onClick: () => { deleteConfirm = false; paint(); } }),
+            btn("Delete", { kind: "danger", onClick: () => { ctx.updateBudget((b) => deleteCategory(b, cat.id)); sheet.close(); } }),
           ));
         } else {
-          foot.append(btn("🗑 Delete Category", { kind: "ghost danger", disabled: used, onClick: () => { if (used) return; deleteConfirm = true; paint(); } }));
-          if (used) foot.append(h("div", { class: "form-muted center", text: "Has transactions (incl. splits) — archive instead, or move its transactions to another category first" }));
+          foot.append(btn("🗑 Delete category", { kind: "ghost danger", block: true, disabled: used, onClick: () => { if (used) return; deleteConfirm = true; paint(); } }));
+          if (used) foot.append(h("div", { class: "form-muted center", text: "It has transactions, so archive it instead, or move its transactions to another category first." }));
         }
         kids.push(foot);
         host.replaceChildren(...kids.filter(Boolean));
@@ -191,7 +192,7 @@ export function openAddCategory(ctx) {
   let rollover = "rollover";
   let rolloverMax = 0;
   const sheet = openSheet({
-    title: "New Category",
+    title: "New category",
     closeLabel: "Discard",
     body: (host) => {
       const paint = () => {
@@ -215,14 +216,14 @@ export function openAddCategory(ctx) {
         const kids = [
           h("div", { class: "two-col" }, field("Name", nm), field("Group", group)),
           errLine(nameError),
-          field("Rollover Behavior", picker),
+          field("Rollover behavior", picker),
         ];
         if (rollover === "max") {
-          kids.push(field("Maximum rollover ($)", amountInput({ value: rolloverMax, onCommit: (n) => { rolloverMax = n; }, placeholder: "e.g. 200" })));
+          kids.push(field("Most to keep", amountInput({ value: rolloverMax, onCommit: (n) => { rolloverMax = n; }, placeholder: "e.g. 200" })));
         }
         kids.push(btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Add Category", kind: "primary purple", disabled: !name.trim() || !groupId, onClick: () => {
+          { label: "Add category", kind: "primary purple", disabled: !name.trim() || !groupId, onClick: () => {
             if (!name.trim() || !groupId) return;
             if ((ctx.budget().categories || []).some((c) => c.name.toLowerCase() === name.trim().toLowerCase())) {
               nameError = `A category named "${name.trim()}" already exists. Choose a different name.`;

@@ -96,7 +96,7 @@ function budgetRoleSelect(value, spender) {
 
 function changeRoleSheet(member, paint) {
   const sel = householdRoleSelect(householdRoleOf(member));
-  const sheet = openSheet({ title: "Change Role", body: (host) => {
+  const sheet = openSheet({ title: "Change role", body: (host) => {
     host.append(
       h("p", { class: "hint", text: `Household role for ${member.name}` }),
       field("Role", sel),
@@ -172,7 +172,7 @@ export function openPeople(ctx) {
       if (owner && !isMe) {
         bindContextMenu(row, () => [
           ...(canSee ? [{ label: "📜 Activity", onClick: () => openActivity(ctx, { person: m }) }] : []),
-          { label: "✏️ Change Role", onClick: () => changeRoleSheet(m, paint) },
+          { label: "✏️ Change role", onClick: () => changeRoleSheet(m, paint) },
           ...(cfg.passwords ? [{ label: "🔑 New sign-in link", onClick: () => resetLinkSheet(m, me) }] : []),
           { label: "🗑 Remove", onClick: () => confirmDialog({
             title: `Remove ${m.name}?`,

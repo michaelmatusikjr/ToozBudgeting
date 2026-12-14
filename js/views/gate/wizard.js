@@ -170,7 +170,7 @@ export function renderWizard(root, ctx) {
       }
       file.value = "";
     });
-    const start = btn("Get Started →", { block: true, disabled: !draft.name.trim(), onClick: () => { if (!draft.name.trim()) return; draft.step = 1; paint(); } });
+    const start = btn("Get started →", { block: true, disabled: !draft.name.trim(), onClick: () => { if (!draft.name.trim()) return; draft.step = 1; paint(); } });
     body.append(
       h("div", { class: "wiz-welcome" },
         h("img", { class: "wiz-hero-logo", src: "./icons/icon-192.png", alt: "", width: "64", height: "64" }),
@@ -180,7 +180,7 @@ export function renderWizard(root, ctx) {
         start,
         h("div", { class: "wiz-restore" },
           h("p", { class: "wiz-restore-h", text: "Already have a backup? Restore it instead." }),
-          btn("📥 Restore from Backup File", { block: true, kind: "navy-out", onClick: () => file.click() }),
+          btn("📥 Restore from backup file", { block: true, kind: "navy-out", onClick: () => file.click() }),
           file,
           draft.importErr ? h("p", { class: "error", text: draft.importErr }) : null,
         ),
@@ -218,12 +218,12 @@ export function renderWizard(root, ctx) {
     );
     type.value = draft.accType;
     type.addEventListener("change", () => { draft.accType = type.value; });
-    const addBtn = btn("+ Add Account", { kind: "good", disabled: !draft.accName.trim() || draft.accBal === null, onClick: addAcc });
+    const addBtn = btn("+ Add account", { kind: "good", disabled: !draft.accName.trim() || draft.accBal === null, onClick: addAcc });
     addBtn.dataset.focus = "acc-add";
     body.append(
       h("div", { class: "wiz-form" },
         h("div", { class: "wiz-form-row" },
-          field("Account Name", nm),
+          field("Account name", nm),
           field("Type", type),
         ),
         amountInput("Current Balance ($)", draft.accBal, (n) => {
@@ -253,11 +253,11 @@ export function renderWizard(root, ctx) {
     nm.dataset.focus = "cc-name";
     nm.addEventListener("input", () => { draft.ccName = nm.value; draft.ccErr = ""; addBtn.disabled = !draft.ccName.trim() || draft.ccBal === null; });
     nm.addEventListener("keydown", (e) => { if (e.key === "Enter" && draft.ccName.trim() && draft.ccBal !== null) addCC(); });
-    const addBtn = btn("+ Add Card", { kind: "good", disabled: !draft.ccName.trim() || draft.ccBal === null, onClick: addCC });
+    const addBtn = btn("+ Add card", { kind: "good", disabled: !draft.ccName.trim() || draft.ccBal === null, onClick: addCC });
     addBtn.dataset.focus = "cc-add";
     body.append(
       h("div", { class: "wiz-form" },
-        field("Card Name", nm),
+        field("Card name", nm),
         amountInput("Balance Owed ($)", draft.ccBal, (n) => {
           draft.ccBal = n;
           draft.ccErr = "";
@@ -276,8 +276,8 @@ export function renderWizard(root, ctx) {
       body.append(
         h("p", { class: "wiz-lede", text: "You can start with a set of common budget categories and edit them, or build your own from a blank slate." }),
         h("div", { class: "wiz-choice" },
-          btn("Use Suggested Categories", { block: true, onClick: () => { draft.groups = presetGroups(); draft.categories = presetCats(draft.groups); draft.seeded = "defaults"; paint(); } }),
-          btn("Start From Scratch", { block: true, kind: "navy-out", onClick: () => { draft.groups = []; draft.categories = []; draft.seeded = "scratch"; paint(); } }),
+          btn("Use suggested categories", { block: true, onClick: () => { draft.groups = presetGroups(); draft.categories = presetCats(draft.groups); draft.seeded = "defaults"; paint(); } }),
+          btn("Start from scratch", { block: true, kind: "navy-out", onClick: () => { draft.groups = []; draft.categories = []; draft.seeded = "scratch"; paint(); } }),
           btn("Back", { block: true, kind: "ghost", onClick: () => { draft.step = 2; paint(); } }),
         ),
       );
@@ -308,7 +308,7 @@ export function renderWizard(root, ctx) {
       ));
       if (isDupGrp(g)) block.append(h("div", { class: "wiz-dup-note", text: `A group named "${g.name.trim()}" already exists — names must be unique.` }));
       const cats = draft.categories.filter((c) => c.groupId === g.id);
-      if (!cats.length) block.append(h("div", { class: "wiz-empty", text: "No categories — tap + Add Category below" }));
+      if (!cats.length) block.append(h("div", { class: "wiz-empty", text: "No categories — tap + add category below" }));
       for (const c of cats) {
         const row = h("div", { class: "wiz-cat" });
         const cn = textInput({ value: c.name, placeholder: "Category name" });
@@ -322,17 +322,17 @@ export function renderWizard(root, ctx) {
         ));
         if (isDupCat(c)) row.append(h("div", { class: "wiz-dup-note", text: `A category named "${c.name.trim()}" already exists — names must be unique.` }));
         const roll = h("select", { class: "input wiz-mini" },
-          h("option", { value: "rollover", text: "↻ Roll Over" }),
+          h("option", { value: "rollover", text: "↻ Roll over" }),
           h("option", { value: "return", text: "↩ Return to RTA" }),
-          h("option", { value: "max", text: "≤ Cap at Amount" }),
+          h("option", { value: "max", text: "≤ Cap at amount" }),
         );
         roll.value = c.rollover || "rollover";
         roll.addEventListener("change", () => { c.rollover = roll.value; paint(); });
         const goal = h("select", { class: "input wiz-mini" },
-          h("option", { value: "", text: "No Goal" }),
-          h("option", { value: "savings", text: "🎯 Savings Target" }),
-          h("option", { value: "monthly", text: "📅 Monthly Funding" }),
-          h("option", { value: "date", text: "🏁 Target by Date" }),
+          h("option", { value: "", text: "No goal" }),
+          h("option", { value: "savings", text: "🎯 Savings target" }),
+          h("option", { value: "monthly", text: "📅 Monthly funding" }),
+          h("option", { value: "date", text: "🏁 Target by date" }),
         );
         goal.value = c.goal?.type || "";
         goal.addEventListener("change", () => {
@@ -356,12 +356,12 @@ export function renderWizard(root, ctx) {
           month.addEventListener("change", () => { c.goal = { ...c.goal, targetDate: month.value }; });
           row.append(h("div", { class: "wiz-form-row" },
             amountInput("Total Target ($)", c.goal.target || null, (v) => { c.goal = { ...c.goal, target: v }; paint(); }, "e.g. 3000"),
-            field("Target Date", month),
+            field("Target date", month),
           ));
         }
         block.append(row);
       }
-      block.append(h("button", { type: "button", class: "wiz-add-cat", text: "+ Add Category", onclick: () => {
+      block.append(h("button", { type: "button", class: "wiz-add-cat", text: "+ Add category", onclick: () => {
         draft.categories.push({
           id: uid(), groupId: g.id,
           name: uniqueName("New Category", draft.categories.map((x) => x.name)),
@@ -371,7 +371,7 @@ export function renderWizard(root, ctx) {
       } }));
       body.append(block);
     }
-    body.append(btn("+ Add Group", { kind: "navy-out", block: true, onClick: () => {
+    body.append(btn("+ Add group", { kind: "navy-out", block: true, onClick: () => {
       draft.groups.push({ id: uid(), name: uniqueName("New Group", draft.groups.map((x) => x.name)) });
       paint();
     } }));
@@ -408,7 +408,7 @@ export function renderWizard(root, ctx) {
     if (step < steps.length - 1) {
       row.append(btn("Continue →", { disabled: blocked, onClick: () => continueFrom(step) }));
     } else {
-      row.append(btn("Open My Budget →", { kind: "good", onClick: () => {
+      row.append(btn("Open my budget →", { kind: "good", onClick: () => {
         const budget = finishWizard({
           name: draft.name.trim() || "My Budget",
           accounts: draft.accounts,

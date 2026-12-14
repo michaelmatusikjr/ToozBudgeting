@@ -9,7 +9,7 @@ import { accountSelectOptions, catOptionsForAccount } from "./fields.js";
 
 export function txFilterPanel(ctx, budget, f, clearAllFilters) {
   const setF = (patch) => { ctx.ui.txFilter = { ...ctx.ui.txFilter, ...patch }; ctx.render(); };
-  const acct = h("select", { class: "input", onchange: (e) => setF({ accountId: e.target.value }) }, h("option", { value: "", text: "All Accounts" }));
+  const acct = h("select", { class: "input", onchange: (e) => setF({ accountId: e.target.value }) }, h("option", { value: "", text: "All accounts" }));
   const accts = (budget.accounts || []).filter((a) => !a.archived);
   const cards = (budget.creditCards || []).filter((a) => !a.archived);
   if (accts.length) {
@@ -18,14 +18,14 @@ export function txFilterPanel(ctx, budget, f, clearAllFilters) {
     acct.append(og);
   }
   if (cards.length) {
-    const og = h("optgroup", { label: "Credit Cards" });
+    const og = h("optgroup", { label: "Credit cards" });
     for (const a of cards) og.append(h("option", { value: a.id, text: a.name }));
     acct.append(og);
   }
   acct.value = f.accountId || "";
   const cat = h("select", { class: "input", onchange: (e) => setF({ categoryId: e.target.value, categoryIds: null, categoryLabel: "" }) },
-    h("option", { value: "", text: "All Categories" }),
-    h("option", { value: UNCONFIRMED_FILTER, text: "⚠️ Missing or Unconfirmed" }),
+    h("option", { value: "", text: "All categories" }),
+    h("option", { value: UNCONFIRMED_FILTER, text: "⚠️ Missing or unconfirmed" }),
   );
   for (const g of budget.categoryGroups || []) {
     const og = h("optgroup", { label: g.name });
@@ -34,7 +34,7 @@ export function txFilterPanel(ctx, budget, f, clearAllFilters) {
   }
   cat.value = f.categoryId || "";
   const typ = h("select", { class: "input", onchange: (e) => setF({ type: e.target.value }) },
-    h("option", { value: "", text: "All Types" }),
+    h("option", { value: "", text: "All types" }),
     h("option", { value: "expense", text: "Expense" }),
     h("option", { value: "income", text: "Income" }),
     h("option", { value: "payment", text: "Payment" }),
@@ -42,7 +42,7 @@ export function txFilterPanel(ctx, budget, f, clearAllFilters) {
   );
   typ.value = f.type || "";
   const clr = h("select", { class: "input", "aria-label": "Cleared", onchange: (e) => setF({ cleared: e.target.value }) },
-    h("option", { value: "", text: "Cleared: All" }),
+    h("option", { value: "", text: "Cleared: all" }),
     h("option", { value: "cleared", text: "Cleared only" }),
     h("option", { value: "uncleared", text: "Uncleared only" }),
   );
@@ -65,8 +65,8 @@ export function txFilterPanel(ctx, budget, f, clearAllFilters) {
   kids.push(acct, cat);
   kids.push(h("div", { class: "tx-filter-row cols" }, typ, clr));
   kids.push(h("div", { class: "tx-filter-row cols" },
-    h("div", {}, h("label", { class: "hint", text: "From Date" }), h("div", { class: "tx-date-wrap" }, from, f.dateFrom ? h("button", { type: "button", class: "tx-date-x", text: "×", onclick: () => setF({ dateFrom: "" }) }) : null)),
-    h("div", {}, h("label", { class: "hint", text: "To Date" }), h("div", { class: "tx-date-wrap" }, to, f.dateTo ? h("button", { type: "button", class: "tx-date-x", text: "×", onclick: () => setF({ dateTo: "" }) }) : null)),
+    h("div", {}, h("label", { class: "hint", text: "From date" }), h("div", { class: "tx-date-wrap" }, from, f.dateFrom ? h("button", { type: "button", class: "tx-date-x", text: "×", onclick: () => setF({ dateFrom: "" }) }) : null)),
+    h("div", {}, h("label", { class: "hint", text: "To date" }), h("div", { class: "tx-date-wrap" }, to, f.dateTo ? h("button", { type: "button", class: "tx-date-x", text: "×", onclick: () => setF({ dateTo: "" }) }) : null)),
   ));
   const setAmount = (n) => {
     const v = n ? String(Math.abs(n)) : "";
@@ -84,7 +84,7 @@ export function txFilterPanel(ctx, budget, f, clearAllFilters) {
       iconBtn({ text: "<", active: !!f.amountLT, label: "Less than", onClick: () => setF({ amountLT: !f.amountLT, amountGT: f.amountLT ? f.amountGT : false }) }),
     ),
     amt,
-    btn("Clear All Filters", { kind: "ghost small", onClick: clearAllFilters }),
+    btn("Clear all filters", { kind: "ghost small", onClick: clearAllFilters }),
   ));
   return h("div", { class: "tx-filter-panel" }, ...kids);
 }
@@ -111,7 +111,7 @@ export function openImport(ctx) {
 
   let sheet;
   sheet = openSheet({
-    title: "📥 Import Transactions",
+    title: "📥 Import transactions",
     closeLabel: "Discard",
     body: (host) => {
       const setTitle = (t) => {
@@ -224,7 +224,7 @@ export function openImport(ctx) {
         });
         const kids = [
           h("p", { class: "tx-import-lede", text: "Import a CSV export from your bank. You'll map the columns and review categories before anything is added." }),
-          field("CSV File", file),
+          field("CSV file", file),
         ];
         if (st.fileName) kids.push(h("div", { class: "tx-import-fileok", text: `✓ ${st.fileName} — ${Math.max(0, st.rows.length - 1)} rows found` }));
         kids.push(searchableSel({
@@ -236,7 +236,7 @@ export function openImport(ctx) {
         }));
         kids.push(btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Next: Map Columns", kind: "primary", disabled: st.rows.length < 2 || !st.accountId, onClick: goToMap },
+          { label: "Next: map columns", kind: "primary", disabled: st.rows.length < 2 || !st.accountId, onClick: goToMap },
         ));
         append(host, ...kids);
       };
@@ -253,10 +253,10 @@ export function openImport(ctx) {
         kids.push(colSelect("Date Column", "dateCol"));
         kids.push(colSelect("Payee / Description Column", "payeeCol"));
         const modeBox = h("div", { class: "tx-import-modes" },
-          btn("One Amount Column", { kind: st.amountMode === "single" ? "primary small" : "ghost small", onClick: () => { st.amountMode = "single"; paint(); } }),
-          btn("Separate Debit/Credit", { kind: st.amountMode === "split" ? "primary small" : "ghost small", onClick: () => { st.amountMode = "split"; paint(); } }),
+          btn("One amount column", { kind: st.amountMode === "single" ? "primary small" : "ghost small", onClick: () => { st.amountMode = "single"; paint(); } }),
+          btn("Separate debit/credit", { kind: st.amountMode === "split" ? "primary small" : "ghost small", onClick: () => { st.amountMode = "split"; paint(); } }),
         );
-        kids.push(field("Amount Format", modeBox));
+        kids.push(field("Amount format", modeBox));
         if (st.amountMode === "single") {
           kids.push(colSelect("Amount Column", "amountCol"));
           const signs = h("div", { class: "tx-import-signs" });
@@ -265,7 +265,7 @@ export function openImport(ctx) {
             input.addEventListener("change", () => { st.signConvention = val; paint(); });
             signs.append(h("label", { class: "tx-import-sign" }, input, h("span", { text: label })));
           }
-          kids.push(field("Sign Convention", signs));
+          kids.push(field("Sign convention", signs));
         } else {
           kids.push(colSelect("Debit Column (expenses)", "debitCol"));
           kids.push(colSelect("Credit Column (income)", "creditCol"));
@@ -273,7 +273,7 @@ export function openImport(ctx) {
         const ready = st.dateCol && st.payeeCol && (st.amountMode === "single" ? st.amountCol : (st.debitCol && st.creditCol));
         kids.push(h("div", { class: "tx-form-actions" }, btnRow(
           { label: "Back", kind: "ghost", onClick: () => { st.step = "select"; paint(); } },
-          { label: "Next: Review", kind: "primary", disabled: !ready, onClick: goToReview },
+          { label: "Next: review", kind: "primary", disabled: !ready, onClick: goToReview },
         )));
         append(host, ...kids);
       };

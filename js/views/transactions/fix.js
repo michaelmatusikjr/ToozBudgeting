@@ -35,7 +35,7 @@ function setSheetTitle(host, title) {
 export function openDupes(ctx) {
   const initial = liveDuplicatePairs(ctx.budget()).length;
   const sheet = openSheet({
-    title: `⚠️ Potential Duplicate (${initial} remaining)`,
+    title: `⚠️ Potential duplicate (${initial} remaining)`,
     body: (host) => {
       const paint = () => {
         const budget = ctx.budget();
@@ -71,10 +71,10 @@ export function openDupes(ctx) {
           ),
           h("div", { class: "tx-dup-actions" },
             h("div", { class: "tx-dup-keep-row" },
-              btn("Keep Left", { onClick: () => resolve("left") }),
-              btn("Keep Right", { onClick: () => resolve("right") }),
+              btn("Keep left", { onClick: () => resolve("left") }),
+              btn("Keep right", { onClick: () => resolve("right") }),
             ),
-            btn("Keep Both", { kind: "ghost", onClick: () => resolve("both") }),
+            btn("Keep both", { kind: "ghost", onClick: () => resolve("both") }),
           ),
         );
       };
@@ -94,12 +94,12 @@ function fixAccountSelect(budget, tx) {
   const cash = (budget.accounts || []).filter((a) => !a.archived || a.id === tx.accountId);
   const cards = (budget.creditCards || []).filter((c) => !c.archived || c.id === tx.accountId);
   if (cash.length) {
-    const og = h("optgroup", { label: "Cash & Bank Accounts" });
+    const og = h("optgroup", { label: "Cash & bank accounts" });
     for (const a of cash) og.append(h("option", { value: a.id, text: a.name }));
     sel.append(og);
   }
   if (cards.length) {
-    const og = h("optgroup", { label: "Credit Cards" });
+    const og = h("optgroup", { label: "Credit cards" });
     for (const c of cards) og.append(h("option", { value: c.id, text: c.name }));
     sel.append(og);
   }
@@ -124,7 +124,7 @@ function fixCategorySelect(budget, tx) {
 
 export function openFixTransactions(ctx) {
   const sheet = openSheet({
-    title: "⚠️ Fix Transactions",
+    title: "⚠️ Fix transactions",
     body: (host) => {
       const paint = () => {
         const budget = ctx.budget();

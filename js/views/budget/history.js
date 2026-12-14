@@ -174,12 +174,12 @@ export function openHistory(ctx) {
     }).catch(() => {});
   }
   openSheet({
-    title: "📈 Budget History",
+    title: "📈 Budget history",
     body: (host) => {
       const paint = () => {
         clear(host);
         // Jump to Today opens this month's budget.
-        host.append(btn(`📍 Jump to Today (${monthLabelShort(today)})`, {
+        host.append(btn(`📍 Jump to today (${monthLabelShort(today)})`, {
           kind: "primary",
           block: true,
           onClick: () => ctx.setMonth(today),

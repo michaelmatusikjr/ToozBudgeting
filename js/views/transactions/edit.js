@@ -10,7 +10,7 @@ export function openTx(ctx, existing, opts = {}) {
   const budget = ctx.budget();
   if (existing?.subtype === "starting_balance") {
     const sheet = openSheet({
-      title: "🏦 Starting Balance",
+      title: "🏦 Starting balance",
       body: (host) => {
         append(host,
           h("div", { class: "tx-lock-banner", text: "🔒 This is a Starting Balance transaction. It's permanently locked and cannot be edited or deleted." }),
@@ -53,7 +53,7 @@ export function openTx(ctx, existing, opts = {}) {
       if (!editing && !existing?.draft && !hasUsableAccount(budget)) {
         append(host,
           h("p", { class: "tx-empty-acct", text: "Every transaction needs to be tied to an account or credit card, so the app can keep a running balance. Add one in Settings first." }),
-          btn("Go to Settings", { block: true, onClick: () => { sheet.close(); ctx.go("settings"); } }),
+          btn("Go to settings", { block: true, onClick: () => { sheet.close(); ctx.go("settings"); } }),
         );
         return;
       }
@@ -174,8 +174,8 @@ export function openTx(ctx, existing, opts = {}) {
 
       const splitEditor = () => {
         const box = h("div", { class: "tx-split-ed" });
-        box.append(h("label", { class: "field-label", text: "Split Categories" }));
-        box.append(field("Total Transaction Amount", h("div", { class: "tx-amt-row" },
+        box.append(h("label", { class: "field-label", text: "Split categories" }));
+        box.append(field("Total transaction amount", h("div", { class: "tx-amt-row" },
           signToggle(form.isRefund, (refund) => { form.isRefund = refund; paint(); }),
           h("div", { class: "tx-amt-box" },
             amountInput({
@@ -213,8 +213,8 @@ export function openTx(ctx, existing, opts = {}) {
           box.append(row);
         });
         box.append(h("div", { class: "tx-split-ed-actions" },
-          h("button", { type: "button", class: "tx-split-add", text: "+ Add Category", onclick: () => { form.splits.push({ categoryId: "", amount: 0 }); paint(); } }),
-          h("button", { type: "button", class: "tx-split-cancel", text: "✕ Cancel Split", onclick: cancelSplit }),
+          h("button", { type: "button", class: "tx-split-add", text: "+ Add category", onclick: () => { form.splits.push({ categoryId: "", amount: 0 }); paint(); } }),
+          h("button", { type: "button", class: "tx-split-cancel", text: "✕ Cancel split", onclick: cancelSplit }),
         ));
         const splitSum = form.splits.reduce((s, sp) => s + (Number(sp.amount) || 0), 0);
         const remaining = Math.round((Math.abs(form.amount) - splitSum) * 100) / 100;
@@ -376,7 +376,7 @@ export function openTx(ctx, existing, opts = {}) {
         kids.push(field("Note (optional)", note));
         if (locked) {
           if (!ctx.txReadOnly(existing)) {
-            const actions = [h("div", { class: "btn-row tx-edit-actions" }, btn("Save & Close", { kind: "primary", onClick: () => {
+            const actions = [h("div", { class: "btn-row tx-edit-actions" }, btn("Save & close", { kind: "primary", onClick: () => {
               const patch = { note: form.note };
               if (form.categoryId) patch.categoryId = form.categoryId === RTA ? null : form.categoryId;
               ctx.updateBudget((b) => updateTransaction(b, existing.id, patch), { op: opEditTx({ ...existing, ...patch }) });
@@ -404,7 +404,7 @@ export function openTx(ctx, existing, opts = {}) {
           const actions = [];
           if (editing) {
             actions.push(h("div", { class: "btn-row tx-edit-actions" },
-              btn("Save & Close", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
+              btn("Save & close", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
               btn("Delete", { kind: "danger", onClick: () => {
                 ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) });
                 sheet.close();
@@ -413,7 +413,7 @@ export function openTx(ctx, existing, opts = {}) {
             ));
           } else {
             actions.push(h("div", { class: "btn-row tx-edit-actions" },
-              btn("Save Transaction", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
+              btn("Save transaction", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
             ));
           }
           kids.push(h("div", { class: "tx-form-actions" }, ...actions));

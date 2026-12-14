@@ -130,7 +130,7 @@ export function renderBudget(root, ctx) {
     gHead.append(h("div", { class: `bud-gval avail ${availableClass(gAv)}`, text: fmt(gAv) }));
     if (reorder) gHead.append(reorderHandle(ctx, "group", g.id, g.name));
     else bindContextMenu(gHead, () => [
-      { label: "✏️ Edit Group", edit: true, onClick: () => openGroup(ctx, g) },
+      { label: "✏️ Edit group", edit: true, onClick: () => openGroup(ctx, g) },
       { label: "↕ Reorder", edit: true, onClick: () => setReorder(true) },
     ], { readOnly: ro });
     sec.append(gHead);
@@ -200,7 +200,7 @@ function commitAssigned(ctx, cat, month, val) {
   }
   if (plan.insufficient) {
     const sheet = openSheet({
-      title: "🚫 Not Enough Money",
+      title: "🚫 Not enough money",
       body: (host) => {
         host.append(h("p", { class: "lede" }, "That change needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than is truly free right now, but only ", h("strong", { text: fmt(plan.available) }), " is assigned in future months that could be freed up."));
         host.append(h("p", { class: "hint", text: "This change can't be made — you'd be assigning money you don't have." }));
@@ -221,10 +221,10 @@ function commitAssigned(ctx, cat, month, val) {
             h("span", { class: "money neg", text: `−${fmt(step.amount)}` }),
           ));
         }
-        host.append(h("div", { class: "line" }, h("strong", { text: "Total Unassigned" }), h("strong", { text: fmt(plan.shortfall) })));
+        host.append(h("div", { class: "line" }, h("strong", { text: "Total unassigned" }), h("strong", { text: fmt(plan.shortfall) })));
         host.append(btnRow(
-          { label: "No, Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Yes, Free It Up", kind: "primary purple", onClick: () => {
+          { label: "No, cancel", kind: "ghost", onClick: () => sheet.close() },
+          { label: "Yes, free it up", kind: "primary purple", onClick: () => {
             ctx.updateBudget((b) => applyClawback(b, month, plan.plan, cat.id, val, plan.shortfall), { op: opFreeUp(plan.shortfall) });
             sheet.close();
 
@@ -379,10 +379,10 @@ function categoryRow(ctx, cat, snap, month, today) {
   if (reorder) wrap.append(reorderHandle(ctx, "category", cat.id, cat.name));
   else bindContextMenu(wrap, () => [
     { label: "↕ Reorder", edit: true, onClick: () => { ctx.ui.reorderMode = true; ctx.ui.avgHintCatId = null; ctx.render(); } },
-    { label: "⚙️ Category Settings", edit: true, onClick: () => openCategory(ctx, cat) },
+    { label: "⚙️ Category settings", edit: true, onClick: () => openCategory(ctx, cat) },
     { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)) },
-    { label: "📝 Add Note for This Month", edit: true, onClick: () => openNote(ctx, cat) },
-    { label: "📊 View Activity", onClick: () => goMonthActivity(ctx, { categoryId: cat.id }) },
+    { label: "📝 Add note for this month", edit: true, onClick: () => openNote(ctx, cat) },
+    { label: "📊 View activity", onClick: () => goMonthActivity(ctx, { categoryId: cat.id }) },
   ], { readOnly: ro });
   return wrap;
 }

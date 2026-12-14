@@ -149,14 +149,16 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false }
   if (editing) {
     content.addEventListener("input", () => { dirty = true; });
     content.addEventListener("change", () => { dirty = true; });
-    const cancel = [...content.querySelectorAll("button")].find((b) => /^cancel$/i.test(b.textContent.trim()));
-    if (cancel) {
+    // Delegated, because sheets that repaint replace their Cancel button.
+    const isCancel = (b) => b && /^cancel$/i.test(b.textContent.trim());
+    if ([...content.querySelectorAll("button")].some(isCancel)) {
       closeBtn?.remove();
       let pass = false;
-      cancel.addEventListener("click", (e) => {
-        if (pass || !dirty) return;
+      content.addEventListener("click", (e) => {
+        const b = e.target.closest?.("button");
+        if (pass || !dirty || !isCancel(b)) return;
         e.stopImmediatePropagation();
-        leave(() => { pass = true; cancel.click(); pass = false; });
+        leave(() => { pass = true; b.click(); pass = false; });
       }, true);
     }
   }

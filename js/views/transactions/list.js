@@ -33,7 +33,7 @@ export function renderTransactions(root, ctx) {
   const removeChip = (id) => { ctx.ui.txChips = (ctx.ui.txChips || []).filter((c) => c.id !== id); ctx.render(); };
 
   root.append(h("div", { class: "tx-toolbar" },
-    btn("+ Add Transaction", { kind: "primary small", onClick: () => openTx(ctx, null) }),
+    btn("+ Add transaction", { kind: "primary small", onClick: () => openTx(ctx, null) }),
     btn("📥 Import", { kind: "ghost small", onClick: () => openImport(ctx) }),
   ));
 
@@ -179,7 +179,7 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
     root.append(h("div", { class: "tx-attn-row" },
       h("button", { class: "tx-attn", type: "button", onclick: filterAttn },
         h("strong", { text: `⚠️ ${attentionAll.length} transaction${attentionAll.length !== 1 ? "s" : ""} need${attentionAll.length === 1 ? "s" : ""} attention` }),
-        h("span", { text: " · Missing or Unconfirmed Categories · Tap to fix" }),
+        h("span", { text: " · Missing or unconfirmed categories · tap to fix" }),
       ),
       btn("🔧 Fix", { kind: "ghost small", onClick: () => openFixTransactions(ctx) }),
     ));
@@ -245,7 +245,7 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
       btn("🗑 Delete", { kind: "danger small", onClick: () => confirmDialog({
         title: "Delete Transactions?",
         message: `Delete ${selected.size} transaction${selected.size !== 1 ? "s" : ""}? This cannot be undone. Locked (reconciled) transactions will be skipped.`,
-        confirm: "Yes, Delete",
+        confirm: "Yes, delete",
         danger: true,
         onConfirm: () => {
           const first = (budget.transactions || []).find((item) => selected.has(item.id));
@@ -435,7 +435,7 @@ function swipeActions(ctx, tx, side) {
 function txPill(ctx, tx, flags) {
   const { isSplit, isStartingBalance, isRefundTx, isSuggested, isMissingCat, isCardTx, cat } = flags;
   const budget = ctx.budget();
-  if (isStartingBalance) return h("span", { class: "tx-pill sb", text: "Starting Balance" });
+  if (isStartingBalance) return h("span", { class: "tx-pill sb", text: "Starting balance" });
   if (isSplit) return h("span", { class: "tx-pill split", text: `Split (${tx.splits.length})` });
   if (tx.type === "transfer") return h("span", { class: "tx-pill transfer", text: "🔄 Transfer" });
   if (tx.type === "payment") {
@@ -454,8 +454,8 @@ function txPill(ctx, tx, flags) {
   }
   if (tx.type === "adjustment") return h("span", { class: "tx-pill adj", text: "⚖️ Adj" });
   if (tx.type === "income") return h("span", { class: "tx-pill income", text: "Income" });
-  if (isMissingCat) return h("span", { class: "tx-pill missing", text: "No Category" });
-  if (isSuggested) return h("span", { class: "tx-pill suggested", title: "Suggested: confirm it in Edit or with Fix", text: `${cat?.name || "—"}?` });
+  if (isMissingCat) return h("span", { class: "tx-pill missing", text: "No category" });
+  if (isSuggested) return h("span", { class: "tx-pill suggested", title: "Suggested: confirm it in edit or with fix", text: `${cat?.name || "—"}?` });
   if (tx.categoryId === RTA) return h("span", { class: "tx-pill income", text: "Ready to Assign" });
   return h("span", { class: "tx-pill", text: cat?.name || (isRefundTx ? "↩ Refund" : "—") });
 }
@@ -471,7 +471,7 @@ function confirmDeleteTx(ctx, tx) {
   confirmDialog({
     title: "Delete Transaction?",
     message,
-    confirm: "Yes, Delete",
+    confirm: "Yes, delete",
     danger: true,
     onConfirm: () => {
       ctx.updateBudget((b) => deleteTransactions(b, [tx.id]), { op: opDeleteTx(tx) });

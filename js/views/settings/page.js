@@ -8,7 +8,7 @@ import { openWhatsNew } from "../../whatsnew.js";
 import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../../account.js";
 import { bankSection, openBankSheet } from "../bank.js";
 import { householdSection, avatar } from "../household.js";
-import { payeeSettingsCard } from "../payees.js";
+import { payeeSettingsCard, payeeResetRows } from "../payees.js";
 import { getTimeZone } from "../../time.js";
 import { appearanceSection } from "./appearance.js";
 import { bankPushControl, budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
@@ -67,6 +67,7 @@ export async function renderSettings(root, ctx) {
       notifKids.push(h("div", { class: "set-row" }, h("span", { text: "Allowed on this device" }), h("span", { class: "set-row-ok", text: "On" })));
     }
     pane.append(setSec(["Notifications", { info: notifInfo }], h("div", { class: "set-card" }, ...notifKids)));
+    pane.append(setSec("Remove or reset", h("div", { class: "set-card set-risky" }, logOutButton(ctx, user, signedIn))));
   }
 
   if (tab === "budgets") {
@@ -86,7 +87,7 @@ export async function renderSettings(root, ctx) {
     // The budget in use comes first; the rest keep their order.
     const activeBudgets = visible.filter((b) => !b.archived).sort((a, b) => (b.id === ctx.state.activeBudgetId) - (a.id === ctx.state.activeBudgetId));
     const archivedBudgets = visible.filter((b) => b.archived);
-    pane.append(h("div", { class: "set-sec-h", text: "Active Budgets" }));
+    pane.append(h("div", { class: "set-sec-h", text: "Active budgets" }));
     for (const b of activeBudgets) pane.append(budgetCard(ctx, b, false));
     if (archivedBudgets.length) {
       pane.append(h("div", { class: "set-sec-h set-sec-h-gap", text: "Archived" }));
@@ -103,7 +104,7 @@ export async function renderSettings(root, ctx) {
             days ? h("div", { class: "set-budget-meta", text: days }) : null,
           ),
           h("div", { class: "set-budget-actions" },
-            btn("📤 Export Activity", { kind: "ghost small", onClick: async () => {
+            btn("📤 Export activity", { kind: "ghost small", onClick: async () => {
               try {
                 const { blob, filename } = await downloadActivityCsv(row.id);
                 const url = URL.createObjectURL(blob);
@@ -117,21 +118,22 @@ export async function renderSettings(root, ctx) {
         pane.append(card);
       }
     }
-    const create = btn("+ Create New Budget", { kind: "primary", block: true, onClick: () => newBudget(ctx) });
+    const create = btn("+ Create new budget", { kind: "primary", block: true, onClick: () => newBudget(ctx) });
     create.classList.add("set-create");
     if (ctx.readOnly()) create.disabled = true;
     pane.append(create);
+    if (budget && !ctx.readOnly()) pane.append(setSec("Remove or reset", h("div", { class: "set-card set-rows set-risky" }, ...payeeResetRows(ctx))));
   }
 
   if (tab === "data") {
-    pane.append(secHead("Backup & Restore", { info: [
-      "Export Backup saves one file with everything in ToozBudgeting: every budget, account, transaction and setting. Keep it somewhere safe.",
-      "Import Backup loads a file you exported earlier. It replaces everything currently in ToozBudgeting, and asks before it does.",
+    pane.append(secHead("Backup and restore", { info: [
+      "Export backup saves one file with everything in ToozBudgeting: every budget, account, transaction and setting. Keep it somewhere safe.",
+      "Import backup loads a file you exported earlier. It replaces everything currently in ToozBudgeting, and asks before it does.",
     ] }));
     const importErr = h("div", { class: "set-budget-err" });
     pane.append(h("div", { class: "btn-pair" },
-      btn("Export Backup", { kind: "primary", onClick: () => download(ctx) }),
-      btn("Import Backup", { kind: "navy-out", onClick: () => importFile(ctx, importErr) }),
+      btn("Export backup", { kind: "primary", onClick: () => download(ctx) }),
+      btn("Import backup", { kind: "navy-out", onClick: () => importFile(ctx, importErr) }),
     ), importErr);
 
     if (signedIn) pane.append(setSec("Bank sync", h("div", { class: "set-card set-bank" }, ...(await bankSection(ctx)))));
@@ -139,11 +141,6 @@ export async function renderSettings(root, ctx) {
       ctx.ui.openBank = false;
       setTimeout(() => openBankSheet(ctx), 0);
     }
-
-    pane.append(secHead("Factory Reset", { info: ctx.account?.token
-      ? "Wipes the budgets on this device and signs this device out, then takes you back to the setup wizard. Your household’s budget stays safe on the server. Export a backup first if you want to keep a local copy."
-      : "Wipes everything stored in this copy of ToozBudgeting and takes you back to the setup wizard, as if you'd just opened it for the first time. Export a backup first if you want to keep anything." }));
-    pane.append(btn("Factory Reset", { kind: "ghost danger", block: true, onClick: () => factoryReset(ctx) }));
 
     pane.append(h("div", { class: "set-version", text: `ToozBudgeting · v${APP_VERSION}` }));
     pane.append(h("button", { type: "button", class: "set-whatsnew", text: "What's new", onclick: () => openWhatsNew() }));
@@ -154,6 +151,10 @@ export async function renderSettings(root, ctx) {
         if (res.reason === "ios") toast("On iPhone: Share, then Add to Home Screen.");
       }}));
     }
+    pane.append(secHead("Remove or reset", { info: ctx.account?.token
+      ? "Wipes the budgets on this device and signs this device out, then takes you back to the setup wizard. Your household’s budget stays safe on the server. Export a backup first if you want to keep a local copy."
+      : "Wipes everything stored in this copy of ToozBudgeting and takes you back to the setup wizard, as if you'd just opened it for the first time. Export a backup first if you want to keep anything." }));
+    pane.append(btn("Erase this device and start over", { kind: "ghost danger", block: true, onClick: () => factoryReset(ctx) }));
   }
 
   root.append(pane);
@@ -214,7 +215,11 @@ function accountCard(ctx, user, signedIn, me) {
     ]));
   }
 
-  wrap.append(btn("Log Out", {
+  return wrap;
+}
+
+function logOutButton(ctx, user, signedIn) {
+  return btn(signedIn ? "Sign out of this device" : "Log out", {
     kind: "ghost danger",
     block: true,
     onClick: () => confirmDialog({
@@ -222,15 +227,14 @@ function accountCard(ctx, user, signedIn, me) {
       message: signedIn
         ? "This device stops syncing with your household. The budget stays on this device until you sign in again."
         : "This ends the session on this device. The budget stays here so you can log in again.",
-      confirm: signedIn ? "Sign out" : "Log Out",
+      confirm: signedIn ? "Sign out" : "Log out",
       danger: true,
       onConfirm: async () => {
         if (signedIn) { await signOut(); ctx.accountSignedOut(); }
         else ctx.logOut();
       },
     }),
-  }));
-  return wrap;
+  });
 }
 
 function editLocalName(ctx, user, nameBox, current) {

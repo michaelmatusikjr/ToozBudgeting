@@ -12,7 +12,7 @@ export function openReconcile(ctx, a, card, computed, after) {
   if (uncat.length) {
     const count = uncat.length;
     const sheet = openSheet({
-      title: `Cannot Reconcile ${a.name}`,
+      title: `Cannot reconcile ${a.name}`,
       body: (host) => {
         const who = count !== 1 ? "are" : "is";
         const have = count !== 1 ? "have" : "has";
@@ -21,7 +21,7 @@ export function openReconcile(ctx, a, card, computed, after) {
             h("strong", { text: `${count} transaction${count !== 1 ? "s" : ""}` }),
             h("span", { text: ` on this account ${who} missing a category or ${have} an unconfirmed category. All transactions must be categorized and confirmed before reconciling.` }),
           ),
-          btn("OK — I'll Fix Them First", { block: true, onClick: () => { sheet.close(); ctx.go("transactions", { accountId: a.id, attention: true }); } }),
+          btn("OK, I'll fix them first", { block: true, onClick: () => { sheet.close(); ctx.go("transactions", { accountId: a.id, attention: true }); } }),
         );
       },
     });
@@ -43,7 +43,7 @@ export function openReconcile(ctx, a, card, computed, after) {
       const suggest = h("div", { class: "acc-suggest" });
       const adjNote = h("div", { class: "acc-rec-adj" });
       const list = h("div", { class: "acc-rec-list" });
-      const finish = btn("✅ Finish Reconciliation", { kind: "good", onClick: () => {
+      const finish = btn("✅ Finish reconciliation", { kind: "good", onClick: () => {
         const { matches } = figures();
         if (!matches) { toast("Uncheck transactions that haven’t cleared, or add an adjustment"); return; }
         ctx.updateBudget((b) => reconcileAccount(b, a.id, date, 0, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
@@ -51,7 +51,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         toast("Reconciled");
         after?.();
       }});
-      const adjust = btn("Add Adjustment & Reconcile", { kind: "purple", onClick: () => {
+      const adjust = btn("Add adjustment & reconcile", { kind: "purple", onClick: () => {
         const { diff, matches } = figures();
         if (matches) return;
         ctx.updateBudget((b) => reconcileAccount(b, a.id, date, diff, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
@@ -149,7 +149,7 @@ export function openReconcile(ctx, a, card, computed, after) {
       if (unlocked.length) {
         host.append(
           h("div", { class: "acc-rec-block" },
-            h("div", { class: "acc-rec-kicker", text: "Unreconciled Transactions — uncheck any that haven't cleared yet" }),
+            h("div", { class: "acc-rec-kicker", text: "Unreconciled transactions — uncheck any that haven't cleared yet" }),
             suggest,
             adjNote,
             list,
@@ -218,7 +218,7 @@ export function openNewAccount(ctx, card) {
           amountInput({ label: "Balance ($)", placeholder: "e.g., $1000.00", onChange: (v) => { balance = v; error = ""; paintSave(); }, onCommit: (v) => { balance = v; error = ""; paintSave(); } }),
         ));
       } else {
-        kids.push(amountInput({ label: "Balance Owed ($)", placeholder: "e.g., $450.00", onChange: (v) => { balance = Math.abs(v); error = ""; paintSave(); }, onCommit: (v) => { balance = Math.abs(v); error = ""; paintSave(); } }));
+        kids.push(amountInput({ label: "Balance owed ($)", placeholder: "e.g., $450.00", onChange: (v) => { balance = Math.abs(v); error = ""; paintSave(); }, onCommit: (v) => { balance = Math.abs(v); error = ""; paintSave(); } }));
       }
       paintSave();
       append(host, ...kids, err, btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, save));

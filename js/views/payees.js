@@ -62,7 +62,7 @@ export function renderPayees(root, ctx) {
     view.classList.add("has-float");
     view.append(h("div", { class: "pay-float" },
       btn("Clear", { kind: "ghost", onClick: () => { selected.clear(); ctx.render(); } }),
-      btn(`Merge ${selected.size} Payees`, { kind: "purple", onClick: () => openMerge(ctx, [...selected]) }),
+      btn(`Merge ${selected.size} payees`, { kind: "purple", onClick: () => openMerge(ctx, [...selected]) }),
     ));
   }
 
@@ -74,12 +74,7 @@ export function renderPayees(root, ctx) {
 export function payeeSettingsCard(ctx) {
   const budget = ctx.budget();
   const ro = !!ctx.readOnly();
-  const hasCats = (budget.payees || []).some((p) => p.defaultCategoryId || p.suggestedCategoryId);
-  const hasMerged = (budget.payees || []).some((p) => p.canonicalName && p.canonicalName !== p.name);
-  const hasRejected = (budget.rejectedMerges || []).length > 0;
   const words = budget.mergeExcludeWords || ["TST*"];
-  const row = (label, info, control) => h("div", { class: "set-row" },
-    h("span", { class: "set-row-l" }, h("span", { text: label }), info ? infoBtn(label, info) : null), control);
 
   const chips = h("div", { class: "pay-chips" });
   for (const word of words) {
@@ -96,41 +91,50 @@ export function payeeSettingsCard(ctx) {
   return h("div", { class: "set-card set-rows" },
     h("div", { class: "set-row set-row-stack" },
       h("div", { class: "set-row" , style: "min-height:0;padding:0" },
-        h("span", { class: "set-row-l" }, h("span", { text: "Exclusion words" }),
-          infoBtn("Merge exclusion words", "Words that never cause a merge suggestion on their own, like a card processor's prefix (TST*). Other words in the same payee still count.")),
-        ro ? null : h("span", { style: "display:flex;gap:6px" },
-          words.length ? btn("Clear", { kind: "ghost small", onClick: () => confirmDialog({
-            title: "Clear all exclusion words?",
-            message: "All words, including the default \"TST*\", will be removed.",
-            confirm: "Clear", danger: true,
-            onConfirm: () => ctx.updateBudget((b) => ({ ...b, mergeExcludeWords: [] })),
-          }) }) : null,
-          btn("Add", { kind: "ghost small", onClick: () => openAddExclude(ctx) })),
+        h("span", { class: "set-row-l" }, h("span", { text: "Words to strip from payee names" }),
+          infoBtn("Words to strip from payee names", "Words that never make two payees look like the same store on their own, like a card reader's prefix (TST*). Other words in the payee still count.")),
+        ro ? null : btn("Add", { kind: "ghost small", onClick: () => openAddExclude(ctx) }),
       ),
       chips,
     ),
-    row("Merge suggestions", "Brings back the merge suggestions you said no to, so they're offered again the next time you review.",
-      btn("Reset", { kind: "ghost small", disabled: ro || !hasRejected, onClick: () => confirmDialog({
-        title: "Reset merge suggestions?",
-        message: "Payees you chose not to merge will be suggested again.",
-        confirm: "Reset",
-        onConfirm: () => { ctx.updateBudget((b) => ({ ...b, rejectedMerges: [] })); toast("Merge suggestions reset"); },
-      }) })),
-    row("Merged names", "Removes every merged display name, so each payee shows its original name exactly as it appeared in your transactions. Transactions are not changed.",
-      btn("Unmerge all", { kind: "ghost danger small", disabled: ro || !hasMerged, onClick: () => confirmDialog({
-        title: "Unmerge all payees?",
-        message: "Every merged display name will be removed and each payee will show its original name again.",
-        confirm: "Unmerge all", danger: true,
-        onConfirm: () => { ctx.updateBudget((b) => unmergeAll(b)); toast("All payees show their original names"); },
-      }) })),
-    row("Payee categories", "Clears every payee's default and suggested category. New transactions won't be filled in until you set them again.",
-      btn("Remove all", { kind: "ghost danger small", disabled: ro || !hasCats, onClick: () => confirmDialog({
-        title: "Remove all payee categories?",
-        message: "Every payee's default and suggested category will be cleared.",
-        confirm: "Remove all", danger: true,
-        onConfirm: () => { ctx.updateBudget((b) => clearPayeeCategories(b)); toast("Payee categories cleared"); },
-      }) })),
   );
+}
+
+/** The payee resets, for the "Remove or reset" section at the bottom of Settings › Budgets. */
+export function payeeResetRows(ctx) {
+  const budget = ctx.budget();
+  const ro = !!ctx.readOnly();
+  const hasCats = (budget.payees || []).some((p) => p.defaultCategoryId || p.suggestedCategoryId);
+  const hasMerged = (budget.payees || []).some((p) => p.canonicalName && p.canonicalName !== p.name);
+  const hasRejected = (budget.rejectedMerges || []).length > 0;
+  const words = budget.mergeExcludeWords || ["TST*"];
+  const row = (label, control) => h("div", { class: "set-row" }, h("span", { class: "set-row-l" }, h("span", { text: label })), control);
+  return [
+    row("Payees you chose not to combine", btn("Suggest again", { kind: "ghost small", disabled: ro || !hasRejected, onClick: () => confirmDialog({
+      title: "Suggest those payees again?",
+      message: "Payees you said aren't the same store will be offered for combining again. Nothing else changes.",
+      confirm: "Suggest again",
+      onConfirm: () => { ctx.updateBudget((b) => ({ ...b, rejectedMerges: [] })); toast("Combine suggestions reset"); },
+    }) })),
+    row("Combined payee names", btn("Undo all", { kind: "ghost small", disabled: ro || !hasMerged, onClick: () => confirmDialog({
+      title: "Undo every combined payee?",
+      message: "You'll lose every combined name you set. Each payee shows its original name again. Transactions don't change.",
+      confirm: "Undo all", danger: true,
+      onConfirm: () => { ctx.updateBudget((b) => unmergeAll(b)); toast("All payees show their original names"); },
+    }) })),
+    row("Payee categories", btn("Clear all", { kind: "ghost small", disabled: ro || !hasCats, onClick: () => confirmDialog({
+      title: "Clear every payee's category?",
+      message: "You'll lose every payee's default and suggested category. New transactions won't be filled in until you set them again.",
+      confirm: "Clear all", danger: true,
+      onConfirm: () => { ctx.updateBudget((b) => clearPayeeCategories(b)); toast("Payee categories cleared"); },
+    }) })),
+    row("Words to strip from payee names", btn("Clear all", { kind: "ghost small", disabled: ro || !words.length, onClick: () => confirmDialog({
+      title: "Clear every word?",
+      message: "You'll lose every word in the list, including the starting \"TST*\".",
+      confirm: "Clear all", danger: true,
+      onConfirm: () => ctx.updateBudget((b) => ({ ...b, mergeExcludeWords: [] })),
+    }) })),
+  ];
 }
 
 function firstUsableCategory(budget) {
@@ -200,7 +204,7 @@ function payeeRow(ctx, name, count, selected, ro) {
     const originalsNow = originalsForCanonical(ctx.budget(), name);
     const merged = originalsNow.some((o) => o !== name);
     return [
-      { label: "✏️ Set Display Name", edit: true, onClick: () => openDisplayName(ctx, name) },
+      { label: "✏️ Set display name", edit: true, onClick: () => openDisplayName(ctx, name) },
       {
         label: merged ? `↩ Unmerge All (${originalsNow.length})` : "↩ Unmerge",
         disabled: !merged,
@@ -217,7 +221,7 @@ function payeeRow(ctx, name, count, selected, ro) {
 function openAddExclude(ctx) {
   const input = textInput({ placeholder: "e.g. TST*" });
   const sheet = openSheet({
-    title: "Add Exclusion Words",
+    title: "Add exclusion words",
     closeLabel: "Discard",
     body: (host) => {
       const save = () => {
@@ -244,8 +248,8 @@ function askSure(message, onConfirm) {
       host.append(
         h("p", { class: "pay-dn-lede", text: message }),
         btnRow(
-          { label: "No, Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Yes, Continue", kind: "danger", onClick: () => { sheet.close(); onConfirm?.(); } },
+          { label: "No, cancel", kind: "ghost", onClick: () => sheet.close() },
+          { label: "Yes, continue", kind: "danger", onClick: () => { sheet.close(); onConfirm?.(); } },
         ),
       );
     },
@@ -270,7 +274,7 @@ function openDisplayName(ctx, name) {
   if (ro) input.disabled = true;
   const err = h("div", { class: "pay-dn-err" });
   const sheet = openSheet({
-    title: "Payee Display Name",
+    title: "Payee display name",
     closeLabel: "Discard",
     body: (host) => {
       host.append(h("p", { class: "pay-dn-lede", text: `All transactions whose original payee name maps to "${name}" will show the selected name.` }));
@@ -290,7 +294,7 @@ function openDisplayName(ctx, name) {
       }
       host.append(list);
       if (!ro && originals.length > 1) {
-        const all = btn(`↩ Unmerge All (${originals.length})`, { kind: "danger small", onClick: () => {
+        const all = btn(`↩ Unmerge all (${originals.length})`, { kind: "danger small", onClick: () => {
           sheet.close();
           askSure(`Unmerge all ${originals.length} original payee names from "${name}"? Each will revert to displaying its own original name.`, () => {
             ctx.updateBudget((b) => unmergeCanonical(b, originals));
@@ -326,7 +330,7 @@ function openMerge(ctx, preset) {
   const collide = h("div", { class: "pay-merge-collide" });
   const opts = [];
   const sheet = openSheet({
-    title: "Merge Payees",
+    title: "Merge payees",
     closeLabel: "Discard",
     body: (host) => {
       host.append(h("p", { class: "pay-merge-lede", text: "Choose which display name to keep, or enter your own. All original payee names in these groups will map to this display name." }));
@@ -489,7 +493,7 @@ export function openSuggestions(ctx, groups) {
     host.append(h("div", { class: "pay-suggest-actions" }, mergeBtn, rejectBtn));
   };
   sheet = openSheet({
-    title: `🔀 Suggested Merge (1 of ${start.length})`,
+    title: `🔀 Suggested merge (1 of ${start.length})`,
     body: () => {},
     onClose: () => { /* closing skips the rest, like the JSX */ },
   });

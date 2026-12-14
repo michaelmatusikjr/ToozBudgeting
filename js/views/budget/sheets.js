@@ -60,7 +60,7 @@ export function openLog(ctx) {
   };
   const log = [...(budget.moneyMoveLog || [])].filter((e) => e.month === month).reverse();
   const sheet = openSheet({
-    title: `📋 Move History — ${monthLabel(month)}`,
+    title: `📋 Move history — ${monthLabel(month)}`,
     body: (host) => {
       if (!log.length) host.append(h("p", { class: "empty", text: `No moves recorded for ${monthLabel(month)}.` }));
       for (const entry of log) {
@@ -94,14 +94,14 @@ export function openGroup(ctx, group) {
   const isUncategorized = group.name === "Uncategorized";
   const catCount = (budget.categories || []).filter((c) => c.groupId === group.id).length;
   const sheet = openSheet({
-    title: "Edit Group",
+    title: "Edit group",
     closeLabel: "Discard",
     body: (host) => {
       const paint = () => {
         const input = textInput({ value: name });
         input.disabled = locked;
         input.addEventListener("input", () => { name = input.value; nameError = ""; });
-        const kids = [field("Group Name", input), errLine(nameError)];
+        const kids = [field("Group name", input), errLine(nameError)];
         kids.push(btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Save", disabled: locked || !name.trim(), onClick: () => {
@@ -121,11 +121,11 @@ export function openGroup(ctx, group) {
             const extra = catCount > 0 ? ` Its ${catCount} categor${catCount !== 1 ? "ies" : "y"} will move to "Uncategorized".` : "";
             box.append(h("div", { class: "danger-note", text: `Delete "${group.name}"?${extra} This cannot be undone.` }));
             box.append(h("div", { class: "row gap" },
-              btn("No, Cancel", { kind: "ghost", onClick: () => { deleteConfirm = false; paint(); } }),
-              btn("Yes, Delete", { kind: "danger", onClick: () => { ctx.updateBudget((b) => deleteGroup(b, group.id)); sheet.close(); } }),
+              btn("No, cancel", { kind: "ghost", onClick: () => { deleteConfirm = false; paint(); } }),
+              btn("Yes, delete", { kind: "danger", onClick: () => { ctx.updateBudget((b) => deleteGroup(b, group.id)); sheet.close(); } }),
             ));
           } else {
-            box.append(btn("Delete Group", { kind: "ghost danger", onClick: () => { deleteConfirm = true; paint(); } }));
+            box.append(btn("Delete group", { kind: "ghost danger", onClick: () => { deleteConfirm = true; paint(); } }));
           }
           kids.push(box);
         }

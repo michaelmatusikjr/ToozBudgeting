@@ -107,15 +107,15 @@ export function bindBudgetActionsOnce(ctx) {
 }
 
 export const ROLLOVER_OPTS = [
-  { value: "rollover", title: "Roll Over", desc: "Leftover carries into next month" },
-  { value: "return", title: "Return to Ready to Assign", desc: "Leftover returns to your unassigned pool" },
-  { value: "max", title: "Roll Over up to a Maximum", desc: "Excess above the limit returns to Ready to Assign" },
+  { value: "rollover", title: "Keep it", desc: "Leftover money stays in this category next month" },
+  { value: "return", title: "Send it back to Ready to Assign", desc: "Leftover money is ready to budget again next month" },
+  { value: "max", title: "Keep up to a limit", desc: "Anything over the limit goes back to Ready to Assign" },
 ];
 export const GOAL_TYPES = [
   { value: "", label: "No goal", desc: "" },
-  { value: "savings", label: "💰 Savings Target", desc: "Save toward a total amount" },
-  { value: "monthly", label: "📅 Monthly Funding", desc: "Fund by a set amount each month" },
-  { value: "date", label: "🏁 Target by Date", desc: "Reach a total amount by a specific date" },
+  { value: "savings", label: "💰 Save toward a total", desc: "Build up to an amount, no deadline" },
+  { value: "monthly", label: "📅 Same amount each month", desc: "Set aside a fixed amount every month" },
+  { value: "date", label: "🏁 Total by a month", desc: "Reach an amount by the end of a month you pick" },
 ];
 
 export function optCard({ name, value, checked, disabled, title, desc, onChange }) {
@@ -137,18 +137,18 @@ export function openAddGroup(ctx) {
   let name = "";
   let nameError = "";
   const sheet = openSheet({
-    title: "New Category Group",
+    title: "New category group",
     closeLabel: "Discard",
     body: (host) => {
       const paint = () => {
         const nm = textInput({ placeholder: "e.g. Kids, Business, Medical...", value: name });
         nm.addEventListener("input", () => { name = nm.value; nameError = ""; });
         host.replaceChildren(
-          field("Group Name", nm),
+          field("Group name", nm),
           errLine(nameError),
           btnRow(
             { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-            { label: "Add Group", onClick: () => {
+            { label: "Add group", onClick: () => {
               if (!name.trim()) return;
               if ((ctx.budget().categoryGroups || []).some((g) => g.name.toLowerCase() === name.trim().toLowerCase())) {
                 nameError = `A group named "${name.trim()}" already exists. Choose a different name.`;
@@ -203,7 +203,7 @@ export function openNotePeek(ctx, cat, monthNote, persistentNote) {
       closeLabel: "Discard",
       body: (host) => {
         if (monthNote) {
-          host.append(h("div", { class: "bud-note-k", text: "This Month" }));
+          host.append(h("div", { class: "bud-note-k", text: "This month" }));
           host.append(h("div", { class: "bud-note-v", text: monthNote }));
         }
         if (persistentNote) {

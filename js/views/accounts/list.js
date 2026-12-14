@@ -21,7 +21,7 @@ export function renderAccounts(root, ctx) {
   const view = h("div", { class: "acc-view" });
   if (cash.length) {
     view.append(h("div", { class: "acc-total" },
-      h("div", { class: "acc-total-label", text: "Total Cash Balance" }),
+      h("div", { class: "acc-total-label", text: "Total cash balance" }),
       h("div", { class: "acc-total-amt", text: fmt(totalCash) }),
     ));
   }
@@ -80,10 +80,10 @@ function sectionHeader(label, onAdd, addLabel) {
 function accountMenuItems(ctx, a, card) {
   const budget = ctx.budget();
   const items = [
-    { label: "📊 View Transactions", onClick: () => ctx.go("transactions", { accountId: a.id }) },
+    { label: "📊 View transactions", onClick: () => ctx.go("transactions", { accountId: a.id }) },
     { label: "⚖️ Reconcile", edit: true, onClick: () => openReconcile(ctx, a, card, accountBalances(budget)[a.id] || 0) },
   ];
-  if (!card) items.push({ label: "💸 Transfer Money", edit: true, onClick: () => openTransfer(ctx, a.id) });
+  if (!card) items.push({ label: "💸 Transfer money", edit: true, onClick: () => openTransfer(ctx, a.id) });
   items.push(
     { label: "✏️ Rename", edit: true, onClick: () => openRename(ctx, a, card) },
     { label: "🗂 Archive", edit: true, onClick: () => requestAccountAction(ctx, a, card, "archive") },
@@ -161,7 +161,7 @@ function openRename(ctx, a, card) {
     closeLabel: "Discard",
     body: (host) => {
       host.append(
-        field("New Name", input),
+        field("New name", input),
         err,
         btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, { label: "Save", onClick: save }),
       );
@@ -195,7 +195,7 @@ function requestAccountAction(ctx, account, card, action, skipReconcile) {
           ),
           btnRow(
             { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-            { label: "Review Transactions", onClick: () => { sheet.close(); ctx.go("transactions", { accountId: a.id, attention: true }); } },
+            { label: "Review transactions", onClick: () => { sheet.close(); ctx.go("transactions", { accountId: a.id, attention: true }); } },
           ),
         );
       },

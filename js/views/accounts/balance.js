@@ -49,7 +49,7 @@ export function openBalanceResolution(ctx, account, action, balance) {
             let left = absBalance;
             for (const key of Object.keys(picks)) delete picks[key];
             if (sources.length) {
-          host.append(h("div", { class: "line" }, h("span", { text: "Category / Source" }), h("span", { text: "Move" })));
+          host.append(h("div", { class: "line" }, h("span", { text: "Category / source" }), h("span", { text: "Move" })));
         }
         for (const src of sources) {
               if (left <= 0.005) break;
@@ -187,7 +187,7 @@ export function openTransfer(ctx, fromId, onDone, preset) {
   let date = todayKey();
   let note = "";
   const sheet = openSheet({
-    title: "💸 Transfer Money",
+    title: "💸 Transfer money",
     closeLabel: "Discard",
     body: (host) => {
       const over = h("div", { class: "acc-form-err" });

@@ -42,7 +42,7 @@ export function budgetCard(ctx, b, archived) {
   bindContextMenu(card, () => {
     const items = [{ label: "✏️ Rename", edit: true, onClick: () => renameBudget(ctx, b.id) }];
     if (canManageBudgetAccess(ctx.account, b.id)) {
-      items.push({ label: "👥 Manage Access", onClick: () => openManageAccess(ctx, b) });
+      items.push({ label: "👥 Manage access", onClick: () => openManageAccess(ctx, b) });
       items.push({ label: "📜 Activity", onClick: () => openActivity(ctx, { budget: b }) });
     }
     return items;
@@ -58,7 +58,7 @@ function deleteBudget(ctx, b) {
       host.append(
         h("div", { class: "set-factory-warn", text: `Permanently delete "${b.name}"? All of its accounts, categories, and transaction history will be gone for good.` }),
         h("div", { class: "set-factory-note", text: "Its activity log is kept for 30 days, then removed. Consider exporting a backup first (Data tab) if you might want this later." }),
-        btn("📤 Export Activity first", { kind: "ghost", block: true, onClick: async () => {
+        btn("📤 Export activity first", { kind: "ghost", block: true, onClick: async () => {
           try {
             const { blob, filename } = await downloadActivityCsv(b.id);
             const url = URL.createObjectURL(blob);
@@ -69,7 +69,7 @@ function deleteBudget(ctx, b) {
         } }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Delete Permanently", kind: "danger", onClick: () => {
+          { label: "Delete permanently", kind: "danger", onClick: () => {
             const next = ctx.state.budgets.filter((x) => x.id !== b.id);
             ctx.commit({ ...ctx.state, budgets: next, activeBudgetId: ctx.state.activeBudgetId === b.id ? (next.find((x) => !x.archived)?.id || null) : ctx.state.activeBudgetId, setupComplete: next.some((x) => !x.archived) });
             sheet.close();
@@ -86,7 +86,7 @@ export function renameBudget(ctx, id) {
   const input = textInput({ value: target.name, placeholder: "Budget name" });
   const err = h("div", { class: "set-budget-err" });
   const sheet = openSheet({
-    title: "Rename Budget",
+    title: "Rename budget",
     closeLabel: "Discard",
     body: (host) => {
       const save = () => {
@@ -102,7 +102,7 @@ export function renameBudget(ctx, id) {
         sheet.close();
       };
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
-      host.append(field("New Name", input), err, btnRow(
+      host.append(field("New name", input), err, btnRow(
         { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
         { label: "Save", onClick: save },
       ));
@@ -116,13 +116,13 @@ export function newBudget(ctx) {
   let copyFrom = "";
   const err = h("div", { class: "set-budget-err" });
   const sheet = openSheet({
-    title: "Create New Budget",
+    title: "Create new budget",
     closeLabel: "Discard",
     body: (host) => {
       const sel = h("select", { class: "input" }, h("option", { value: "", text: "Select a budget..." }));
       for (const b of (ctx.state.budgets || []).filter((x) => !x.archived)) sel.append(h("option", { value: b.id, text: b.name }));
-      const blank = btn("Start Completely Blank", { kind: "primary", block: true, disabled: true, onClick: () => create(true) });
-      const copy = btn("Copy & Create", { kind: "good", block: true, disabled: true, onClick: () => create(false) });
+      const blank = btn("Start completely blank", { kind: "primary", block: true, disabled: true, onClick: () => create(true) });
+      const copy = btn("Copy & create", { kind: "good", block: true, disabled: true, onClick: () => create(false) });
       const sync = () => {
         const named = !!input.value.trim();
         blank.disabled = !named;
@@ -151,7 +151,7 @@ export function newBudget(ctx) {
         sheet.close();
       };
       host.append(
-        field("Budget Name", input),
+        field("Budget name", input),
         err,
         blank,
         h("div", { class: "set-or", text: "— or —" }),
@@ -208,7 +208,7 @@ function confirmRestore(ctx, parsed) {
         h("div", { class: "set-factory-note", text: "This can’t be undone. Export a backup first (above) if you want to keep what’s here now." }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Restore Backup", kind: "danger", onClick: () => { ctx.restore(data); sheet.close(); toast("Backup restored"); } },
+          { label: "Restore backup", kind: "danger", onClick: () => { ctx.restore(data); sheet.close(); toast("Backup restored"); } },
         ),
       );
     },
@@ -227,7 +227,7 @@ export function factoryReset(ctx) {
         h("div", { class: "set-factory-note", text: "This cannot be undone. Export a backup first (above) if you want to keep a copy." }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Erase Everything", kind: "danger", onClick: () => { sheet.close(); ctx.reset(); } },
+          { label: "Erase everything", kind: "danger", onClick: () => { sheet.close(); ctx.reset(); } },
         ),
       );
     },
