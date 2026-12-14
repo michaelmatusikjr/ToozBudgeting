@@ -7,7 +7,8 @@ import { renameGroup, deleteGroup, fundGoals, canUndoMove, undoMove } from "../.
 import { moveLabel, moveRows } from "../../movelog.js";
 import { collectReminders } from "../../notify.js";
 import { openMissingSide } from "../transactions.js";
-import { errLine, goalMetricsFor, underfundedGoalCats } from "./shared.js";
+import { errLine, underfundedGoalCats } from "./shared.js";
+import { goalNeedOf } from "../../fundone.js";
 import { catName, openCover, undoToast } from "./move.js";
 import { openAllocate } from "./allocate.js";
 
@@ -146,15 +147,6 @@ export function openGroup(ctx, group) {
   });
 }
 
-/** What each short goal still needs this month (same rule as the banner's total). */
-function goalNeed(cat, snap, month) {
-  const m = goalMetricsFor(cat, snap, month);
-  if (!m) return 0;
-  if (m.type === "monthly") return Math.max(0, m.needed);
-  if (m.type === "date") return Math.max(0, m.monthlyNeeded - Number(snap.budgeted[cat.id] || 0));
-  return 0;
-}
-
 /**
  * Fund goals: the goals short this month, and where the money comes from. Ready to Assign and any category with
  * money can be a source. Unlike Auto-Assign (Ready to Assign only, every goal), you pick both sides; the money moves
@@ -164,7 +156,7 @@ export function openFundGoals(ctx) {
   const month = ctx.month;
   const budget = ctx.budget();
   const snap = budgetSnapshot(budget, month, monthKey());
-  let short = underfundedGoalCats(budget, snap, month).map((c) => ({ id: c.id, name: c.name, need: round2(goalNeed(c, snap, month)) })).filter((t) => t.need > 0.005);
+  let short = underfundedGoalCats(budget, snap, month).map((c) => ({ id: c.id, name: c.name, need: goalNeedOf(c, snap, month) })).filter((t) => t.need > 0.005);
   if (!short.length) { toast("Every goal is funded this month"); return; }
   // The order you dragged the goals into last time (this device) comes first.
   const saved = ctx.ui.goalFundOrder || [];

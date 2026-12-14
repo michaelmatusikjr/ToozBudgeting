@@ -213,6 +213,7 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 .bud-goal.ok .goal-ring-arc { stroke: var(--good); }
 .bud-goal.need { color: var(--amber); }
 .bud-goal.need .goal-ring-arc { stroke: var(--amber); }
+button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 -6px 0; font: inherit; font-size: 11px; font-weight: 700; color: var(--amber); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .hdr-mo-btn.gone { visibility: hidden; }
 .hdr-mo-btn.locked { opacity: 0.4; }
 /* Phone: every pop-up is a bottom sheet (review #22). */

@@ -16,14 +16,14 @@ export function allocationPlan(targets, sources, { pickT, pickS, cap = new Map()
 }
 
 /** targets: [{ id, name, need }] in fill order; sources: [{ id (null = Ready to Assign), name, amount }]. */
-export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", reorder = false, pickTargets, lead, empty, onApply, onReorder }) {
+export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", reorder = false, pickTargets, pickSources, keepStart, lead, empty, onApply, onReorder }) {
   const order = [...targets];
   const pickT = new Set(pickTargets || targets.map((t) => t.id));
   // Ready to Assign starts ticked; with nothing there, the first category that has money does, so the sheet does something.
   const first = sources.find((s) => s.amount > 0.005);
-  const pickS = new Set(first ? [keyOf(first.id)] : []);
+  const pickS = new Set(pickSources ? pickSources.map(keyOf) : first ? [keyOf(first.id)] : []);
   const cap = new Map();
-  const keep = new Map();
+  const keep = new Map(keepStart ? [...keepStart].map(([id, v]) => [keyOf(id), v]).filter(([, v]) => v > 0.005) : []);
   let active = null; // the slider under the finger: refresh() must not move it
 
   const sheet = openSheet({

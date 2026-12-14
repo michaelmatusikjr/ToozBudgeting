@@ -7,6 +7,8 @@ import { describeGoal, goalChangeLines } from "../../goalnotes.js";
 import { goalFor, goalHistoryLines } from "../../goalhistory.js";
 import { goMonthActivity, noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
+import { goalNeedOf } from "../../fundone.js";
+import { openFundGoal } from "./fundone.js";
 
 export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
   const budget = ctx.budget();
@@ -42,6 +44,8 @@ export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
       host.append(h("p", { class: "cat-sheet-line", text: goalFor(cat, month)?.type ? describeGoal(goalFor(cat, month)) : "No goal yet." }));
       const status = goalStatusLine(metrics, budgeted);
       if (status) host.append(h("p", { class: "cat-sheet-line muted", text: status }));
+      const need = ro ? 0 : goalNeedOf(cat, snap, month);
+      if (need > 0.005) host.append(btn(`Fund this goal (${fmt(need)})`, { kind: "primary", onClick: () => { sheet.close(); openFundGoal(ctx, cat); } }));
       const logs = [["Target history", goalHistoryLines(cat)], ["Earlier changes", goalChangeLines(cat).slice().reverse()]];
       for (const [title, lines] of logs) {
         if (lines.length) host.append(h("div", { class: "goal-log" }, h("div", { class: "goal-log-h", text: title }), h("div", { class: "goal-log-b", text: lines.join("\n") })));

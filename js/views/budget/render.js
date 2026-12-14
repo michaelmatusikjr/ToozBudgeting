@@ -12,6 +12,7 @@ import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, openNote } from "./category.js";
 import { openFundGoals, openGroup, openLog } from "./sheets.js";
+import { openFundGoal } from "./fundone.js";
 import { openCategorySheet } from "./catsheet.js";
 import { openGroupHistory } from "./cathistory.js";
 import { firstStepsCard } from "./firststeps.js";
@@ -287,7 +288,7 @@ function commitAssigned(ctx, cat, month, val, inp) {
 }
 
 /** One style for every goal: a thin progress ring, plus the amount still needed this month (savings goals: ring only). */
-function goalBadgeEl(b) {
+function goalBadgeEl(b, onTap) {
   const r = 6, c = 2 * Math.PI * r;
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
@@ -302,7 +303,9 @@ function goalBadgeEl(b) {
   arc.setAttribute("stroke-dasharray", `${(b.progress * c).toFixed(2)} ${c.toFixed(2)}`);
   svg.append(track, arc);
   const label = b.complete ? "Goal met" : b.need > 0.005 ? `Goal needs ${fmt(b.need)} this month` : `Goal ${Math.round(b.progress * 100)}% there`;
-  return h("span", { class: `bud-goal ${b.complete ? "ok" : b.need > 0.005 ? "need" : "prog"}`, "aria-label": label, title: label },
+  const tap = onTap && b.need > 0.005;
+  return h(tap ? "button" : "span", { class: `bud-goal ${b.complete ? "ok" : b.need > 0.005 ? "need" : "prog"}`, "aria-label": tap ? `${label}. Tap to fund it` : label, title: label,
+    type: tap ? "button" : undefined, onclick: tap ? (e) => { e.stopPropagation(); onTap(); } : undefined },
     svg, b.need > 0.005 ? h("span", { class: "bud-goal-n", text: fmt(b.need) }) : null);
 }
 
@@ -368,7 +371,7 @@ function categoryRow(ctx, cat, snap, month, today) {
     nameCell.append(ico);
   }
   const badge = goalBadgeInfo(metrics, budgeted);
-  if (badge) nameCell.append(goalBadgeEl(badge));
+  if (badge) nameCell.append(goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat)));
   if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
   row.append(nameCell);
 
