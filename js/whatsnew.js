@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.13.0",
-    slides: [
-      {
-        title: "New icons everywhere.",
-        body: "The emoji are gone. Tabs, menus, buttons and alerts now use one set of drawings in your theme's colors, so they match whichever theme you pick.",
-      },
-      {
-        title: "A steadier number pad.",
-        body: "The amount area of the number pad no longer jumps in size when you type the first digit.",
-      },
-    ],
-  },
-  {
     version: "1.13.2",
     slides: [
       {
@@ -139,6 +126,15 @@ const RELEASES = [
       {
         title: "The category list shows the transaction.",
         body: "In Fix transactions, the category list now shows the payee, amount and date at the top, so you can see which transaction you're picking for.",
+      },
+    ],
+  },
+  {
+    version: "1.19.2",
+    slides: [
+      {
+        title: "The transaction stands out in the category list.",
+        body: "In Fix transactions, the transaction you're picking a category for now sits in its own shaded box at the top of the list, with the payee and amount larger.",
       },
     ],
   },
