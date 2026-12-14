@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.13.3",
-    slides: [
-      {
-        title: "Tidier under the hood.",
-        body: "The app's code is split into smaller pieces so changes are quicker and safer to make. Nothing changes on screen.",
-      },
-    ],
-  },
-  {
     version: "1.14.0",
     slides: [
       {
@@ -127,6 +118,15 @@ const RELEASES = [
       {
         title: "A new selection toolbar.",
         body: "When you press and hold a transaction, the tab bar at the bottom turns into a toolbar: Edit, Category, Account, Clear and Delete, with the count, Select all and Done above them. It no longer covers the transactions at the top of the list.",
+      },
+    ],
+  },
+  {
+    version: "1.20.1",
+    slides: [
+      {
+        title: "Names with an apostrophe read right.",
+        body: "Payees like Newk's, Trader Joe's and McDonald's no longer show a capital S after the apostrophe, everywhere they appear. Names already saved that way show correctly too, and keep their categories.",
       },
     ],
   },

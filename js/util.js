@@ -1,7 +1,7 @@
 /** Shared helpers. No DOM. Dates are local calendar dates (YYYY-MM-DD), never UTC slices. */
 
 export const APP_NAME = "ToozBudgeting";
-export const APP_VERSION = "1.20.0";
+export const APP_VERSION = "1.20.1";
 export const SCHEMA_VERSION = 1;
 
 export const uid = () => {
@@ -45,7 +45,11 @@ export const fmtPlain = (v) => {
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
-export const toTitleCase = (s) => (s || "").replace(/\b\w/g, (c) => c.toUpperCase());
+// \b\w also starts a "word" after an apostrophe, so "newk's" came out "Newk'S". Lower the contraction ending again
+// only after a lowercase letter or a lone I: all-caps names and O'Brien / D'Arcy keep their capitals.
+export const fixApostropheCaps = (s) => String(s || "").replace(/(?<=[a-z]|\bI)(['\u2019])([STDM]|L[Ll]|R[Ee]|V[Ee])(?![A-Za-z])/g, (m, q, end) => q + end.toLowerCase());
+
+export const toTitleCase = (s) => fixApostropheCaps((s || "").replace(/\b\w/g, (c) => c.toUpperCase()));
 
 export const normalizeSearch = (s) => (s || "").toLowerCase().replace(/[^a-z0-9# ]/g, "").replace(/\s+/g, " ").trim();
 export const normalizeMerge = (s) => (s || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
