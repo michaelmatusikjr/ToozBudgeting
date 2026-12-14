@@ -212,9 +212,9 @@ function budgetActionBar(actions) {
   const sorted = [...actions].sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
   return h("div", { class: "bud-actbar", role: "toolbar", "aria-label": "Budget actions" }, ...sorted.map((a) => h("button", {
     type: "button",
-    class: `bud-act${a.label === "Transaction" ? " primary" : ""}`,
+    class: `bud-abtn${a.label === "Transaction" ? " primary" : ""}`,
     onclick: () => a.run(),
-  }, h("span", { class: "bud-act-ico", "aria-hidden": "true" }, ...artLabel(a.icon || "").filter((x) => x !== "")), h("span", { text: BAR[a.label] || a.label }))));
+  }, h("span", { class: "bud-abtn-ico", "aria-hidden": "true" }, ...artLabel(a.icon || "").filter((x) => x !== "")), h("span", { text: BAR[a.label] || a.label }))));
 }
 
 // The budget actions open with a sideways swipe; the first three times the Budget opens, a hand shows how.

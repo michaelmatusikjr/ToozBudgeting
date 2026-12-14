@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.19.1",
-    slides: [
-      {
-        title: "The category list shows the transaction.",
-        body: "In Fix transactions, the category list now shows the payee, amount and date at the top, so you can see which transaction you're picking for.",
-      },
-    ],
-  },
-  {
     version: "1.19.2",
     slides: [
       {
@@ -103,6 +94,15 @@ const RELEASES = [
       {
         title: "Clearer buttons for the mouse.",
         body: "On a computer, the row you point at is outlined, and its buttons are labeled: Edit, Details, Clear and Select, with Delete as a trash can at the end. On Budget, the action buttons sit in one row in their own band just under the header, and stay there as you scroll.",
+      },
+    ],
+  },
+  {
+    version: "1.24.2",
+    slides: [
+      {
+        title: "Tidier on a computer.",
+        body: "The app now sits in the middle of the space beside the sidebar instead of against the left. On Budget, the action buttons are compact and fit on one row under the header.",
       },
     ],
   },

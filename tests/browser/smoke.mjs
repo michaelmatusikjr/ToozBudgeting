@@ -305,6 +305,47 @@ await step("33e-reconcile-add", async () => {
 await page.keyboard.press("Escape");
 await page.keyboard.press("Escape");
 
+// A computer window: Budget buttons fit one row and stay under the header, the app column is centered, and pointing
+// at a transaction shows its labeled buttons inside the row. The measures print as notices on the run.
+await page.setViewportSize({ width: 1250, height: 900 });
+await step("40-desktop-budget", async () => {
+  await page.evaluate(() => { location.hash = "#budget"; });
+  await page.waitForTimeout(800);
+  const m = await page.evaluate(() => {
+    const bar = document.querySelector(".bud-actbar");
+    const view = document.querySelector(".view").getBoundingClientRect();
+    const main = document.querySelector(".view").parentElement.getBoundingClientRect();
+    const btns = [...document.querySelectorAll(".bud-abtn")].map((b) => Math.round(b.getBoundingClientRect().width));
+    return { bar: !!bar, fits: bar ? bar.scrollWidth <= bar.clientWidth + 1 : false, btns, left: Math.round(view.left - main.left), right: Math.round(main.right - view.right) };
+  });
+  console.log(`::notice::desktop budget: buttons ${m.btns.join(", ")} px; app column gaps left ${m.left}, right ${m.right}`);
+  if (!m.bar) throw new Error("no Budget action bar with a mouse");
+  if (!m.fits) throw new Error("the Budget action buttons don't fit on one row");
+  if (m.btns.some((w) => w > 240)) throw new Error(`a Budget action button is ${Math.max(...m.btns)}px wide`);
+  if (Math.abs(m.left - m.right) > 2) throw new Error(`the app column isn't centered (left ${m.left}, right ${m.right})`);
+  await page.evaluate(() => scrollTo(0, 700));
+  await page.waitForTimeout(400);
+  const stick = await page.evaluate(() => Math.round(document.querySelector(".bud-actbar").getBoundingClientRect().top - document.querySelector(".topbar").getBoundingClientRect().bottom));
+  console.log(`::notice::desktop budget: after scrolling, the button row sits ${stick}px under the header`);
+  if (Math.abs(stick) > 2) throw new Error(`after scrolling, the Budget buttons sit ${stick}px from the header`);
+});
+await step("41-desktop-hover-row", async () => {
+  await page.evaluate(() => { location.hash = "#transactions"; });
+  await page.waitForTimeout(800);
+  const row = page.locator(".tx-list > .tx.has-acts").first();
+  await row.hover();
+  await page.waitForTimeout(300);
+  const m = await row.evaluate((r) => {
+    const acts = r.querySelector(".row-acts");
+    const a = acts.getBoundingClientRect(), b = r.getBoundingClientRect();
+    return { shown: getComputedStyle(acts).opacity === "1", inside: a.left >= b.left && a.right <= b.right + 1, labels: acts.innerText.replace(/\s+/g, " ").trim(), w: Math.round(a.width) };
+  });
+  console.log(`::notice::desktop hover row: "${m.labels}", ${m.w}px`);
+  if (!m.shown) throw new Error("pointing at a transaction doesn't show its buttons");
+  if (!m.inside) throw new Error("a transaction's buttons run outside the row");
+  if (!/Edit/.test(m.labels)) throw new Error(`the hover buttons read "${m.labels}"`);
+});
+
 // First screen and join links, against a stand-in server. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
 pw.on("pageerror", (e) => errors.push(`page error (sign-in): ${e.message}`));
