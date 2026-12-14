@@ -232,10 +232,9 @@ export async function sessionFromToken(env, token) {
   const m = /^(s_[\w-]+)\.([\w-]+)$/.exec(String(token || ""));
   if (!m) throw new HttpError(401, "Sign in first", { code: "SIGNED_OUT" });
   const row = await env.DB.prepare(`SELECT s.id AS session_id, s.token_hash, s.expires_at, s.last_seen, s.household_id, s.device_name,
-      s.created_at AS session_created, u.id AS user_id, u.email, u.name, u.picture, l.username,
+      s.created_at AS session_created, u.id AS user_id, u.email, u.name, u.picture,
       m.role, m.display_name, m.access_rev
     FROM sessions s JOIN users u ON u.id = s.user_id
-    LEFT JOIN logins l ON l.user_id = s.user_id
     LEFT JOIN memberships m ON m.household_id = s.household_id AND m.user_id = s.user_id
     WHERE s.id = ?`).bind(m[1]).first();
   if (!row || !(await safeEqual(row.token_hash, await sha256Hex(m[2])))) throw new HttpError(401, "You’re signed out. Sign in again.", { code: "SIGNED_OUT" });
@@ -253,7 +252,7 @@ export async function sessionFromToken(env, token) {
     sessionId: row.session_id,
     householdId: row.household_id,
     deviceName: row.device_name,
-    user: { id: row.user_id, email: row.email, name: row.name, picture: row.picture, username: row.username || null },
+    user: { id: row.user_id, email: row.email, name: row.name, picture: row.picture },
     createdAt: row.session_created || 0,
     access,
     member: { householdRole: household, access, displayName: row.display_name || row.name, accessRev: row.access_rev || 1 },

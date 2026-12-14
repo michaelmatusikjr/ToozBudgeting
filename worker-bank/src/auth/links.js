@@ -1,15 +1,12 @@
-// Invite links and new sign-in links. Whoever holds the link can use it, so the server keeps only a hash of
-// its secret, and the app puts it after # so it never reaches a web server's logs.
+// Invite links. Whoever holds the link can join once with their Google account, so the server keeps only a hash
+// of its secret, and the app puts it after # so it never reaches a web server's logs.
 import { randomToken, safeEqual, sha256Hex } from "../crypto.js";
 import { HttpError, now, readJson } from "../http.js";
 import { budgetRole } from "../roles.js";
-import { checkHouseholdRole, householdRoleFromInvite, inviteView, meView, parseBudgetRoles, writeHouseholdLog } from "./household.js";
-import { loginStatements, readLogin, requireFreeUsername } from "./password.js";
-import { checkRate, newSession, requireAction, sessionFromToken } from "./signin.js";
-import { maskEmail } from "./google.js";
+import { checkHouseholdRole, householdRoleFromInvite, inviteView, parseBudgetRoles, writeHouseholdLog } from "./household.js";
+import { requireAction } from "./signin.js";
 
 export const LINK_INVITE_DAYS = 7;
-export const RESET_LINK_HOURS = 24;
 
 export function parseJoinCode(v) {
   const m = /^(i_[\w-]{8,40})\.([\w-]{20,64})$/.exec(String(v || "").trim());
@@ -24,7 +21,7 @@ const BAD = {
 };
 const bad = (code) => new HttpError(BAD[code][0], BAD[code][1], { code });
 
-export async function linkInvite(env, code, kinds = ["link", "reset"]) {
+export async function linkInvite(env, code, kinds = ["link"]) {
   const parsed = typeof code === "string" ? parseJoinCode(code) : code;
   if (!parsed) throw bad("INVITE_NOT_FOUND");
   const row = await env.DB.prepare(`SELECT i.*, h.name AS household_name, COALESCE(m.display_name, u.name, u.email) AS inviter_name
@@ -87,74 +84,13 @@ export async function createLinkInvite(env, session, body) {
   return { invite: inviteView(await env.DB.prepare("SELECT * FROM invites WHERE id = ?").bind(id).first()), code: `${id}.${secret}` };
 }
 
-// One open sign-in link per person; a new one cancels the last.
-export async function createResetLink(env, session, userId) {
-  requireAction(session, "household.manage", "Only an owner can send a new sign-in link");
-  const mem = await env.DB.prepare("SELECT display_name FROM memberships WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId).first();
-  if (!mem) throw new HttpError(404, "That person isn’t in the household");
-  const id = "i_" + randomToken(10);
-  const secret = randomToken(24);
-  const at = now();
-  const expiresAt = at + RESET_LINK_HOURS * 3600000;
-  await env.DB.batch([
-    env.DB.prepare("UPDATE invites SET revoked_at = ? WHERE household_id = ? AND kind = 'reset' AND target_user = ? AND accepted_at IS NULL AND revoked_at IS NULL")
-      .bind(at, session.householdId, userId),
-    env.DB.prepare(`INSERT INTO invites (id, household_id, email, role, invited_by, created_at, expires_at, kind, name, token_hash, target_user)
-      VALUES (?, ?, '', 'member', ?, ?, ?, 'reset', ?, ?, ?)`)
-      .bind(id, session.householdId, session.user.id, at, expiresAt, mem.display_name || null, await sha256Hex(secret), userId),
-  ]);
-  await writeHouseholdLog(env, session, { action: "member.reset_link", targetUser: userId });
-  return { code: `${id}.${secret}`, expiresAt };
-}
-
 export async function peekInvite(env, req) {
   const body = await readJson(req);
   const row = await linkInvite(env, body.code);
-  let username = null;
-  let email = null;
-  if (row.kind === "reset") {
-    const who = await env.DB.prepare("SELECT u.email, l.username FROM users u LEFT JOIN logins l ON l.user_id = u.id WHERE u.id = ?").bind(row.target_user).first();
-    username = who?.username || null;
-    email = who?.email ? maskEmail(who.email) : null;
-  }
   return {
     invite: {
       kind: row.kind, household: row.household_name || "a household", invitedBy: row.inviter_name || "A household owner",
-      name: row.name || null, role: householdRoleFromInvite(row.role), expiresAt: row.expires_at, username, emailHint: email,
+      name: row.name || null, role: householdRoleFromInvite(row.role), expiresAt: row.expires_at,
     },
   };
-}
-
-// A reset link also signs out the person's other devices.
-export async function joinWithPassword(env, req) {
-  await checkRate(env, req);
-  const body = await readJson(req);
-  const row = await linkInvite(env, body.code);
-  const login = readLogin(body);
-  if (row.kind === "reset") {
-    const userId = row.target_user;
-    const mem = await env.DB.prepare("SELECT 1 AS x FROM memberships WHERE household_id = ? AND user_id = ?").bind(row.household_id, userId).first();
-    if (!mem) throw bad("INVITE_REVOKED");
-    await requireFreeUsername(env, login.username, userId);
-    if (!(await claim(env, row, userId))) throw bad("INVITE_USED");
-    await env.DB.batch([
-      ...(await loginStatements(env, userId, login)),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
-    ]);
-    const token = await newSession(env, { id: userId }, row.household_id, body.deviceName);
-    return { token, joined: "reset", me: await meView(env, await sessionFromToken(env, token)) };
-  }
-  await requireFreeUsername(env, login.username);
-  const userId = "u_" + randomToken(12);
-  const displayName = String(body.displayName || "").trim().slice(0, 60) || row.name || login.username;
-  if (!(await claim(env, row, userId))) throw bad("INVITE_USED");
-  const at = now();
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO users (id, google_sub, email, name, picture, created_at, last_login) VALUES (?, ?, NULL, ?, NULL, ?, ?)")
-      .bind(userId, "pw:" + userId, displayName, at, at),
-    ...(await loginStatements(env, userId, login)),
-    ...joinStatements(env, row, userId, displayName),
-  ]);
-  const token = await newSession(env, { id: userId }, row.household_id, body.deviceName);
-  return { token, joined: "link", me: await meView(env, await sessionFromToken(env, token)) };
 }

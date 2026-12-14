@@ -5,7 +5,7 @@ import { HttpError, now, meta, setMeta } from "../http.js";
 export const GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const GOOGLE_ISS = new Set(["accounts.google.com", "https://accounts.google.com"]);
 export const SESSION_DAYS = 180;
-export const INVITE_DAYS = 14;
+export const INVITE_DAYS = 7;
 export const SIGNIN_FAILS_PER_HOUR = 20;
 export const MAX_SESSIONS_PER_USER = 20;
 export const CODE_MS = 2 * 60000;

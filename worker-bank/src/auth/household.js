@@ -8,11 +8,11 @@ import { createLinkInvite } from "./links.js";
 
 /* ---------- me, members, invites ---------- */
 
-function memberView(row) {
+function memberView(row, budgetRoles = {}) {
   const household = householdRoleFromInvite(row.role);
   return {
-    userId: row.user_id, email: row.email, username: row.username || null, name: row.display_name || row.name, googleName: row.name, picture: row.picture,
-    role: household, householdRole: household, joinedAt: row.created_at,
+    userId: row.user_id, email: row.email, name: row.display_name || row.name, googleName: row.name, picture: row.picture,
+    role: household, householdRole: household, joinedAt: row.created_at, budgetRoles,
   };
 }
 
@@ -76,11 +76,14 @@ export async function updateMe(env, req, session) {
 
 export async function listMembers(env, session) {
   requireAction(session, "household.read");
-  const members = (await env.DB.prepare(`SELECT m.*, u.email, u.name, u.picture, l.username FROM memberships m JOIN users u ON u.id = m.user_id
-    LEFT JOIN logins l ON l.user_id = m.user_id
+  const members = (await env.DB.prepare(`SELECT m.*, u.email, u.name, u.picture FROM memberships m JOIN users u ON u.id = m.user_id
     WHERE m.household_id = ? ORDER BY m.created_at`).bind(session.householdId).all()).results || [];
-  const out = { members: members.map(memberView), invites: [] };
-  if (can(session.member, "household.manage")) {
+  // Budget roles only for owners: a member mustn't learn which budgets exist beyond their own.
+  const manage = can(session.member, "household.manage");
+  const access = manage ? (await env.DB.prepare("SELECT user_id, budget_id, role FROM budget_access WHERE household_id = ?").bind(session.householdId).all()).results || [] : [];
+  const rolesOf = (userId) => Object.fromEntries(access.filter((a) => a.user_id === userId).map((a) => [a.budget_id, a.role]));
+  const out = { members: members.map((m) => memberView(m, manage ? rolesOf(m.user_id) : undefined)), invites: [] };
+  if (manage) {
     const inv = (await env.DB.prepare("SELECT * FROM invites WHERE household_id = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ? AND (kind IS NULL OR kind = 'link') ORDER BY created_at")
       .bind(session.householdId, now()).all()).results || [];
     out.invites = inv.map(inviteView);
@@ -214,7 +217,7 @@ export async function removeMember(env, session, userId) {
     env.DB.prepare("DELETE FROM sessions WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId),
     env.DB.prepare("DELETE FROM budget_access WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId),
     env.DB.prepare("DELETE FROM push_subs WHERE household_id = ? AND user_id = ?").bind(session.householdId, userId),
-    // A password login belongs to this household's membership: removing the person frees the username.
+    // Leftover password logins and sign-in links from before 2.5.0 go with the person.
     env.DB.prepare("DELETE FROM logins WHERE user_id = ?").bind(userId),
     env.DB.prepare("UPDATE invites SET revoked_at = ? WHERE household_id = ? AND kind = 'reset' AND target_user = ? AND accepted_at IS NULL").bind(now(), session.householdId, userId),
   ]);
@@ -257,8 +260,8 @@ export async function listBudgetAccess(env, session, budgetId) {
   const budget = await liveBudget(env, session.householdId, budgetId);
   if (!budget) throw unknownBudget();
   if (!mayManageBudgetAccess(session, budget.id)) throw unknownBudget();
-  const members = (await env.DB.prepare(`SELECT m.user_id, m.role AS household_role, m.display_name, u.email, u.name, l.username
-    FROM memberships m JOIN users u ON u.id = m.user_id LEFT JOIN logins l ON l.user_id = m.user_id
+  const members = (await env.DB.prepare(`SELECT m.user_id, m.role AS household_role, m.display_name, u.email, u.name
+    FROM memberships m JOIN users u ON u.id = m.user_id
     WHERE m.household_id = ? ORDER BY m.created_at`)
     .bind(session.householdId).all()).results || [];
   const rows = (await env.DB.prepare("SELECT user_id, role FROM budget_access WHERE household_id = ? AND budget_id = ?")
@@ -273,7 +276,6 @@ export async function listBudgetAccess(env, session, budgetId) {
       return {
         userId: m.user_id,
         email: m.email,
-        username: m.username || null,
         name: m.display_name || m.name,
         householdRole: household,
         role,
