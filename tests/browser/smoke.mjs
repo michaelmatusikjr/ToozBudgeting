@@ -32,8 +32,18 @@ function sampleWithShortGoal() {
   // Two suggested categories nobody confirmed yet, for the Fix transactions sheet.
   const open = (b.transactions || []).filter((t) => t.type === "expense" && !t.reconciled && t.categoryId && !t.splits).slice(-2);
   for (const t of open) t.categoryConfirmed = false;
+  // A no-target category that spends $40 and gets $1 in each of the last 3 full months, so its "ran over" alert shows.
+  const ym = (k) => { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; };
+  const over = (b.categories || []).find((c) => !c.goal && !c.creditCardId && b.transactions.some((t) => t.categoryId === c.id));
+  const acct = b.accounts[0];
+  for (const m of [1, 2, 3].map(ym)) {
+    b.transactions.push({ id: `smoke-over-${m}`, type: "expense", accountId: acct.id, categoryId: over.id, amount: 40, date: `${m}-05`, payee: "Smoke Test Store", cleared: true });
+    b.monthlyBudgets = { ...b.monthlyBudgets, [m]: { ...(b.monthlyBudgets?.[m] || {}), [over.id]: 1 } };
+  }
+  overrunCat = over;
   return backup;
 }
+let overrunCat = null;
 const sample = sampleWithShortGoal();
 // An account the reconcile sheet opens for: open lines to list, none waiting on a category.
 const recAccount = (() => {
@@ -390,6 +400,25 @@ await step("41-desktop-hover-row", async () => {
 });
 
 await page.setViewportSize({ width: 390, height: 844 });
+await step("33b-overrun-alert", async () => {
+  if (!overrunCat) throw new Error("the sample has no category with spending in each of the last 3 months");
+  await page.evaluate(() => { location.hash = "#budget"; });
+  await page.waitForTimeout(400);
+  await page.locator(".hdr-bell").click();
+  await page.getByText(`${overrunCat.name} ran over 3 months in a row`).click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Set a target" }).click({ timeout: 3000 });
+  await page.getByText(`Set a ${overrunCat.name} target?`).waitFor({ timeout: 3000 });
+  const rows = await page.locator(".overrun-table span").count();
+  if (rows !== 12) throw new Error(`the ran-over table has ${rows} cells, expected 12`);
+});
+await step("33c-overrun-not-now", async () => {
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.waitForTimeout(400);
+  await page.locator(".hdr-bell").click();
+  const left = await page.getByText(`${overrunCat.name} ran over 3 months in a row`).count();
+  await page.locator(".notif-close").click();
+  if (left) throw new Error("Not now didn't hide the alert");
+});
 await step("34-sign-out-from-settings", async () => {
   await page.evaluate(() => { location.hash = "#settings"; });
   await page.waitForTimeout(400);

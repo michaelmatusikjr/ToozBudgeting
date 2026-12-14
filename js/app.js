@@ -23,7 +23,7 @@ import { account, redeemSignInCode, onAccountChange, signOut, withCode, isViewOn
 import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
-import { flushPendingTxApprove, renderNotifPanel, renderShortcuts } from "./app/panels.js";
+import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { popScreen } from "./ui/motion.js";
 // The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
@@ -191,6 +191,7 @@ function applyHash() {
   if (nav === "budget" || nav === "transactions" || nav === "accounts" || nav === "payees" || nav === "settings") ctx.nav = nav === "transactions" ? "transactions" : nav;
   if (nav === "tx") ctx.nav = "transactions";
   if (nav === "tx" && a && b === "approve") ctx.ui.pendingTxApprove = a;
+  if (nav === "overrun" && a) { ctx.nav = "budget"; ctx.ui.pendingOverrun = a; }
   if (nav === "budget" && /^\d{4}-\d{2}$/.test(a)) ctx.month = a;
   if (nav === "budget" && b) ctx.ui.focusCat = b;
   if (nav === "accounts" && a) ctx.ui.focusAccount = a;
@@ -477,6 +478,7 @@ async function paintInner() {
   else if (ctx.nav === "payees") renderPayees(view, ctx);
   else await renderSettings(view, ctx);
   flushPendingTxApprove();
+  flushPendingOverrun();
 }
 
 let gPending = false;

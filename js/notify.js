@@ -3,6 +3,7 @@ import { deviceGet, deviceSet } from "./store.js";
 import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js";
 import { overspentMonths, staleReconcile, ccMismatches, moneyCheck, available } from "./calc.js";
 import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js";
+import { overrunCategories } from "./overrun.js";
 
 const timers = new Set();
 
@@ -135,6 +136,18 @@ export function collectReminders(budget, month) {
       url: `./#budget/${oldest}`, targetMonth: oldest,
     });
   }
+  for (const o of overrunCategories(budget)) {
+    const names = o.months.map((r) => new Date(r.month + "-15T12:00:00").toLocaleDateString("en-US", { month: "long" }));
+    const list = `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+    const offer = o.current ? `Raise its target from ${fmt(o.current)} to ${fmt(o.suggested)}?` : `Set a target of ${fmt(o.suggested)} a month?`;
+    push({
+      id: `overrun:${o.cat.id}:${o.last}`, kind: "overrun", icon: "📈", tag: o.cat.name,
+      title: `${o.cat.name} ran over ${o.months.length} months in a row`,
+      body: `You spent more than you assigned in ${list}, ${fmt(o.avg)} a month on average. ${offer}`,
+      action: { label: o.current ? "Raise the target" : "Set a target", color: "primary" },
+      url: `./#overrun/${o.cat.id}`, catId: o.cat.id, once: true,
+    });
+  }
   const gap = moneyCheck(budget);
   if (gap) {
     const more = gap.gap > 0 ? "more" : "less";
@@ -209,7 +222,8 @@ export async function scheduleLocal(budget, month) {
     if (r.panelOnly) continue;
     const day = r.date || todayKey();
     const when = atTime(day, r.time || "09:00") + (r.offsetDays || 0) * 86400000;
-    const key = `${r.id}:${day}`;
+    // A once alert carries its month in its id, so it pops up at most once a month, not every day.
+    const key = r.once ? r.id : `${r.id}:${day}`;
     if (fired.has(key)) continue;
     if (when < now - 60000) continue;
     if (when > horizon) continue;

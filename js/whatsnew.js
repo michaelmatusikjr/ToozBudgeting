@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.24.1",
-    slides: [
-      {
-        title: "Clearer buttons for the mouse.",
-        body: "On a computer, the row you point at is outlined, and its buttons are labeled: Edit, Details, Clear and Select, with Delete as a trash can at the end. On Budget, the action buttons sit in one row in their own band just under the header, and stay there as you scroll.",
-      },
-    ],
-  },
-  {
     version: "1.24.2",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "A tidier end to the Budget page.",
         body: "On your phone, the totals bar now rests right on the tab bar when you scroll to the bottom, and the + button sits just above the totals instead of covering them. The last category row stays clear of the button.",
+      },
+    ],
+  },
+  {
+    version: "1.28.0",
+    slides: [
+      {
+        title: "A heads-up when a category keeps running over.",
+        body: "When a category spends more than you assigned in each of the last three full months, the bell shows it, like \"Groceries ran over 3 months in a row.\" Tap it to see those months side by side and raise the category's monthly target, starting from what you spent on average. Not now hides it until another month runs over. It covers categories with a same-amount-each-month target or no target, and a phone notice pops up at most once a month.",
       },
     ],
   },

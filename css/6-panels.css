@@ -416,3 +416,9 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .tx-import-banks { margin: 0 0 12px; }
 .warn-line:not(:empty) { color: var(--amber); }
 .budget-picker[hidden] { display: none; }
+
+/* Ran-over-3-months sheet */
+.overrun-table { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 16px; margin: 4px 0 14px; font-variant-numeric: tabular-nums; }
+.overrun-table span:not(:nth-child(3n+1)) { text-align: right; }
+.overrun-table .oh { font-size: 12px; color: var(--muted); }
+.overrun-table .over { color: var(--danger); font-weight: 600; }

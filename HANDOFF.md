@@ -5,7 +5,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 ## Topic files (open only the one you need)
 - `docs/money-rules.md`: credit-card and Ready to Assign rules, what matches YNAB. Binding for `js/calc.js` and `js/mutate.js`.
 - `docs/features-1.7-1.13.md`: where each feature's code lives (Transactions, swipes, action wheel, themes, What's new, auto-update).
-- `docs/notifications.md`: bank transaction push notifications (Worker and app).
+- `docs/notifications.md`: bank transaction push notifications (Worker and app); the "ran over 3 months" category alert.
 - `docs/reviews-incidents.md`: Dec 4–5 adversarial reviews, the Matusik re-upload, the D1 free-tier limit.
 - `docs/go-live.md`: go-live history and the YNAB import file (finished).
 - `docs/ynab-import.md`: loading YNAB from a start month into a new test budget (Actions › Import YNAB).

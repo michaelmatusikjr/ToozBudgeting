@@ -3,6 +3,7 @@ import { h, toast, btn } from "../ui.js";
 import { openCover } from "../views/budget.js";
 import { openMissingSide, openDupes, openTxApproval } from "../views/transactions.js";
 import { openSuggestions } from "../views/payees.js";
+import { openOverrun } from "../views/budget/overrun.js";
 import { ctx } from "../app.js";
 
 export function flushPendingTxApprove() {
@@ -11,6 +12,15 @@ export function flushPendingTxApprove() {
   ctx.ui.pendingTxApprove = null;
   history.replaceState(null, "", "#transactions");
   queueMicrotask(() => openTxApproval(ctx, id));
+}
+
+/** A tapped "ran over 3 months" phone notice lands on #overrun/<category id>. */
+export function flushPendingOverrun() {
+  const id = ctx.ui.pendingOverrun;
+  if (!id || !ctx.budget() || !ctx.state?.setupComplete) return;
+  ctx.ui.pendingOverrun = null;
+  history.replaceState(null, "", `#budget/${ctx.month}`);
+  queueMicrotask(() => openOverrun(ctx, id));
 }
 
 function runAlertAction(ctx, n) {
@@ -30,6 +40,11 @@ function runAlertAction(ctx, n) {
     if (mk) ctx.month = mk;
     ctx.go("budget");
     queueMicrotask(() => openCover(ctx, mk || ctx.month));
+    return;
+  }
+  if (n.kind === "overrun") {
+    ctx.go("budget");
+    queueMicrotask(() => openOverrun(ctx, n.catId));
     return;
   }
   if (n.kind === "moneycheck") {
