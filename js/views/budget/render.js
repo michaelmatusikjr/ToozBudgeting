@@ -100,6 +100,8 @@ export function renderBudget(root, ctx) {
     const gB = cats.reduce((s, c) => s + Number(snap.budgeted[c.id] || 0), 0);
     const gA = cats.reduce((s, c) => s + Number(snap.activity[c.id] || 0), 0);
     const gAv = cats.reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
+    // A positive group total can hide an overspent category inside it, so the row names how many.
+    const overN = cats.filter((c) => Number(snap.available[c.id] || 0) < -0.005).length;
     const sec = h("section", { class: "bud-group", "data-group-id": g.id });
     const gHead = h("div", {
       class: "bud-group-h " + budgetGridClass() + (reorder ? " reorder" : ""),
@@ -109,7 +111,8 @@ export function renderBudget(root, ctx) {
       class: "bud-group-name",
       type: "button",
       onclick: () => { if (reorder) return; collapsed[g.id] = !collapsed[g.id]; ctx.render(); },
-    }, h("span", { class: "bud-chev", text: open ? "▼" : "▶" }), g.name);
+    }, h("span", { class: "bud-chev", text: open ? "▼" : "▶" }), g.name,
+    overN ? h("span", { class: "bud-over-dot", text: `${overN} overspent` }) : null);
     gHead.append(nameBtn);
     gHead.append(h("div", { class: `bud-gval ${gB ? "" : "zero"}`, text: fmt(gB) }));
     if (showAct) {

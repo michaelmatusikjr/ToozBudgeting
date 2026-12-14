@@ -192,3 +192,6 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 .fg-keep-t strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .fg-slider { width: 100%; margin: 0; accent-color: var(--accent, var(--good)); }
 .fg-keep + .fg-row { border-top: 1px solid var(--row-divider, var(--line)); }
+/* Review fixes (Dec 14) */
+.bud-over-dot { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--danger); }
+.bud-over-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
