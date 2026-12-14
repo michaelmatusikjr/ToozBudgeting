@@ -118,15 +118,26 @@ export function closeAllModals() {
 
 export function openSheet({ title, body, onClose, closeLabel, blocking = false }) {
   document.body.classList.add("modal-open");
-  const scrim = h("div", { class: "scrim", onclick: (e) => { if (!blocking && e.target === scrim) dismiss(scrim); } });
+  // An editing sheet (closeLabel "Discard") gets one way out: its own Cancel, or ✕ when it has none.
+  // Leaving after something was typed asks "Discard changes?" first.
+  const editing = closeLabel === "Discard";
+  let dirty = false;
+  let leaving = false;
+  const leave = (go) => {
+    if (!editing || !dirty || leaving) { go(); return; }
+    leaving = true;
+    confirmModal({ title: "Discard changes?", body: "What you typed here won't be saved.", yes: "Discard", no: "Keep editing", danger: true })
+      .then((yes) => { leaving = false; if (yes) go(); });
+  };
+  const scrim = h("div", { class: "scrim", onclick: (e) => { if (!blocking && e.target === scrim) leave(() => dismiss(scrim)); } });
   scrim._onClose = onClose;
   scrim._blocking = !!blocking;
   const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
   const closeBtn = blocking ? null : h("button", {
     class: "sheet-close", type: "button",
-    "aria-label": closeLabel || "Close",
-    onclick: () => dismiss(scrim),
-    text: closeLabel || "✕",
+    "aria-label": editing ? "Close" : (closeLabel || "Close"),
+    onclick: () => leave(() => dismiss(scrim)),
+    text: editing ? "✕" : (closeLabel || "✕"),
   });
   const head = h("div", { class: "sheet-head" },
     h("h2", { class: "sheet-title" }, ...artLabel(title || "")),
@@ -135,11 +146,25 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false }
   const content = h("div", { class: "sheet-body" });
   if (typeof body === "function") body(content);
   else if (body) content.append(body);
+  if (editing) {
+    content.addEventListener("input", () => { dirty = true; });
+    content.addEventListener("change", () => { dirty = true; });
+    const cancel = [...content.querySelectorAll("button")].find((b) => /^cancel$/i.test(b.textContent.trim()));
+    if (cancel) {
+      closeBtn?.remove();
+      let pass = false;
+      cancel.addEventListener("click", (e) => {
+        if (pass || !dirty) return;
+        e.stopImmediatePropagation();
+        leave(() => { pass = true; cancel.click(); pass = false; });
+      }, true);
+    }
+  }
   sheet.append(head, content);
   scrim.append(sheet);
   document.body.append(scrim);
   stack.push(scrim);
-  (closeBtn || sheet.querySelector("button, input, select, textarea"))?.focus?.();
+  (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, select, textarea"))?.focus?.();
   return { content, close: () => dismiss(scrim), blocking: !!blocking };
 }
 
