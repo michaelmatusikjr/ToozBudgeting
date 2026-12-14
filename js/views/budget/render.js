@@ -202,8 +202,8 @@ function commitAssigned(ctx, cat, month, val) {
     const sheet = openSheet({
       title: "🚫 Not enough money",
       body: (host) => {
-        host.append(h("p", { class: "lede" }, "That change needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than is truly free right now, but only ", h("strong", { text: fmt(plan.available) }), " is assigned in future months that could be freed up."));
-        host.append(h("p", { class: "hint", text: "This change can't be made — you'd be assigning money you don't have." }));
+        host.append(h("p", { class: "lede" }, "That change needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than Ready to Assign has right now, but only ", h("strong", { text: fmt(plan.available) }), " is assigned in future months that could be freed up."));
+        host.append(h("p", { class: "hint", text: "This change can't be made, because you'd be assigning money you don't have." }));
         host.append(btn("OK", { block: true, onClick: () => sheet.close() }));
       },
     });
@@ -213,7 +213,7 @@ function commitAssigned(ctx, cat, month, val) {
     const sheet = openSheet({
       title: "💎 Free Up Money From Future Months?",
       body: (host) => {
-        host.append(h("p", { class: "lede" }, "This change to ", h("strong", { text: cat.name }), " needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than is truly free right now — that much is already assigned in future months."));
+        host.append(h("p", { class: "lede" }, "This change to ", h("strong", { text: cat.name }), " needs ", h("strong", { class: "neg", text: fmt(plan.shortfall) }), " more than Ready to Assign has right now. That much is already assigned in future months."));
         host.append(h("p", { class: "kicker", text: "Unassign to cover it:" }));
         for (const step of plan.plan) {
           host.append(h("div", { class: "line" },

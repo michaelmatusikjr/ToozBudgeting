@@ -305,7 +305,7 @@ export function openImport(ctx) {
             try {
               meta.push(new Date(p.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }));
             } catch { meta.push(p.date); }
-            if (isRTA) meta.push("· → Income / RTA");
+            if (isRTA) meta.push("· → Ready to Assign");
             else if (!isPositive) meta.push("· → Refund / Return");
             else meta.push("expense");
             if ((defCat || sugCat) && !isRTA && isPositive) meta.push(`${defCat ? "Default" : "Suggested"} pre-filled`);

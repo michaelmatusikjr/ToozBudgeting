@@ -50,7 +50,7 @@ export const HISTORY_RANGES = [["6", "6M"], ["12", "1Y"], ["24", "2Y"], ["all", 
 
 /**
  * The months the chart shows: the last `range` months up to today, plus any future months already planned.
- * By "year", each bar is a calendar year: income, budgeted and spent add up; Truly Free is the year's last month.
+ * By "year", each bar is a calendar year: income, budgeted and spent add up; "left unassigned" is the year's last month.
  */
 export function historyView(series, { range = "12", by = "month", today = monthKey() } = {}) {
   let rows = series;
@@ -153,7 +153,7 @@ function historyChart(series) {
     width: "100%",
     height: "200",
     role: "img",
-    "aria-label": "Budget history: income, spent, and truly free",
+    "aria-label": "Budget history: income, spent, and left unassigned",
   }, ...kids);
 }
 
@@ -204,7 +204,7 @@ export function openHistory(ctx) {
             h("div", { class: "legend" },
               h("span", {}, h("i", { style: "background:var(--good)" }), "Income"),
               h("span", {}, h("i", { style: "background:var(--danger)" }), "Spent"),
-              h("span", {}, h("i", { style: "background:var(--navy)" }), by === "year" ? "Truly Free (year end)" : "Truly Free"),
+              h("span", {}, h("i", { style: "background:var(--navy)" }), by === "year" ? "Left unassigned (year end)" : "Left unassigned"),
             ),
           );
         }

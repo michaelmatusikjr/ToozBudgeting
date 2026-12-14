@@ -84,7 +84,7 @@ export function collectReminders(budget, month) {
     const n = merges.length;
     push({
       id: "merge-suggestions", kind: "merge", icon: "🔀", tag: "Payees",
-      title: `${n} payee merge suggestion${n !== 1 ? "s" : ""}`,
+      title: `${n} payee${n !== 1 ? "s look" : " looks"} like a duplicate`,
       body: `${n} group${n !== 1 ? "s" : ""} of payees look like the same store.`,
       action: { label: "Review payees", color: "primary" },
       panelOnly: true,

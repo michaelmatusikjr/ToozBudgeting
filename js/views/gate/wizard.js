@@ -193,7 +193,7 @@ export function renderWizard(root, ctx) {
   const accounts = (body) => {
     const total = draft.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
     body.append(
-      tipBanner("💡 Account balances will seed your <strong>Ready to Assign</strong> balance."),
+      tipBanner("💡 The money in these accounts becomes your <strong>Ready to Assign</strong>, ready to budget."),
     );
     for (const a of draft.accounts) {
       body.append(h("div", { class: "wiz-item" },
@@ -323,7 +323,7 @@ export function renderWizard(root, ctx) {
         if (isDupCat(c)) row.append(h("div", { class: "wiz-dup-note", text: `A category named "${c.name.trim()}" already exists — names must be unique.` }));
         const roll = h("select", { class: "input wiz-mini" },
           h("option", { value: "rollover", text: "↻ Roll over" }),
-          h("option", { value: "return", text: "↩ Return to RTA" }),
+          h("option", { value: "return", text: "↩ Send leftover back to Ready to Assign" }),
           h("option", { value: "max", text: "≤ Cap at amount" }),
         );
         roll.value = c.rollover || "rollover";

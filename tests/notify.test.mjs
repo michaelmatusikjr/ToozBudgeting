@@ -53,7 +53,7 @@ test("collectReminders includes possible payee merges and marks them panel-only"
   assert.ok(merge, "expected a merge suggestion alert");
   assert.equal(merge.id, "merge-suggestions");
   assert.equal(merge.panelOnly, true);
-  assert.match(merge.title, /1 payee merge suggestion$/);
+  assert.match(merge.title, /1 payee looks like a duplicate$/);
   assert.equal(merge.action.label, "Review payees");
   assert.ok(!rules.some((r) => r.kind === "fuzzy"));
 });

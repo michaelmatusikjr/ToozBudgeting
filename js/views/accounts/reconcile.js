@@ -197,7 +197,7 @@ export function openNewAccount(ctx, card) {
         }
         ctx.updateBudget((b) => card ? addCreditCard(b, { name, balance }) : addAccount(b, { name, type, balance }));
         sheet.close();
-        toast("Added. Starting balance is locked.");
+        toast("Added. The starting balance can't be changed here.");
       };
       const nm = textInput({ placeholder: card ? "Chase Visa, Amex Blue..." : "Chase Checking" });
       nm.setAttribute("autofocus", "");

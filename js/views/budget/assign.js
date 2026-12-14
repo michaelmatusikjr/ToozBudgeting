@@ -66,7 +66,7 @@ function openAssignPreview(ctx, month, result, all) {
           })));
         }
         kids.push(h("div", { class: "line" },
-          h("span", { text: "Remaining RTA after assignment" }),
+          h("span", { text: "Left in Ready to Assign afterward" }),
           h("span", { class: remaining < -0.001 ? "money neg" : "money pos", text: fmt(remaining) }),
         ));
         if (remaining < -0.001) kids.push(h("p", { class: "error", text: "Total exceeds your Ready to Assign — reduce one or more amounts." }));

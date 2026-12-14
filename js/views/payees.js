@@ -24,8 +24,8 @@ export function renderPayees(root, ctx) {
     info: [
       "Default: new transactions from this payee get its category, already confirmed.",
       "Suggested: the category is filled in but stays unconfirmed until you approve it.",
-      "Tick two or more payees to merge duplicates into one name. Tap a name to rename it or undo a merge.",
-      "Reset merge suggestions, exclusion words and clearing every payee's category are in Settings › Budgets.",
+      "Tick two or more payees that are really the same one to combine them under one name. Tap a name to rename it or undo a combine.",
+      "Resetting combine suggestions, words to strip and every payee's category is in Settings › Budgets, under Remove or reset.",
     ],
     action: ro ? null : h("button", { type: "button", class: "link-btn", text: "Options", onclick: () => { ctx.ui.settingsTab = "budgets"; ctx.go("settings"); } }),
   }));
@@ -38,7 +38,7 @@ export function renderPayees(root, ctx) {
   if (groups.length) {
     const n = groups.length;
     view.append(h("button", { class: "pay-merge-banner", type: "button", onclick: () => openSuggestions(ctx, groups) },
-      h("span", { text: `🔀 ${n} suggested merge${n !== 1 ? "s" : ""} — tap to review` }),
+      h("span", { text: `🔀 ${n} possible duplicate payee${n !== 1 ? "s" : ""}. Tap to review` }),
     ));
   }
 
@@ -221,7 +221,7 @@ function payeeRow(ctx, name, count, selected, ro) {
 function openAddExclude(ctx) {
   const input = textInput({ placeholder: "e.g. TST*" });
   const sheet = openSheet({
-    title: "Add exclusion words",
+    title: "Add words to strip",
     closeLabel: "Discard",
     body: (host) => {
       const save = () => {
@@ -330,7 +330,7 @@ function openMerge(ctx, preset) {
   const collide = h("div", { class: "pay-merge-collide" });
   const opts = [];
   const sheet = openSheet({
-    title: "Merge payees",
+    title: "Combine payees",
     closeLabel: "Discard",
     body: (host) => {
       host.append(h("p", { class: "pay-merge-lede", text: "Choose which display name to keep, or enter your own. All original payee names in these groups will map to this display name." }));
@@ -342,7 +342,7 @@ function openMerge(ctx, preset) {
         host.append(lab);
         opts.push({ n, lab, radio });
       }
-      const save = btn("Merge", { kind: "purple", onClick: () => {
+      const save = btn("Combine", { kind: "purple", onClick: () => {
         const finalCanonical = (input.value.trim() || canonical).trim();
         if (!finalCanonical) return;
         const originals = names.flatMap((n) => originalsForCanonical(ctx.budget(), n));
@@ -484,11 +484,11 @@ export function openSuggestions(ctx, groups) {
         setTimeout(() => input.focus(), 0);
       }
     });
-    host.append(field("Merge display name (leave blank to use first checked)", input));
+    host.append(field("Name to keep (leave blank to use the first one ticked)", input));
     const mergeLabel = `✓ Merge ${checkedNames.length} payees${state.currentIdx + 1 < state.groups.length ? ` → Next (${state.groups.length - state.currentIdx - 1} left)` : ""}`;
     const mergeBtn = btn(mergeLabel, { kind: "purple", disabled: ro || checkedNames.length < 2, onClick: applyMerge });
     mergeBtn.addEventListener("mousedown", (e) => e.preventDefault());
-    const rejectBtn = btn("Do not merge any of these payees", { kind: "ghost", disabled: ro, onClick: rejectGroup });
+    const rejectBtn = btn("These are different payees", { kind: "ghost", disabled: ro, onClick: rejectGroup });
     rejectBtn.addEventListener("mousedown", (e) => e.preventDefault());
     host.append(h("div", { class: "pay-suggest-actions" }, mergeBtn, rejectBtn));
   };
@@ -505,9 +505,9 @@ function openExclude(ctx) {
   const ta = h("textarea", { class: "input", rows: "4" });
   ta.value = (budget.mergeExcludeWords || []).join("\n");
   const sheet = openSheet({
-    title: "Exclude words",
+    title: "Words to strip from payee names",
     body: (host) => {
-      host.append(h("p", { class: "lede", text: "These words can’t start a merge suggestion. TST* is ignored as the token “tst*”, not as a wildcard." }),
+      host.append(h("p", { class: "lede", text: "Payees that only share one of these words aren’t suggested as the same payee. TST* means the word “tst*”, not a wildcard." }),
         field("One word per line", ta),
         btn("Save", { block: true, onClick: () => {
           const words = ta.value.split(/\n+/).map((s) => s.trim()).filter(Boolean);
