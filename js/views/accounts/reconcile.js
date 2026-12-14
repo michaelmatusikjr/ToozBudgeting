@@ -4,6 +4,7 @@ import { fmt, todayKey } from "../../util.js";
 import { findUnclearedSuggestion, txBalanceEffect } from "../../calc.js";
 import { addAccount, addCreditCard, reconcileAccount, isLocked } from "../../mutate.js";
 import { opReconcile } from "../../op.js";
+import { displayName } from "../../payees.js";
 
 export function openReconcile(ctx, a, card, computed, after) {
   const budget = ctx.budget();
@@ -117,7 +118,7 @@ export function openReconcile(ctx, a, card, computed, after) {
           row.append(
             box,
             h("div", { class: "acc-rec-tx-main" },
-              h("div", { class: "acc-rec-tx-payee", text: tx.payee || "—" }),
+              h("div", { class: "acc-rec-tx-payee", text: displayName(budget, tx.originalPayee || tx.payee) || "—" }),
               h("div", { class: "acc-rec-tx-date", text: tx.date }),
             ),
             h("div", { class: amt < -0.005 ? "acc-rec-tx-amt in" : "acc-rec-tx-amt", text: fmt(amt) }),

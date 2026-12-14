@@ -1,4 +1,4 @@
-import { normalizeMerge, uid } from "./util.js";
+import { normalizeMerge, uid, fixApostropheCaps } from "./util.js";
 
 export const wordsMatch = (a, b) => {
   if (!a || !b || a.length < 3 || b.length < 3) return false;
@@ -193,8 +193,10 @@ function payeeMap(budget) {
 export function displayName(budget, original) {
   if (!original) return original || "";
   const rec = budget ? payeeMap(budget).get(original) : null;
-  return rec?.canonicalName || original;
+  return fixApostropheCaps(rec?.canonicalName || original);
 }
+
+const shownName = (p) => fixApostropheCaps(p.canonicalName || p.name);
 
 export function payeeUseCount(budget, name, exceptId) {
   if (!name) return 0;
@@ -209,7 +211,7 @@ export function canonicalNames(budget) {
     const n = displayName(budget, tx.originalPayee);
     if (n) set.add(n);
   }
-  for (const p of budget.payees || []) if (p.canonicalName) set.add(p.canonicalName);
+  for (const p of budget.payees || []) if (p.canonicalName) set.add(shownName(p));
   return [...set];
 }
 
@@ -221,7 +223,7 @@ export function originalsForCanonical(budget, canonical) {
   if (!index) {
     index = new Map();
     const add = (key, name) => { let s = index.get(key); if (!s) index.set(key, (s = new Set())); s.add(name); };
-    for (const p of budget.payees || []) if (p.canonicalName) add(p.canonicalName, p.name);
+    for (const p of budget.payees || []) if (p.canonicalName) add(shownName(p), p.name);
     for (const tx of budget.transactions || []) if (tx.originalPayee) add(displayName(budget, tx.originalPayee), tx.originalPayee);
     originalsIndex.set(budget, index);
   }
@@ -231,7 +233,7 @@ export function originalsForCanonical(budget, canonical) {
 export function payeeDefaultCategory(budget, canonical) {
   if (!canonical) return "";
   for (const p of budget?.payees || []) {
-    if ((p.canonicalName || p.name) === canonical && p.defaultCategoryId) return p.defaultCategoryId;
+    if (shownName(p) === canonical && p.defaultCategoryId) return p.defaultCategoryId;
   }
   return "";
 }
@@ -239,7 +241,7 @@ export function payeeDefaultCategory(budget, canonical) {
 export function payeeSuggestedCategory(budget, canonical) {
   if (!canonical) return "";
   for (const p of budget?.payees || []) {
-    if ((p.canonicalName || p.name) === canonical && p.suggestedCategoryId) return p.suggestedCategoryId;
+    if (shownName(p) === canonical && p.suggestedCategoryId) return p.suggestedCategoryId;
   }
   return "";
 }
