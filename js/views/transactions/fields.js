@@ -111,16 +111,49 @@ export function payeeNames(budget) {
   return [...new Set((budget.transactions || []).map((t) => displayName(budget, t.originalPayee || t.payee)).filter((n) => n && !isAccountPayee(budget, n)))];
 }
 
-/** One button: − (money out) or + (money in). A tap flips it. */
+/** Money out or money in, as two labeled halves, so neither looks like a delete button. */
 export function signToggle(isRefund, onChange, { disabled = false } = {}) {
-  return h("button", {
+  const half = (refund, text) => h("button", {
     type: "button",
-    class: `tx-sign ${isRefund ? "plus" : "minus"}`,
-    text: isRefund ? "+" : "−",
+    class: `tx-sign-half${refund === isRefund ? " on" : ""}${refund ? " plus" : " minus"}`,
+    text,
+    "aria-pressed": String(refund === isRefund),
     disabled: disabled || null,
-    "aria-label": isRefund ? "Money in. Tap for money out" : "Money out. Tap for money in",
-    onclick: () => onChange(!isRefund),
+    onclick: () => { if (refund !== isRefund) onChange(refund); },
   });
+  return h("div", { class: "tx-sign-seg", role: "group", "aria-label": "Money out or in" }, half(false, "− Out"), half(true, "+ In"));
+}
+
+/** Category choices with each category's Available that month (from budgetSnapshot().available). */
+export function withAvailable(opts, available) {
+  return opts.map((o) => {
+    if (!o.value || !(o.value in (available || {}))) return o;
+    const n = Number(available[o.value]) || 0;
+    return { ...o, note: fmt(n), noteClass: n < -0.005 ? "neg" : "" };
+  });
+}
+
+/** The account a new transaction starts on: the last one used here, else the newest transaction's, else the only one. */
+export function defaultAccountId(budget, lastUsed) {
+  const open = [...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived);
+  if (lastUsed && open.some((a) => a.id === lastUsed)) return lastUsed;
+  const newest = [...(budget.transactions || [])].reverse().find((t) => t.accountId && open.some((a) => a.id === t.accountId));
+  if (newest) return newest.accountId;
+  return open.length === 1 ? open[0].id : "";
+}
+
+/** What still stops Save, in one plain line, or "" when it can save. */
+export function missingText(form, budget) {
+  if (formCanSave(form, budget)) return "";
+  const need = [];
+  if (!(Math.abs(Number(form.amount) || 0) > 0)) need.push("an amount");
+  if (!form.accountId) need.push("an account");
+  const isPaymentTx = isPaymentCategory(budget, form.categoryId);
+  if (form.isTransfer && !isPaymentTx) { if (!form.transferAccountId) need.push("the account it went to"); }
+  else if (!isPaymentTx && !(form.payee || "").trim()) need.push("a payee");
+  if (need.length) return `To save, add ${need.length > 1 ? need.slice(0, -1).join(", ") + " and " + need.at(-1) : need[0]}.`;
+  if (form.splits) return "Each split needs a category and an amount, and they have to add up to the total.";
+  return "";
 }
 
 export function formCanSave(form, budget) {

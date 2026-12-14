@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+if (!globalThis.window || !globalThis.window.addEventListener) {
+  globalThis.window = new Proxy(globalThis, {
+    get(target, prop) {
+      if (prop === "addEventListener" || prop === "removeEventListener") return () => {};
+      return target[prop];
+    },
+  });
+}
+if (!globalThis.document) {
+  globalThis.document = { documentElement: { style: { setProperty() {} } }, addEventListener() {}, readyState: "complete", body: {}, createElement: () => ({ style: {}, append() {}, addEventListener() {} }) };
+}
+const mem = new Map();
+if (!globalThis.localStorage) {
+  globalThis.localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  };
+}
+if (!globalThis.indexedDB) {
+  globalThis.indexedDB = { open: () => ({ result: null, addEventListener() {}, set onerror(fn) {}, set onsuccess(fn) {}, set onupgradeneeded(fn) {} }) };
+}
+
+const { missingText, defaultAccountId, withAvailable } = await import("../js/views/transactions/fields.js");
+
+const budget = {
+  accounts: [{ id: "chk", name: "Checking" }, { id: "old", name: "Old", archived: true }],
+  creditCards: [{ id: "visa", name: "Visa" }],
+  categories: [{ id: "food", name: "Food", groupId: "g" }],
+  categoryGroups: [{ id: "g", name: "Everyday" }],
+  transactions: [{ id: "1", accountId: "visa" }, { id: "2", accountId: "old" }],
+};
+
+test("new transaction starts on the last account used, else the newest transaction's", () => {
+  assert.equal(defaultAccountId(budget, "chk"), "chk");
+  assert.equal(defaultAccountId(budget, "old"), "visa");
+  assert.equal(defaultAccountId({ accounts: [{ id: "a" }] }, null), "a");
+  assert.equal(defaultAccountId({ accounts: [{ id: "a" }, { id: "b" }] }, null), "");
+});
+
+test("one line says what still stops Save", () => {
+  assert.equal(missingText({ amount: 0, accountId: "", payee: "" }, budget), "To save, add an amount, an account and a payee.");
+  assert.equal(missingText({ amount: 5, accountId: "chk", payee: "" }, budget), "To save, add a payee.");
+  assert.equal(missingText({ amount: 5, accountId: "chk", isTransfer: true }, budget), "To save, add the account it went to.");
+  assert.equal(missingText({ amount: 5, accountId: "chk", payee: "Shop" }, budget), "");
+});
+
+test("category choices show each category's Available", () => {
+  const out = withAvailable([{ value: "", label: "No category" }, { value: "food", label: "Food" }], { food: -4 });
+  assert.equal(out[0].note, undefined);
+  assert.equal(out[1].note, "−$4.00");
+  assert.equal(out[1].noteClass, "neg");
+});

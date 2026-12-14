@@ -10,7 +10,7 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
       value: value ?? "",
       disabled: !!disabled,
       onchange: (e) => onChange?.(e.target.value),
-    }, ...options.map((o) => h("option", { value: o.value, text: o.label, selected: o.value === value })));
+    }, ...options.map((o) => h("option", { value: o.value, text: o.note ? `${o.label} (${o.note})` : o.label, selected: o.value === value })));
     if (value != null) sel.value = value;
     return wrap(sel);
   }
@@ -85,10 +85,9 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
         for (const o of grp.items) {
           block.append(h("button", {
             type: "button",
-            class: `ssel-option${o.value === value ? " on" : ""}`,
-            text: o.label,
+            class: `ssel-option${o.value === value ? " on" : ""}${o.note ? " has-note" : ""}`,
             onclick: () => { value = o.value; onChange?.(o.value); close(); },
-          }));
+          }, h("span", { text: o.label }), o.note ? h("span", { class: `ssel-note${o.noteClass ? " " + o.noteClass : ""}`, text: o.note }) : null));
         }
         list.append(block);
       }

@@ -4,7 +4,8 @@ import { fmt, todayKey, makePayFrom, RTA } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
-import { accountSelectOptions, catOptionsForAccount, formCanSave, hasUsableAccount, isPaymentCategory, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions } from "./fields.js";
+import { accountSelectOptions, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
+import { budgetSnapshot } from "../../calc.js";
 
 export function openTx(ctx, existing, opts = {}) {
   const budget = ctx.budget();
@@ -29,7 +30,7 @@ export function openTx(ctx, existing, opts = {}) {
     amount: existing ? Math.abs(Number(existing.amount) || 0) : 0,
     // "+" means money in: refunds and income.
     isRefund: existing?.type === "income" || (existing?.type === "expense" && Number(existing.amount) < 0),
-    accountId: existing?.accountId || "",
+    accountId: existing?.accountId || (existing ? "" : defaultAccountId(budget, ctx.ui.lastTxAccountId)),
     categoryId: (() => {
       if (existing?.type === "income") return RTA;
       if (existing?.type === "payment") {
@@ -84,6 +85,7 @@ export function openTx(ctx, existing, opts = {}) {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
           if (res.error) { toast(res.error); return b; }
           if (!editing) {
+            ctx.ui.lastTxAccountId = payload.accountId;
             const had = new Set((b.transactions || []).map((t) => t.id));
             ctx.ui.flashTxId = (res.budget.transactions || []).find((t) => !had.has(t.id))?.id || null;
           }
@@ -116,6 +118,8 @@ export function openTx(ctx, existing, opts = {}) {
       const refreshActions = () => {
         const saveBtn = host.querySelector(".btn-row .btn.primary");
         if (saveBtn) saveBtn.disabled = !formCanSave(form, budget) || !!ctx.txReadOnly(existing);
+        const miss = host.querySelector(".tx-missing");
+        if (miss) miss.textContent = missingText(form, budget);
         const splitBtn = host.querySelector(".tx-split-toggle");
         if (splitBtn) splitBtn.disabled = !form.amount;
         paintBalance();
@@ -252,6 +256,7 @@ export function openTx(ctx, existing, opts = {}) {
         return box;
       };
 
+      const available = () => budgetSnapshot(budget, (form.date || todayKey()).slice(0, 7)).available;
       const paint = () => {
         const isPayment = isPaymentCategory(budget, form.categoryId);
         const isTransfer = !!form.isTransfer;
@@ -262,8 +267,33 @@ export function openTx(ctx, existing, opts = {}) {
         if (existing?.draft) {
           kids.push(h("p", { class: "lede", text: "This is the missing side of a card payment. Check the account and category, then add it." }));
         }
+        if (!form.splits) {
+          if (isSpecial) {
+            kids.push(h("div", { class: "tx-amt-big" }, amountInput({
+              label: "Amount",
+              value: form.amount,
+              placeholder: "0.00",
+              disabled: locked,
+              onChange: (v) => { form.amount = Math.max(0, v); refreshActions(); },
+              onCommit: (v) => { form.amount = Math.max(0, v); refreshActions(); },
+            })));
+          } else {
+            kids.push(field("Amount", h("div", { class: "tx-amt-row tx-amt-big" },
+              signToggle(form.isRefund, (refund) => { if (!locked) { form.isRefund = refund; paint(); } }, { disabled: locked }),
+              h("div", { class: "tx-amt-box" },
+                amountInput({
+                  value: form.amount ? Math.abs(form.amount) : 0,
+                  placeholder: "0.00",
+                  disabled: locked,
+                  onChange: (v) => { form.amount = Math.abs(v); refreshActions(); },
+                  onCommit: (v) => { form.amount = Math.abs(v); refreshActions(); },
+                }),
+              ),
+            )));
+          }
+        }
         const date = h("input", { class: "input", type: "date", value: form.date, disabled: locked || null });
-        date.addEventListener("change", () => { form.date = date.value; });
+        date.addEventListener("change", () => { form.date = date.value; paint(); });
         kids.push(field("Date", date));
         kids.push(searchableSel({
           label: "Account",
@@ -273,7 +303,7 @@ export function openTx(ctx, existing, opts = {}) {
           options: accountSelectOptions(budget, form.accountId),
           onChange: (v) => {
             form.accountId = v;
-            form.categoryId = "";
+            if (!catOptionsForAccount(budget, v).some((o) => o.value === form.categoryId)) form.categoryId = "";
             form.splits = null;
             if (form.transferAccountId === v) form.transferAccountId = "";
             paint();
@@ -317,43 +347,16 @@ export function openTx(ctx, existing, opts = {}) {
           kids.push(searchableSel({
             label: "Category",
             value: form.categoryId,
-            placeholder: form.accountId ? "Search categories..." : "Select account first",
+            placeholder: "Search categories...",
             disabled: locked && !form.categoryId,
             autoOpen: openCat,
-            options: form.accountId
-              ? catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "→ Ready to Assign" }])
-              : [{ value: "", label: "Select account first" }],
+            options: withAvailable(catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "→ Ready to Assign" }]), available()),
             onChange: (v) => {
               // New money sent to Ready to Assign is usually income; the − button records money taken out.
               if (v === RTA && form.categoryId !== RTA && !editing) form.isRefund = true;
               form.categoryId = v; form.categoryConfirmed = true; focusCategory = false; paint();
             },
           }));
-        }
-        if (!form.splits) {
-          if (isSpecial) {
-            kids.push(amountInput({
-              label: "Amount",
-              value: form.amount,
-              placeholder: "0.00",
-              disabled: locked,
-              onChange: (v) => { form.amount = Math.max(0, v); refreshActions(); },
-              onCommit: (v) => { form.amount = Math.max(0, v); refreshActions(); },
-            }));
-          } else {
-            kids.push(field("Amount", h("div", { class: "tx-amt-row" },
-              signToggle(form.isRefund, (refund) => { if (!locked) { form.isRefund = refund; paint(); } }, { disabled: locked }),
-              h("div", { class: "tx-amt-box" },
-                amountInput({
-                  value: form.amount ? Math.abs(form.amount) : 0,
-                  placeholder: "0.00",
-                  disabled: locked,
-                  onChange: (v) => { form.amount = Math.abs(v); refreshActions(); },
-                  onCommit: (v) => { form.amount = Math.abs(v); refreshActions(); },
-                }),
-              ),
-            )));
-          }
         }
         if (!form.splits && form.accountId && !isSpecial && !locked) {
           kids.push(h("button", {
@@ -420,6 +423,7 @@ export function openTx(ctx, existing, opts = {}) {
               btn("Save transaction", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
             ));
           }
+          kids.push(h("p", { class: "tx-missing", "aria-live": "polite", text: missingText(form, budget) }));
           kids.push(h("div", { class: "tx-form-actions" }, ...actions));
         }
         clear(host);

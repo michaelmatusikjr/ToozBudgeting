@@ -247,10 +247,6 @@
 .tx-amt-box { position: relative; display: flex; align-items: center; }
 .tx-amt-prefix { position: absolute; left: 12px; color: var(--ink); font-size: 15px; pointer-events: none; z-index: 1; }
 .tx-amt-box .amount-input { width: 100%; }
-.tx-sign { flex-shrink: 0; width: 52px; height: 44px; border: 0; border-radius: 8px; color: var(--on-good); font-size: 24px; font-weight: 900; font-family: inherit; line-height: 1; cursor: pointer; transition: background-color .15s; }
-.tx-sign.minus { background: var(--danger); color: var(--on-danger); }
-.tx-sign.plus { background: var(--good); }
-.tx-sign:disabled { opacity: .5; cursor: default; }
 .tx-split-toggle { background: none; border: none; color: var(--purple); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0 0 14px; font-family: inherit; }
 .tx-split-toggle:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.5; }
 .tx-split-ed { margin-bottom: 14px; }
@@ -349,3 +345,14 @@
 .acc-row-archived .acc-name { font-size: 13px; }
 .mlog-head .btn { margin-left: auto; padding: 4px 12px; min-height: 32px; }
 .mlog-row.undone { text-decoration: line-through; color: var(--ink-2); }
+.ssel-option.has-note { display: flex; justify-content: space-between; gap: 12px; }
+.ssel-note { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ssel-note.neg { color: var(--danger); }
+.tx-sign-seg { flex-shrink: 0; display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 44px; }
+.tx-sign-half { border: 0; background: var(--surface); color: var(--ink-2); font: 600 14px var(--font); padding: 0 12px; cursor: pointer; }
+.tx-sign-half.on.minus { background: var(--danger); color: var(--on-danger); }
+.tx-sign-half.on.plus { background: var(--good); color: var(--on-good); }
+.tx-sign-half:disabled { opacity: .5; cursor: default; }
+.tx-amt-big .amount-input { font-size: 28px; font-weight: 700; height: 56px; }
+.tx-amt-box .amount-input:focus { outline-offset: -2px; }
+.tx-missing { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
