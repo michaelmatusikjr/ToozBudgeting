@@ -130,12 +130,13 @@ function nextNiceStep(step) {
 
 function historyChart(series, spec) {
   const [ka, kb] = spec.bars.map((b) => b[0]);
-  const kl = spec.line[0];
+  const kl = spec.line?.[0];
+  const lineOf = (s) => (kl ? s[kl] : 0);
   const W = 320, H = 200;
   const L = 40, R = 312, T = 8, B = 176;
   const plotW = R - L, plotH = B - T;
-  const dataMin = Math.min(0, ...series.map((s) => s[kl]));
-  const dataMax = Math.max(1, ...series.map((s) => Math.max(s[ka], s[kb], s[kl], 0)));
+  const dataMin = Math.min(0, ...series.map(lineOf));
+  const dataMax = Math.max(1, ...series.map((s) => Math.max(s[ka], s[kb], lineOf(s), 0)));
   let step = niceAxisStep(dataMax - dataMin, 4);
   let yMin = dataMin < 0 ? Math.floor(dataMin / step) * step : 0;
   let yMax = yMin + step * 4;
@@ -171,18 +172,17 @@ function historyChart(series, spec) {
     // Only every few labels when there are many bars, always including the last one.
     if ((n - 1 - i) % labelEvery === 0) kids.push(svgEl("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": "10", fill: "var(--ink-2)", text: s.label }));
   });
-  const pts = series.map((s, i) => {
-    const cx = L + (i + 0.5) * slot;
-    return `${cx},${y(s[kl])}`;
-  }).join(" ");
-  kids.push(svgEl("polyline", { points: pts, fill: "none", stroke: "var(--navy)", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  if (kl) {
+    const pts = series.map((s, i) => `${L + (i + 0.5) * slot},${y(s[kl])}`).join(" ");
+    kids.push(svgEl("polyline", { points: pts, fill: "none", stroke: "var(--navy)", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  }
   return svgEl("svg", {
     class: "hist-chart",
     viewBox: `0 0 ${W} ${H}`,
     width: "100%",
     height: "200",
     role: "img",
-    "aria-label": `${spec.aria}: ${[...spec.bars.map((b) => b[1]), "and " + spec.line[1]].join(", ").toLowerCase()}`,
+    "aria-label": `${spec.aria}: ${[...spec.bars.map((b) => b[1]), spec.line?.[1]].filter(Boolean).join(", ").toLowerCase()}`,
   }, ...kids);
 }
 
@@ -190,7 +190,9 @@ function historyChart(series, spec) {
 export const BUDGET_SPEC = {
   aria: "Budget history",
   bars: [["income", "Income", "var(--good)"], ["spent", "Spent", "var(--danger)"]],
-  line: ["trulyFree", "Left unassigned"],
+  // Mick (Dec 14): the chart shows no "Left unassigned" line; each month's card still lists it.
+  line: null,
+  last: "trulyFree",
   sum: ["income", "budgeted", "spent"],
   card: (row) => ({
     head: ["Left unassigned ", fmt(row.trulyFree)],
@@ -209,7 +211,7 @@ export function historyPanel(ctx, host, series, spec = BUDGET_SPEC, { before = n
   const ranges = HISTORY_RANGES.map(([v]) => v);
   let range = ranges.includes(ctx.ui.historyRange) ? ctx.ui.historyRange : "12";
   let by = ctx.ui.historyBy === "year" ? "year" : "month";
-  const view = (opts) => historyView(series, { ...opts, today, sum: spec.sum, last: spec.line[0] });
+  const view = (opts) => historyView(series, { ...opts, today, sum: spec.sum, last: spec.last || spec.line?.[0] });
   const paint = () => {
     clear(host);
     before?.(host);
@@ -232,7 +234,7 @@ export function historyPanel(ctx, host, series, spec = BUDGET_SPEC, { before = n
         h("div", { class: "hist-chart-wrap" }, historyChart(shown, spec)),
         h("div", { class: "legend" },
           ...spec.bars.map(([, text, color]) => h("span", {}, h("i", { style: `background:${color}` }), text)),
-          h("span", {}, h("i", { style: "background:var(--navy)" }), by === "year" ? `${spec.line[1]} (year end)` : spec.line[1]),
+          spec.line ? h("span", {}, h("i", { style: "background:var(--navy)" }), by === "year" ? `${spec.line[1]} (year end)` : spec.line[1]) : null,
         ),
       );
     }

@@ -129,7 +129,7 @@ await page.keyboard.press("Escape");
 await step("24b-group-history", async () => {
   await page.waitForTimeout(300);
   await page.locator(".bud-group-h").first().click({ button: "right" });
-  await page.getByText("📈 Group history").click({ timeout: 3000 });
+  await page.getByRole("menuitem", { name: /Group history/ }).click({ timeout: 3000 });
   await page.locator(".sheet .hist-chart").waitFor({ timeout: 3000 });
   console.log(`24b-group-history: ${(await page.locator(".sheet").last().innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
 });
