@@ -15,3 +15,6 @@ Issues 30, 32–34 (15: no change). The filter sheet is `js/views/transactions/f
 Issues 28, 29, 35–38. Google is the only sign-in: password sign-in, joining with a password, new sign-in links and device accounts are gone (no member had a password when this was built). Budgets from an old device account still open from the first screen's More options, without a password. People: tap a person for Activity, Role and budgets, Remove. One role line per person (Account owner, or Budget owner / Spender per budget); invites are "Make invite link", 7 days for both kinds, with "What they can open". A budget made with setup shows a First steps card (`js/firststeps.js`) until its three steps are done or it's hidden.
 
 Server 2.5.0 needs a deploy (with a restore point) before the batch 4 app ships: the app no longer offers passwords, and People reads `budgetRoles` from `/household/members`.
+
+## Released (Dec 14, 2026)
+Server 2.5.0 deployed with a D1 restore point (bookmark in the Deploy server run's notices), then app 1.17.0 shipped all four batches.

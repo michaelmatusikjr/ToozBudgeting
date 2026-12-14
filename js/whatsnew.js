@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.10.0",
-    slides: [
-      {
-        title: "Budget actions, one swipe away.",
-        body: "The row of colored buttons is gone. On the Budget page, swipe right anywhere and the actions open on the left, with nothing picked yet. Keep holding and move your thumb up or down to turn the menu; let go on an action to run it, or let go first and tap one. Settings › Appearance can switch it to swipe left.",
-      },
-    ],
-  },
-  {
     version: "1.11.0",
     slides: [
       {
@@ -135,6 +126,27 @@ const RELEASES = [
       {
         title: "Choose how much each category gives.",
         body: "When you fund goals from the banner, each category you tick to take money from gets a slider. Slide it to choose how much stays in that category; the rest can go to your goals.",
+      },
+    ],
+  },
+  {
+    version: "1.17.0",
+    slides: [
+      {
+        title: "Sign in with Google.",
+        body: "Google is now the only way to sign in. To try the app without an account, tap Try it on this device on the first screen. Invites are links that last 7 days. In Settings › People, tap a person to see their activity, change their role and budgets, or remove them.",
+      },
+      {
+        title: "Clearer money moves.",
+        body: "Tap a category's name for its details. Moving money and funding goals use clearer sheets, and History lists this month's money moves with an Undo on each one. In Activity, a move from several categories shows as one line that opens when you tap it.",
+      },
+      {
+        title: "Transactions and payees.",
+        body: "A new transaction starts with the amount and the account you used last. Filters open in their own sheet and show as chips above the list. Payees now lives in Settings. When you change a payee on a transaction, the app asks whether to change that payee everywhere.",
+      },
+      {
+        title: "A new budget gets a First steps card.",
+        body: "It walks you through assigning money, adding a transaction and setting a goal. You can hide it with the ✕. The app also has dozens of smaller fixes to wording, spacing and touch targets.",
       },
     ],
   },
