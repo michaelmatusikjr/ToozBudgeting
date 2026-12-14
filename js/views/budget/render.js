@@ -229,15 +229,25 @@ function commitAssigned(ctx, cat, month, val, inp) {
   if (plan.insufficient) {
     // Nothing changed, so the box goes back to the old amount and one message says what is possible.
     inp?.setAmount?.(old);
-    const most = round2(val - plan.shortfall);
+    const steps = plan.plan || [];
+    const most = round2(old + Math.max(0, plan.free) + Math.max(0, plan.available || 0));
+    const more = round2(most - old);
     const rowEl = inp?.closest?.(".bud-cat");
-    if (!rowEl) { toast(`You have ${fmt(Math.max(0, most - old))} to assign.`); return; }
+    if (!rowEl) { toast(`You have ${fmt(Math.max(0, more))} to assign.`); return; }
     rowEl.parentElement.querySelector(".bud-short-msg")?.remove();
+    const recap = steps.length ? h("div", { class: "bud-short-recap" },
+      plan.free > 0.005 ? h("div", { class: "line" }, h("span", { text: "Ready to Assign" }), h("span", { class: "money", text: fmt(plan.free) })) : null,
+      ...steps.map((st) => h("div", { class: "line" }, h("span", { text: `${st.categoryName} · ${monthLabel(st.month)}` }), h("span", { class: "money", text: fmt(st.amount) })))) : null;
     const msg = h("div", { class: "bud-short-msg", role: "alert" },
-      h("span", { text: most > old + 0.005 ? `${cat.name} can get ${fmt(most - old)} more. That's all Ready to Assign has.` : "Ready to Assign has nothing left to give." }),
-      most > old + 0.005 ? btn(`Assign the ${fmt(most - old)} you have`, { kind: "primary", onClick: () => {
+      h("span", { text: more > 0.005
+        ? `${cat.name} can get ${fmt(more)} more${steps.length ? ", using money freed from future months:" : ". That's all Ready to Assign has."}`
+        : "There's no money left to assign, here or in future months." }),
+      recap,
+      more > 0.005 ? btn(`Assign the ${fmt(more)} you can`, { kind: "primary", onClick: () => {
         msg.remove();
-        ctx.updateBudget((b) => setAssigned(b, month, cat.id, most), { op: opAssign(ctx.budget(), cat.id, most) });
+        if (steps.length) ctx.updateBudget((b) => applyClawback(b, month, steps, cat.id, most), { op: opFreeUp(ctx.budget(), cat.id, more) });
+        else ctx.updateBudget((b) => setAssigned(b, month, cat.id, most), { op: opAssign(ctx.budget(), cat.id, most) });
+        if (round2(val - most) > 0.005) toast(`${cat.name} is still ${fmt(val - most)} short. Move Money can bring it from another category.`);
       } }) : null,
       h("button", { type: "button", class: "link-btn", text: "Close", onclick: () => msg.remove() }));
     rowEl.after(msg);
@@ -262,7 +272,7 @@ function commitAssigned(ctx, cat, month, val, inp) {
           { label: "No, cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Yes, free it up", kind: "primary purple", onClick: () => {
             freed = true;
-            ctx.updateBudget((b) => applyClawback(b, month, plan.plan, cat.id, val, plan.shortfall), { op: opFreeUp(plan.shortfall) });
+            ctx.updateBudget((b) => applyClawback(b, month, plan.plan, cat.id, val), { op: opFreeUp(ctx.budget(), cat.id, round2(val - old)) });
             sheet.close();
 
           }},

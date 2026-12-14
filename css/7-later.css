@@ -253,3 +253,5 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .cat-fig-v { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cat-fig-v.neg, .cat-sheet-line.warn { color: var(--danger); }
 .cat-sheet-line { margin: 6px 0; }
+.bud-short-recap { flex: 1 1 100%; font-size: 13px; }
+.bud-short-recap .line { display: flex; justify-content: space-between; padding: 2px 0; }

@@ -3,7 +3,8 @@ import { h, btn, openSheet, field, textInput, toast, btnRow } from "../../ui.js"
 import { formatTime } from "../../time.js";
 import { fmt, monthLabel, monthKey, round2 } from "../../util.js";
 import { budgetSnapshot } from "../../calc.js";
-import { renameGroup, deleteGroup, fundGoals } from "../../mutate.js";
+import { renameGroup, deleteGroup, fundGoals, canUndoMove, undoMove } from "../../mutate.js";
+import { moveLabel, moveRows } from "../../movelog.js";
 import { collectReminders } from "../../notify.js";
 import { openMissingSide } from "../transactions.js";
 import { errLine, goalMetricsFor, underfundedGoalCats } from "./shared.js";
@@ -51,37 +52,44 @@ export function openInbox(ctx) {
 }
 
 export function openLog(ctx) {
-  const budget = ctx.budget();
   const month = ctx.month;
-  const label = (type) => type === "cover" ? "Cover Overspending" : type === "cover-future" ? "Cover from Future Months" : type === "assign" ? "Budget Assignment" : "Move Money";
   const typeClass = (type) => (type === "cover" || type === "cover-future") ? "cover" : type === "assign" ? "assign" : "move";
-  const when = (ts) => {
-    const s = formatTime(ts, { year: undefined });
-    return s ? `Moved on: ${s}` : "";
-  };
-  const log = [...(budget.moneyMoveLog || [])].filter((e) => e.month === month).reverse();
   const sheet = openSheet({
-    title: `📋 Move history — ${monthLabel(month)}`,
+    title: `Money moves · ${monthLabel(month)}`,
     body: (host) => {
-      if (!log.length) host.append(h("p", { class: "empty", text: `No moves recorded for ${monthLabel(month)}.` }));
-      for (const entry of log) {
-        const box = h("div", { class: "mlog-entry" },
-          h("div", { class: "mlog-head" },
-            h("span", { class: `mlog-type ${typeClass(entry.type)}`, text: label(entry.type) }),
-            h("span", { class: "mlog-when", text: when(entry.ts) }),
-          ),
-        );
-        for (const e of entry.entries || []) {
-          box.append(h("div", { class: "mlog-row" },
-            h("span", { text: catName(budget, e.from) }),
-            h("span", { class: "mlog-arrow", text: "→" }),
-            h("span", { text: catName(budget, e.to) }),
-            h("span", { class: "mlog-amt", text: fmt(e.amount) }),
-          ));
+      const paint = () => {
+        const budget = ctx.budget();
+        const log = [...(budget.moneyMoveLog || [])].filter((e) => e.month === month).reverse();
+        host.replaceChildren();
+        if (!log.length) host.append(h("p", { class: "empty", text: `No money moves in ${monthLabel(month)}.` }));
+        const ro = ctx.readOnly();
+        for (const entry of log) {
+          const at = formatTime(entry.ts, { year: undefined });
+          const undoBtn = !ro && canUndoMove(entry) ? btn("Undo", { kind: "ghost", onClick: () => {
+            ctx.updateBudget((b) => undoMove(b, entry.id || entry.ts), { op: { action: "move", label: `Undid: ${moveLabel(entry.type)}` } });
+            toast("Move undone.");
+            paint();
+          } }) : null;
+          const box = h("div", { class: "mlog-entry" },
+            h("div", { class: "mlog-head" },
+              h("span", { class: `mlog-type ${typeClass(entry.type)}`, text: moveLabel(entry.type) }),
+              h("span", { class: "mlog-when", text: entry.undone ? `${at} · undone` : at }),
+              undoBtn,
+            ),
+          );
+          for (const r of moveRows(budget, entry)) {
+            box.append(h("div", { class: "mlog-row" + (entry.undone ? " undone" : "") },
+              h("span", { text: r.from }),
+              h("span", { class: "mlog-arrow", text: "→" }),
+              h("span", { text: r.to }),
+              h("span", { class: "mlog-amt", text: fmt(r.amount) }),
+            ));
+          }
+          host.append(box);
         }
-        host.append(box);
-      }
-      host.append(btn("Close", { kind: "ghost", block: true, onClick: () => sheet.close() }));
+        host.append(btn("Close", { kind: "ghost", block: true, onClick: () => sheet.close() }));
+      };
+      paint();
     },
   });
 }

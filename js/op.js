@@ -44,8 +44,8 @@ export function opAutoAssign(amount) {
   return { action: "auto-assign", label: `Auto-assigned ${fmt(amount)}` };
 }
 
-export function opFreeUp(amount) {
-  return { action: "free-up", label: `Freed ${fmt(amount)} from future months` };
+export function opFreeUp(budget, catId, amount) {
+  return { action: "free-up", label: `Assigned ${fmt(amount)} to ${catName(budget, catId)} with money from future months` };
 }
 
 export function opReconcile(budget, accId) {
