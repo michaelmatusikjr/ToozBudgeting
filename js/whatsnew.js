@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.28.1",
-    slides: [
-      {
-        title: "Keep a category's target as it is.",
-        body: "The \"ran over 3 months in a row\" sheet now has a Keep button. It leaves the target alone and hides the alert until that category runs over for three more months in a row. Not now still asks again if next month runs over too.",
-      },
-    ],
-  },
-  {
     version: "1.28.2",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "Tap a short goal to fund it.",
         body: "Tap the amber goal amount next to a category, or Fund this goal on its page, to fill just that goal. The sheet opens ready to go: Ready to Assign first, and when that isn't enough, money already assigned in later months, furthest month first, in the same order as Free up money. Each line names its month. A category with a date goal or monthly target keeps enough to stay on track in that month. Change anything you like, then tap Move.",
+      },
+    ],
+  },
+  {
+    version: "1.32.1",
+    slides: [
+      {
+        title: "The Move button stays put.",
+        body: "On Fund goals, Cover overspending and the one-goal sheet, the total and the Move button now stay at the bottom while the lists above them scroll.",
       },
     ],
   },

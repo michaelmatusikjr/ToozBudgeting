@@ -30,7 +30,7 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
     title,
     body: (host) => {
       const live = new Map(); // row key -> { sub, slider, val, kind }
-      const foot = h("div");
+      const foot = h("div", { class: "fg-foot" });
       const plan = () => allocationPlan(order, sources, { pickT, pickS, cap, keep });
       const pool = () => sources.filter((s) => pickS.has(keyOf(s.id))).reduce((n, s) => n + Math.max(0, s.amount - (keep.get(keyOf(s.id)) || 0)), 0);
 

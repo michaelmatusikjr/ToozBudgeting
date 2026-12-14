@@ -60,3 +60,4 @@ Still open, and left alone on purpose:
 - Sources, per Mick: Ready to Assign first, then money already assigned in later months, in Free up money's order (furthest month first; within a month no goal, savings, date goals latest due first, monthly targets last). Not this month's other categories. Credit card payments and the goal's own category are left out.
 - Starts filled in: just enough sources ticked from the top to cover the need. A date goal or monthly target keeps enough to stay met in its own month (keep slider preset; he can slide it down).
 - Applies with `applyClawback` (one History line, `cover-future`, one Undo). Refuses if Ready to Assign would end below zero.
+- 1.32.1 (Mick, Dec 14): the sheet's total and Move stay at the bottom (`.fg-foot`, sticky inside `.sheet-body`) while the lists scroll; shared with Fund goals and Cover overspending.

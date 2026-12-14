@@ -141,6 +141,9 @@ input[type="checkbox"], input[type="radio"], input[type="range"], progress { acc
 .fg-name { flex: 1; min-width: 0; font-size: 15px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fg-amt { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .fg-amt small { font-size: 11px; font-weight: 700; color: var(--good); }
+/* Fund goals / Cover / one-goal sheets: the total and Move stay at the bottom while the lists scroll. */
+.fg-foot { position: sticky; bottom: 0; z-index: 3; margin-top: 8px; padding: 2px 0 2px; background: var(--surface); border-top: 1px solid var(--line); }
+.fg-foot .fg-sum { margin-top: 10px; }
 .fg-sum { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 2px 4px; font-size: 14px; color: var(--ink-2); }
 .fg-sum strong { font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
 

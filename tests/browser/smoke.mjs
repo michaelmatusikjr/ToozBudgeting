@@ -155,6 +155,8 @@ await step("23b-fund-one-goal", async () => {
   await page.locator(".fg-list").first().waitFor({ timeout: 3000 });
   if ((await page.locator(".fg-list").first().locator(".fg-row").count()) !== 1) throw new Error("one-goal sheet should list just the tapped goal");
   if (!(await page.locator(".fg-list").nth(1).locator('input[type="checkbox"]:checked').count())) throw new Error("no source picked at the start");
+  // The total and Move stay at the bottom while the lists scroll.
+  if ((await page.locator(".fg-foot").evaluate((el) => getComputedStyle(el).position)) !== "sticky") throw new Error("fund sheet footer isn't sticky");
   console.log(`23b-fund-one-goal: ${(await page.locator(".fg-sum").innerText()).replace(/\s+/g, " ")}`);
 });
 await page.keyboard.press("Escape");
