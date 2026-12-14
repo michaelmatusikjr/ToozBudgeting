@@ -261,6 +261,8 @@ await step("33-reconcile", async () => {
   recCount = await recRows().count();
   recBefore = await recShows();
   console.log(`33-reconcile ${recAccount.name}: ${recCount} rows, ${recBefore}, ${await page.locator(".acc-rec-block > .btn").innerText()}`);
+  const wide = await page.evaluate(() => [...document.querySelectorAll(".sheet .acc-rec-block *")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).length);
+  if (wide) throw new Error(`${wide} parts of the reconcile sheet run past the screen edge`);
 });
 await step("33b-reconcile-delete", async () => {
   await swipe(recRows().first(), -110);
@@ -269,6 +271,7 @@ await step("33b-reconcile-delete", async () => {
   await page.waitForTimeout(300);
   if ((await recRows().count()) !== recCount - 1) throw new Error(`after a delete the sheet lists ${await recRows().count()} rows, expected ${recCount - 1}`);
   if ((await recShows()) === recBefore) throw new Error("the balance didn't change after a delete");
+  console.log(`33b after delete: ${await recShows()}; ${await page.locator(".acc-rec-diff").innerText()}; ${await page.locator(".acc-rec-block > .btn").innerText()}`);
 });
 await step("33c-reconcile-undo", async () => {
   await page.locator(".toast-action").click({ timeout: 3000 });
