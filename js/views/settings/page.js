@@ -75,6 +75,7 @@ export async function renderSettings(root, ctx) {
       h("div", { class: "set-card" },
         line(budget?.name || "Budget", "Rename", () => renameBudget(ctx, budget?.id)),
         line("Accounts and cards", "Add", () => ctx.go("accounts")),
+        line("Payees and their default categories", "Open", () => ctx.go("payees")),
       ),
     ));
     if (budget) pane.append(setSec("Payees", payeeSettingsCard(ctx)));

@@ -415,12 +415,12 @@ async function paintInner() {
     ["accounts", "accounts", "Accounts"],
     ["budget", "budget", "Budget"],
     ["transactions", "tx", "Transactions"],
-    ["payees", "payees", "Payees"],
     ["settings", "settings", "Settings"],
   ];
   const openCount = (budget.transactions || []).filter(needsApproval).length;
   const navBtn = (id, emoji, label) => {
-    const current = ctx.nav === id;
+    // Payees opens from Settings, so Settings stays lit there.
+    const current = ctx.nav === id || (id === "settings" && ctx.nav === "payees");
     const badge = (id === "transactions" && openCount > 0)
       ? h("span", { class: "nav-gold-badge", text: String(openCount) })
       : null;

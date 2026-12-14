@@ -41,7 +41,7 @@
 .pay-empty { text-align: center; padding: 40px 20px; color: var(--muted); }
 .pay-empty-ico { font-size: 36px; margin-bottom: 8px; }
 .pay-table { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
-.pay-head { display: grid; grid-template-columns: 24px 1fr 1fr 32px; gap: 8px; padding: 8px 10px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.pay-head { display: grid; grid-template-columns: 24px 1fr 1fr 32px; gap: 8px; padding: 8px 10px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); }
 .pay-count-h { text-align: right; }
 .pay-none { padding: 20px; text-align: center; font-size: 13px; color: var(--muted); }
 .pay-row { display: grid; grid-template-columns: 24px 1fr 1fr 32px; gap: 8px; padding: 8px 10px; align-items: center; border-bottom: 1px solid var(--row-divider); -webkit-user-select: none; user-select: none; }
@@ -51,7 +51,7 @@
 .pay-merged { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: 4px; }
 .pay-cat { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pay-modes { display: flex; gap: 4px; }
-.pay-mode { font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 4px; border: 1.5px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; font-family: inherit; text-transform: capitalize; }
+.pay-mode { font-size: 12px; font-weight: 700; min-height: 32px; padding: 4px 8px; border-radius: 8px; border: 1.5px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; font-family: inherit; text-transform: capitalize; }
 .pay-mode.on.none { border-color: var(--muted); background: var(--bg); color: var(--muted); }
 .pay-mode.on.default { border-color: var(--good); background: var(--green-bg); color: var(--good); }
 .pay-mode.on.suggested { border-color: var(--amber); background: var(--amber-bg); color: var(--amber); }
@@ -231,3 +231,4 @@
 }
 .gate-signin { text-align: center; }
 .gate-h { font-size: 18px; font-weight: 800; color: var(--navy-ink); margin: 0 0 2px; }
+.pay-back { display: inline-block; margin: 0 0 6px; }

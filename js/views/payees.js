@@ -20,10 +20,11 @@ export function renderPayees(root, ctx) {
   const selected = ctx.ui.selectedPayees;
 
   const view = h("div", { class: "pay-view" });
+  view.append(h("button", { type: "button", class: "link-btn pay-back", text: "‹ Settings", onclick: () => { ctx.ui.settingsTab = "budgets"; ctx.go("settings"); } }));
   view.append(secHead("Payees", {
     info: [
-      "Default: new transactions from this payee get its category, already confirmed.",
-      "Suggested: the category is filled in but stays unconfirmed until you approve it.",
+      "Default category: new transactions from this payee get its category, already confirmed.",
+      "Suggested: the category is filled in but stays unconfirmed until you approve it. None: no category is filled in.",
       "Tick two or more payees that are really the same one to combine them under one name. Tap a name to rename it or undo a combine.",
       "Resetting combine suggestions, words to strip and every payee's category is in Settings › Budgets, under Remove or reset.",
     ],
@@ -47,7 +48,7 @@ export function renderPayees(root, ctx) {
   } else {
     const table = h("div", { class: "pay-table" });
     table.append(h("div", { class: "pay-head" },
-      h("span"), h("span", { text: "Payee" }), h("span", { text: "Category" }), h("span", { class: "pay-count-h", text: "#" }),
+      h("span"), h("span", { text: "Payee" }), h("span", { text: "Default category" }), h("span", { class: "pay-count-h", text: "#" }),
     ));
     const visible = shown;
     if (!visible.length) table.append(h("div", { class: "pay-none", text: `No payees match "${ctx.ui.payeeQuery || ""}"` }));
@@ -169,14 +170,15 @@ function payeeRow(ctx, name, count, selected, ro) {
   const nameEl = h("button", { type: "button", class: "pay-name", text: name });
   if (isMerged) nameEl.append(h("span", { class: "pay-merged", text: `(${originals.length})` }));
   nameEl.addEventListener("click", (e) => { e.stopPropagation(); openDisplayName(ctx, name); });
-  const modes = h("div", { class: "pay-modes" });
+  const modes = h("div", { class: "pay-modes", role: "group", "aria-label": `Default category for ${name}` });
   for (const m of ["none", "default", "suggested"]) {
     const on = mode === m;
     modes.append(h("button", {
       type: "button",
       class: `pay-mode${on ? ` on ${m}` : ""}`,
       disabled: !!ro,
-      text: m === "none" ? "—" : m,
+      "aria-pressed": String(on),
+      text: { none: "None", default: "Default", suggested: "Suggested" }[m],
       onclick: () => { if (!ro && !on) setPayeeMode(ctx, name, m, catId); },
     }));
   }
