@@ -38,9 +38,7 @@ let phase = "setup";
 let seq = 1;
 const unknown = new Set();
 const me = { user: { id: "u-test", email: "test@example.com", name: "Test Person" }, household: { id: "h-test", name: "Test", records: 1 }, role: "owner", householdRole: "owner", access: null, accessRev: 1 };
-const hits = {};
 const api = await listen(async (req, res) => {
-  hits[`${phase}:${apiMode}`] = (hits[`${phase}:${apiMode}`] || 0) + 1;
   if (gate(apiMode, req, res)) return;
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE" };
   if (req.method === "OPTIONS") { res.writeHead(204, cors).end(); return; }
@@ -86,29 +84,12 @@ const context = await browser.newContext({ viewport: { width: 390, height: 844 }
 await context.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
 const errors = [];
 let page;
-const trace = [];
-await context.addInitScript(() => {
-  const f = window.fetch;
-  window.fetch = function (input, init) {
-    const url = String(input?.url || input);
-    if (!/\/(sync|bank)\//.test(url)) return f.apply(this, arguments);
-    const t0 = Date.now();
-    console.log(`TRACE fetch ${url.replace(/^.*?\/(sync|bank)/, "/$1")}`);
-    return f.apply(this, arguments).then((r) => r, (e) => { console.log(`TRACE fail after ${Date.now() - t0}ms: ${e.message}`); throw e; });
-  };
-  for (const ev of ["online", "offline", "focus", "visibilitychange"]) window.addEventListener(ev, () => console.log(`TRACE event ${ev}`));
-});
 const watch = (p) => {
-  p.on("console", (m) => { if (m.text().startsWith("TRACE")) trace.push(`${phase} ${((Date.now() - T0) / 1000).toFixed(1)}s ${m.text().slice(6)}`); });
   p.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|net::/.test(m.text())) errors.push(`console: ${m.text()}`); });
 };
-const netLog = [];
-const T0 = Date.now();
 const newPage = async () => {
   page = await context.newPage(); watch(page);
-  page.on("requestfailed", (r) => { if (r.url().startsWith(apiBase)) netLog.push(`${phase} ${r.method()} ${r.url().slice(apiBase.length)} failed: ${r.failure()?.errorText}`); });
-  page.on("requestfinished", (r) => { if (r.url().startsWith(apiBase)) netLog.push(`${phase} ${r.method()} ${r.url().slice(apiBase.length)} ok`); });
   return page;
 };
 const shot = (name) => page.screenshot({ path: join(shots, `offline-${name}.png`) });
@@ -123,11 +104,6 @@ const store = (fn, arg) => page.evaluate(async ([src, a]) => (0, eval)(src)(awai
 const pending = () => store((s) => s.pendingCount());
 const netLine = () => page.locator(".hdr-net").innerText().catch(() => "");
 const lineSays = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector(".hdr-net")?.textContent || ""), re.source, { timeout: 5000 }).catch(() => {});
-const syncState = () => page.evaluate(async () => {
-  const st = (await import("./js/sync.js")).syncStatus();
-  const a = await (await import("./js/account.js")).account();
-  return JSON.stringify({ busy: st.busy, error: st.error, pending: st.pending, offline: st.offline, onLine: navigator.onLine, syncError: a?.syncError });
-});
 const opens = async (ms) => {
   const t0 = Date.now();
   await page.goto(base, { timeout: 60000 }).catch((e) => fail(`the app didn't open: ${e.message.split("\n")[0]}`));
@@ -233,8 +209,6 @@ await step("21-reopen-on-a-dead-connection", async () => {
   const ms = await opens(12000);
   console.log(`::notice::dead connection: the app opened in ${(ms / 1000).toFixed(1)}s`);
   if ((await pending()) !== waiting.length) fail("the offline changes aren't all still waiting");
-  await page.waitForTimeout(2000);
-  console.log(`21: sync state ${await syncState()}`);
 });
 
 phase = "back";
@@ -242,15 +216,6 @@ setMode("up", "up");
 await step("30-back-online", async () => {
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   const synced = await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 70000, polling: 500 }).then(() => true, () => false);
-  console.log(`30: sync state ${await syncState()}; server saw ${JSON.stringify(hits)}`);
-  console.log(`30: requests: ${netLog.slice(-25).join(" | ")}`);
-  console.log(`30: trace: ${trace.filter((t) => !t.startsWith("setup")).join(" | ")}`);
-  console.log(`30: syncNow by hand: ${await page.evaluate(async () => {
-    const p = (await import("./js/sync.js")).syncNow({ state: { budgets: [{}] } });
-    return Promise.race([p.then((r) => `done ${JSON.stringify(r)}`, (e) => `failed ${e.message} status=${e.status}`), new Promise((ok) => setTimeout(() => ok("still running after 10s"), 10000))]);
-  })}`);
-  console.log(`30: requests after: ${netLog.slice(-5).join(" | ")}`);
-  console.log(`30: a plain fetch now: ${await page.evaluate((u) => fetch(u + "/sync/pull?since=0", { headers: { Authorization: "Bearer x" } }).then((r) => `HTTP ${r.status}`, (e) => `failed: ${e.message}`), apiBase)}`);
   if (!synced) fail("changes still waiting 70 seconds after the connection came back");
   await page.waitForTimeout(800);
   const sent = pushes.filter((p) => p.phase === "back");

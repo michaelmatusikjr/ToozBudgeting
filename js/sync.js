@@ -50,17 +50,22 @@ export function refreshPending() {
 }
 
 // Right after the connection returns the network often isn't usable yet, so a sync that couldn't reach the server
-// is tried again soon rather than only at the next minute tick.
+// is tried again soon rather than only at the next minute tick. Callers joining one run share one retry plan.
 const RETRY_S = [4, 12, 30];
 let retryN = 0;
 let retryTimer = null;
+let watched = null;
+let watchedOut = null;
 function attempt(ctx) {
-  return syncNow(ctx).then((out) => { retryN = 0; return out; }, (e) => {
+  const run = syncNow(ctx);
+  if (run === watched) return watchedOut;
+  watched = run;
+  return (watchedOut = run.then((out) => { retryN = 0; return out; }, (e) => {
     if (e?.status === 0 && !isOffline() && retryN < RETRY_S.length) {
       clearTimeout(retryTimer);
       retryTimer = setTimeout(() => attempt(ctx), RETRY_S[retryN++] * 1000);
     }
-  });
+  }));
 }
 
 function chunks(list) {
