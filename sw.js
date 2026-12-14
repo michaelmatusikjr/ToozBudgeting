@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v55";
+const CACHE = "tooz-shell-v56";
 const SHELL = [
   "./",
   "./index.html",
@@ -38,6 +38,7 @@ const SHELL = [
   "./js/spender.js",
   "./js/store.js",
   "./js/swipe.js",
+  "./js/rowacts.js",
   "./js/actionMenu.js",
   "./js/arc.js",
   "./js/changeLabel.js",

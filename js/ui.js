@@ -320,16 +320,21 @@ export function isTouchUi() {
   return !!(navigator.maxTouchPoints > 0 || window.matchMedia?.("(pointer: coarse)")?.matches);
 }
 
+/** A mouse or trackpad is the main pointer: rows show their swipe and long-press actions on hover instead. */
+export function hoverUi() {
+  return !!window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches;
+}
+
 function suppressNextClick(el) {
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); el.removeEventListener("click", stop, true); };
   el.addEventListener("click", stop, true);
   setTimeout(() => el.removeEventListener("click", stop, true), 700);
 }
 
-export function openContextMenu(items = [], { readOnly = false, title = "" } = {}) {
+export function openContextMenu(items = [], { readOnly = false, title = "", at = null } = {}) {
   const list = (items || []).filter((it) => it && !(readOnly && it.edit));
   const scrim = h("div", {
-    class: "ctx-scrim",
+    class: at ? "ctx-scrim at" : "ctx-scrim",
     oncontextmenu: (e) => { e.preventDefault(); dismissCtx(); },
     onclick: (e) => { if (e.target === scrim) dismissCtx(); },
   });
@@ -354,8 +359,13 @@ export function openContextMenu(items = [], { readOnly = false, title = "" } = {
     scrim.remove();
   };
   document.body.append(scrim);
+  if (at) {
+    const r = menu.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(at.x, innerWidth - r.width - 8))}px`;
+    menu.style.top = `${at.y + r.height > innerHeight - 8 ? Math.max(8, at.y - r.height) : at.y}px`;
+  }
   window.addEventListener("keydown", onKey, true);
-  menu.querySelector("button:not([disabled])")?.focus?.();
+  menu.querySelector("button:not([disabled])")?.focus?.({ preventScroll: true });
   return { close: dismissCtx };
 }
 
@@ -398,16 +408,32 @@ export function bindLongPress(el, fn, { ms = 500 } = {}) {
   return { unbind: clearTimer };
 }
 
-export function bindContextMenu(el, getItems, { readOnly = false, title = "" } = {}) {
+const DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+
+/** moreIn: where a mouse gets a ⋯ button that opens the same menu (it shows on hover). */
+export function bindContextMenu(el, getItems, { readOnly = false, title = "", moreIn = null } = {}) {
   if (el.tabIndex < 0) el.tabIndex = 0;
-  const open = (e) => {
+  const shown = () => ((typeof getItems === "function" ? getItems() : getItems) || []).filter((it) => it && !(readOnly && it.edit));
+  const open = (e, at = null) => {
     e?.preventDefault?.();
-    const items = typeof getItems === "function" ? getItems() : getItems;
-    if (!items || !items.length) return;
-    openContextMenu(items, { readOnly, title });
+    const items = shown();
+    if (!items.length) return;
+    openContextMenu(items, { readOnly, title: at ? "" : title, at });
   };
   bindLongPress(el, () => open());
-  el.addEventListener("contextmenu", (e) => { e.preventDefault(); open(e); });
+  el.addEventListener("contextmenu", (e) => { e.preventDefault(); open(e, hoverUi() && e.clientX ? { x: e.clientX, y: e.clientY } : null); });
+  if (moreIn && hoverUi() && shown().length) {
+    el.classList.add("has-more");
+    const more = h("span", { class: "row-more", title: "More actions", "aria-hidden": "true" });
+    more.innerHTML = DOTS;
+    more.addEventListener("pointerdown", (e) => e.stopPropagation());
+    more.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const r = more.getBoundingClientRect();
+      open(e, { x: r.left, y: r.bottom + 4 });
+    });
+    moreIn.append(more);
+  }
   el.addEventListener("keydown", (e) => {
     if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
       e.preventDefault();
@@ -422,9 +448,19 @@ export { searchableSel } from "./ui/searchsel.js";
 
 let dockedPad = null;
 
+let padKeys = null;
+
 export function closePad() {
   dockedPad?.remove();
   dockedPad = null;
+  if (padKeys) window.removeEventListener("keydown", padKeys, true);
+  padKeys = null;
+}
+
+/** A computer key while the pad shows → the pad key it stands for (digits, + − × ÷, Back, Done, Clear, Discard). */
+export function padKey(key) {
+  if (/^\d$/.test(key) || /^[+\-*/]$/.test(key)) return key;
+  return { Backspace: "BACK", Enter: "DONE", "=": "DONE", Delete: "CLEAR", Escape: "ESC", ".": "SKIP", ",": "SKIP" }[key] || null;
 }
 
 /**
@@ -519,10 +555,11 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
     [["00", "00"], ["0", "0"], ["⌫", "BACK"], ["+", "+"]],
   ];
   const grid = h("div", { class: "dock-grid" });
+  const keyEls = {};
   for (const row of rows) {
     const r = h("div", { class: "dock-keys" });
     for (const [lab, val] of row) {
-      r.append(h("button", {
+      r.append(keyEls[val] = h("button", {
         type: "button",
         class: `dock-key${val === "BACK" ? " back" : (/^[+\-*/]$/.test(val) ? " op" : "")}`,
         text: lab,
@@ -536,14 +573,32 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
     }
     grid.append(r);
   }
+  const clearAll = () => { expr = ""; replace = false; onChange?.(0); paint(); };
   grid.append(h("div", { class: "dock-keys dock-actions" },
-    h("button", { type: "button", class: "dock-key back", text: "Clear", onpointerdown: (e) => { e.preventDefault(); expr = ""; replace = false; onChange?.(0); paint(); } }),
-    h("button", { type: "button", class: "dock-key done", text: "✓  Done", onpointerdown: (e) => { e.preventDefault(); commit(true); } }),
+    keyEls.CLEAR = h("button", { type: "button", class: "dock-key back", text: "Clear", onpointerdown: (e) => { e.preventDefault(); clearAll(); } }),
+    keyEls.DONE = h("button", { type: "button", class: "dock-key done", text: "✓  Done", onpointerdown: (e) => { e.preventDefault(); commit(true); } }),
   ));
   pad.append(grid);
   const host = h("div", { class: "dock-host" }, backdrop, pad);
   document.body.append(host);
   dockedPad = host;
+  // The computer's keyboard and number pad type on the pad too; nothing behind it hears those keys.
+  padKeys = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const val = padKey(e.key);
+    if (!val) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const el = keyEls[val];
+    if (el) { el.classList.add("pressed"); setTimeout(() => el.classList.remove("pressed"), 110); }
+    if (val === "SKIP") return;
+    if (val === "DONE") { commit(false); return; }
+    if (val === "ESC") { closePad(); return; }
+    if (val === "CLEAR") { clearAll(); return; }
+    if (val === "BACK") { replace = false; expr = expr.slice(0, -1); changed(); return; }
+    press(val);
+  };
+  window.addEventListener("keydown", padKeys, true);
   paint();
   if (fieldEl?.scrollIntoView) fieldEl.scrollIntoView({ block: "center", behavior: "smooth" });
   return { close: closePad, commit: () => commit(false) };

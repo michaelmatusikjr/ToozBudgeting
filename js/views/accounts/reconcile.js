@@ -1,10 +1,11 @@
 // Accounts: reconcile and adding a new account.
-import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear, confirmDialog } from "../../ui.js";
+import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear, confirmDialog, hoverUi } from "../../ui.js";
 import { fmt, todayKey } from "../../util.js";
 import { accountBalances, findUnclearedSuggestion, txBalanceEffect } from "../../calc.js";
 import { addAccount, addCreditCard, reconcileAccount, isLocked, deleteTransactions } from "../../mutate.js";
 import { opReconcile, opDeleteTx } from "../../op.js";
 import { makeSwipeable } from "../../swipe.js";
+import { rowActions, rowActionOrder } from "../../rowacts.js";
 import { openTx } from "../transactions/edit.js";
 import { displayName } from "../../payees.js";
 
@@ -191,6 +192,7 @@ export function openReconcile(ctx, a, card, computed, after) {
             h("div", { class: amt < -0.005 ? "acc-rec-tx-amt in" : "acc-rec-tx-amt", text: fmt(amt) }),
           );
           makeSwipeable(row, swipeFor(tx));
+          rowActions(row, rowActionOrder(swipeFor(tx)("right"), swipeFor(tx)("left")));
           list.append(row);
         }
         empty.hidden = unlocked.length > 0;
@@ -225,7 +227,7 @@ export function openReconcile(ctx, a, card, computed, after) {
       host.append(
         h("div", { class: "acc-rec-block" },
           h("div", { class: "acc-rec-kicker", text: "Unreconciled transactions — uncheck any that haven't cleared yet" }),
-          h("p", { class: "acc-rec-hint", text: "Swipe a row right to edit it, or left to delete it." }),
+          h("p", { class: "acc-rec-hint", text: hoverUi() ? "Point at a row to edit or delete it." : "Swipe a row right to edit it, or left to delete it." }),
           suggest,
           adjNote,
           list,

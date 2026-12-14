@@ -1,0 +1,9 @@
+# Desktop: mouse and keyboard ways in (1.23.0, Dec 14)
+
+On a phone, some actions are reached only by swiping or long-pressing. On a computer (`hoverUi()` in `js/ui.js`: `(hover: hover) and (pointer: fine)`) the same actions show as follows. A touch screen gets none of these elements, so the phone is unchanged.
+
+- **Transactions rows** and **reconcile rows**: `js/rowacts.js` adds icon buttons that show on hover, built from the row's own swipe actions (`rowActionOrder`: Edit, Details, Clear, Select, Delete last). Styles: `css/7-later.css`, section "mouse".
+- **Long-press menus** (budget categories and groups, accounts, archived accounts, payees, Settings budget cards): `bindContextMenu(..., { moreIn })` adds a ⋯ after the row's name that shows on hover. Right-click and the ⋯ open the menu anchored at the pointer (`openContextMenu({ at })`).
+- **Budget sideways swipe wheel**: `budgetActionBar()` in `js/views/budget/render.js` shows the same actions as a row of buttons above the budget.
+- **Custom keypad**: while `openPad` shows, a window keydown listener (removed in `closePad`) maps keys through `padKey()`: digits and the number pad type, + − × ÷ work, Backspace, Enter saves, Delete clears, Esc discards. "." and "," are ignored because entry is cents-first (1250 = $12.50).
+- Undo and redo were already on the desktop sidebar and Ctrl+Z.

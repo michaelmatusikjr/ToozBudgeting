@@ -20,8 +20,9 @@ export function budgetCard(ctx, b, archived) {
   const meta = active
     ? "✓ Currently active"
     : (b.createdAt ? `Created ${formatTime(b.createdAt, { hour: undefined, minute: undefined })}` : "");
+  const nameEl = h("div", { class: "set-budget-name", text: b.name });
   const info = h("div", { class: "set-budget-info" },
-    h("div", { class: "set-budget-name", text: b.name }),
+    nameEl,
     meta ? h("div", { class: `set-budget-meta${active ? " on" : ""}`, text: meta }) : null,
   );
   const actions = h("div", { class: "set-budget-actions" });
@@ -46,7 +47,7 @@ export function budgetCard(ctx, b, archived) {
       items.push({ label: "📜 Activity", onClick: () => openActivity(ctx, { budget: b }) });
     }
     return items;
-  }, { readOnly: ro });
+  }, { readOnly: ro, moreIn: nameEl });
   return card;
 }
 

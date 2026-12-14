@@ -118,22 +118,24 @@ function accountRow(ctx, a, balance, card, last) {
     text: card ? (balance > 0.005 ? fmt(-balance) : balance < -0.005 ? fmt(-balance) : "$0.00") : fmt(balance),
     onclick: (e) => { e.stopPropagation(); ctx.go("transactions", { accountId: a.id }); },
   });
-  row.append(h("div", { class: "acc-main" }, h("div", { class: "acc-name", text: a.name }), meta), amt);
-  bindContextMenu(row, () => accountMenuItems(ctx, a, card), { readOnly: !!ctx.readOnly() });
+  const nameEl = h("div", { class: "acc-name", text: a.name });
+  row.append(h("div", { class: "acc-main" }, nameEl, meta), amt);
+  bindContextMenu(row, () => accountMenuItems(ctx, a, card), { readOnly: !!ctx.readOnly(), moreIn: nameEl });
   return row;
 }
 
 function archivedRow(ctx, item, last) {
   const hasTx = ((ctx.budget().transactions || []).some((t) => t.accountId === item.id));
   const row = h("div", { class: `acc-row acc-row-archived${last ? " last" : ""}`, tabindex: "0" });
+  const nameEl = h("div", { class: "acc-name", text: item.name });
   row.append(h("div", { class: "acc-main" },
-    h("div", { class: "acc-name", text: item.name }),
+    nameEl,
     h("div", { class: "acc-meta" }, h("span", { class: "acc-type", text: item.isCard ? "Credit Card" : (item.type || "Account") })),
   ));
   bindContextMenu(row, () => [
     { label: "↩ Restore", edit: true, onClick: () => requestAccountAction(ctx, item, item.isCard, "archive") },
     ...(!hasTx ? [{ label: "🗑 Delete", danger: true, edit: true, onClick: () => requestAccountAction(ctx, item, item.isCard, "delete") }] : []),
-  ], { readOnly: !!ctx.readOnly() });
+  ], { readOnly: !!ctx.readOnly(), moreIn: nameEl });
   return row;
 }
 

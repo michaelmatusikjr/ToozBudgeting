@@ -74,6 +74,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .dock-key.back { background: var(--pad-back-bg, #8A93A6); color: var(--pad-back-ink, #fff); font-size: 20px; }
 .dock-key.done { background: var(--good); color: var(--on-good); font-size: 17px; font-weight: 800; }
 .dock-actions .dock-key.back { font-size: 17px; }
+.dock-key.pressed { filter: brightness(0.82); }
 
 /* navy JSX header + emoji bottom nav */
 .shell .topbar {

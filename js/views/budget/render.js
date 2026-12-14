@@ -1,5 +1,5 @@
 // Budget screen: the month grid, category rows and typing an assigned amount.
-import { h, btn, openSheet, toast, isTouchUi, amountInput, bindContextMenu, btnRow } from "../../ui.js";
+import { h, btn, openSheet, toast, isTouchUi, amountInput, bindContextMenu, btnRow, hoverUi, artLabel } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
 import { fmt, fmtSigned, monthLabel, monthKey, prevMonth, round2 } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, catReturned, inflowsOf } from "../../calc.js";
@@ -52,6 +52,7 @@ export function renderBudget(root, ctx) {
   if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
   ctx.ui.budgetActions = actions;
   bindBudgetActionsOnce(ctx);
+  const actBar = hoverUi() && !reorder && actions.length ? budgetActionBar(actions) : null;
 
   // Goals short this month: tap to fund them from Ready to Assign or other categories; × hides it for this month.
   if (!ctx.ui.goalBannerLoaded) {
@@ -143,7 +144,7 @@ export function renderBudget(root, ctx) {
     else bindContextMenu(gHead, () => [
       { label: "✏️ Edit group", edit: true, onClick: () => openGroup(ctx, g) },
       { label: "↕ Reorder", edit: true, onClick: () => setReorder(true) },
-    ], { readOnly: ro });
+    ], { readOnly: ro, moreIn: nameBtn });
     sec.append(gHead);
     if (open) {
       for (const cat of cats) sec.append(categoryRow(ctx, cat, snap, month, today));
@@ -192,7 +193,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, banner, firstStepsCard(ctx), cols, groups, archivedBox, totals, reorderDone));
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), cols, groups, archivedBox, totals, reorderDone));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;
@@ -201,6 +202,19 @@ export function renderBudget(root, ctx) {
   }
   maybeOpenExpiredGoals(ctx, ro);
   maybeSwipeHint(ctx, root);
+}
+
+const BAR = { Transaction: "Add transaction", "Auto-Assign": "Auto-Assign", Category: "Add category", Group: "Add group", History: "History" };
+const BAR_ORDER = Object.keys(BAR);
+
+/** With a mouse, the swipe menu's actions sit in a row of buttons above the categories. */
+function budgetActionBar(actions) {
+  const sorted = [...actions].sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
+  return h("div", { class: "bud-actbar", role: "toolbar", "aria-label": "Budget actions" }, ...sorted.map((a) => h("button", {
+    type: "button",
+    class: `bud-act${a.label === "Transaction" ? " primary" : ""}`,
+    onclick: () => a.run(),
+  }, h("span", { class: "bud-act-ico", "aria-hidden": "true" }, ...artLabel(a.icon || "").filter((x) => x !== "")), h("span", { text: BAR[a.label] || a.label }))));
 }
 
 // The budget actions open with a sideways swipe; the first three times the Budget opens, a hand shows how.
@@ -418,6 +432,6 @@ function categoryRow(ctx, cat, snap, month, today) {
     { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)) },
     { label: "📝 Add note for this month", edit: true, onClick: () => openNote(ctx, cat) },
     { label: "📊 View activity", onClick: () => goMonthActivity(ctx, { categoryId: cat.id }) },
-  ], { readOnly: ro, title: cat.name });
+  ], { readOnly: ro, title: cat.name, moreIn: nameCell });
   return wrap;
 }

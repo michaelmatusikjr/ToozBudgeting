@@ -9,27 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.17.0",
-    slides: [
-      {
-        title: "Sign in with Google.",
-        body: "Google is now the only way to sign in. To try the app without an account, tap Try it on this device on the first screen. Invites are links that last 7 days. In Settings › People, tap a person to see their activity, change their role and budgets, or remove them.",
-      },
-      {
-        title: "Clearer money moves.",
-        body: "Tap a category's name for its details. Moving money and funding goals use clearer sheets, and History lists this month's money moves with an Undo on each one. In Activity, a move from several categories shows as one line that opens when you tap it.",
-      },
-      {
-        title: "Transactions and payees.",
-        body: "A new transaction starts with the amount and the account you used last. Filters open in their own sheet and show as chips above the list. Payees now lives in Settings. When you change a payee on a transaction, the app asks whether to change that payee everywhere.",
-      },
-      {
-        title: "A new budget gets a First steps card.",
-        body: "It walks you through assigning money, adding a transaction and setting a goal. You can hide it with the ✕. The app also has dozens of smaller fixes to wording, spacing and touch targets.",
-      },
-    ],
-  },
-  {
     version: "1.18.0",
     slides: [
       {
@@ -119,6 +98,19 @@ const RELEASES = [
       {
         title: "The selection toolbar's buttons show again.",
         body: "When you pick transactions, Edit, Category, Account, Clear and Delete now sit on top of the tab bar instead of behind it, so you can tap them.",
+      },
+    ],
+  },
+  {
+    version: "1.23.0",
+    slides: [
+      {
+        title: "Everything works with a mouse.",
+        body: "On a computer, point at a transaction to see Edit, Details, Clear, Select and Delete, the same actions a phone reaches by swiping. Rows in the reconcile sheet show Edit and Delete the same way. Category, group, account, payee and budget rows show a small ⋯ by their name for the menu a phone opens with a long press, and Budget has a row of buttons for adding a transaction, category or group, Auto-Assign and History.",
+      },
+      {
+        title: "Type amounts on your keyboard.",
+        body: "While the keypad is open on a computer, the number keys and number pad type on it, cents first as always. Backspace removes a digit, Enter saves, Delete clears and Esc closes without saving.",
       },
     ],
   },

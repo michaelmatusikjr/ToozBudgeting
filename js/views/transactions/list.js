@@ -7,6 +7,7 @@ import { deleteTransactions, isLocked, setTransactionsCleared } from "../../muta
 import { opDeleteTx } from "../../op.js";
 import { needsApproval } from "../../notify.js";
 import { makeSwipeable } from "../../swipe.js";
+import { rowActions, rowActionOrder } from "../../rowacts.js";
 import { openTxDetails } from "../txDetails.js";
 import { blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
 import { openTx } from "./edit.js";
@@ -364,7 +365,13 @@ function txRow(ctx, tx, selected) {
     if (hasNote) box.append(h("div", { class: "tx-note-text", text: tx.note }));
     row.append(box);
   }
+  if (!selecting) rowActions(row, hoverActions(ctx, tx, startSelecting));
   return row;
+}
+
+function hoverActions(ctx, tx, startSelecting) {
+  const select = ctx.readOnly() ? [] : [{ name: "select", label: "Select", icon: "select", run: startSelecting }];
+  return rowActionOrder(swipeActions(ctx, tx, "right"), swipeActions(ctx, tx, "left"), select);
 }
 
 /**

@@ -123,6 +123,6 @@ function payeeRow(ctx, name, count, st, selecting, selected, ro) {
         }),
       },
     ];
-  }, { readOnly: ro });
+  }, { readOnly: ro, moreIn: nameEl });
   return row;
 }
