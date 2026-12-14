@@ -70,3 +70,27 @@ test("history leaves starting balances out of Income and Spent", async () => {
   assert.equal(dec.income, 0);
   assert.equal(dec.starting, 125);
 });
+
+test("category history adds up assigned, spent and available for the chosen categories", async () => {
+  const { categoryHistoryData } = await import("../js/views/budget/cathistory.js");
+  const budget = {
+    accounts: [{ id: "a1", name: "Checking" }], creditCards: [],
+    categoryGroups: [{ id: "g", name: "G" }],
+    categories: [{ id: "c1", groupId: "g", name: "Food" }, { id: "c2", groupId: "g", name: "Gas" }, { id: "c3", groupId: "g", name: "Fun" }],
+    monthlyBudgets: { "2026-11": { c1: 100, c2: 50, c3: 999 }, "2026-12": { c1: 100 } },
+    transactions: [
+      { id: "i1", date: "2026-11-01", type: "income", accountId: "a1", amount: 1000, categoryId: "__rta__" },
+      { id: "t1", date: "2026-11-05", type: "expense", accountId: "a1", amount: 60, categoryId: "c1" },
+      { id: "t2", date: "2026-12-05", type: "expense", accountId: "a1", amount: 30, categoryId: "c2" },
+    ],
+  };
+  const rows = categoryHistoryData(budget, ["c1", "c2"], "2026-12");
+  assert.deepEqual(rows.map((r) => r.month), ["2026-11", "2026-12"]);
+  assert.deepEqual(rows[0], { month: "2026-11", label: rows[0].label, assigned: 150, spent: 60, available: 90 });
+  assert.equal(rows[1].assigned, 100);
+  assert.equal(rows[1].spent, 30);
+  assert.equal(rows[1].available, 160);
+  const years = historyView(rows, { range: "all", by: "year", today: "2026-12", sum: ["assigned", "spent"], last: "available" });
+  assert.equal(years[0].assigned, 250);
+  assert.equal(years[0].available, 160);
+});

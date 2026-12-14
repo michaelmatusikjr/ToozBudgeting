@@ -71,9 +71,9 @@ export const HISTORY_RANGES = [["6", "6M"], ["12", "1Y"], ["24", "2Y"], ["all", 
 
 /**
  * The months the chart shows: the last `range` months up to today, plus any future months already planned.
- * By "year", each bar is a calendar year: income, budgeted and spent add up; "left unassigned" is the year's last month.
+ * By "year", each bar is a calendar year: the `sum` fields add up; the `last` field is the year's last month.
  */
-export function historyView(series, { range = "12", by = "month", today = monthKey() } = {}) {
+export function historyView(series, { range = "12", by = "month", today = monthKey(), sum = ["income", "budgeted", "spent"], last = "trulyFree" } = {}) {
   let rows = series;
   if (range !== "all") {
     const n = Number(range) || 12;
@@ -88,14 +88,20 @@ export function historyView(series, { range = "12", by = "month", today = monthK
   for (const r of rows) {
     const y = r.month.slice(0, 4);
     let g = years[years.length - 1];
-    if (!g || g.year !== y) { g = { year: y, month: r.month, label: y, income: 0, budgeted: 0, spent: 0, trulyFree: 0 }; years.push(g); }
-    g.income += r.income;
-    g.budgeted += r.budgeted;
-    g.spent += r.spent;
-    g.trulyFree = r.trulyFree;
+    if (!g || g.year !== y) {
+      g = { year: y, month: r.month, label: y, [last]: 0 };
+      for (const k of sum) g[k] = 0;
+      years.push(g);
+    }
+    for (const k of sum) g[k] += Number(r[k]) || 0;
+    g[last] = r[last];
     g.month = r.month;
   }
-  return years.map((g) => ({ ...g, income: round2(g.income), budgeted: round2(g.budgeted), spent: round2(g.spent) }));
+  return years.map((g) => {
+    const out = { ...g };
+    for (const k of sum) out[k] = round2(g[k]);
+    return out;
+  });
 }
 
 function monthShortName(mk, withYear) {
@@ -122,12 +128,14 @@ function nextNiceStep(step) {
   return 10 * base;
 }
 
-function historyChart(series) {
+function historyChart(series, spec) {
+  const [ka, kb] = spec.bars.map((b) => b[0]);
+  const kl = spec.line[0];
   const W = 320, H = 200;
   const L = 40, R = 312, T = 8, B = 176;
   const plotW = R - L, plotH = B - T;
-  const dataMin = Math.min(0, ...series.map((s) => s.trulyFree));
-  const dataMax = Math.max(1, ...series.map((s) => Math.max(s.income, s.spent, s.trulyFree, 0)));
+  const dataMin = Math.min(0, ...series.map((s) => s[kl]));
+  const dataMax = Math.max(1, ...series.map((s) => Math.max(s[ka], s[kb], s[kl], 0)));
   let step = niceAxisStep(dataMax - dataMin, 4);
   let yMin = dataMin < 0 ? Math.floor(dataMin / step) * step : 0;
   let yMax = yMin + step * 4;
@@ -156,16 +164,16 @@ function historyChart(series) {
   }
   series.forEach((s, i) => {
     const cx = L + (i + 0.5) * slot;
-    const iy = y(Math.max(0, s.income));
-    const sy = y(Math.max(0, s.spent));
-    kids.push(svgEl("rect", { x: cx - barW - 1, y: iy, width: barW, height: Math.max(0, B - iy), fill: "var(--good)" }));
-    kids.push(svgEl("rect", { x: cx + 1, y: sy, width: barW, height: Math.max(0, B - sy), fill: "var(--danger)" }));
+    const iy = y(Math.max(0, s[ka]));
+    const sy = y(Math.max(0, s[kb]));
+    kids.push(svgEl("rect", { x: cx - barW - 1, y: iy, width: barW, height: Math.max(0, B - iy), fill: spec.bars[0][2] }));
+    kids.push(svgEl("rect", { x: cx + 1, y: sy, width: barW, height: Math.max(0, B - sy), fill: spec.bars[1][2] }));
     // Only every few labels when there are many bars, always including the last one.
     if ((n - 1 - i) % labelEvery === 0) kids.push(svgEl("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": "10", fill: "var(--ink-2)", text: s.label }));
   });
   const pts = series.map((s, i) => {
     const cx = L + (i + 0.5) * slot;
-    return `${cx},${y(s.trulyFree)}`;
+    return `${cx},${y(s[kl])}`;
   }).join(" ");
   kids.push(svgEl("polyline", { points: pts, fill: "none", stroke: "var(--navy)", "stroke-width": "2", "stroke-linejoin": "round", "stroke-linecap": "round" }));
   return svgEl("svg", {
@@ -174,80 +182,98 @@ function historyChart(series) {
     width: "100%",
     height: "200",
     role: "img",
-    "aria-label": "Budget history: income, spent, and left unassigned",
+    "aria-label": `${spec.aria}: ${[...spec.bars.map((b) => b[1]), "and " + spec.line[1]].join(", ").toLowerCase()}`,
   }, ...kids);
 }
 
-export function openHistory(ctx) {
-  const budget = ctx.budget();
+/** What the whole-budget history shows. A category or group history passes its own spec (see cathistory.js). */
+export const BUDGET_SPEC = {
+  aria: "Budget history",
+  bars: [["income", "Income", "var(--good)"], ["spent", "Spent", "var(--danger)"]],
+  line: ["trulyFree", "Left unassigned"],
+  sum: ["income", "budgeted", "spent"],
+  card: (row) => ({
+    head: ["Left unassigned ", fmt(row.trulyFree)],
+    meta: [
+      row.starting ? `Starting money: ${fmt(row.starting)}` : null,
+      `Income: ${fmt(row.income)}`,
+      `Budgeted: ${fmt(row.budgeted)}`,
+      `Spent: ${fmt(row.spent)}`,
+    ],
+  }),
+};
+
+/** Range and Month/Year tabs, the chart, its legend and one card per month. The tab choices are shared by every history and saved on this device. */
+export function historyPanel(ctx, host, series, spec = BUDGET_SPEC, { before = null, after = null } = {}) {
   const today = monthKey();
-  const series = budgetHistoryData(budget, today);
   const ranges = HISTORY_RANGES.map(([v]) => v);
   let range = ranges.includes(ctx.ui.historyRange) ? ctx.ui.historyRange : "12";
   let by = ctx.ui.historyBy === "year" ? "year" : "month";
-  let repaint = null;
+  const view = (opts) => historyView(series, { ...opts, today, sum: spec.sum, last: spec.line[0] });
+  const paint = () => {
+    clear(host);
+    before?.(host);
+    const tabs = (opts, cur, set, label) => h("div", { class: "seg hist-seg", role: "tablist", "aria-label": label },
+      ...opts.map(([v, text]) => h("button", {
+        type: "button",
+        role: "tab",
+        class: `seg-btn${v === cur ? " on" : ""}`,
+        "aria-selected": v === cur ? "true" : "false",
+        text,
+        onclick: () => { set(v); paint(); },
+      })));
+    host.append(h("div", { class: "hist-controls" },
+      tabs(HISTORY_RANGES, range, (v) => { range = v; ctx.ui.historyRange = v; deviceSet("historyRange", v); }, "How far back"),
+      tabs([["month", "Month"], ["year", "Year"]], by, (v) => { by = v; ctx.ui.historyBy = v; deviceSet("historyBy", v); }, "Group by"),
+    ));
+    const shown = view({ range, by });
+    if (shown.length > 1) {
+      host.append(
+        h("div", { class: "hist-chart-wrap" }, historyChart(shown, spec)),
+        h("div", { class: "legend" },
+          ...spec.bars.map(([, text, color]) => h("span", {}, h("i", { style: `background:${color}` }), text)),
+          h("span", {}, h("i", { style: "background:var(--navy)" }), by === "year" ? `${spec.line[1]} (year end)` : spec.line[1]),
+        ),
+      );
+    }
+    after?.(host);
+    if (spec.listTitle) host.append(h("div", { class: "cat-sheet-k", text: spec.listTitle }));
+    for (const row of [...view({ range, by: "month" })].reverse()) {
+      const isToday = row.month === today;
+      const c = spec.card(row);
+      host.append(h("button", {
+        class: "hist-card" + (isToday ? " today" : ""),
+        type: "button",
+        onclick: () => ctx.setMonth(row.month),
+      },
+        h("div", { class: "hist-card-h" },
+          h("span", { text: monthLabel(row.month) + (isToday ? " (Today)" : "") }),
+          h("span", { class: "hist-free" }, h("small", { class: "muted", text: c.head[0] }), c.head[1]),
+        ),
+        h("div", { class: "hist-card-meta" }, ...c.meta.filter(Boolean).map((t) => h("span", { text: t }))),
+      ));
+    }
+  };
   if (ctx.ui.historyRange === undefined) {
     // First open since the app started: use the choice saved on this device.
     Promise.all([deviceGet("historyRange"), deviceGet("historyBy")]).then(([r, b]) => {
       ctx.ui.historyRange = ranges.includes(r) ? r : "12";
       ctx.ui.historyBy = b === "year" ? "year" : "month";
-      if (ctx.ui.historyRange !== range || ctx.ui.historyBy !== by) { range = ctx.ui.historyRange; by = ctx.ui.historyBy; repaint?.(); }
+      if (ctx.ui.historyRange !== range || ctx.ui.historyBy !== by) { range = ctx.ui.historyRange; by = ctx.ui.historyBy; if (host.isConnected) paint(); }
     }).catch(() => {});
   }
+  paint();
+}
+
+export function openHistory(ctx) {
+  const today = monthKey();
+  const series = budgetHistoryData(ctx.budget(), today);
   openSheet({
     title: "📈 Budget history",
-    body: (host) => {
-      const paint = () => {
-        clear(host);
-        if (ctx.month !== today) {
-          host.append(btn(`📍 Jump to today (${monthLabelShort(today)})`, { kind: "primary", block: true, onClick: () => ctx.setMonth(today) }));
-        }
-        const tabs = (opts, cur, set, label) => h("div", { class: "seg hist-seg", role: "tablist", "aria-label": label },
-          ...opts.map(([v, text]) => h("button", {
-            type: "button",
-            role: "tab",
-            class: `seg-btn${v === cur ? " on" : ""}`,
-            "aria-selected": v === cur ? "true" : "false",
-            text,
-            onclick: () => { set(v); paint(); },
-          })));
-        host.append(h("div", { class: "hist-controls" },
-          tabs(HISTORY_RANGES, range, (v) => { range = v; ctx.ui.historyRange = v; deviceSet("historyRange", v); }, "How far back"),
-          tabs([["month", "Month"], ["year", "Year"]], by, (v) => { by = v; ctx.ui.historyBy = v; deviceSet("historyBy", v); }, "Group by"),
-        ));
-        const shown = historyView(series, { range, by, today });
-        if (shown.length > 1) {
-          host.append(
-            h("div", { class: "hist-chart-wrap" }, historyChart(shown)),
-            h("div", { class: "legend" },
-              h("span", {}, h("i", { style: "background:var(--good)" }), "Income"),
-              h("span", {}, h("i", { style: "background:var(--danger)" }), "Spent"),
-              h("span", {}, h("i", { style: "background:var(--navy)" }), by === "year" ? "Left unassigned (year end)" : "Left unassigned"),
-            ),
-          );
-        }
-        for (const row of [...historyView(series, { range, by: "month", today })].reverse()) {
-          const isToday = row.month === today;
-          host.append(h("button", {
-            class: "hist-card" + (isToday ? " today" : ""),
-            type: "button",
-            onclick: () => ctx.setMonth(row.month),
-          },
-            h("div", { class: "hist-card-h" },
-              h("span", { text: monthLabel(row.month) + (isToday ? " (Today)" : "") }),
-              h("span", { class: "hist-free" }, h("small", { class: "muted", text: "Left unassigned " }), fmt(row.trulyFree)),
-            ),
-            h("div", { class: "hist-card-meta" },
-              row.starting ? h("span", { text: `Starting money: ${fmt(row.starting)}` }) : null,
-              h("span", { text: `Income: ${fmt(row.income)}` }),
-              h("span", { text: `Budgeted: ${fmt(row.budgeted)}` }),
-              h("span", { text: `Spent: ${fmt(row.spent)}` }),
-            ),
-          ));
-        }
-      };
-      repaint = () => { if (host.isConnected) paint(); };
-      paint();
-    },
+    body: (host) => historyPanel(ctx, host, series, BUDGET_SPEC, {
+      before: (el) => {
+        if (ctx.month !== today) el.append(btn(`📍 Jump to today (${monthLabelShort(today)})`, { kind: "primary", block: true, onClick: () => ctx.setMonth(today) }));
+      },
+    }),
   });
 }

@@ -68,6 +68,7 @@ const SHELL = [
   "./js/views/budget/shared.js",
   "./js/views/budget/sheets.js",
   "./js/views/budget/catsheet.js",
+  "./js/views/budget/cathistory.js",
   "./js/views/budget/firststeps.js",
   "./js/firststeps.js",
   "./js/movelog.js",

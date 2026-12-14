@@ -13,6 +13,7 @@ import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, openNote } from "./category.js";
 import { openFundGoals, openGroup, openLog } from "./sheets.js";
 import { openCategorySheet } from "./catsheet.js";
+import { openGroupHistory } from "./cathistory.js";
 import { firstStepsCard } from "./firststeps.js";
 
 export function renderBudget(root, ctx) {
@@ -142,6 +143,7 @@ export function renderBudget(root, ctx) {
     gHead.append(h("div", { class: `bud-gval avail ${availableClass(gAv)}`, text: fmt(gAv) }));
     if (reorder) gHead.append(reorderHandle(ctx, "group", g.id, g.name));
     else bindContextMenu(gHead, () => [
+      { label: "📈 Group history", onClick: () => openGroupHistory(ctx, g) },
       { label: "✏️ Edit group", edit: true, onClick: () => openGroup(ctx, g) },
       { label: "↕ Reorder", edit: true, onClick: () => setReorder(true) },
     ], { readOnly: ro, moreIn: nameBtn });

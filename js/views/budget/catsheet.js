@@ -1,10 +1,11 @@
-// The sheet a tap on a category name opens: this month's figures, average spend, goal and notes.
+// The sheet a tap on a category name opens: its history chart, then this month's figures, average spend, goal and notes.
 import { h, btn, openSheet } from "../../ui.js";
 import { fmt, monthLabel } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, trailingAvg } from "../../calc.js";
 import { goalStatusLine } from "../../goalbadge.js";
 import { describeGoal } from "../../goalnotes.js";
 import { goMonthActivity, noteOf, userNote } from "./shared.js";
+import { categoryHistoryPanel } from "./cathistory.js";
 
 export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
   const budget = ctx.budget();
@@ -20,7 +21,7 @@ export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
   const sheet = openSheet({
     title: cat.name,
     closeLabel: "Close",
-    body: (host) => {
+    body: (sheetHost) => categoryHistoryPanel(ctx, sheetHost, cat, (host) => {
       const fig = (k, v, cls = "") => h("div", { class: "cat-fig" }, h("div", { class: "cat-fig-k", text: k }), h("div", { class: `cat-fig-v ${cls}`, text: v }));
       host.append(h("div", { class: "cat-sheet-k", text: monthLabel(month) }),
         h("div", { class: "cat-figs" },
@@ -49,6 +50,6 @@ export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
           btn(monthNote ? "Edit this month's note" : "Add a note for this month", { kind: "ghost", onClick: () => { sheet.close(); openNote(ctx, cat); } }),
           btn("Settings", { onClick: () => { sheet.close(); openCategory(ctx, cat); } })));
       }
-    },
+    }),
   });
 }
