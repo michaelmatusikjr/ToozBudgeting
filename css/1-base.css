@@ -75,7 +75,8 @@ body.modal-open { overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.btn:not(.ghost):not(.quiet):not(.amber):not(.navy-out):focus-visible { outline-color: var(--surface); outline-offset: -4px; }
 ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 h1, h2, .rta-num, .month-label, .pad-display { font-weight: 700; letter-spacing: -0.02em; }
 .brand-mark { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; }

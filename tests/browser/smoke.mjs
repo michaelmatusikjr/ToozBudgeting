@@ -29,6 +29,9 @@ function sampleWithShortGoal() {
   const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   const cat = (b.categories || []).find((c) => c.goal?.type === "monthly");
   if (cat) b.monthlyBudgets = { ...b.monthlyBudgets, [mk]: { ...(b.monthlyBudgets?.[mk] || {}), [cat.id]: Math.round(cat.goal.target / 2) } };
+  // Two suggested categories nobody confirmed yet, for the Fix transactions sheet.
+  const open = (b.transactions || []).filter((t) => t.type === "expense" && !t.reconciled && t.categoryId && !t.splits).slice(-2);
+  for (const t of open) t.categoryConfirmed = false;
   return backup;
 }
 await mkdir(shots, { recursive: true });
@@ -130,6 +133,30 @@ await step("25-filter-sheet", async () => {
     return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} vh=${innerHeight} hit=${t ? `${t.tagName}.${t.className}` : "none"} inside=${el.contains(t)} text=${el.textContent}`;
   })}`);
   await more.click({ timeout: 5000 });
+});
+await page.keyboard.press("Escape");
+
+await step("26-fix-transactions", async () => {
+  await page.evaluate(() => { location.hash = "#transactions"; });
+  await page.waitForTimeout(500);
+  const line = page.locator("button.tx-attn.slim");
+  await line.waitFor({ timeout: 3000 });
+  console.log(`26-attention-line: ${await line.innerText()} (${Math.round((await line.boundingBox()).height)}px tall)`);
+  await line.click();
+  await page.locator(".tx-fix-ok").first().waitFor({ timeout: 3000 });
+  await page.locator(".sheet .ssel-trigger").first().focus();
+});
+await step("27-fix-picker", async () => {
+  await page.locator(".sheet .ssel-trigger").first().click();
+  await page.locator(".ssel-option .ssel-note").first().waitFor({ timeout: 3000 });
+});
+await step("28-fix-confirm", async () => {
+  await page.locator(".ssel-x").click();
+  const before = await page.locator(".tx-fix-ok").count();
+  await page.locator(".tx-fix-ok").first().click();
+  await page.waitForTimeout(400);
+  const after = await page.locator(".tx-fix-ok").count();
+  if (after !== before - 1) throw new Error(`the check kept ${before - after} of ${before} suggestions, expected 1`);
 });
 await page.keyboard.press("Escape");
 

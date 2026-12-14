@@ -1,7 +1,7 @@
 // The searchable select (a full-screen picker on phones).
 import { h, append, clear, field } from "../ui.js";
 
-export function searchableSel({ label, value, onChange, options = [], placeholder = "Search...", disabled, autoOpen } = {}) {
+export function searchableSel({ label, value, onChange, options = [], placeholder = "Search...", disabled, autoOpen, noteOnTrigger } = {}) {
   const wrap = (el) => (label ? field(label, el) : el);
 
   if (options.length < 6) {
@@ -28,6 +28,7 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
     clear(trigger);
     append(trigger,
       h("span", { class: "ssel-value", text: sel ? sel.label : (placeholder || "Select...") }),
+      noteOnTrigger && sel?.note ? h("span", { class: `ssel-note${sel.noteClass ? " " + sel.noteClass : ""}`, text: sel.note }) : null,
       h("span", { class: "ssel-caret", text: open ? "▲" : "▼" }),
     );
     trigger.classList.toggle("placeholder", !sel);

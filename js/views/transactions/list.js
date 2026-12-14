@@ -8,7 +8,7 @@ import { opApprove, opDeleteTx } from "../../op.js";
 import { needsApproval } from "../../notify.js";
 import { makeSwipeable } from "../../swipe.js";
 import { openTxDetails } from "../txDetails.js";
-import { UNCONFIRMED_FILTER, blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
+import { blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
 import { openTx } from "./edit.js";
 import { openImport } from "./import.js";
 import { openTxFilters } from "./filtersheet.js";
@@ -180,17 +180,11 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
   }
 
   if (attentionAll.length) {
-    const filterAttn = () => {
-      ctx.ui.txFilter = { ...blankTxFilters(), categoryId: UNCONFIRMED_FILTER };
-      ctx.ui.txQuery = "";
-      ctx.render();
-    };
-    root.append(h("div", { class: "tx-attn-row" },
-      h("button", { class: "tx-attn", type: "button", onclick: filterAttn },
-        h("strong", { text: `⚠️ ${attentionAll.length} transaction${attentionAll.length !== 1 ? "s" : ""} need${attentionAll.length === 1 ? "s" : ""} attention` }),
-        h("span", { text: " · Missing or unconfirmed categories · tap to fix" }),
-      ),
-      btn("🔧 Fix", { kind: "ghost small", onClick: () => openFixTransactions(ctx) }),
+    const n = attentionAll.length;
+    const what = attentionAll.every((tx) => tx.accountId) ? "need a category" : "need attention";
+    root.append(h("button", { class: "tx-attn slim", type: "button", onclick: () => openFixTransactions(ctx) },
+      h("span", { class: "tx-attn-text", text: `⚠️ ${n} ${n === 1 ? what.replace("need ", "needs ") : what}` }),
+      h("span", { class: "tx-attn-go", text: "Review ›" }),
     ));
   }
 

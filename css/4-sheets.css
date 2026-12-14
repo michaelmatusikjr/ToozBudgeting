@@ -161,6 +161,7 @@
 .tx-chip.amount { background: var(--gold); color: var(--on-gold); }
 .tx-chip.month { background: var(--navy); }
 .tx-chip.txtype { background: var(--ink-2); color: var(--surface); }
+.tx-chip.filter { background: var(--navy); color: var(--on-navy); }
 .tx-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; padding: 0 2px; line-height: 1; }
 .tx-chip-clear { border: 0; background: none; color: var(--ink-2); font-size: 12px; cursor: pointer; font-family: inherit; text-decoration: underline; }
 .tx-attn { display: block; width: 100%; text-align: left; background: var(--amber-bg); border: 1px solid var(--amber); color: var(--amber-ink); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; font-family: inherit; cursor: pointer; }
@@ -279,9 +280,6 @@
 .tx-import-empty { font-size: 13px; color: var(--ink-2); padding: 8px 0 16px; }
 
 /* Duplicate review + Fix Transactions */
-.tx-attn-row { display: flex; gap: 8px; align-items: stretch; margin: 0 0 10px; }
-.tx-attn-row .tx-attn { margin: 0; flex: 1; }
-.tx-attn-row > .btn { flex-shrink: 0; align-self: center; }
 .tx-dup-lede, .tx-fix-lede { font-size: 13px; color: var(--ink-2); margin: 0 0 14px; line-height: 1.6; }
 .tx-dup-pair { display: flex; gap: 10px; margin-bottom: 14px; }
 .tx-dup-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; flex: 1; min-width: 0; }
@@ -300,7 +298,13 @@
 .tx-fix-row { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px; }
 .tx-fix-head { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
 .tx-fix-date { color: var(--muted); font-weight: 400; }
-.tx-fix-cat { margin-top: 8px; }
+.tx-fix-cat { margin-top: 8px; display: flex; gap: 8px; align-items: stretch; }
+.tx-fix-cat > .ssel { flex: 1; min-width: 0; }
+.tx-fix-ok { flex-shrink: 0; min-width: var(--tap); min-height: var(--tap); border-radius: 8px; border: 1.5px solid var(--green-border); background: var(--green-bg); color: var(--green-ink); font-size: 20px; font-weight: 700; cursor: pointer; }
+.tx-attn.slim { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--tap); padding: 8px 12px; font-size: 14px; font-weight: 600; }
+.tx-attn-go { flex-shrink: 0; font-weight: 700; }
+.ssel-trigger .ssel-value { flex: 1; min-width: 0; }
+.ssel-trigger .ssel-note { flex-shrink: 0; margin-left: 8px; font-size: 14px; }
 .tx-fix-empty { font-size: 13px; color: var(--ink-2); padding: 4px 0 16px; }
 
 /* Accounts screen */
