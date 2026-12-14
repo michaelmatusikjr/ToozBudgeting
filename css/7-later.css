@@ -74,7 +74,8 @@
 /* every other transaction is shaded (opaque, so the swipe card lifts cleanly) */
 .tx-list > .tx { padding-left: 8px; padding-right: 8px; border-radius: 8px; }
 .tx-list > .tx:nth-child(even of .tx) { background: color-mix(in srgb, var(--ink) 4.5%, var(--bg)); }
-.tx-list > .tx.sel { background: color-mix(in srgb, var(--navy-ink) 14%, var(--bg)); }
+/* Selected rows: same accent tint and outline on every row; the :nth-child selector keeps the stripe from winning on even rows. */
+.tx-list > .tx.sel, .tx-list > .tx.sel:nth-child(even of .tx) { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* Settings › Notifications › New bank transactions */
 .bank-push { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }

@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.21.0",
-    slides: [
-      {
-        title: "Posted charges replace pending ones.",
-        body: "When a pending charge posts, even for a little more after a tip or a grocery substitution, the posted charge takes its place. Your category, memo and split stay. Only a pending charge is replaced, and only by a posted one.",
-      },
-      {
-        title: "Charges you typed in are matched too.",
-        body: "Typed in a charge before the tip? When the bank's charge posts with a close name, within 7 days and within 30% of the amount, it replaces yours and keeps your category and memo. Reconciled charges are never changed. Turn on Include pending in Bank settings to get pending charges.",
-      },
-    ],
-  },
-  {
     version: "1.22.0",
     slides: [
       {
@@ -103,6 +90,15 @@ const RELEASES = [
       {
         title: "A roomier header on a computer.",
         body: "The month picker, the alerts bell, Ready to Assign and the assigned-in-future-months line are larger and line up with the budget below. The month picker, that line and the Budget action buttons all sit centered.",
+      },
+    ],
+  },
+  {
+    version: "1.24.6",
+    slides: [
+      {
+        title: "Picked transactions stand out.",
+        body: "When you select transactions, every picked row now gets an accent-colored outline and tint, and the check mark is in the accent color too. Before, picked rows on the shaded every-other lines were hard to tell apart.",
       },
     ],
   },

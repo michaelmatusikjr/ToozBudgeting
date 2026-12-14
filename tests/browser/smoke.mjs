@@ -238,6 +238,15 @@ await step("31-tx-select-bottom", async () => {
     return !el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
   }).length);
   if (hidden) throw new Error(`with two picked, ${hidden} selection tools are hidden under something`);
+  // Every picked row must look picked: the even-row stripe once won over the selected color.
+  const look = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll(".tx-list > .tx")];
+    const bg = (el) => getComputedStyle(el).backgroundColor;
+    return { sel: rows.filter((r) => r.classList.contains("sel")).map(bg), plain: rows.filter((r) => !r.classList.contains("sel")).slice(0, 4).map(bg) };
+  });
+  console.log(`31-tx-select-look: ${JSON.stringify(look)}`);
+  if (look.sel.length !== 2 || look.sel[0] !== look.sel[1]) throw new Error("the two picked rows are not shaded alike");
+  if (look.plain.includes(look.sel[0])) throw new Error("a picked row looks like an unpicked one");
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(300);
   const gap = await page.evaluate(() => {

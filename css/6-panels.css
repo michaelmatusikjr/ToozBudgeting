@@ -321,7 +321,7 @@ kbd.sc-key {
 .tx-cat { flex: 0 1 auto; min-width: 0; max-width: 62%; display: flex; justify-content: flex-end; }
 .tx-list > .tx .tx-pill { padding: 1px 8px; }
 .tx-check { grid-area: chk; align-self: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #fff; pointer-events: none; }
-.tx-check.on { background: var(--navy); border-color: var(--navy-ink); color: var(--on-navy); }
+.tx-check.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .tx-detail { grid-area: det; display: grid; gap: 4px; padding: 6px 0 2px; }
 .tx-note-text { font-size: 13px; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tx-note-text::before { content: "📝 "; }
