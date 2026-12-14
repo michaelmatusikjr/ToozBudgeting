@@ -126,10 +126,10 @@ function paintSignedOut(host, message) {
   );
 }
 
-/** Accounts with waiting transactions that the bank no longer shares, so they still get a choice. */
-function goneAccounts(item, settings, waiting) {
+/** Accounts this bank no longer shares but the budget remembers, so their choice can still be seen and changed. */
+function goneAccounts(item, settings) {
   const shared = new Set((item.accounts || []).map((a) => a.id));
-  return Object.keys(waiting || {})
+  return Object.keys(settings.accounts)
     .filter((id) => !shared.has(id) && settings.accounts[id]?.itemId === item.itemId)
     .map((id) => ({ id, name: settings.accounts[id].name || "Account", mask: settings.accounts[id].mask || "", type: settings.accounts[id].type || "", subtype: settings.accounts[id].subtype || "", gone: true }));
 }
@@ -138,7 +138,7 @@ function itemCard(ctx, item, settings, data, repaint, owner, waiting) {
   const [label, tone] = STATUS[item.status] || ["Needs attention", "bad"];
   const needs = item.status !== "ok" || item.newAccounts;
   const budget = ctx.budget();
-  const rows = [...(item.accounts || []), ...goneAccounts(item, settings, waiting)].map((a) => {
+  const rows = [...(item.accounts || []), ...goneAccounts(item, settings)].map((a) => {
     const sel = h("select", { class: "input" },
       h("option", { value: "", text: "Choose where these go…" }),
       h("option", { value: "skip", text: "Don’t bring these in" }),
@@ -157,10 +157,11 @@ function itemCard(ctx, item, settings, data, repaint, owner, waiting) {
       }
     });
     const n = waiting?.[a.id] || 0;
-    const note = !n ? null : a.gone
+    const note = n && a.gone
       ? `Your bank no longer shares this account, but ${n} of its transaction${n === 1 ? " is" : "s are"} waiting. Choose where ${n === 1 ? "it goes" : "they go"}, or “Don’t bring these in”.`
-      : `${n} transaction${n === 1 ? " is" : "s are"} waiting for this choice.`;
-    return h("div", { class: "bank-acct" }, field(`${a.name}${a.mask ? ` ••${a.mask}` : ""}`, sel), note ? h("p", { class: "hint bad", text: note }) : null);
+      : n ? `${n} transaction${n === 1 ? " is" : "s are"} waiting for this choice.`
+        : a.gone ? "Your bank no longer shares this account. Reconnect and tick it to bring in new transactions." : null;
+    return h("div", { class: "bank-acct" }, field(`${a.name}${a.mask ? ` ••${a.mask}` : ""}`, sel), note ? h("p", { class: n ? "hint bad" : "hint", text: note }) : null);
   });
   const when = item.lastSyncAt ? `Last update ${formatTime(item.lastSyncAt)}.` : "Waiting for the first transactions from the bank.";
   const expires = item.consentExpiresAt ? ` Access ends ${formatTime(item.consentExpiresAt, { hour: undefined, minute: undefined })}. Reconnect to renew it.` : "";

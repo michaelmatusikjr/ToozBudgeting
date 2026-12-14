@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.24.6",
-    slides: [
-      {
-        title: "Picked transactions stand out.",
-        body: "When you select transactions, every picked row now gets an accent-colored outline and tint, and the check mark is in the accent color too. Before, picked rows on the shaded every-other lines were hard to tell apart.",
-      },
-    ],
-  },
-  {
     version: "1.25.0",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "The target sheet fits.",
         body: "The \"ran over 3 months in a row\" sheet no longer cuts off its first line, and the amount box has one label, New monthly target. A line under it says the new target counts from this month on and doesn't move any money by itself.",
+      },
+    ],
+  },
+  {
+    version: "1.28.5",
+    slides: [
+      {
+        title: "Bank accounts stay in Bank sync.",
+        body: "An account your bank no longer shares now stays listed after you choose Don't bring these in, so you can change your choice later.",
       },
     ],
   },
