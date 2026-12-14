@@ -278,7 +278,6 @@ export function renderWizard(root, ctx) {
         h("div", { class: "wiz-choice" },
           btn("Use suggested categories", { block: true, onClick: () => { draft.groups = presetGroups(); draft.categories = presetCats(draft.groups); draft.seeded = "defaults"; paint(); } }),
           btn("Start from scratch", { block: true, kind: "navy-out", onClick: () => { draft.groups = []; draft.categories = []; draft.seeded = "scratch"; paint(); } }),
-          btn("Back", { block: true, kind: "ghost", onClick: () => { draft.step = 2; paint(); } }),
         ),
       );
       return;
@@ -390,7 +389,7 @@ export function renderWizard(root, ctx) {
           ` is ready. ${accN} account${accN !== 1 ? "s" : ""} · ${ccN} credit card${ccN !== 1 ? "s" : ""}`,
         ),
         accN > 0 ? tipBanner(`✓ <strong>${fmt(total)}</strong> added to Ready to Assign.`) : null,
-        h("div", { class: "wiz-next", html: "<strong>First steps:</strong><br>1. Assign every dollar to a category<br>2. Long-press (or right-click) any category to set goals<br>3. Log spending as you go" }),
+        h("div", { class: "wiz-next", html: "<strong>Next:</strong> your budget opens with a short First steps list to get you going." }),
       ),
     );
   };
@@ -398,14 +397,15 @@ export function renderWizard(root, ctx) {
   const footer = () => {
     const step = draft.step;
     if (step === 0) return null;
-    if (step === 3 && !draft.seeded) return null;
     const isDupCat = dupNames(draft.categories);
     const isDupGrp = dupNames(draft.groups);
     const blocked = step === 3 && (draft.categories.some(isDupCat) || draft.groups.some(isDupGrp));
     const row = h("div", { class: "wiz-foot" },
       btn("Back", { kind: "navy-out", onClick: () => { draft.step = step - 1; paint(); } }),
     );
-    if (step < steps.length - 1) {
+    if (step === 3 && !draft.seeded) {
+      // Back stays in the footer, where it is on every other step; Continue waits for a choice above.
+    } else if (step < steps.length - 1) {
       row.append(btn("Continue →", { disabled: blocked, onClick: () => continueFrom(step) }));
     } else {
       row.append(btn("Open my budget →", { kind: "good", onClick: () => {

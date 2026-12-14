@@ -558,3 +558,12 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .bud-cat.reorder .bud-amt,
 .bud-cat.reorder .bud-avail,
 .bud-cat.reorder .bud-act { pointer-events: none; }
+.first-steps { margin: 10px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.fs-head { display: flex; align-items: center; justify-content: space-between; }
+.fs-close { background: none; border: 0; color: var(--muted); font-size: 16px; min-width: 44px; min-height: 44px; cursor: pointer; }
+.fs-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.fs-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.fs-list li.done .fs-text { color: var(--muted); text-decoration: line-through; }
+.fs-check { width: 18px; text-align: center; color: var(--muted); }
+.fs-list li.done .fs-check { color: var(--good); }
+.fs-text { flex: 1; }

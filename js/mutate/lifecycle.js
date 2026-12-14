@@ -105,6 +105,7 @@ export function finishWizard({ name, accounts, creditCards, groups, categories, 
     categories: [...categories.map((c) => ({ ...c, rollover: c.rollover || "rollover", archived: false })), ...ccCats],
     monthlyBudgets: {},
     transactions: [...startTx, ...ccTx],
+    firstSteps: true,
   };
   return budget;
 }

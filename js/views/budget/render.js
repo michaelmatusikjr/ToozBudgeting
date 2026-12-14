@@ -13,6 +13,7 @@ import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, openNote } from "./category.js";
 import { openFundGoals, openGroup, openLog } from "./sheets.js";
 import { openCategorySheet } from "./catsheet.js";
+import { firstStepsCard } from "./firststeps.js";
 
 export function renderBudget(root, ctx) {
   const budget = ctx.budget();
@@ -191,7 +192,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, banner, cols, groups, archivedBox, totals, reorderDone));
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, banner, firstStepsCard(ctx), cols, groups, archivedBox, totals, reorderDone));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;

@@ -1,0 +1,17 @@
+# UI/UX review fixes (Dec 14, 2026)
+
+The Dec 11 review found 42 issues; Mickey picked a fix for each (Dec 12). They were built in four batches on `claude/project-thread-mda1m4`, not yet released. Each batch passed `npm test`, lint, the size check and the GitHub checks.
+
+## Batch 1: look and wording
+Issues 1, 5, 7, 10, 18, 19, 22–27, 31, 39–42. Amount entry stays cents-first (typing 80 is $0.80): Mickey's rule.
+
+## Batch 2: budget and money moves
+Issues 2–4, 6, 8, 9, 11–14, 16, 17, 20, 21. Money moves: `js/movelog.js` (rows of one move), `undoMove` and `canUndoMove` in `js/mutate/assign.js`; History lists this month's moves with an Undo on each. Tapping a category's name opens `js/views/budget/catsheet.js`. Activity: a move from several sources is one line that expands; the server combines the pieces of one push (`combineMoves` in `worker-bank/src/activity.js`), which needs the 2.5.0 deploy.
+
+## Batch 3: transactions and payees
+Issues 30, 32–34 (15: no change). The filter sheet is `js/views/transactions/filtersheet.js`. Payees moved into Settings. Editing a transaction's payee asks whether to change the other transactions with that payee (`renamePayee` in `js/mutate/categories.js`: a payee record's display name, so bank names stay as they came and imports still match).
+
+## Batch 4: sign-in and household (server 2.5.0)
+Issues 28, 29, 35–38. Google is the only sign-in: password sign-in, joining with a password, new sign-in links and device accounts are gone (no member had a password when this was built). Budgets from an old device account still open from the first screen's More options, without a password. People: tap a person for Activity, Role and budgets, Remove. One role line per person (Account owner, or Budget owner / Spender per budget); invites are "Make invite link", 7 days for both kinds, with "What they can open". A budget made with setup shows a First steps card (`js/firststeps.js`) until its three steps are done or it's hidden.
+
+Server 2.5.0 needs a deploy (with a restore point) before the batch 4 app ships: the app no longer offers passwords, and People reads `budgetRoles` from `/household/members`.
