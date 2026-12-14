@@ -86,11 +86,25 @@ const context = await browser.newContext({ viewport: { width: 390, height: 844 }
 await context.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
 const errors = [];
 let page;
+const trace = [];
+await context.addInitScript(() => {
+  const f = window.fetch;
+  window.fetch = function (input, init) {
+    const url = String(input?.url || input);
+    if (!/\/(sync|bank)\//.test(url)) return f.apply(this, arguments);
+    const t0 = Date.now();
+    console.log(`TRACE fetch ${url.replace(/^.*?\/(sync|bank)/, "/$1")}`);
+    return f.apply(this, arguments).then((r) => r, (e) => { console.log(`TRACE fail after ${Date.now() - t0}ms: ${e.message}`); throw e; });
+  };
+  for (const ev of ["online", "offline", "focus", "visibilitychange"]) window.addEventListener(ev, () => console.log(`TRACE event ${ev}`));
+});
 const watch = (p) => {
+  p.on("console", (m) => { if (m.text().startsWith("TRACE")) trace.push(`${phase} ${((Date.now() - T0) / 1000).toFixed(1)}s ${m.text().slice(6)}`); });
   p.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
   p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_|net::/.test(m.text())) errors.push(`console: ${m.text()}`); });
 };
 const netLog = [];
+const T0 = Date.now();
 const newPage = async () => {
   page = await context.newPage(); watch(page);
   page.on("requestfailed", (r) => { if (r.url().startsWith(apiBase)) netLog.push(`${phase} ${r.method()} ${r.url().slice(apiBase.length)} failed: ${r.failure()?.errorText}`); });
@@ -230,6 +244,7 @@ await step("30-back-online", async () => {
   const synced = await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 70000, polling: 500 }).then(() => true, () => false);
   console.log(`30: sync state ${await syncState()}; server saw ${JSON.stringify(hits)}`);
   console.log(`30: requests: ${netLog.slice(-25).join(" | ")}`);
+  console.log(`30: trace: ${trace.filter((t) => !t.startsWith("setup")).join(" | ")}`);
   console.log(`30: syncNow by hand: ${await page.evaluate(async () => {
     const p = (await import("./js/sync.js")).syncNow({ state: { budgets: [{}] } });
     return Promise.race([p.then((r) => `done ${JSON.stringify(r)}`, (e) => `failed ${e.message} status=${e.status}`), new Promise((ok) => setTimeout(() => ok("still running after 10s"), 10000))]);
