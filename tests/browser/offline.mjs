@@ -102,6 +102,8 @@ const step = async (name, fn) => {
 };
 const store = (fn, arg) => page.evaluate(async ([src, a]) => (0, eval)(src)(await import("./js/store.js"), a), [fn.toString(), arg]);
 const pending = () => store((s) => s.pendingCount());
+// Polled from here: waitForFunction doesn't wait on an async check.
+const noneWaiting = async (ms) => { for (const end = Date.now() + ms; Date.now() < end; await page.waitForTimeout(500)) if ((await pending()) === 0) return true; return false; };
 const netLine = () => page.locator(".hdr-net").innerText().catch(() => "");
 const lineSays = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector(".hdr-net")?.textContent || ""), re.source, { timeout: 5000 }).catch(() => {});
 const opens = async (ms) => {
@@ -125,7 +127,7 @@ await step("02-signed-in-and-synced", async () => {
   await store((s, m) => s.deviceSet("account", { token: "test-token", me: m, linked: true, cursor: 0, accessRev: 1, at: Date.now() }), me);
   await page.reload();
   await page.locator(".topbar").waitFor({ timeout: 10000 });
-  await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 20000, polling: 500 });
+  if (!(await noneWaiting(20000))) fail("the sample budget never finished its first sync");
   console.log(`setup: ${pushes.length} records reached the stand-in server`);
 });
 
@@ -215,7 +217,7 @@ phase = "back";
 setMode("up", "up");
 await step("30-back-online", async () => {
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  const synced = await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 70000, polling: 500 }).then(() => true, () => false);
+  const synced = await noneWaiting(70000);
   if (!synced) fail("changes still waiting 70 seconds after the connection came back");
   await page.waitForTimeout(800);
   const sent = pushes.filter((p) => p.phase === "back");
