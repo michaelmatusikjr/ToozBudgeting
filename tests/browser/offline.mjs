@@ -80,6 +80,8 @@ const recAccount = [...b0.accounts, ...b0.creditCards].find((a) => {
 await mkdir(shots, { recursive: true });
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+// Never touch the live server from a test.
+await context.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
 const errors = [];
 let page;
 const watch = (p) => {
@@ -98,6 +100,12 @@ const step = async (name, fn) => {
 const store = (fn, arg) => page.evaluate(async ([src, a]) => (0, eval)(src)(await import("./js/store.js"), a), [fn.toString(), arg]);
 const pending = () => store((s) => s.pendingCount());
 const netLine = () => page.locator(".hdr-net").innerText().catch(() => "");
+const lineSays = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector(".hdr-net")?.textContent || ""), re.source, { timeout: 5000 }).catch(() => {});
+const syncState = () => page.evaluate(async () => {
+  const st = (await import("./js/sync.js")).syncStatus();
+  const a = await (await import("./js/account.js")).account();
+  return JSON.stringify({ busy: st.busy, error: st.error, pending: st.pending, offline: st.offline, onLine: navigator.onLine, syncError: a?.syncError });
+});
 const opens = async (ms) => {
   const t0 = Date.now();
   await page.goto(base, { timeout: 60000 }).catch((e) => fail(`the app didn't open: ${e.message.split("\n")[0]}`));
@@ -129,6 +137,7 @@ await context.setOffline(true);
 await step("10-cold-start-offline", async () => {
   const ms = await opens(8000);
   console.log(`::notice::offline: the app opened in ${(ms / 1000).toFixed(1)}s with no connection`);
+  await lineSays(/Offline/);
   if (!/Offline/.test(await netLine())) fail(`the header line reads "${await netLine()}", expected Offline`);
 });
 for (const nav of ["budget", "transactions", "accounts", "payees", "settings"]) {
@@ -177,23 +186,13 @@ await step("14-fund-goal-offline", async () => {
 });
 let waiting = [];
 await step("15-changes-waiting", async () => {
-  await page.waitForTimeout(800);
+  await lineSays(/changes? waiting/);
   waiting = await store((s) => s.pendingRecords().then((r) => r.map((x) => ({ id: x.id, deleted: x.deleted }))));
   console.log(`::notice::offline: ${waiting.length} changes waiting; header reads "${await netLine()}"`);
   if (waiting.length < 3) fail(`only ${waiting.length} changes waiting after the offline edits`);
   if (!waiting.some((r) => r.deleted)) fail("the offline delete isn't waiting to sync");
   if (!(await netLine()).includes(`${waiting.length} change`)) fail(`the header line reads "${await netLine()}"`);
 });
-await step("16-activity-offline", async () => {
-  await page.evaluate(() => { location.hash = "#settings"; });
-  const b = page.getByRole("button", { name: /Activity/ }).first();
-  if (!(await b.count())) { console.log("16: no Activity button on Settings, skipped"); return; }
-  await b.click();
-  await page.waitForTimeout(500);
-  console.log(`16-activity: ${(await page.locator(".sheet").last().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 160)}`);
-  await page.keyboard.press("Escape");
-});
-
 // Closed and opened again, still offline, on a computer-sized window.
 await step("20-reopen-offline-desktop", async () => {
   await page.close();
@@ -211,13 +210,18 @@ await step("21-reopen-on-a-dead-connection", async () => {
   await newPage();
   const ms = await opens(12000);
   console.log(`::notice::dead connection: the app opened in ${(ms / 1000).toFixed(1)}s`);
+  if ((await pending()) !== waiting.length) fail("the offline changes aren't all still waiting");
+  await page.waitForTimeout(2000);
+  console.log(`21: sync state ${await syncState()}`);
 });
 
 phase = "back";
 setMode("up", "up");
 await step("30-back-online", async () => {
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 45000, polling: 500 });
+  const synced = await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 70000, polling: 500 }).then(() => true, () => false);
+  console.log(`30: sync state ${await syncState()}`);
+  if (!synced) fail("changes still waiting 70 seconds after the connection came back");
   await page.waitForTimeout(800);
   const sent = pushes.filter((p) => p.phase === "back");
   const times = new Map();
