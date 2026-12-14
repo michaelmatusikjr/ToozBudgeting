@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.23.0",
-    slides: [
-      {
-        title: "Everything works with a mouse.",
-        body: "On a computer, point at a transaction to see Edit, Details, Clear, Select and Delete, the same actions a phone reaches by swiping. Rows in the reconcile sheet show Edit and Delete the same way. Category, group, account, payee and budget rows show a small ⋯ by their name for the menu a phone opens with a long press, and Budget has a row of buttons for adding a transaction, category or group, Auto-Assign and History.",
-      },
-      {
-        title: "Type amounts on your keyboard.",
-        body: "While the keypad is open on a computer, the number keys and number pad type on it, cents first as always. Backspace removes a digit, Enter saves, Delete clears and Esc closes without saving.",
-      },
-    ],
-  },
-  {
     version: "1.24.0",
     slides: [
       {
@@ -99,6 +86,15 @@ const RELEASES = [
       {
         title: "A + button for Budget actions.",
         body: "On your phone, the Budget page has a round + button in the bottom corner. Tap it and Add transaction, Auto-Assign, Add category, Add group and History pop out above it; tap one. For speed, press the button, slide onto an action and let go. Tap outside or tap × to close. The sideways swipe is gone. Settings › This device picks the corner.",
+      },
+    ],
+  },
+  {
+    version: "1.27.0",
+    slides: [
+      {
+        title: "Everything pops in.",
+        body: "Screens, sheets, menus, alerts and toasts now spring into place with the same pop as the + button's actions, one row after another, so you can see what just appeared. It only happens when something first shows up, never while your budget syncs or updates, and it's skipped when your phone's Reduce Motion setting is on.",
       },
     ],
   },
