@@ -24,7 +24,11 @@ function axisMoney(v) {
   return (n < 0 ? "−$" : "$") + s;
 }
 
-function budgetHistoryData(budget, today = monthKey()) {
+/**
+ * One row per month. Starting balances are money you already had, not income or spending, so they stay out of
+ * Income and Spent; the money an account started with shows on its own as `starting`.
+ */
+export function budgetHistoryData(budget, today = monthKey()) {
   const start = budgetStart(budget) || today;
   const end = [furthestMonth(budget, today), today].sort().pop();
   const months = [];
@@ -37,12 +41,29 @@ function budgetHistoryData(budget, today = monthKey()) {
   }
   const mb = budget.monthlyBudgets || {};
   const inf = inflowsOf(budget);
+  const cards = new Set((budget.creditCards || []).map((c) => c.id));
+  const starting = {};
+  const spentBy = {};
+  for (const tx of budget.transactions || []) {
+    if (!tx.date) continue;
+    const mk = tx.date.slice(0, 7);
+    if (tx.subtype === "starting_balance") {
+      if (!cards.has(tx.accountId) && tx.type === "income") starting[mk] = (starting[mk] || 0) + Math.abs(Number(tx.amount) || 0);
+      continue;
+    }
+    if (tx.type !== "expense") continue;
+    const amt = tx.splits?.length
+      ? tx.splits.filter((sp) => sp.categoryId !== RTA).reduce((t, sp) => t + (Number(sp.amount) || 0), 0)
+      : tx.categoryId === RTA ? 0 : Number(tx.amount) || 0;
+    spentBy[mk] = (spentBy[mk] || 0) + amt;
+  }
   return months.map((mk) => {
-    const income = Number(inf[mk] || 0);
+    const start = round2(starting[mk] || 0);
+    const income = round2(Number(inf[mk] || 0) - start);
     const budgeted = Object.values(mb[mk] || {}).reduce((s, v) => s + Number(v || 0), 0);
-    const spent = (budget.transactions || []).filter((tx) => tx.date && tx.date.startsWith(mk) && tx.type === "expense" && tx.categoryId !== RTA).reduce((s, tx) => s + Number(tx.amount || 0), 0);
+    const spent = round2(spentBy[mk] || 0);
     const trulyFree = readyToAssign(budget, mk, mb, inf, today);
-    return { month: mk, label: monthLabelShort(mk), income, budgeted, spent, trulyFree };
+    return { month: mk, label: monthLabelShort(mk), income, budgeted, spent, trulyFree, starting: start };
   });
 }
 
@@ -178,12 +199,9 @@ export function openHistory(ctx) {
     body: (host) => {
       const paint = () => {
         clear(host);
-        // Jump to Today opens this month's budget.
-        host.append(btn(`📍 Jump to today (${monthLabelShort(today)})`, {
-          kind: "primary",
-          block: true,
-          onClick: () => ctx.setMonth(today),
-        }));
+        if (ctx.month !== today) {
+          host.append(btn(`📍 Jump to today (${monthLabelShort(today)})`, { kind: "primary", block: true, onClick: () => ctx.setMonth(today) }));
+        }
         const tabs = (opts, cur, set, label) => h("div", { class: "seg hist-seg", role: "tablist", "aria-label": label },
           ...opts.map(([v, text]) => h("button", {
             type: "button",
@@ -217,9 +235,10 @@ export function openHistory(ctx) {
           },
             h("div", { class: "hist-card-h" },
               h("span", { text: monthLabel(row.month) + (isToday ? " (Today)" : "") }),
-              h("span", { class: "hist-free", text: fmt(row.trulyFree) }),
+              h("span", { class: "hist-free" }, h("small", { class: "muted", text: "Left unassigned " }), fmt(row.trulyFree)),
             ),
             h("div", { class: "hist-card-meta" },
+              row.starting ? h("span", { text: `Starting money: ${fmt(row.starting)}` }) : null,
               h("span", { text: `Income: ${fmt(row.income)}` }),
               h("span", { text: `Budgeted: ${fmt(row.budgeted)}` }),
               h("span", { text: `Spent: ${fmt(row.spent)}` }),

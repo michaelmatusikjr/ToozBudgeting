@@ -52,3 +52,21 @@ test("month labels are short, with the year on January and on the first bar", ()
   assert.equal(rows[1].label, "Oct");
   assert.equal(rows[4].label, "Jan ’26");
 });
+
+test("history leaves starting balances out of Income and Spent", async () => {
+  const { budgetHistoryData } = await import("../js/views/budget.js");
+  const budget = {
+    accounts: [{ id: "a1", name: "Checking" }], creditCards: [{ id: "v1", name: "Visa" }],
+    categoryGroups: [{ id: "g", name: "G" }], categories: [{ id: "c1", groupId: "g", name: "Food" }],
+    monthlyBudgets: {},
+    transactions: [
+      { id: "s1", date: "2026-12-01", type: "income", subtype: "starting_balance", accountId: "a1", amount: 125 },
+      { id: "s2", date: "2026-12-01", type: "expense", subtype: "starting_balance", accountId: "v1", amount: 80, categoryId: null },
+      { id: "t1", date: "2026-12-05", type: "expense", accountId: "a1", amount: 62.45, categoryId: "c1" },
+    ],
+  };
+  const dec = budgetHistoryData(budget, "2026-12").find((r) => r.month === "2026-12");
+  assert.equal(dec.spent, 62.45);
+  assert.equal(dec.income, 0);
+  assert.equal(dec.starting, 125);
+});
