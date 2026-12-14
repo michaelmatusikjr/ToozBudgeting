@@ -1,7 +1,7 @@
 // The searchable select (a full-screen picker on phones).
 import { h, append, clear, field } from "../ui.js";
 
-export function searchableSel({ label, value, onChange, options = [], placeholder = "Search...", disabled, autoOpen, noteOnTrigger } = {}) {
+export function searchableSel({ label, value, onChange, options = [], placeholder = "Search...", disabled, autoOpen, noteOnTrigger, heading } = {}) {
   const wrap = (el) => (label ? field(label, el) : el);
 
   if (options.length < 6) {
@@ -103,7 +103,8 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
         if (first) { value = first.value; onChange?.(first.value); close(); }
       }
     });
-    panel.append(
+    append(panel,
+      heading ? h("div", { class: "ssel-head" }, heading) : null,
       h("div", { class: "ssel-search-row" },
         input,
         h("button", { type: "button", class: "ssel-x", text: "×", "aria-label": "Close", onclick: close }),

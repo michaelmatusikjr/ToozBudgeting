@@ -180,6 +180,8 @@ export function openFixTransactions(ctx) {
               placeholder: "Pick a category",
               disabled: !!ctx.readOnly(),
               noteOnTrigger: true,
+              // The picker covers the sheet, so it repeats which transaction it is for.
+              heading: [h("strong", { text: payee }), h("span", { text: ` · ${amountLabel(budget, tx)} · ${fixDateLabel(tx.date)}` })],
               options: withAvailable(catOptionsForAccount(budget, tx.accountId, [{ value: RTA, label: "→ Ready to Assign" }]).filter((o) => o.value), available),
               onChange: (v) => {
                 if (!v || ctx.readOnly()) { paint(); return; }

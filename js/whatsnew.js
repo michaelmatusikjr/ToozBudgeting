@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.11.1",
-    slides: [
-      {
-        title: "Details shows the original payee.",
-        body: "In a transaction’s Details, the Payee section now shows the name this transaction had before its payee was merged, instead of every name merged into that payee.",
-      },
-    ],
-  },
-  {
     version: "1.12.0",
     slides: [
       {
@@ -147,6 +138,15 @@ const RELEASES = [
       {
         title: "Focus outlines fit.",
         body: "The green outline around the box you're in now sits inside its edge, so it's never cut off. The Needs a category filter chip is easier to read.",
+      },
+    ],
+  },
+  {
+    version: "1.18.1",
+    slides: [
+      {
+        title: "The category list shows the transaction.",
+        body: "In Fix transactions, the category list now shows the payee, amount and date at the top, so you can see which transaction you're picking for.",
       },
     ],
   },

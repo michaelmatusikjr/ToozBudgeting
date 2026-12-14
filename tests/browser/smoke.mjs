@@ -149,6 +149,8 @@ await step("26-fix-transactions", async () => {
 await step("27-fix-picker", async () => {
   await page.locator(".sheet .ssel-trigger").first().click();
   await page.locator(".ssel-option .ssel-note").first().waitFor({ timeout: 3000 });
+  const head = await page.locator(".ssel-head").innerText();
+  if (!/\$\d/.test(head)) throw new Error(`the picker heading "${head}" doesn't show the amount`);
 });
 await step("28-fix-confirm", async () => {
   await page.locator(".ssel-x").click();
