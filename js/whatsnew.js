@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.27.1",
-    slides: [
-      {
-        title: "A tidier end to the Budget page.",
-        body: "On your phone, the totals bar now rests right on the tab bar when you scroll to the bottom, and the + button sits just above the totals instead of covering them. The last category row stays clear of the button.",
-      },
-    ],
-  },
-  {
     version: "1.28.0",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "A tidier Budgets page in Settings.",
         body: "Accounts and cards is gone from This budget, since the Accounts tab has it. Payees now sits at the bottom of Settings › Budgets, with Remove or reset inside it. Each reset shows a number: tap it to see what's in that list, reset one item, or tap Reset all at the top. Resetting one item shows Undo.",
+      },
+    ],
+  },
+  {
+    version: "1.31.0",
+    slides: [
+      {
+        title: "Tap a short goal to fund it.",
+        body: "Tap the amber goal amount next to a category, or Fund this goal on its page, to fill just that goal. The sheet opens ready to go: Ready to Assign first, and when that isn't enough, money already assigned in later months, furthest month first, in the same order as Free up money. Each line names its month. A category with a date goal or monthly target keeps enough to stay on track in that month. Change anything you like, then tap Move.",
       },
     ],
   },
