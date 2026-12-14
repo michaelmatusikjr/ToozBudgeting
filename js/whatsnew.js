@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.24.4",
-    slides: [
-      {
-        title: "Tidier on a computer.",
-        body: "The app now sits in the middle of the space beside the sidebar instead of against the left. On Budget, the action buttons are compact and fit on one row under the header.",
-      },
-    ],
-  },
-  {
     version: "1.24.5",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "Review the target.",
         body: "On a \"ran over 3 months in a row\" alert, the button now reads Review the target. It opens the same sheet, where you can raise the target, keep it, or choose Not now.",
+      },
+    ],
+  },
+  {
+    version: "1.28.3",
+    slides: [
+      {
+        title: "Bank sync fixes.",
+        body: "Transactions waiting for an account choice now show which bank account they came from, even when the bank no longer shares that account, so you can pick where they go or choose Don't bring these in. Account and card names keep their emoji in every dropdown.",
       },
     ],
   },

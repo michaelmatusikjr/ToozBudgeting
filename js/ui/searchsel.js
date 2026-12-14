@@ -10,7 +10,7 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
       value: value ?? "",
       disabled: !!disabled,
       onchange: (e) => onChange?.(e.target.value),
-    }, ...options.map((o) => h("option", { value: o.value, text: o.note ? `${o.label} (${o.note})` : o.label, selected: o.value === value })));
+    }, ...options.map((o) => h("option", { value: o.value, plain: o.note ? `${o.label} (${o.note})` : o.label, selected: o.value === value })));
     if (value != null) sel.value = value;
     return wrap(sel);
   }

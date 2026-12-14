@@ -133,14 +133,14 @@ export function openActivity(ctx, scope) {
           // Opened for a person: choose which of your budgets to look in.
           const budgetSel = h("select", { class: "input" });
           budgetSel.append(h("option", { value: "", text: allowed.length > 1 ? "All budgets you can see" : "This budget" }));
-          for (const b of allowed) budgetSel.append(h("option", { value: b.id, text: b.name }));
+          for (const b of allowed) budgetSel.append(h("option", { value: b.id, plain: b.name }));
           budgetSel.value = filters.budgetId || "";
           budgetSel.addEventListener("change", () => { filters.budgetId = budgetSel.value; filters.category = ""; filters.account = ""; paint(); });
           if (allowed.length > 1) kids.push(field("Budget", budgetSel));
         } else {
           const personSel = h("select", { class: "input" });
           personSel.append(h("option", { value: "", text: "All people" }));
-          for (const p of people) personSel.append(h("option", { value: p.userId, text: p.name || p.email }));
+          for (const p of people) personSel.append(h("option", { value: p.userId, plain: p.name || p.email }));
           personSel.value = filters.user || "";
           personSel.addEventListener("change", () => { filters.user = personSel.value; paint(); });
           kids.push(field("Person", personSel));
@@ -153,12 +153,12 @@ export function openActivity(ctx, scope) {
         if (one) {
           const catSel = h("select", { class: "input" });
           catSel.append(h("option", { value: "", text: "All categories" }));
-          for (const c of cats) catSel.append(h("option", { value: c.id, text: c.name }));
+          for (const c of cats) catSel.append(h("option", { value: c.id, plain: c.name }));
           catSel.value = filters.category || "";
           catSel.addEventListener("change", () => { filters.category = catSel.value; paint(); });
           const accSel = h("select", { class: "input" });
           accSel.append(h("option", { value: "", text: "All accounts" }));
-          for (const a of accs.filter((x) => !x.archived)) accSel.append(h("option", { value: a.id, text: a.name }));
+          for (const a of accs.filter((x) => !x.archived)) accSel.append(h("option", { value: a.id, plain: a.name }));
           accSel.value = filters.account || "";
           accSel.addEventListener("change", () => { filters.account = accSel.value; paint(); });
           if (cats.length) kids.push(field("Category", catSel));

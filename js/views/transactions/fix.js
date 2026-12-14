@@ -96,12 +96,12 @@ function fixAccountSelect(budget, tx) {
   const cards = (budget.creditCards || []).filter((c) => !c.archived || c.id === tx.accountId);
   if (cash.length) {
     const og = h("optgroup", { label: "Cash & bank accounts" });
-    for (const a of cash) og.append(h("option", { value: a.id, text: a.name }));
+    for (const a of cash) og.append(h("option", { value: a.id, plain: a.name }));
     sel.append(og);
   }
   if (cards.length) {
     const og = h("optgroup", { label: "Credit cards" });
-    for (const c of cards) og.append(h("option", { value: c.id, text: c.name }));
+    for (const c of cards) og.append(h("option", { value: c.id, plain: c.name }));
     sel.append(og);
   }
   sel.value = tx.accountId || "";
@@ -251,7 +251,7 @@ export function openBulkAccount(ctx) {
     body: (host) => {
       const sel = h("select", { class: "input" });
       for (const a of [...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived)) {
-        sel.append(h("option", { value: a.id, text: a.name }));
+        sel.append(h("option", { value: a.id, plain: a.name }));
       }
       host.append(h("p", { class: "hint", text: "Locked (reconciled) transactions are skipped." }), sel, btn("Apply", { block: true, onClick: () => {
         const ids = [...ctx.ui.selected];

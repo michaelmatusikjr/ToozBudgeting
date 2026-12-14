@@ -37,9 +37,9 @@ export function openMove(ctx, fromId, toId) {
           let n2 = 0;
           for (const c of budget.categories.filter((c) => c.groupId === g.id && !c.archived)) {
             const av = snap.available[c.id] || 0;
-            og1.append(h("option", { value: c.id, text: `${c.name} (${fmt(av)})`, disabled: av <= 0 }));
+            og1.append(h("option", { value: c.id, plain: `${c.name} (${fmt(av)})`, disabled: av <= 0 }));
             n1++;
-            if (c.id !== from) { og2.append(h("option", { value: c.id, text: c.name })); n2++; }
+            if (c.id !== from) { og2.append(h("option", { value: c.id, plain: c.name })); n2++; }
           }
           if (n1) fromSel.append(og1);
           if (n2) toSel.append(og2);

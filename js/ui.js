@@ -12,6 +12,7 @@ export function h(tag, attrs, ...kids) {
       if (v == null || v === false) continue;
       if (k === "class") el.className = v;
       else if (k === "text") setText(el, v);
+      else if (k === "plain") el.textContent = String(v); // user-named things keep their own emoji
       else if (k === "html") el.innerHTML = v; // trusted static markup only
       else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
       else if (k === "value") valueToSet = v;

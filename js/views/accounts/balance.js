@@ -156,7 +156,7 @@ export function openOverdrawn(ctx, account, action, balance) {
       if (others.length) {
         let fromId = others[0].id;
         const sel = h("select", { class: "input" });
-        for (const a of others) sel.append(h("option", { value: a.id, text: a.name }));
+        for (const a of others) sel.append(h("option", { value: a.id, plain: a.name }));
         sel.addEventListener("change", () => { fromId = sel.value; });
         host.append(field("From", sel));
         host.append(btn("Transfer in", { block: true, onClick: () => {

@@ -44,7 +44,7 @@ export function openImport(ctx) {
 
       const colSelect = (label, key) => {
         const sel = h("select", { class: "input" }, h("option", { value: "", text: "Select..." }));
-        for (const hd of st.headers) sel.append(h("option", { value: hd, text: hd }));
+        for (const hd of st.headers) sel.append(h("option", { value: hd, plain: hd }));
         sel.value = st[key] || "";
         sel.addEventListener("change", () => { st[key] = sel.value; });
         return field(label, sel);

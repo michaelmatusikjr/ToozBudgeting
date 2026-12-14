@@ -14,7 +14,7 @@ export function openTxFilters(ctx) {
         for (const o of options) {
           if (o.group) {
             const og = h("optgroup", { label: o.group });
-            for (const x of o.items) og.append(h("option", { value: x.id, text: x.name }));
+            for (const x of o.items) og.append(h("option", { value: x.id, plain: x.name }));
             if (o.items.length) el.append(og);
           } else el.append(h("option", { value: o.value, text: o.label }));
         }

@@ -289,6 +289,8 @@ kbd.sc-key {
 /* Household, bank sync, and What's New use the same tokens and primitives. */
 .bank-item { margin: 0 0 12px; }
 .bank-item-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.hint.bad { color: var(--danger); }
+.bank-acct > .hint { margin: -4px 0 10px; }
 .bank-status { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; background: var(--green-bg); color: var(--green-ink); border: 1px solid var(--green-border); }
 .bank-status.bad { background: var(--red-bg); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
 .set-bank .choice, .sheet .choice { background: var(--soft); border-radius: 12px; border: 1px solid var(--line); }

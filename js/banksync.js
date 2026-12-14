@@ -7,7 +7,7 @@
  * Plaid (plaid-<id>), so applying the same batch twice never makes a duplicate.
  */
 import { deviceGet, deviceSet } from "./store.js";
-import { applyBankBatch, rememberBankAccounts, sumStats, statsLine } from "./bankmap.js";
+import { applyBankBatch, rememberBankAccounts, sumStats, statsLine, heldByAccount } from "./bankmap.js";
 import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js";
 import { opBankImport } from "./op.js";
 import { syncNow } from "./sync.js";
@@ -116,7 +116,7 @@ async function pullInner(ctx) {
   }
   const legacy = await heldBatches();
   if (!claimed.length && !legacy.length) {
-    await saveBankState({ lastPull: Date.now(), error: null });
+    await saveBankState({ lastPull: Date.now(), waiting: 0, waitingAccounts: {}, error: null });
     return { stats: sumStats([]) };
   }
   let b = ctx.budget();
@@ -148,7 +148,7 @@ async function pullInner(ctx) {
   await api("POST", "/bank/ack", { ids: done, release, held });
   if (legacy.length) await deviceSet("bankHeld", legacyLeft);
   const stats = sumStats(results);
-  await saveBankState({ lastPull: Date.now(), lastStats: stats, waiting: held.length + release.length + legacyLeft.length, error: null });
+  await saveBankState({ lastPull: Date.now(), lastStats: stats, waiting: held.length + release.length + legacyLeft.length, waitingAccounts: heldByAccount(stats), error: null });
   return { stats, text: statsLine(stats) };
 }
 

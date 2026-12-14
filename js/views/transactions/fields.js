@@ -36,13 +36,13 @@ export function categorySelect(budget, accountId, includeRta) {
   if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign" }));
   const card = (budget.creditCards || []).some((c) => c.id === accountId);
   if (card) {
-    for (const a of budget.accounts.filter((a) => !a.archived)) sel.append(h("option", { value: makePayFrom(a.id), text: `Payment from ${a.name}` }));
+    for (const a of budget.accounts.filter((a) => !a.archived)) sel.append(h("option", { value: makePayFrom(a.id), plain: `Payment from ${a.name}` }));
   }
   for (const g of budget.categoryGroups) {
     const og = h("optgroup", { label: g.name });
     for (const c of budget.categories.filter((c) => c.groupId === g.id && !c.archived)) {
       if (card && c.creditCardId) continue;
-      og.append(h("option", { value: c.id, text: c.name }));
+      og.append(h("option", { value: c.id, plain: c.name }));
     }
     sel.append(og);
   }

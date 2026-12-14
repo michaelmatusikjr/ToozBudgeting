@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { freshBudgetShell, addAccount, addCreditCard, addCategory, addTransaction, reconcileAccount, normalizeBudget, setPayeeCategory } from "../js/mutate.js";
 import { accountBalances, inflowsOf } from "../js/calc.js";
 import {
-  applyBankBatch, setBankLink, bankSettings, bankTxId, findBankTx, payeeFromPlaid, BANK_CUTOVER_DEFAULT, setBankSettings, rememberBankAccounts, statsLine, sumStats,
+  applyBankBatch, setBankLink, bankSettings, bankTxId, findBankTx, payeeFromPlaid, BANK_CUTOVER_DEFAULT, setBankSettings, rememberBankAccounts, statsLine, sumStats, heldByAccount,
 } from "../js/bankmap.js";
 
 function fixture() {
@@ -226,6 +226,16 @@ test("unmapped accounts are held, skipped accounts are dropped", () => {
   const again = applyBankBatch(mapped, r.held);
   assert.equal(again.stats.added, 1);
   assert.ok(tx(again.budget, "h1"));
+});
+
+test("held transactions are counted per bank account, and the stats text says where to choose", () => {
+  const { b } = fixture();
+  const r1 = applyBankBatch(b, batch({ added: [T("w1", "p-old", 5), T("w2", "p-old", 6)], removed: [{ transaction_id: "w9", account_id: "p-kid" }] }));
+  const r2 = applyBankBatch(b, batch({ added: [T("w3", "p-kid", 7)] }));
+  const st = sumStats([r1.stats, r2.stats]);
+  assert.deepEqual(heldByAccount(st), { "p-old": 2, "p-kid": 2 });
+  assert.equal(statsLine(st), "4 waiting until you choose where 2 bank accounts go in Bank sync");
+  assert.equal(statsLine(r2.stats), "1 waiting until you choose where their bank account goes in Bank sync");
 });
 
 test("rememberBankAccounts keeps choices", () => {

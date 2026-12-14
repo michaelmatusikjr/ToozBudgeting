@@ -283,7 +283,7 @@ function amountFor(tx, t) {
   return round2(Math.abs(t.amount));
 }
 
-const emptyStats = () => ({ added: 0, matched: 0, updated: 0, removed: 0, locked: 0, old: 0, pending: 0, skipped: 0, held: 0, transfers: 0, replaced: 0, changes: [] });
+const emptyStats = () => ({ added: 0, matched: 0, updated: 0, removed: 0, locked: 0, old: 0, pending: 0, skipped: 0, held: 0, heldAccounts: [], transfers: 0, replaced: 0, changes: [] });
 
 /**
  * Apply one decrypted batch from the bank Worker.
@@ -310,7 +310,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
   const ready = [];
   for (const t of added) {
     const target = linkTarget(b, t.account_id);
-    if (target.state === "unmapped") { held.added.push(t); stats.held++; continue; }
+    if (target.state === "unmapped") { held.added.push(t); stats.held++; stats.heldAccounts.push(t.account_id); continue; }
     if (target.state === "skip") { stats.skipped++; continue; }
     if (t.pending && !includePending) { stats.pending++; continue; }
     if (t.date < cutover) { stats.old++; continue; }
@@ -424,7 +424,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
   for (const r of batch.removed || []) {
     const tx = findBankTx(b, r.transaction_id);
     if (!tx) {
-      if (r.account_id && linkTarget(b, r.account_id).state === "unmapped") { held.removed.push(r); stats.held++; }
+      if (r.account_id && linkTarget(b, r.account_id).state === "unmapped") { held.removed.push(r); stats.held++; stats.heldAccounts.push(r.account_id); }
       continue;
     }
     if (isLocked(b, tx)) { stats.locked++; continue; }
@@ -464,6 +464,13 @@ export function sumStats(list) {
   return out;
 }
 
+/** How many transactions are waiting on each unmapped bank account: { plaidAccountId: count }. */
+export function heldByAccount(s) {
+  const out = {};
+  for (const id of s?.heldAccounts || []) if (id) out[id] = (out[id] || 0) + 1;
+  return out;
+}
+
 export function statsLine(s) {
   const parts = [];
   if (s.added) parts.push(`${s.added} new`);
@@ -475,7 +482,10 @@ export function statsLine(s) {
   if (s.removed) parts.push(`${s.removed} removed`);
   if (s.matched) parts.push(`${s.matched} matched to ones you entered`);
   if (s.locked) parts.push(`${s.locked} left alone because they’re reconciled`);
-  if (s.held) parts.push(`${s.held} waiting for an account choice`);
+  if (s.held) {
+    const n = new Set(s.heldAccounts || []).size;
+    parts.push(`${s.held} waiting until you choose where ${n > 1 ? `${n} bank accounts go` : "their bank account goes"} in Bank sync`);
+  }
   if (ch.length === 1) parts.push(`${ch[0].payee} changed from ${money(ch[0].from)} to ${money(ch[0].to)}`);
   else if (ch.length > 1) parts.push(`${ch.length} with a new amount`);
   return parts.length ? parts.join(", ") : "Nothing new";

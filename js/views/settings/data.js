@@ -121,7 +121,7 @@ export function newBudget(ctx) {
     closeLabel: "Discard",
     body: (host) => {
       const sel = h("select", { class: "input" }, h("option", { value: "", text: "Select a budget..." }));
-      for (const b of (ctx.state.budgets || []).filter((x) => !x.archived)) sel.append(h("option", { value: b.id, text: b.name }));
+      for (const b of (ctx.state.budgets || []).filter((x) => !x.archived)) sel.append(h("option", { value: b.id, plain: b.name }));
       const blank = btn("Start completely blank", { kind: "primary", block: true, disabled: true, onClick: () => create(true) });
       const copy = btn("Copy & create", { kind: "good", block: true, disabled: true, onClick: () => create(false) });
       const sync = () => {

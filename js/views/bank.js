@@ -72,9 +72,12 @@ async function paint(ctx, host, repaint, sheet) {
   if (!owner) kids.push(h("p", { class: "hint", text: access.canApply ? "Only a household owner can connect banks or choose where accounts go. You can sync." : "You have view-only access to bank sync." }));
   if (owner) kids.push(h("p", { class: "hint", text: `${data.used} of ${data.cap} free bank logins used. Each new bank uses one for good, even if it’s disconnected later. Use Reconnect to fix a bank instead of adding it again.` }));
 
-  for (const item of data.items || []) kids.push(itemCard(ctx, item, settings, data, repaint, owner));
+  const waiting = s.waitingAccounts || {};
+  for (const item of data.items || []) kids.push(itemCard(ctx, item, settings, data, repaint, owner, waiting));
 
-  if (s.waiting) kids.push(h("p", { class: "hint", text: "Some transactions are waiting until an owner chooses an account above." }));
+  const nWaiting = Object.values(waiting).reduce((a, b) => a + b, 0);
+  if (nWaiting) kids.push(h("p", { class: "hint bad", text: `${nWaiting} transaction${nWaiting === 1 ? " is" : "s are"} waiting until ${owner ? "you choose" : "an owner chooses"} where ${nWaiting === 1 ? "its bank account goes" : "their bank accounts go"} above.` }));
+  else if (s.waiting) kids.push(h("p", { class: "hint", text: "Some transactions are waiting until an owner chooses an account above." }));
   const full = data.used >= data.cap;
   if (owner) kids.push(btn(full ? "No free bank logins left" : "Connect a bank", { block: true, disabled: full || !!offline, onClick: () => confirmDialog({
     title: "Connect a bank?",
@@ -123,28 +126,41 @@ function paintSignedOut(host, message) {
   );
 }
 
-function itemCard(ctx, item, settings, data, repaint, owner) {
+/** Accounts with waiting transactions that the bank no longer shares, so they still get a choice. */
+function goneAccounts(item, settings, waiting) {
+  const shared = new Set((item.accounts || []).map((a) => a.id));
+  return Object.keys(waiting || {})
+    .filter((id) => !shared.has(id) && settings.accounts[id]?.itemId === item.itemId)
+    .map((id) => ({ id, name: settings.accounts[id].name || "Account", mask: settings.accounts[id].mask || "", type: settings.accounts[id].type || "", subtype: settings.accounts[id].subtype || "", gone: true }));
+}
+
+function itemCard(ctx, item, settings, data, repaint, owner, waiting) {
   const [label, tone] = STATUS[item.status] || ["Needs attention", "bad"];
   const needs = item.status !== "ok" || item.newAccounts;
   const budget = ctx.budget();
-  const rows = (item.accounts || []).map((a) => {
+  const rows = [...(item.accounts || []), ...goneAccounts(item, settings, waiting)].map((a) => {
     const sel = h("select", { class: "input" },
       h("option", { value: "", text: "Choose where these go…" }),
       h("option", { value: "skip", text: "Don’t bring these in" }),
     );
     const accts = (budget.accounts || []).filter((x) => !x.archived);
     const cards = (budget.creditCards || []).filter((x) => !x.archived);
-    if (accts.length) sel.append(h("optgroup", { label: "Accounts" }, ...accts.map((x) => h("option", { value: x.id, text: x.name }))));
-    if (cards.length) sel.append(h("optgroup", { label: "Cards" }, ...cards.map((x) => h("option", { value: x.id, text: x.name }))));
+    if (accts.length) sel.append(h("optgroup", { label: "Accounts" }, ...accts.map((x) => h("option", { value: x.id, plain: x.name }))));
+    if (cards.length) sel.append(h("optgroup", { label: "Cards" }, ...cards.map((x) => h("option", { value: x.id, plain: x.name }))));
     sel.value = settings.accounts[a.id]?.target || "";
     sel.disabled = !owner;
     sel.addEventListener("change", async () => {
       ctx.updateBudget((b) => setBankLink(b, a.id, sel.value, { itemId: item.itemId, institution: item.institution, name: a.name, mask: a.mask || "", type: a.type || "", subtype: a.subtype || "" }));
-      if (sel.value && sel.value !== "skip") {
+      if (sel.value) {
         try { const out = await pullBank(ctx); if (out?.stats?.added) toast(`Bank sync: ${out.text}`); } catch { /* shown later */ }
+        if (waiting?.[a.id]) repaint();
       }
     });
-    return field(`${a.name}${a.mask ? ` ••${a.mask}` : ""}`, sel);
+    const n = waiting?.[a.id] || 0;
+    const note = !n ? null : a.gone
+      ? `Your bank no longer shares this account, but ${n} of its transaction${n === 1 ? " is" : "s are"} waiting. Choose where ${n === 1 ? "it goes" : "they go"}, or “Don’t bring these in”.`
+      : `${n} transaction${n === 1 ? " is" : "s are"} waiting for this choice.`;
+    return h("div", { class: "bank-acct" }, field(`${a.name}${a.mask ? ` ••${a.mask}` : ""}`, sel), note ? h("p", { class: "hint bad", text: note }) : null);
   });
   const when = item.lastSyncAt ? `Last update ${formatTime(item.lastSyncAt)}.` : "Waiting for the first transactions from the bank.";
   const expires = item.consentExpiresAt ? ` Access ends ${formatTime(item.consentExpiresAt, { hour: undefined, minute: undefined })}. Reconnect to renew it.` : "";

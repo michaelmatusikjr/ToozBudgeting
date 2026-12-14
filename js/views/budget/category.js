@@ -36,7 +36,7 @@ export function openCategory(ctx, cat) {
         for (const g of budget.categoryGroups || []) {
           if (!cat.creditCardId && g.name === "Credit Card Payments") continue;
           if (cat.creditCardId && g.name !== "Credit Card Payments" && g.id !== cat.groupId) continue;
-          group.append(h("option", { value: g.id, text: g.name }));
+          group.append(h("option", { value: g.id, plain: g.name }));
         }
         group.value = groupId;
         group.addEventListener("change", () => { groupId = group.value; });
@@ -200,7 +200,7 @@ export function openAddCategory(ctx) {
         const syncAdd = () => { if (addBtn) addBtn.disabled = !name.trim() || !groupId; };
         nm.addEventListener("input", () => { name = nm.value; nameError = ""; syncAdd(); });
         const group = h("select", { class: "input" });
-        for (const g of budget.categoryGroups || []) if (g.name !== "Credit Card Payments") group.append(h("option", { value: g.id, text: g.name }));
+        for (const g of budget.categoryGroups || []) if (g.name !== "Credit Card Payments") group.append(h("option", { value: g.id, plain: g.name }));
         group.value = groupId || "";
         group.addEventListener("change", () => { groupId = group.value; syncAdd(); });
         const picker = h("div");
