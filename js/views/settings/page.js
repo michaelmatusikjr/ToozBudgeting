@@ -9,7 +9,7 @@ import { DEFAULT_SIDE } from "../../actionMenu.js";
 import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../../account.js";
 import { bankSection, openBankSheet } from "../bank.js";
 import { householdSection, avatar } from "../household.js";
-import { payeeSettingsCard, payeeResetRows } from "../payees.js";
+import { payeeSettingsCard } from "../payees.js";
 import { getTimeZone } from "../../time.js";
 import { appearanceSection } from "./appearance.js";
 import { bankPushControl, budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
@@ -75,11 +75,8 @@ export async function renderSettings(root, ctx) {
     pane.append(setSec("This budget",
       h("div", { class: "set-card" },
         line(budget?.name || "Budget", "Rename", () => renameBudget(ctx, budget?.id)),
-        line("Accounts and cards", "Add", () => ctx.go("accounts")),
-        line("Payees and their default categories", "Open", () => ctx.go("payees")),
       ),
     ));
-    if (budget) pane.append(setSec("Payees", payeeSettingsCard(ctx)));
     let deleted = [];
     if (ctx.account?.token) {
       try { deleted = ((await listDeletedBudgets()).budgets || []).filter((row) => canManageBudgetAccess(ctx.account, row.id)); }
@@ -124,7 +121,7 @@ export async function renderSettings(root, ctx) {
     create.classList.add("set-create");
     if (ctx.readOnly()) create.disabled = true;
     pane.append(create);
-    if (budget && !ctx.readOnly()) pane.append(setSec("Remove or reset", h("div", { class: "set-card set-rows set-risky" }, ...payeeResetRows(ctx))));
+    if (budget) pane.append(setSec("Payees", payeeSettingsCard(ctx)));
   }
 
   if (tab === "data") {

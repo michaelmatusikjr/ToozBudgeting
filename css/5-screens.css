@@ -81,6 +81,21 @@
 @keyframes payFloatIn { from { transform: translateY(16px); opacity: 0; } }
 .set-row.set-row-stack { display: block; padding: 10px 0; }
 .set-row-stack .pay-chips { margin: 8px 0 0; }
+.set-row.set-row-kicker { min-height: 0; padding: 14px 0 2px; }
+/* Settings › Budgets › Payees: each reset list shows as a count; tapping it opens the list. */
+.set-count { display: inline-flex; align-items: center; gap: 6px; min-width: 52px; min-height: 34px; justify-content: center; padding: 4px 12px 4px 14px; border-radius: 20px; border: 1px solid var(--purple); background: color-mix(in srgb, var(--purple) 12%, var(--surface)); color: var(--purple); font: inherit; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; transition: transform .12s ease, background .12s ease; }
+.set-count:active:not(:disabled) { transform: scale(.94); }
+.set-count:disabled { border-color: var(--line); background: transparent; color: var(--muted); cursor: default; }
+.set-count:disabled .set-count-chev { display: none; }
+.set-count-chev { font-size: 18px; line-height: 1; margin-top: -2px; }
+.reset-top { display: flex; justify-content: flex-end; gap: 8px; margin: 0 0 12px; }
+.reset-list { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.reset-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 56px; }
+.reset-row + .reset-row { border-top: 1px solid var(--line); }
+.reset-row-text { flex: 1; min-width: 0; }
+.reset-row-name { font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.reset-row-sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.reset-empty { text-align: center; padding: 18px 0; }
 .link-btn { background: none; border: none; padding: 4px 2px; color: var(--accent-text, var(--navy-ink)); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
 .pay-suggest-lede, .pay-merge-lede, .pay-dn-lede { font-size: 13px; color: var(--ink-2); margin: 0 0 14px; line-height: 1.6; }

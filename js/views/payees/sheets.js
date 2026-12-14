@@ -3,7 +3,7 @@ import { h, setText, btn, openSheet, field, textInput, btnRow, isTouchUi } from 
 import { displayName, originalsForCanonical, buildMergeGroups, getSharedWordsDefault, payeeDirectory, isAccountPayee } from "../../payees.js";
 import { setCanonical, unmergeOriginal, rejectMerge } from "../../mutate.js";
 
-export function openAddExclude(ctx) {
+export function openAddExclude(ctx, onAdded) {
   const input = textInput({ placeholder: "e.g. TST*" });
   const sheet = openSheet({
     title: "Add words to strip",
@@ -18,6 +18,7 @@ export function openAddExclude(ctx) {
           return { ...b, mergeExcludeWords: words };
         });
         sheet.close();
+        onAdded?.();
       };
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
       host.append(field("Word(s) to exclude", input), btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, { label: "Add", kind: "purple", onClick: save }));

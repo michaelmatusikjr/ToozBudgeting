@@ -41,3 +41,7 @@ Dec 14, 1.24.2: Mick found the toolbar too easy to mistake for the tab bar. It's
 Dec 14, 1.24.6: picked transactions get an accent tint and outline on every row (the even-row stripe in css/7-later.css used to win over the selected color), and the check mark is accent too. Smoke step 31 checks both picked rows look alike and unlike unpicked ones.
 
 1.25.0 (Dec 14): tapping a category's name opens its sheet with a history chart on top (Assigned and Spent bars, Available line; `js/views/budget/cathistory.js`), then the month's figures, goal and notes, then one card per month. A group's long-press, right-click or ⋯ menu has Group history (archived categories in the group count, so past months add up). All histories share `historyPanel` in `history.js` and the range/Month-Year choice saved on the device. Mickey asked for no Left unassigned line on the Budget history chart; the month cards still list it.
+
+## Settings › Budgets tidy (1.30.0, Dec 14)
+- This budget keeps only Rename; Accounts and cards left (the Accounts tab has it). The Payees card is last on the page.
+- Payees card: Open (Payees screen), then "Remove or reset" as counts. A count opens its list (`js/views/payees/settings.js`, logic in `resets.js`): Reset all at the top asks first, each item's Reset acts at once with an Undo toast. The words list has + Add; the inline word chips are gone.
