@@ -411,3 +411,5 @@ kbd.sc-key {
 .bud-groups.dragging-groups .bud-cat, .bud-groups.dragging-groups .bud-ph.cat { display: none; }
 html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-select: none; }
 .bud-view.reordering { padding-bottom: 64px; }
+.act-sub { margin: -2px 0 6px 44px; padding: 4px 10px; border-left: 2px solid var(--line); font-size: 13px; }
+.act-sub-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }

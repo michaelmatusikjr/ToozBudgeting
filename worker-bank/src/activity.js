@@ -89,6 +89,7 @@ function moveAction(entry, opAction) {
   if (opAction && OP_ACTION[opAction]) return OP_ACTION[opAction];
   const type = entry?.type;
   if (type === "cover") return "overspending-covered";
+  if (type === "cover-future") return "freed-from-future";
   if (type === "assign") return "assigned";
   if (type === "move") {
     const toRta = (entry.entries || []).every((x) => x.to === "rta");
@@ -273,7 +274,7 @@ export function buildEvents({ session, landed, previousById }) {
     const op = recs.find((r) => r.op)?.op || null;
     const pieces = flatten(recs.map((r) => describeRecord(r, previousById.get(r.id) || null)));
     if (!pieces.length) continue;
-    const primary = pieces[0];
+    const primary = combineMoves(pieces);
     const wanted = op?.action ? OP_ACTION[op.action] : null;
     const src = sourceOf(recs[0], op, primary.budgetId);
     let finalAction = primary.action;
@@ -308,6 +309,20 @@ export function buildEvents({ session, landed, previousById }) {
     });
   }
   return events;
+}
+
+/**
+ * One push can log several money-move lines (cover across months, Auto-Assign): the event keeps every row in
+ * `after` so the app can expand it into each category, month and amount.
+ */
+export function combineMoves(pieces) {
+  const moves = pieces.filter((p) => Array.isArray(p.after?.entries));
+  if (moves.length < 2 || moves[0] !== pieces[0]) return pieces[0];
+  const month = moves[0].after.month;
+  const entries = moves.flatMap((p) => p.after.entries.map((r) => (p.after.month === month ? r
+    : { ...r, fromMonth: r.fromMonth || p.after.month, toMonth: r.toMonth || p.after.month })));
+  const amount = Math.round(entries.reduce((s, r) => s + Number(r.amount || 0), 0) * 100) / 100;
+  return { ...pieces[0], amount, after: { type: moves[0].after.type, month, entries } };
 }
 
 function moneyActions(a) {

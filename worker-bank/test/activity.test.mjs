@@ -228,3 +228,14 @@ test("the cron removes a deleted budget's log after 30 days and not before", asy
   // Family's log is untouched
   assert.ok(t.DB.raw.prepare("SELECT * FROM records WHERE budget_id = 'Family' AND deleted = 0").all().length);
 });
+
+test("several money-move lines in one push become one event that keeps every row", async () => {
+  const { combineMoves } = await import("../src/activity.js");
+  const piece = (month, entries) => ({ action: "money-moved", amount: entries.reduce((s, r) => s + r.amount, 0), after: { type: "cover", month, entries } });
+  const out = combineMoves([piece("2026-11", [{ from: "rta", to: "food", amount: 10 }]), piece("2026-12", [{ from: "fun", to: "food", amount: 5 }])]);
+  assert.equal(out.amount, 15);
+  assert.equal(out.after.entries.length, 2);
+  assert.deepEqual(out.after.entries[1], { from: "fun", to: "food", amount: 5, fromMonth: "2026-12", toMonth: "2026-12" });
+  const one = piece("2026-11", [{ from: "a", to: "b", amount: 1 }]);
+  assert.equal(combineMoves([one]), one);
+});

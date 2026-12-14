@@ -6,6 +6,7 @@ import { formatTime } from "../time.js";
 import { fmt } from "../util.js";
 import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js";
 import { activityEmoji } from "../activityfmt.js";
+import { moveEntryOf, moveRows } from "../movelog.js";
 
 const ACTIONS = [
   ["", "All actions"],
@@ -181,8 +182,23 @@ export function openActivity(ctx, scope) {
             h("span", { class: "act-emoji", text: activityEmoji(ev.action, ev.source) }),
             h("span", { class: "act-text", text: activityLine(ev) + (showBudget && ev.budgetName ? ` · ${ev.budgetName}` : "") }),
           );
-          row.addEventListener("click", () => openEvent(ev));
-          list.append(row);
+          const move = moveEntryOf(ev.after);
+          if (move) {
+            // A money move expands in place into each category, month and amount.
+            const b = ctx.budget()?.id === ev.budgetId ? ctx.budget() : (ctx.state?.budgets || []).find((x) => x.id === ev.budgetId);
+            const sub = h("div", { class: "act-sub", hidden: true },
+              ...moveRows(b, move).map((r) => h("div", { class: "act-sub-row" },
+                h("span", { text: `${r.from} → ${r.to}` }), h("span", { class: "money", text: fmt(r.amount) }))));
+            row.setAttribute("aria-expanded", "false");
+            row.addEventListener("click", () => {
+              sub.hidden = !sub.hidden;
+              row.setAttribute("aria-expanded", String(!sub.hidden));
+            });
+            list.append(row, sub);
+          } else {
+            row.addEventListener("click", () => openEvent(ev));
+            list.append(row);
+          }
         }
         kids.push(list);
         if (Object.values(cursors).some((c) => c.more)) kids.push(btn("Show more", { kind: "ghost", block: true, onClick: () => paint({ append: true }) }));
