@@ -230,6 +230,11 @@ await step("30-back-online", async () => {
   const synced = await page.waitForFunction(async () => (await (await import("./js/store.js")).pendingCount()) === 0, null, { timeout: 70000, polling: 500 }).then(() => true, () => false);
   console.log(`30: sync state ${await syncState()}; server saw ${JSON.stringify(hits)}`);
   console.log(`30: requests: ${netLog.slice(-25).join(" | ")}`);
+  console.log(`30: syncNow by hand: ${await page.evaluate(async () => {
+    const p = (await import("./js/sync.js")).syncNow({ state: { budgets: [{}] } });
+    return Promise.race([p.then((r) => `done ${JSON.stringify(r)}`, (e) => `failed ${e.message} status=${e.status}`), new Promise((ok) => setTimeout(() => ok("still running after 10s"), 10000))]);
+  })}`);
+  console.log(`30: requests after: ${netLog.slice(-5).join(" | ")}`);
   console.log(`30: a plain fetch now: ${await page.evaluate((u) => fetch(u + "/sync/pull?since=0", { headers: { Authorization: "Bearer x" } }).then((r) => `HTTP ${r.status}`, (e) => `failed: ${e.message}`), apiBase)}`);
   if (!synced) fail("changes still waiting 70 seconds after the connection came back");
   await page.waitForTimeout(800);
