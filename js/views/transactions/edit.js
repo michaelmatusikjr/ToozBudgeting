@@ -1,8 +1,8 @@
 // Transactions: the add/edit transaction sheet.
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, searchableSel, amountInput, append, clear } from "../../ui.js";
-import { fmt, todayKey, makePayFrom, RTA } from "../../util.js";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../../payees.js";
-import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, confirmCategories, unreconcileTransaction } from "../../mutate.js";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear } from "../../ui.js";
+import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
+import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
+import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
 import { accountSelectOptions, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 import { budgetSnapshot } from "../../calc.js";
@@ -70,7 +70,7 @@ export function openTx(ctx, existing, opts = {}) {
         }
       };
 
-      const save = () => {
+      const save = async () => {
         if (!formCanSave(form, budget)) return;
         if (form.splits?.length) {
           const sum = form.splits.reduce((s, sp) => s + Math.abs(Number(sp.amount) || 0), 0);
@@ -80,10 +80,20 @@ export function openTx(ctx, existing, opts = {}) {
         const rtaType = form.isRefund ? "income" : "expense";
         if (!form.isTransfer) form.transferAccountId = "";
         const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? rtaType : (form.type === "income" ? "expense" : form.type)) };
-        const saveOp = payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
+        const oldPayee = editing ? displayName(budget, existing.originalPayee || existing.payee) : "";
+        const newPayee = toTitleCase(String(form.payee || "").trim());
+        const others = editing && !payload.transferAccountId && newPayee && oldPayee && newPayee !== oldPayee ? payeeUseCount(budget, oldPayee, existing.id) : 0;
+        const renameAll = others > 0 && await confirmModal({
+          title: `Change ${oldPayee} everywhere?`,
+          body: `${others} other transaction${others === 1 ? " has" : "s have"} the payee ${oldPayee}. Change ${others === 1 ? "it" : "them"} to ${newPayee} too?`,
+          yes: `Change all ${others + 1}`, no: "Just this one",
+        });
+        const saveOp = renameAll ? { action: "transaction-edited", label: `Renamed payee ${oldPayee} to ${newPayee} on ${others + 1} transactions` }
+          : payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
         ctx.updateBudget((b) => {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
           if (res.error) { toast(res.error); return b; }
+          if (renameAll) res.budget = renamePayee(res.budget, oldPayee, newPayee);
           if (!editing) {
             ctx.ui.lastTxAccountId = payload.accountId;
             const had = new Set((b.transactions || []).map((t) => t.id));

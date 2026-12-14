@@ -73,6 +73,12 @@ export function setCanonical(budget, originalNames, canonicalName) {
   return touch(budget, { payees: prunePayees(payees, budget.transactions) });
 }
 
+/** Every transaction shown as `oldName` shows `newName` instead; bank names stay as they came so imports still match. */
+export function renamePayee(budget, oldName, newName) {
+  if (!oldName || !newName?.trim() || oldName === newName.trim()) return budget;
+  return setCanonical(budget, originalsForCanonical(budget, oldName), newName);
+}
+
 export function unmergeOriginal(budget, originalName) {
   let payees = ensurePayee(budget.payees || [], originalName, "");
   payees = payees.map((p) => p.name === originalName ? { ...p, canonicalName: p.name } : p);

@@ -196,6 +196,12 @@ export function displayName(budget, original) {
   return rec?.canonicalName || original;
 }
 
+export function payeeUseCount(budget, name, exceptId) {
+  if (!name) return 0;
+  return (budget.transactions || []).reduce((n, t) => n + (t.id !== exceptId && t.subtype !== "starting_balance"
+    && displayName(budget, t.originalPayee || t.payee) === name ? 1 : 0), 0);
+}
+
 export function canonicalNames(budget) {
   const set = new Set();
   for (const tx of budget.transactions || []) {
