@@ -144,7 +144,7 @@ export function collectReminders(budget, month) {
       id: `overrun:${o.cat.id}:${o.last}`, kind: "overrun", icon: "📈", tag: o.cat.name,
       title: `${o.cat.name} ran over ${o.months.length} months in a row`,
       body: `You spent more than you assigned in ${list}, ${fmt(o.avg)} a month on average. ${offer}`,
-      action: { label: o.current ? "Raise the target" : "Set a target", color: "primary" },
+      action: { label: o.current ? "Review the target" : "Set a target", color: "primary" },
       url: `./#overrun/${o.cat.id}`, catId: o.cat.id, once: true,
     });
   }

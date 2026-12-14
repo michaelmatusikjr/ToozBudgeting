@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.24.3",
-    slides: [
-      {
-        title: "Fixes for signing in and out.",
-        body: "One tap on a budget in the sign-in budget list opens it. Signing out from Settings goes straight back to the first screen instead of an error page.",
-      },
-    ],
-  },
-  {
     version: "1.24.4",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "Keep a category's target as it is.",
         body: "The \"ran over 3 months in a row\" sheet now has a Keep button. It leaves the target alone and hides the alert until that category runs over for three more months in a row. Not now still asks again if next month runs over too.",
+      },
+    ],
+  },
+  {
+    version: "1.28.2",
+    slides: [
+      {
+        title: "Review the target.",
+        body: "On a \"ran over 3 months in a row\" alert, the button now reads Review the target. It opens the same sheet, where you can raise the target, keep it, or choose Not now.",
       },
     ],
   },
