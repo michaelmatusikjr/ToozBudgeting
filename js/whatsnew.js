@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.24.5",
-    slides: [
-      {
-        title: "A roomier header on a computer.",
-        body: "The month picker, the alerts bell, Ready to Assign and the assigned-in-future-months line are larger and line up with the budget below. The month picker, that line and the Budget action buttons all sit centered.",
-      },
-    ],
-  },
-  {
     version: "1.24.6",
     slides: [
       {
@@ -95,6 +86,15 @@ const RELEASES = [
       {
         title: "Bank sync fixes.",
         body: "Transactions waiting for an account choice now show which bank account they came from, even when the bank no longer shares that account, so you can pick where they go or choose Don't bring these in. Account and card names keep their emoji in every dropdown.",
+      },
+    ],
+  },
+  {
+    version: "1.28.4",
+    slides: [
+      {
+        title: "The target sheet fits.",
+        body: "The \"ran over 3 months in a row\" sheet no longer cuts off its first line, and the amount box has one label, New monthly target. A line under it says the new target counts from this month on and doesn't move any money by itself.",
       },
     ],
   },

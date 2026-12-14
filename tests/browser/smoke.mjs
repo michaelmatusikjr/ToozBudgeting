@@ -411,6 +411,10 @@ await step("33b-overrun-alert", async () => {
   const rows = await page.locator(".overrun-table span").count();
   if (rows !== 12) throw new Error(`the ran-over table has ${rows} cells, expected 12`);
   if (!(await page.getByRole("button", { name: "Keep it without a target" }).count())) throw new Error("the ran-over sheet has no Keep button");
+  const clip = await page.evaluate(() => { const b = document.querySelector(".sheet-body"); return Math.round(b.firstElementChild.getBoundingClientRect().top - b.getBoundingClientRect().top); });
+  if (clip < 0) throw new Error(`the ran-over sheet's first line is cut off by ${-clip}px`);
+  const labels = await page.getByText(/monthly target$/i).count();
+  if (labels !== 1) throw new Error(`the ran-over sheet shows ${labels} target labels, expected 1`);
 });
 await step("33c-overrun-not-now", async () => {
   await page.getByRole("button", { name: "Not now" }).click();

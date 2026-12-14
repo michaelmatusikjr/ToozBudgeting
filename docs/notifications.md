@@ -16,3 +16,5 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 1.28.1 (Dec 14, Mickey asked for a way to dismiss it and keep the target): the sheet has a Keep button. It stores `overrunKeep` = the last month of the window, and the alert stays hidden until a full 3-month window after that month runs over again. Not now is unchanged (back when the next month closes over).
 
 1.28.2 (Dec 14, Mickey): the bell button reads "Review the target" (was "Raise the target"); with no target it still reads "Set a target".
+
+1.28.4 (Dec 14): the intro line used `.form-muted`, whose -10px top margin (meant for under a field) pushed it above the sheet body where it can't be scrolled to; it uses `.hint` now. The amount box had two labels (a `field()` around `amountInput`, which adds its own); one now. Added "The new target counts from <this month> on": a goal has no start month, so a raised target applies to the month in progress at once (an old month viewed later shows the new figure too); it moves no money.

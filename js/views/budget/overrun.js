@@ -1,6 +1,6 @@
 // Budget screen: the "ran over 3 months in a row" sheet, which offers a higher monthly target.
-import { h, openSheet, field, amountInput, btn, btnRow, toast } from "../../ui.js";
-import { fmt, monthLabel, monthLabelShort, nextMonth } from "../../util.js";
+import { h, openSheet, amountInput, btn, btnRow, toast } from "../../ui.js";
+import { fmt, monthKey, monthLabel, monthLabelShort, nextMonth } from "../../util.js";
 import { setCategory } from "../../mutate.js";
 import { opGoal } from "../../op.js";
 import { overrunCategories, applyOverrun } from "../../overrun.js";
@@ -15,7 +15,7 @@ export function openOverrun(ctx, catId) {
   const sheet = openSheet({
     title: o.current ? `Raise the ${cat.name} target?` : `Set a ${cat.name} target?`,
     body: (host) => {
-      host.append(h("p", { class: "form-muted", text: `You spent more than you assigned in each of the last ${o.months.length} full months, ${fmt(o.avg)} a month on average.` }));
+      host.append(h("p", { class: "hint", text: `You spent more than you assigned in each of the last ${o.months.length} full months, ${fmt(o.avg)} a month on average.` }));
       host.append(h("div", { class: "overrun-table" },
         h("span", { class: "oh", text: "Month" }), h("span", { class: "oh", text: "Assigned" }), h("span", { class: "oh", text: "Spent" }),
         ...o.months.flatMap((r) => [
@@ -24,8 +24,10 @@ export function openOverrun(ctx, catId) {
           h("span", { class: "over", text: fmt(r.spent) }),
         ]),
       ));
-      if (o.current) host.append(h("p", { class: "form-muted", text: `Its target now is ${fmt(o.current)} a month.` }));
-      host.append(field("New monthly target", amountInput({ value: target, label: "Monthly target", disabled: ro, onCommit: (v) => { target = v; }, onChange: (v) => { target = v; } })));
+      if (o.current) host.append(h("p", { class: "hint", text: `Its target now is ${fmt(o.current)} a month.` }));
+      host.append(amountInput({ value: target, label: "New monthly target", disabled: ro, onCommit: (v) => { target = v; }, onChange: (v) => { target = v; } }));
+      // A goal has no start month, so a new target counts for the month in progress at once.
+      host.append(h("p", { class: "hint", text: `The new target counts from ${monthLabel(monthKey())} on. It doesn't move any money by itself.` }));
       host.append(btnRow(
         { label: "Not now", kind: "ghost", disabled: ro, onClick: () => {
           ctx.updateBudget((b) => setCategory(b, applyOverrun(cat, last)));
