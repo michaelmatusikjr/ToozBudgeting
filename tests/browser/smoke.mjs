@@ -115,7 +115,13 @@ await page.keyboard.press("Escape");
 await step("25-filter-sheet", async () => {
   await page.evaluate(() => { location.hash = "#transactions"; });
   await page.waitForTimeout(500);
-  await page.getByRole("button", { name: "Filters" }).first().click();
+  const b = page.locator('.tx-search-tools [aria-label="Filters"]');
+  await b.waitFor({ timeout: 3000 });
+  console.log(`25-filter-button: ${await b.evaluate((el) => {
+    const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} hit=${t ? `${t.tagName}.${t.className}` : "none"} inside=${el.contains(t)}`;
+  })}`);
+  await b.click({ timeout: 5000 });
   await page.locator(".tx-amt-mode").waitFor({ timeout: 3000 });
   await page.getByRole("button", { name: "More than" }).click();
 });
