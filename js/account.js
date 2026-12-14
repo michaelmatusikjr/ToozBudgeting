@@ -340,6 +340,14 @@ function redirectButton(host, startUrl) {
  * Put the Sign in with Google button in host. onSignedIn(account) runs after the server accepts it.
  * Errors come back to onError as "Message (CODE)".
  */
+/** True when the page's background is dark, so Google's button can use its dark style instead of a white box. */
+function darkTheme() {
+  const m = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return matchMedia?.("(prefers-color-scheme: dark)").matches || false;
+  const n = parseInt(m[1], 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 128;
+}
+
 export async function renderGoogleButton(host, { onSignedIn, onError } = {}) {
   const cfg = await authConfig();
   if (!cfg.ready) {
@@ -371,6 +379,6 @@ export async function renderGoogleButton(host, { onSignedIn, onError } = {}) {
   });
   host.replaceChildren();
   const width = Math.min(360, Math.max(220, host.clientWidth || 320));
-  google.accounts.id.renderButton(host, { type: "standard", theme: "outline", size: "large", text: "signin_with", shape: "pill", logo_alignment: "left", width });
+  google.accounts.id.renderButton(host, { type: "standard", theme: darkTheme() ? "filled_black" : "outline", size: "large", text: "signin_with", shape: "pill", logo_alignment: "left", width });
   return true;
 }

@@ -212,11 +212,14 @@ export function openFundGoals(ctx) {
         const k = key(src.id);
         const val = h("strong", { text: fmt(keep.get(k) || 0) });
         const slider = h("input", { type: "range", class: "fg-slider", min: "0", max: String(src.amount), step: "any", value: String(keep.get(k) || 0), "aria-label": `Keep in ${src.name}` });
+        const speak = (kept) => slider.setAttribute("aria-valuetext", `${fmt(kept)} of ${fmt(src.amount)}`);
+        speak(keep.get(k) || 0);
         slider.addEventListener("input", () => {
           const v = Number(slider.value) || 0;
           const kept = v >= src.amount - 0.5 ? src.amount : Math.min(src.amount, Math.round(v));
           keep.set(k, kept);
           val.textContent = fmt(kept);
+          speak(kept);
           refresh();
         });
         return h("div", { class: "fg-keep" }, h("span", { class: "fg-keep-t" }, "Keep at least ", val), slider);

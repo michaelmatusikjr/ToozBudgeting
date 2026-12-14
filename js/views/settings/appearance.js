@@ -50,14 +50,14 @@ export async function appearanceSection(ctx, theme) {
   }));
   const lightT = settings.light === "custom" ? customFace : THEMES[settings.light];
   grid.append(themeSwatch({
-    name: "Match this phone", hint: `${THEME_LABEL[settings.light]} in light, ${THEME_LABEL[settings.dark]} in dark`,
+    name: "Match this phone", hint: "Light or dark, like the phone",
     bg: lightT.bg, surface: lightT.surface, ink: lightT.ink, accent: lightT.accent, band: lightT.band,
   }, stored === "system", () => paintPick("system")));
   const kids = [grid];
   if (stored === "system") {
     kids.push(h("div", { class: "theme-pair" },
-      field("Light mode", themeSelect(settings.light, async (v) => { await deviceSet("themeLight", v); apply(); })),
-      field("Dark mode", themeSelect(settings.dark, async (v) => { await deviceSet("themeDark", v); apply(); })),
+      field("Theme when the phone is light", themeSelect(settings.light, async (v) => { await deviceSet("themeLight", v); apply(); })),
+      field("Theme when the phone is dark", themeSelect(settings.dark, async (v) => { await deviceSet("themeDark", v); apply(); })),
     ));
   }
   if (stored === "custom" || settings.light === "custom" || settings.dark === "custom" || (settings.night.on && settings.night.theme === "custom")) {

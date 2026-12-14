@@ -368,7 +368,7 @@ async function paintInner() {
   const bell = h("button", {
     class: notes.length ? "hdr-bell has" : "hdr-bell",
     type: "button",
-    "aria-label": notes.length ? `${notes.length} alerts` : "Alerts",
+    "aria-label": notes.length ? `${notes.length} alert${notes.length === 1 ? "" : "s"}` : "Alerts",
     onclick: () => {
       ctx.ui.notifOpen = !ctx.ui.notifOpen;
       ctx.ui.expandedNotifId = ctx.ui.notifOpen ? ctx.ui.expandedNotifId : null;
