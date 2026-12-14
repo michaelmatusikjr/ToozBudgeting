@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.19.2",
-    slides: [
-      {
-        title: "The transaction stands out in the category list.",
-        body: "In Fix transactions, the transaction you're picking a category for now sits in its own shaded box at the top of the list, with the payee and amount larger.",
-      },
-    ],
-  },
-  {
     version: "1.20.0",
     slides: [
       {
@@ -103,6 +94,15 @@ const RELEASES = [
       {
         title: "The selection toolbar stands out.",
         body: "When you pick transactions, the toolbar is now a green panel with rounded corners that rises over the tab bar, with each action on its own tile and Delete in red, so it's clear a new menu is open.",
+      },
+    ],
+  },
+  {
+    version: "1.24.3",
+    slides: [
+      {
+        title: "Fixes for signing in and out.",
+        body: "One tap on a budget in the sign-in budget list opens it. Signing out from Settings goes straight back to the first screen instead of an error page.",
       },
     ],
   },

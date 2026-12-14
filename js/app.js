@@ -3,7 +3,7 @@ import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
 import { h, art, clear, toast, closeAllModals, btn } from "./ui.js";
 import { renderIdentity, renderWizard, renderLoading, renderPicker } from "./views/gate.js";
-import { pickerStep, skipPicker } from "./pickbudget.js";
+import { pickerStep, skipPicker, pickerKey } from "./pickbudget.js";
 import { renderBudget, openHistory } from "./views/budget.js";
 import { renderTransactions, openTx, applyTxNav } from "./views/transactions.js";
 import { renderAccounts } from "./views/accounts.js";
@@ -77,6 +77,11 @@ export const ctx = {
   applyRemoteState(state) {
     const next = { ...state };
     if (!next.activeUserId && ctx.state?.activeUserId) next.activeUserId = ctx.state.activeUserId;
+    // Which budget is open is this device's own; a reload read before a tap on the picker must not undo the tap.
+    if (ctx.state) {
+      next.pickBudget = !!ctx.state.pickBudget;
+      if (next.budgets.some((b) => b.id === ctx.state.activeBudgetId)) next.activeBudgetId = ctx.state.activeBudgetId;
+    }
     if (next.budgets.length && (!next.setupComplete || !next.budgets.some((b) => b.id === next.activeBudgetId))) {
       next.setupComplete = true;
       next.activeBudgetId = next.budgets.find((b) => !b.archived)?.id || next.budgets[0].id;
@@ -101,6 +106,7 @@ export const ctx = {
   },
   accountSignedOut() {
     ctx.account = null;
+    ctx.nav = "budget";
     ctx.commit({ ...ctx.state, activeUserId: null }, { undo: false });
   },
   updateBudget(fn, opts = {}) {
@@ -121,6 +127,7 @@ export const ctx = {
     ctx.commit({ ...ctx.state, users }, { undo: false });
   },
   logOut() {
+    ctx.nav = "budget";
     ctx.commit({ ...ctx.state, activeUserId: null }, { undo: false });
   },
   finishSetup(budget) {
@@ -213,7 +220,7 @@ async function paint() {
   try {
     // Settings builds asynchronously; painting it in place would blank the page for a moment and jump the scroll to
     // the top. Repainting the same page builds off-screen, then swaps it in and keeps the scroll position.
-    const stay = ctx.nav === "settings" && lastPaintedNav === "settings" && appRoot.childNodes.length;
+    const stay = ctx.nav === "settings" && lastPaintedNav === "settings" && appRoot.childNodes.length && ctx.state.activeUserId;
     lastPaintedNav = ctx.nav;
     if (!stay) { appRoot.style.minHeight = ""; await paintInner(); return; }
     const y = window.scrollY;
@@ -342,13 +349,16 @@ function bindUndoSwipe(bar) {
 }
 
 async function paintInner() {
+  // Rebuilding an unchanged picker on every sync tick swallowed taps, so the cards on screen stay.
+  const shownPick = ctx.state.pickBudget ? root.querySelector(".gate-pick")?.dataset.key : null;
+  if (shownPick && ctx.account?.token && shownPick === pickerKey(ctx.state, ctx.account) && pickerStep(ctx.state, ctx.account, syncStatus(), true) === "pick") return;
   clear(root);
   const user = (ctx.state.users || []).find((u) => u.userId === ctx.state.activeUserId);
   // An invite link goes straight to Sign in with Google, even on a device that already has a local profile.
   const invite = ctx.account?.token ? null : ctx.pendingInvite;
   if (!user || invite) { ctx.signedOutReason = ctx.account?.signedOutReason || ""; renderIdentity(root, ctx, { invite }); return; }
   if (ctx.state.pickBudget) {
-    const step = ctx.account?.token ? pickerStep(ctx.state, ctx.account, syncStatus()) : "skip";
+    const step = ctx.account?.token ? pickerStep(ctx.state, ctx.account, syncStatus(), !!shownPick) : "skip";
     if (step === "wait") { renderLoading(root); return; }
     if (step === "pick") { renderPicker(root, ctx); return; }
     ctx.state = skipPicker(ctx.state, ctx.account);

@@ -304,6 +304,14 @@ await step("33e-reconcile-add", async () => {
 });
 await page.keyboard.press("Escape");
 await page.keyboard.press("Escape");
+await step("34-sign-out-from-settings", async () => {
+  await page.evaluate(() => { location.hash = "#settings"; });
+  await page.waitForTimeout(400);
+  await page.getByRole("button", { name: "Back to sign in" }).first().click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Back to sign in" }).last().click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Try it on this device" }).waitFor({ timeout: 5000 });
+  if (await page.getByText("Couldn’t open").count()) throw new Error("signing out from Settings showed the error screen");
+});
 
 // First screen and join links, against a stand-in server. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -340,10 +348,12 @@ await pwStep("32-budget-picker", async () => {
     document.getElementById("app").style.display = "none";
     document.body.prepend(host);
     const account = { token: "t", linked: true, me: { householdRole: "owner", access: {}, user: { email: "pat@example.com" } } };
-    renderPicker(host, { state: { budgets }, account, commit() {} });
+    renderPicker(host, { state: { budgets }, account, commit(next) { window.__picked = next.activeBudgetId; } });
     return document.querySelectorAll(".pick-card").length;
   }, two);
   if (count !== 2) throw new Error(`the budget picker shows ${count} budgets, expected 2`);
+  await pw.locator(".pick-card").nth(1).click();
+  if ((await pw.evaluate(() => window.__picked)) !== "b-copy") throw new Error("one click on a budget card didn't open it");
   const wide = await pw.evaluate(() => [...document.querySelectorAll(".pick-card *")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).length);
   if (wide) throw new Error("a budget picker card runs off the screen");
 });
