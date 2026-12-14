@@ -1,0 +1,19 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { goalBadgeInfo } from "../js/goalbadge.js";
+import { getGoalMetrics } from "../js/calc.js";
+
+test("monthly goal: needed this month and progress", () => {
+  const m = getGoalMetrics({ goal: { type: "monthly", target: 300 } }, 100, 100, "2026-12");
+  assert.deepEqual(goalBadgeInfo(m, 100), { need: 200, progress: 1 / 3, complete: false });
+});
+test("savings goal: ring only, no amount", () => {
+  const m = getGoalMetrics({ goal: { type: "savings", target: 1000 } }, 250, 0, "2026-12");
+  const b = goalBadgeInfo(m, 0);
+  assert.equal(b.need, 0); assert.equal(b.savings, true); assert.equal(b.progress, 0.25);
+});
+test("date goal: matches the banner's figure", () => {
+  const m = getGoalMetrics({ goal: { type: "date", target: 120, targetDate: "2027-03" } }, 0, 0, "2026-12");
+  assert.equal(goalBadgeInfo(m, 0).need, 40);
+  assert.equal(goalBadgeInfo(null), null);
+});

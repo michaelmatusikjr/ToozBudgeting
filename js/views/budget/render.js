@@ -6,6 +6,7 @@ import { budgetSnapshot, getGoalMetrics, trailingAvg, catReturned, inflowsOf } f
 import { setAssigned, planClawback, applyClawback, archiveCategory } from "../../mutate.js";
 import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
+import { goalBadgeInfo } from "../../goalbadge.js";
 import { activityClass, availableClass, bindBudgetActionsOnce, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
 import { maybeOpenExpiredGoals, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
@@ -236,6 +237,26 @@ function commitAssigned(ctx, cat, month, val) {
   ctx.updateBudget((b) => setAssigned(b, month, cat.id, val), { op: opAssign(ctx.budget(), cat.id, val) });
 }
 
+/** One style for every goal: a thin progress ring, plus the amount still needed this month (savings goals: ring only). */
+function goalBadgeEl(b) {
+  const r = 6, c = 2 * Math.PI * r;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("class", "goal-ring");
+  svg.setAttribute("aria-hidden", "true");
+  const track = document.createElementNS(ns, "circle");
+  const arc = document.createElementNS(ns, "circle");
+  for (const el of [track, arc]) { el.setAttribute("cx", "8"); el.setAttribute("cy", "8"); el.setAttribute("r", String(r)); }
+  track.setAttribute("class", "goal-ring-track");
+  arc.setAttribute("class", "goal-ring-arc");
+  arc.setAttribute("stroke-dasharray", `${(b.progress * c).toFixed(2)} ${c.toFixed(2)}`);
+  svg.append(track, arc);
+  const label = b.complete ? "Goal met" : b.need > 0.005 ? `Goal needs ${fmt(b.need)} this month` : `Goal ${Math.round(b.progress * 100)}% there`;
+  return h("span", { class: `bud-goal ${b.complete ? "ok" : b.need > 0.005 ? "need" : "prog"}`, "aria-label": label, title: label },
+    svg, b.need > 0.005 ? h("span", { class: "bud-goal-n", text: fmt(b.need) }) : null);
+}
+
 function categoryRow(ctx, cat, snap, month, today) {
   const budget = ctx.budget();
   const budgeted = Number(snap.budgeted[cat.id] || 0);
@@ -298,17 +319,8 @@ function categoryRow(ctx, cat, snap, month, today) {
     ico.addEventListener("mouseleave", hideTip);
     nameCell.append(ico);
   }
-  if (cat.goal?.type && !metrics?.complete) nameCell.append(h("span", { class: "bud-ico", text: "🎯" }));
-  if (metrics?.complete) nameCell.append(h("span", { class: "bud-ico", text: "✅" }));
-  if (metrics?.type === "monthly") {
-    nameCell.append(h("span", { class: `bud-goal-m ${metrics.underfunded ? "warn" : "ok"}`, text: metrics.underfunded ? `⚠️ ${fmt(metrics.needed)}` : "✓" }));
-  }
-  if (metrics?.type === "date" && !metrics.complete) {
-    nameCell.append(h("span", { class: `bud-goal-m ${metrics.onTrack ? "ok" : "warn"}`, text: metrics.onTrack ? "✓" : `⚠️ ${fmt(metrics.monthlyNeeded)}/mo` }));
-  }
-  if (metrics?.type === "savings" && !metrics.complete) {
-    nameCell.append(h("span", { class: "bud-goal-m sav", text: `${Math.round(metrics.progress)}%` }));
-  }
+  const badge = goalBadgeInfo(metrics, budgeted);
+  if (badge) nameCell.append(goalBadgeEl(badge));
   if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
   row.append(nameCell);
 
