@@ -8,7 +8,7 @@
   --bg-2: #EAE7E1; --band: #EAE7E1; --accent: #1A2B4A; --accent-ink: #FFFFFF; --brass: #846834; --brass-ink: #7A5800; --danger-soft: #FDEDEC; --good-soft: #EAF6F0;
   --group-bg: #EAE7E1; --group-bg-reorder: #E4DDF5; --row-reorder: #F3F0FA; --row-divider: #F4F1EB; --soft: #F8F6F2;
   --green-bg: #EAF6F0; --green-border: #A8DFBF; --green-ink: #1A5C36; --amber-bg: #FFF8E7; --amber-ink: #7A5800; --red-bg: #FDEDEC;
-  --zero: #97939d; --zero-group: #87838d; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #cccccc;
+  --zero: #6a6a78; --zero-group: #686774; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #cccccc;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35);
   --shadow: 0 18px 50px rgba(28, 25, 21, 0.08); --btn-shadow: 0 1px 0 rgba(28, 25, 21, 0.05), 0 1px 2px rgba(28, 25, 21, 0.06); --card-shadow: 0 1px 2px rgba(28, 25, 21, 0.05);
   --radius: 16px; --tap: 44px; --font: -apple-system, BlinkMacSystemFont, sans-serif; --display: "Fraunces", Georgia, serif; --tabh: 76px; --kb: 0px; color-scheme: light; --on-good: #ffffff; --on-danger: #ffffff; --on-purple: #ffffff; --on-amber: #ffffff; --on-gold: #ffffff; --navy-ink: #1a2b4a; --on-navy-soft: #babfc9;
@@ -20,7 +20,7 @@
   --bg-2: #EAE7E1; --band: #EAE7E1; --accent: #1A2B4A; --accent-ink: #FFFFFF; --brass: #846834; --brass-ink: #7A5800; --danger-soft: #FDEDEC; --good-soft: #EAF6F0;
   --group-bg: #EAE7E1; --group-bg-reorder: #E4DDF5; --row-reorder: #F3F0FA; --row-divider: #F4F1EB; --soft: #F8F6F2;
   --green-bg: #EAF6F0; --green-border: #A8DFBF; --green-ink: #1A5C36; --amber-bg: #FFF8E7; --amber-ink: #7A5800; --red-bg: #FDEDEC;
-  --zero: #97939d; --zero-group: #87838d; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #cccccc;
+  --zero: #6a6a78; --zero-group: #686774; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #cccccc;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35);
   --shadow: 0 18px 50px rgba(28, 25, 21, 0.08); --btn-shadow: 0 1px 0 rgba(28, 25, 21, 0.05), 0 1px 2px rgba(28, 25, 21, 0.06); --card-shadow: 0 1px 2px rgba(28, 25, 21, 0.05);
   --radius: 16px; --tap: 44px; --font: -apple-system, BlinkMacSystemFont, sans-serif; --display: "Fraunces", Georgia, serif; --tabh: 76px; --kb: 0px; color-scheme: light; --on-good: #ffffff; --on-danger: #ffffff; --on-purple: #ffffff; --on-amber: #ffffff; --on-gold: #ffffff; --navy-ink: #1a2b4a; --on-navy-soft: #babfc9;
@@ -33,7 +33,7 @@
   --navy: #322b24; --good-on-navy: #8ed4ae; --gold: #e0c08a; --purple: #b3a1f5; --amber: #f5b14a; --ink-2: #cfc5b8; --input-bg: #221e1a; --on-navy: #f4eee6;
   --group-bg: #221e1a; --group-bg-reorder: #3d3747; --row-reorder: #2e2931; --row-divider: #2d2a27; --soft: #292622;
   --green-bg: #1e3725; --green-border: #215c37; --green-ink: #8ed4ae; --amber-bg: #473315; --amber-ink: #f5b14a; --red-bg: #3a2420;
-  --zero: #7b746b; --zero-group: #938a80; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
+  --zero: #938c84; --zero-group: #938a80; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35); --on-good: #0d0b09; --on-danger: #0d0b09; --on-purple: #0d0b09; --on-amber: #0d0b09; --on-gold: #0d0b09; --navy-ink: #8fcebb; --on-navy-soft: #c9bfb3;
   --pad-bg: #1c1916; --pad-key-bg: #2c2824; --pad-key-ink: #f4eee6; --pad-back-bg: #3a342c; --pad-back-ink: #f4eee6;
 }
@@ -44,7 +44,7 @@
   --navy: #322b24; --good-on-navy: #8ed4ae; --gold: #e0c08a; --purple: #b3a1f5; --amber: #f5b14a; --ink-2: #cfc5b8; --input-bg: #221e1a; --on-navy: #f4eee6;
   --group-bg: #221e1a; --group-bg-reorder: #3d3747; --row-reorder: #2e2931; --row-divider: #2d2a27; --soft: #292622;
   --green-bg: #1e3725; --green-border: #215c37; --green-ink: #8ed4ae; --amber-bg: #473315; --amber-ink: #f5b14a; --red-bg: #3a2420;
-  --zero: #7b746b; --zero-group: #938a80; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
+  --zero: #938c84; --zero-group: #938a80; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35); --on-good: #0d0b09; --on-danger: #0d0b09; --on-purple: #0d0b09; --on-amber: #0d0b09; --on-gold: #0d0b09; --navy-ink: #8fcebb; --on-navy-soft: #c9bfb3;
   --pad-bg: #1c1916; --pad-key-bg: #2c2824; --pad-key-ink: #f4eee6; --pad-back-bg: #3a342c; --pad-back-ink: #f4eee6;
 }
@@ -54,7 +54,7 @@
   --navy: #1f6b56; --good-on-navy: #bfe6d4; --gold: #8a6232; --purple: #7257d7; --amber: #996007; --ink-2: #5a5248; --input-bg: #fffdf8; --on-navy: #FFFFFF;
   --group-bg: #EAE7E1; --group-bg-reorder: #E4DDF5; --row-reorder: #F3F0FA; --row-divider: #F4F1EB; --soft: #F8F6F2;
   --green-bg: #EAF6F0; --green-border: #A8DFBF; --green-ink: #1A5C36; --amber-bg: #FFF8E7; --amber-ink: #7A5800; --red-bg: #FDEDEC;
-  --zero: #95929c; --zero-group: #87838d; --rta-neg: #ffcdcd; --activity-neg-on-navy: #ffcdcd; --disabled: #cccccc;
+  --zero: #6e6b71; --zero-group: #656167; --rta-neg: #ffcdcd; --activity-neg-on-navy: #ffcdcd; --disabled: #cccccc;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35); --on-navy-soft: #d6e6df; --navy-ink: #1f6b56;
   --pad-bg: #b8b0a4; --pad-key-bg: #d4cfc4; --pad-key-ink: #1c1915; --pad-back-bg: #b8b0a4; --pad-back-ink: #ffffff;
 }
@@ -64,7 +64,7 @@
   --navy: #243446; --good-on-navy: #7dcec0; --gold: #e3a45c; --purple: #b3a1f5; --amber: #f5b14a; --ink-2: #b9c6d6; --input-bg: #17202c; --on-navy: #e8eef6;
   --group-bg: #17202c; --group-bg-reorder: #383c57; --row-reorder: #282f43; --row-divider: #26303b; --soft: #222c37;
   --green-bg: #193c36; --green-border: #1d6043; --green-ink: #7dcec0; --amber-bg: #413926; --amber-ink: #f5b14a; --red-bg: #3a2428;
-  --zero: #697687; --zero-group: #7e8d9f; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
+  --zero: #8793a2; --zero-group: #7e8d9f; --rta-neg: #FF6B6B; --activity-neg-on-navy: #FF9999; --disabled: #555555;
   --scrim: rgba(0,0,0,0.45); --scrim-light: rgba(0,0,0,0.25); --scrim-select: rgba(0,0,0,0.35); --on-good: #0d0b09; --on-danger: #0d0b09; --on-purple: #0d0b09; --on-amber: #0d0b09; --on-gold: #0d0b09; --navy-ink: #e3a45c; --on-navy-soft: #b9c6d6;
   --pad-bg: #15202b; --pad-key-bg: #243446; --pad-key-ink: #e8eef6; --pad-back-bg: #2c3d52; --pad-back-ink: #e8eef6;
 }
@@ -109,7 +109,7 @@ textarea.input { min-height: 88px; resize: vertical; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 .btn.quiet { background: transparent; color: var(--navy-ink); border-color: transparent; }
 .btn.danger { background: var(--danger); color: var(--on-danger); }
-.btn:disabled, .btn[disabled] { background: var(--disabled); color: var(--ink); border-color: transparent; opacity: 0.6; }
+.btn:disabled, .btn[disabled] { background: var(--bg-2); color: var(--muted); border-color: var(--line); opacity: 1; }
 .card { background: var(--surface); border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--line); }
 .row { display: flex; align-items: center; }
 .row.gap { gap: 8px; }
@@ -196,7 +196,7 @@ button.pill { color: var(--ink); }
 .btn-row > .btn:last-child { flex: 1 1 auto; }
 .ico-btn { width: 30px; height: 30px; padding: 0; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; border-radius: 7px; border: 1.5px solid var(--muted); background: none; color: var(--ink-2); font-family: inherit; }
 .ico-btn.on { background: var(--navy); border-color: var(--navy-ink); color: var(--on-navy); }
-.ico-btn:disabled { border-color: var(--line); color: var(--line); cursor: not-allowed; }
+.ico-btn:disabled { border-color: var(--line); color: var(--muted); cursor: not-allowed; }
 .ico-emoji { font-size: 1.05em; line-height: 1; }
 .pad-display { font-size: 2.2rem; text-align: right; font-variant-numeric: tabular-nums; }
 .pad-preview { text-align: right; color: var(--muted); min-height: 1.2em; margin-bottom: 8px; }

@@ -33,6 +33,12 @@ export const fmt = (v) => {
   return n < 0 && a >= 0.005 ? `−$${s}` : `$${s}`;
 };
 
+/** Signed money: "+$5.00" or "−$5.00" (one true minus everywhere). Rounds first, so a tiny remainder shows as "$0.00". */
+export const fmtSigned = (v) => {
+  const n = round2(v);
+  return n > 0 ? `+${fmt(n)}` : n < 0 ? fmt(n) : "$0.00";
+};
+
 export const fmtPlain = (v) => {
   const n = Number(v);
   if (!Number.isFinite(n)) return "";

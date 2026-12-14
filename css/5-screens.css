@@ -224,10 +224,10 @@
 .wiz-welcome .field { text-align: center; }
 .wiz-welcome .field .input, .wiz-welcome .field-label { text-align: center; }
 .wiz .btn.good:disabled, .wiz .btn.good[disabled] {
-  background: var(--disabled);
-  color: var(--ink);
-  border-color: transparent;
-  opacity: 0.6;
+  background: var(--bg-2);
+  color: var(--muted);
+  border-color: var(--line);
+  opacity: 1;
 }
 .gate-signin { text-align: center; }
 .gate-h { font-size: 18px; font-weight: 800; color: var(--navy-ink); margin: 0 0 2px; }

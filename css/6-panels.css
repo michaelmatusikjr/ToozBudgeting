@@ -224,10 +224,10 @@ kbd.sc-key {
 .eg-actions .btn { flex: 1; }
 .eg-err { font-size: 12px; color: var(--danger); margin: -4px 0 12px; }
 .sheet .btn.good:disabled, .sheet .btn.good[disabled] {
-  background: var(--disabled);
-  color: var(--ink);
-  border-color: transparent;
-  opacity: 0.6;
+  background: var(--bg-2);
+  color: var(--muted);
+  border-color: var(--line);
+  opacity: 1;
 }
 
 /* transaction approval */

@@ -1,7 +1,7 @@
 // Budget screen: the month grid, category rows and typing an assigned amount.
 import { h, btn, openSheet, toast, isTouchUi, amountInput, bindContextMenu, btnRow } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
-import { fmt, monthLabel, monthKey, prevMonth } from "../../util.js";
+import { fmt, fmtSigned, monthLabel, monthKey, prevMonth, round2 } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, trailingAvg, catReturned, inflowsOf } from "../../calc.js";
 import { setAssigned, planClawback, applyClawback, archiveCategory } from "../../mutate.js";
 import { openTx } from "../transactions.js";
@@ -159,7 +159,7 @@ export function renderBudget(root, ctx) {
     }
   }
 
-  const actSign = totalActivity < 0 ? "+" : "-";
+  const actNet = round2(-totalActivity);
   const totals = h("div", { class: "bud-totals" },
     h("div", { class: "bud-totals-row" },
       h("div", { class: "bud-tot" },
@@ -168,7 +168,7 @@ export function renderBudget(root, ctx) {
       ),
       showAct ? h("div", { class: "bud-tot mid" },
         h("span", { class: "bud-tot-k", text: "Activity " }),
-        h("span", { class: `bud-tot-n ${totalActivity < 0 ? "in" : "out"}`, text: `${actSign}${fmt(Math.abs(totalActivity))}` }),
+        h("span", { class: `bud-tot-n ${actNet > 0 ? "in" : actNet < 0 ? "out" : "zero"}`, text: fmtSigned(actNet) }),
       ) : null,
       h("div", { class: "bud-tot end" },
         h("span", { class: "bud-tot-k", text: "Available " }),

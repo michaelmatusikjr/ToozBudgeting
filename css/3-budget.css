@@ -286,6 +286,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .bud-tot-n { font-size: 12px; font-weight: 700; }
 .bud-tot-n.in { color: var(--good-on-navy); }
 .bud-tot-n.out { color: var(--activity-neg-on-navy); }
+.bud-tot-n.zero { color: inherit; opacity: .85; }
 @media (min-width: 960px) {
   .bud-view { margin: 0 -32px; }
   .bud-totals { bottom: 0; }
@@ -427,7 +428,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
   box-shadow: none !important;
   border-radius: 0;
 }
-.bud-amt.zero { color: var(--zero); }
+.bud-amt.zero { color: var(--zero); font-weight: 400; }
 .bud-act {
   font-size: 12px;
   background: none;
@@ -438,7 +439,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 }
 .bud-act.neg { color: var(--danger); }
 .bud-act.pos { color: var(--good); }
-.bud-act.zero { color: var(--zero); }
+.bud-act.zero { color: var(--zero); font-weight: 400; }
 .bud-act[type="button"] { cursor: pointer; }
 .bud-avail {
   font-size: 12px;
@@ -452,7 +453,7 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 }
 .bud-avail.neg { color: var(--danger); }
 .bud-avail.pos { color: var(--good); }
-.bud-avail.zero { color: var(--zero); font-weight: 700; }
+.bud-avail.zero { color: var(--zero); font-weight: 500; }
 .bud-avail[type="button"] { cursor: pointer; }
 .bud-hint {
   padding: 6px 12px 9px 12px;

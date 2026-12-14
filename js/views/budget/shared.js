@@ -2,7 +2,7 @@
 import { h, openSheet, field, textInput, isTouchUi, btnRow } from "../../ui.js";
 import { deviceGet } from "../../store.js";
 import { bindActionMenu, DEFAULT_SIDE } from "../../actionMenu.js";
-import { fmt } from "../../util.js";
+import { fmt, fmtSigned } from "../../util.js";
 import { getGoalMetrics } from "../../calc.js";
 import { addGroup, placeGroup, placeCategory } from "../../mutate.js";
 import { applyTxNav } from "../transactions.js";
@@ -174,9 +174,7 @@ function monthDateRange(mk) {
 }
 
 export function fmtActivity(activity) {
-  const n = Number(activity) || 0;
-  const sign = n > 0 ? "-" : n < 0 ? "+" : "";
-  return sign + fmt(Math.abs(n));
+  return fmtSigned(-(Number(activity) || 0));
 }
 
 export function activityClass(activity) {

@@ -21,7 +21,7 @@ function svgEl(tag, attrs = {}, ...kids) {
 function axisMoney(v) {
   const n = Math.round(v);
   const s = Math.abs(n).toLocaleString("en-US");
-  return (n < 0 ? "-$" : "$") + s;
+  return (n < 0 ? "−$" : "$") + s;
 }
 
 function budgetHistoryData(budget, today = monthKey()) {
