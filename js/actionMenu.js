@@ -90,16 +90,19 @@ export function actionFab({ side = DEFAULT_SIDE, getItems }) {
     }
     if (press.slid) current?.hover(e.clientX, e.clientY);
   });
+  // A tap opens on click, not pointerup: the click that follows a tap would otherwise land on the × and close it.
+  let quietUntil = 0;
   fab.addEventListener("pointerup", () => {
     if (!press) return;
     const slid = press.slid;
     press = null;
-    if (slid) current?.release();
-    else if (current) closeActionMenu();
-    else open();
+    if (slid) { quietUntil = performance.now() + 500; current?.release(); }
   });
   fab.addEventListener("pointercancel", () => { press = null; });
-  // Enter or Space: a click with no pointer before it.
-  fab.addEventListener("click", (e) => { if (e.detail === 0 && !current) open()?.focusFirst(); });
+  fab.addEventListener("click", (e) => {
+    if (performance.now() < quietUntil || current) return;
+    const menu = open();
+    if (e.detail === 0) menu?.focusFirst();
+  });
   return fab;
 }
