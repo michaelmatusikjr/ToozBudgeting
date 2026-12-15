@@ -276,6 +276,11 @@ await step("29e-payees-select", async () => {
 await step("30-tx-select", async () => {
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "#transactions"; });
+  // The sample's open rows all sit in Not cleared yet, which starts closed.
+  const head = page.locator(".tx-unclr-head");
+  await head.waitFor({ timeout: 3000 });
+  if ((await head.getAttribute("aria-expanded")) !== "false") throw new Error("Not cleared yet starts open");
+  await head.click();
   await page.locator(".tx-list > .tx").nth(3).waitFor({ timeout: 3000 });
   const row = page.locator(".tx-list > .tx").nth(3);
   await row.click({ button: "right" });
@@ -455,22 +460,23 @@ await step("33c-overrun-not-now", async () => {
   await page.locator(".notif-close").click();
   if (left) throw new Error("Not now didn't hide the alert");
 });
-await step("33d-not-cleared-collapsed", async () => {
+await step("34a-not-cleared-collapsed", async () => {
   await page.evaluate(() => { location.hash = "#transactions"; });
   await page.waitForTimeout(500);
   const sec = page.locator(".tx-unclr-sec");
   await sec.waitFor({ timeout: 3000 });
-  if (await sec.locator(".tx").count()) throw new Error("Not cleared yet starts open");
+  if ((await page.locator(".tx-unclr-head").getAttribute("aria-expanded")) === "true") await page.locator(".tx-unclr-head").click();
+  if (await sec.locator(".tx").count()) throw new Error("Not cleared yet doesn't close");
   const n = Number(await sec.locator(".tx-unclr-count").innerText());
   if (!(n >= 2)) throw new Error(`Not cleared yet counts ${n}`);
   if (await page.locator('.tx-list > .tx[data-txid="smoke-merged"]').count()) throw new Error("an uncleared row also shows in the main list");
 });
-await step("33e-not-cleared-open", async () => {
+await step("34b-not-cleared-open", async () => {
   await page.locator(".tx-unclr-head").click();
   await page.locator('.tx-unclr-sec .tx[data-txid="smoke-merged"] .tx-pend').waitFor({ timeout: 3000 });
   if (!(await page.locator('.tx-unclr-sec .tx[data-txid="smoke-wa-typed"] .tx-unclr-dot').count())) throw new Error("a typed uncleared entry has no uncleared mark");
 });
-await step("33f-merged-from", async () => {
+await step("34c-merged-from", async () => {
   await page.evaluate(async () => {
     const [{ ctx }, { openTxDetails }] = await Promise.all([import("./js/app.js"), import("./js/views/txDetails.js")]);
     openTxDetails(ctx, ctx.budget().transactions.find((t) => t.id === "smoke-merged"));
@@ -480,14 +486,14 @@ await step("33f-merged-from", async () => {
   if (!/Your entry[\s\S]*\$20\.00[\s\S]*The bank’s version[\s\S]*\$21\.50[\s\S]*Pending/.test(text)) throw new Error(`Merged from reads: ${text.replace(/\s+/g, " ").slice(0, 200)}`);
 });
 await page.keyboard.press("Escape");
-await step("33g-wrong-account-alert", async () => {
+await step("34d-wrong-account-alert", async () => {
   await page.waitForTimeout(300);
   await page.locator(".hdr-bell").click();
   await page.getByText("Smoke Grocer · $100.00 may be on the wrong account").click({ timeout: 3000 });
   await page.getByRole("button", { name: "Review the match" }).click({ timeout: 3000 });
   await page.getByText("On the wrong account?").waitFor({ timeout: 3000 });
 });
-await step("33h-wrong-account-merged", async () => {
+await step("34e-wrong-account-merged", async () => {
   await page.getByRole("button", { name: "Merge", exact: true }).click();
   await page.waitForTimeout(400);
   const left = await page.evaluate(async () => {
