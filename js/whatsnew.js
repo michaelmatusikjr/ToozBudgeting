@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.28.2",
-    slides: [
-      {
-        title: "Review the target.",
-        body: "On a \"ran over 3 months in a row\" alert, the button now reads Review the target. It opens the same sheet, where you can raise the target, keep it, or choose Not now.",
-      },
-    ],
-  },
-  {
     version: "1.28.3",
     slides: [
       {
@@ -95,6 +86,19 @@ const RELEASES = [
       {
         title: "The Move button stays put.",
         body: "On Fund goals, Cover overspending and the one-goal sheet, the total and the Move button now stay at the bottom while the lists above them scroll.",
+      },
+    ],
+  },
+  {
+    version: "1.33.0",
+    slides: [
+      {
+        title: "Works offline.",
+        body: "The app now opens with no connection, or on a weak one, from the copy on this phone. Changes you make offline are saved here and sent to your household when you're back online. A small line under the header says when you're offline and how many changes are waiting.",
+      },
+      {
+        title: "Plain notes when something needs internet.",
+        body: "Bank connections, bank pulls and signing in say so when you're offline. Activity shows the last copy it saved. Signing out warns you if some changes haven't been sent yet.",
       },
     ],
   },
