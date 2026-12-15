@@ -9,6 +9,7 @@ import { deviceGet, deviceSet } from "./store.js";
 import { b64urlToBytes } from "./util.js";
 import { isIOS, isStandalone } from "./pwa.js";
 import { api, account } from "./account.js";
+import { friendlyError } from "./friendly.js";
 
 /** The retired reminder push server; only used to unregister old devices. */
 const OLD_SERVER = "https://toozbudgeting-push.michael-matusik-jr.workers.dev";
@@ -41,7 +42,7 @@ function plain(e) {
   const m = String(e?.message || e || "");
   if (e?.status === 0) return navigator.onLine ? "Can’t reach the server" : "You’re offline";
   if (e?.status === 503) return "Notifications aren’t set up on the server yet. Try again later.";
-  return m.replace(/\s*\([A-Z_0-9]+\)$/, "") || "Something went wrong";
+  return friendlyError(e);
 }
 
 /** Turn on: permission, a push subscription with the server's key, and the server sign-up. */

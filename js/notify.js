@@ -5,6 +5,7 @@ import { overspentMonths, staleReconcile, ccMismatches, moneyCheck, available } 
 import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js";
 import { overrunCategories } from "./overrun.js";
 import { wrongAccountPairs } from "./bankmerge.js";
+import { friendlyDate } from "./friendly.js";
 
 const timers = new Set();
 
@@ -62,7 +63,7 @@ function pendingFuzzyDuplicates(budget) {
 
 function dateLabel(date) {
   if (!date) return "";
-  return new Date(date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return friendlyDate(date);
 }
 
 

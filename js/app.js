@@ -253,7 +253,7 @@ function showRescue(err) {
   root.append(h("main", { class: "gate" },
     h("h1", { text: "Couldn’t open" }),
     h("p", { class: "lede", text: "This budget made the app quit. Reset removes it from this device only." }),
-    h("p", { class: "hint", text: err?.message || "Something in the saved budget failed." }),
+    h("p", { class: "hint", text: "Something in the saved budget failed. Reset to start fresh on this device." }),
     btn("Reset this device", { block: true, onClick: () => ctx.reset() }),
   ));
 }

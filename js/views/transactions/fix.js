@@ -6,6 +6,7 @@ import { isLocked, setTxCategory, categoryCanChange, updateTransaction, resolveD
 import { opApprove, opCategorize } from "../../op.js";
 import { needsAttention } from "./filters.js";
 import { FIXED_CATEGORY, amountLabel, availableIn, categorySelect, catOptionsForAccount, withAvailable } from "./fields.js";
+import { friendlyDate } from "../../friendly.js";
 
 function liveDuplicatePairs(budget) {
   return (budget.pendingDuplicates || []).filter((p) => budget.transactions.some((t) => t.id === p.newTxId) && budget.transactions.some((t) => t.id === p.existingTxId));
@@ -85,7 +86,7 @@ export function openDupes(ctx) {
 
 function fixDateLabel(date) {
   if (!date) return "";
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return friendlyDate(date);
 }
 
 function fixAccountSelect(budget, tx) {

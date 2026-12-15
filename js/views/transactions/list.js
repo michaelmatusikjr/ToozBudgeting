@@ -16,6 +16,7 @@ import { openTxFilters } from "./filtersheet.js";
 import { openDupes, openFixTransactions } from "./fix.js";
 import { selectionBar } from "./selbar.js";
 import { art } from "../../art.js";
+import { friendlyDate } from "../../friendly.js";
 
 export function renderTransactions(root, ctx) {
   const budget = ctx.budget();
@@ -272,7 +273,7 @@ function monthRangeSafe(k) {
 
 function shortTxDate(date) {
   if (!date) return "";
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return friendlyDate(date);
 }
 
 /**

@@ -8,6 +8,7 @@ import { fmt } from "../util.js";
 import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js";
 import { activityEmoji } from "../activityfmt.js";
 import { moveEntryOf, moveRows } from "../movelog.js";
+import { friendlyDate, friendlyError } from "../friendly.js";
 
 const ACTIONS = [
   ["", "All actions"],
@@ -134,7 +135,7 @@ export function openActivity(ctx, scope) {
         } catch (e) {
           const offline = e.status === 0 || e.code === "OFFLINE" || /offline|connection/i.test(e.message || "");
           if (offline && !append) { await offlineCopy(); return; }
-          host.replaceChildren(h("p", { class: "error", text: offline ? "Activity needs a connection." : e.message }));
+          host.replaceChildren(h("p", { class: "error", text: offline ? "Activity needs a connection." : friendlyError(e) }));
           return;
         }
         render();
@@ -191,7 +192,7 @@ export function openActivity(ctx, scope) {
               void _b;
               const { blob, filename } = await downloadActivityCsv(one.id, q);
               triggerDownload(blob, filename);
-            } catch (e) { toast(e.message); }
+            } catch (e) { toast(friendlyError(e)); }
           } }));
         }
         if (savedAt) kids.push(h("p", { class: "hint", text: `You’re offline. This is the activity from ${activityWhen(savedAt)}.` }));

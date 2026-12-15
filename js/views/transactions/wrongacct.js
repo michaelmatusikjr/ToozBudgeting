@@ -5,8 +5,9 @@ import { displayName } from "../../payees.js";
 import { namer, signedAmount } from "../../txInfo.js";
 import { wrongAccountPairs, mergeWrongAccount, keepSeparate } from "../../bankmerge.js";
 import { undoToast } from "../budget/move.js";
+import { friendlyDate } from "../../friendly.js";
 
-const day = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "—");
+const day = (d) => (d ? friendlyDate(d) : "—");
 
 function side(budget, heading, tx, extra) {
   const n = namer(budget);

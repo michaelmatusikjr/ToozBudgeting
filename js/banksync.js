@@ -11,6 +11,7 @@ import { applyBankBatch, rememberBankAccounts, sumStats, statsLine, heldByAccoun
 import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js";
 import { opBankImport } from "./op.js";
 import { syncNow } from "./sync.js";
+import { friendlyError } from "./friendly.js";
 
 export const BANK_DEFAULTS = { serverUrl: SERVER_DEFAULT };
 export const PLAID_LINK_SRC = "https://cdn.plaid.com/link/v2/stable/link-initialize.js";
@@ -298,8 +299,8 @@ export function pendingOAuth() {
 
 export function plainBankError(e) {
   const m = String(e?.message || e || "");
-  if (e?.status === 0) return m;
+  if (e?.status === 0) return friendlyError(e);
   if (e?.data?.code === "SIGNED_OUT") return "Sign in with Google in Settings to use bank sync.";
   if (/Origin not allowed/.test(m)) return "The bank sync server doesn’t allow this app’s address yet.";
-  return m || "Something went wrong";
+  return friendlyError(e);
 }

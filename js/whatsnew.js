@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.34.1",
-    slides: [
-      {
-        title: "First steps show up after setup.",
-        body: "A budget you make with setup now opens with the First steps list, as the last setup screen promises: assign your money, add a transaction and set a goal. It goes away once all three are done, or when you hide it.",
-      },
-    ],
-  },
-  {
     version: "1.35.0",
     slides: [
       {
@@ -107,6 +98,19 @@ const RELEASES = [
       {
         title: "Ready to Assign, with its amount.",
         body: "When you pick a category for a transaction, a split, an import or several selected transactions, the Ready to Assign row now shows how much is ready to assign, like the categories below it.",
+      },
+    ],
+  },
+  {
+    version: "1.42.0",
+    slides: [
+      {
+        title: "Dates read the way you say them.",
+        body: "Transactions, alerts and the transaction details now say Today, Yesterday, or a day like Mon, Dec 14, and add the year only when it isn't this year.",
+      },
+      {
+        title: "Errors say what to do.",
+        body: "When something fails, you now get a short sentence about what happened and what to try, like \"You're offline. Your changes are saved here and will sync when you're back online.\", instead of a technical message.",
       },
     ],
   },

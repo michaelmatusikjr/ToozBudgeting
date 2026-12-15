@@ -3,6 +3,7 @@ import { h, artLabel, field, textInput, btn, toast, openAmountPad } from "../../
 import { toTitleCase, uid, fmt, monthKey } from "../../util.js";
 import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../../mutate.js";
 import { importData } from "../../store.js";
+import { friendlyError } from "../../friendly.js";
 
 function isBackup(parsed) {
   return !!(parsed && (Array.isArray(parsed.budgets) || Array.isArray(parsed.data?.budgets)));
@@ -129,7 +130,7 @@ export function renderWizard(root, ctx) {
       ctx.restore(importData(parsed));
       toast("Backup restored");
     } catch (e) {
-      draft.importErr = e.message || "Couldn't read that file — make sure it's a ToozBudgeting backup (.json).";
+      draft.importErr = friendlyError(e, "That file couldn’t be read. Make sure it’s a ToozBudgeting backup (.json).");
       paint();
     }
   };

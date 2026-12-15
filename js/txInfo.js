@@ -3,6 +3,7 @@ import { fmt, RTA } from "./util.js";
 import { displayName } from "./payees.js";
 import { isLocked } from "./mutate.js";
 import { needsApproval } from "./notify.js";
+import { friendlyDate } from "./friendly.js";
 
 export const TYPE_LABEL = { expense: "Spending", income: "Income", transfer: "Transfer", payment: "Card payment", adjustment: "Balance adjustment" };
 
@@ -11,7 +12,7 @@ const pretty = (code) => String(code || "").toLowerCase().split("_").map((w) => 
 function longDate(date) {
   if (!date) return "—";
   const d = new Date(`${date}T12:00:00`);
-  return Number.isNaN(d.getTime()) ? String(date) : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  return Number.isNaN(d.getTime()) ? String(date) : friendlyDate(date);
 }
 
 /** Names used for accounts, cards and categories in this budget. */

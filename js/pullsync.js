@@ -2,6 +2,7 @@
 import { h, toast } from "./ui.js";
 import { syncNow } from "./sync.js";
 import { bankAccess, requestSync, pullBank, plainBankError } from "./banksync.js";
+import { friendlyError } from "./friendly.js";
 
 const ARM = 64; // px, after resistance
 const MAX = 96;
@@ -19,7 +20,7 @@ async function syncInner(ctx) {
   try {
     const r = await syncNow(ctx);
     if (r?.changed) lines.push("Updates from your household are in.");
-  } catch (e) { lines.push(e.message || "Couldn’t sync with your household."); }
+  } catch (e) { lines.push(friendlyError(e, "Couldn’t sync with your household.")); }
   if ((await bankAccess()).canApply && ctx.budget()) {
     try {
       const res = await requestSync();
