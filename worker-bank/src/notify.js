@@ -106,8 +106,8 @@ function dayKey(at, days) {
 }
 
 /**
- * The transactions in a sync worth a notification: new, posted, and recent. Pending ones are skipped because the app
- * imports posted transactions by default; a posted one that replaces a pending one notifies once, when it posts.
+ * The transactions in a sync worth a notification: new, posted, and recent. Pending ones are skipped so each charge
+ * notifies once, when it posts (a posted one that replaces a pending one included).
  */
 export function notifiable(added, at = now()) {
   const since = dayKey(at, RECENT_DAYS);

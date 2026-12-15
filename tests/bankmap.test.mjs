@@ -30,11 +30,26 @@ const T = (id, account_id, amount, extra = {}) => ({
 const batch = (parts) => ({ v: 1, itemId: "item-usaa", institution: "USAA", accounts: [], added: [], modified: [], removed: [], ...parts });
 const tx = (b, plaidId) => findBankTx(b, plaidId);
 
-test("defaults: cutover 2026-11-27, posted only", () => {
+test("defaults: cutover 2026-11-27, pending included", () => {
   const { b } = fixture();
   assert.equal(BANK_CUTOVER_DEFAULT, "2026-11-27");
   assert.equal(bankSettings(b).cutover, "2026-11-27");
-  assert.equal(bankSettings(b).includePending, false);
+  assert.equal(bankSettings(b).includePending, true);
+});
+
+test("pending: the old saved includePending false (from the old default) reads as on; turning it off sticks", () => {
+  const { b } = fixture();
+  const old = { ...b, bankLinks: { accounts: {}, cutover: "2026-11-27", includePending: false } };
+  assert.equal(bankSettings(old).includePending, true);
+  const off = setBankSettings(old, { includePending: false });
+  assert.equal(off.bankLinks.skipPending, true);
+  assert.equal("includePending" in off.bankLinks, false);
+  assert.equal(bankSettings(off).includePending, false);
+  const stillOff = setBankSettings(off, { cutover: "2026-12-01" });
+  assert.equal(bankSettings(stillOff).includePending, false, "other changes keep the off choice");
+  const on = setBankSettings(stillOff, { includePending: true });
+  assert.equal(bankSettings(on).includePending, true);
+  assert.equal("skipPending" in on.bankLinks, false);
 });
 
 test("a purchase on checking becomes an expense with a budget-scoped plaid- id", () => {
@@ -159,7 +174,7 @@ test("dedup: a hand-entered transaction is matched instead of doubled", () => {
 
 test("cutover and pending are respected", () => {
   const { b } = fixture();
-  const r = applyBankBatch(b, batch({ added: [
+  const r = applyBankBatch(setBankSettings(b, { includePending: false }), batch({ added: [
     T("old", "p-chk", 9, { date: "2026-11-20" }),
     T("pend", "p-chk", 9, { pending: true }),
     T("ok", "p-chk", 9, { date: "2026-11-27" }),

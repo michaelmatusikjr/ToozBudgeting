@@ -99,7 +99,7 @@ async function paint(ctx, host, repaint, sheet) {
     field("Bring in transactions from", cut),
     h("label", { class: "choice" }, pend, h("span", {},
       h("strong", { text: "Include pending transactions" }),
-      h("span", { class: "hint", text: "Off: only posted ones. On: pending ones show up early and update when they post." }),
+      h("span", { class: "hint", text: "On: pending ones show up early and update when they post. Off: only posted ones." }),
     )),
   );
   kids.push(h("p", { class: "hint", text: s.lastPull ? `Last checked ${formatTime(s.lastPull)}. Bank sync also checks when the app opens and when you pull down from the top of a page (↻ at the top on a computer). The server checks twice a day.` : "Bank sync checks when the app opens and when you pull down from the top of a page (↻ at the top on a computer). The server checks twice a day." }));

@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.28.3",
-    slides: [
-      {
-        title: "Bank sync fixes.",
-        body: "Transactions waiting for an account choice now show which bank account they came from, even when the bank no longer shares that account, so you can pick where they go or choose Don't bring these in. Account and card names keep their emoji in every dropdown.",
-      },
-    ],
-  },
-  {
     version: "1.28.4",
     slides: [
       {
@@ -99,6 +90,15 @@ const RELEASES = [
       {
         title: "Plain notes when something needs internet.",
         body: "Bank connections, bank pulls and signing in say so when you're offline. Activity shows the last copy it saved. Signing out warns you if some changes haven't been sent yet.",
+      },
+    ],
+  },
+  {
+    version: "1.34.0",
+    slides: [
+      {
+        title: "Pending charges come in on their own.",
+        body: "Bank sync now brings in pending charges from the start, so you see them early and they update when they post. You don't need to turn anything on. If you had turned Include pending transactions off on purpose, it's back on, and you can turn it off again in Settings, Bank sync.",
       },
     ],
   },

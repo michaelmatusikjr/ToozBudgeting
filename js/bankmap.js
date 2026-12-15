@@ -17,19 +17,19 @@ export const BANK_CUTOVER_DEFAULT = "2026-11-27";
  */
 export const bankTxId = (plaidId, budgetId) => (budgetId ? `plaid-${budgetId}-${plaidId}` : "plaid-" + plaidId);
 
-/** The budget's bank settings with defaults filled in. */
+/** Settings with defaults. Pending is on unless skipPending; old includePending is ignored (its default false was saved everywhere). */
 export function bankSettings(budget) {
   const b = budget?.bankLinks || {};
   return {
     accounts: b.accounts || {},
     cutover: /^\d{4}-\d{2}-\d{2}$/.test(b.cutover || "") ? b.cutover : BANK_CUTOVER_DEFAULT,
-    includePending: !!b.includePending,
+    includePending: !b.skipPending,
   };
 }
 
 export function setBankSettings(budget, patch) {
-  const cur = bankSettings(budget);
-  return touch(budget, { bankLinks: { ...cur, ...patch } });
+  const { includePending, ...cur } = { ...bankSettings(budget), ...patch };
+  return touch(budget, { bankLinks: { ...cur, ...(includePending ? {} : { skipPending: true }) } });
 }
 
 /** Point a bank account at an app account or card id, or "skip", or "" to decide later. */

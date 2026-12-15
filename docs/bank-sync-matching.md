@@ -10,7 +10,7 @@ All in `js/bankmap.js` (`applyBankBatch`). Tests: `tests/bankmap.test.mjs`, `tes
 
 The sync line counts swaps and names one amount change ("Newk's changed from $50.00 to $58.40"), or counts several.
 
-Pending charges come in only when Include pending is on in Bank settings (off in both live budgets on Dec 14).
+Pending charges come in unless an owner turns Include pending off in Bank settings (stored as `bankLinks.skipPending`). The old `includePending` field is ignored: the old default saved `false` into every budget, so a deliberate off couldn't be told apart and all budgets read as on.
 
 ## Log
 - Dec 14, 1.21.0: pending swap without a bank link, typed-in charges matched at a new amount.
@@ -20,3 +20,4 @@ Pending charges come in only when Include pending is on in Bank settings (off in
 - Bank sync lists only the accounts Plaid shares now. An account the bank stopped sharing (for example after a reconnect with fewer accounts ticked) could still have older transactions waiting with no dropdown, so they waited forever. Such accounts now get a row under their bank, from the names kept in `bankLinks`, while they have waiting transactions. Picking any choice, Don't bring these in included, pulls again.
 - 1.29.1: every remembered account of a connected bank stays listed, even with nothing waiting, so a Don't bring these in choice can be changed later.
 - Option text: `h(..., { text })` turns a leading emoji from the app's icon list (💳, 🎯, …) into a drawing, and in `<option>` drops it. User-named things in dropdowns use `{ plain }`, which keeps the name as typed.
+- Dec 15, 1.34.0: pending charges on by default (Mickey). Charges skipped while it was off were acked and won't come back; no back-fill (Mickey declined).
