@@ -4,6 +4,13 @@ A full look at every screen and workflow on a phone-sized touch screen and a des
 
 Rule from Mickey: no emoji anywhere in the UI.
 
+## Pick up here (next session, as of Dec 15, live 1.41.0)
+- Items 1–6 are done and released (below). **Next: "plain wording for errors and dates"**, the first item under Still to go, then down that list in order.
+- How Mickey works this list: one item at a time. For each, give 2–3 options (a few sentences each: how it looks and feels, risk and cost), recommend one, and show a mockup board when it's about looks; he picks, then build, check in a browser, release (CLAUDE.md › Release; standing OK for app releases). He may ask to see options side by side or opened (like a dropdown expanded): show all of them on the same screen and state.
+- Mockups: run the real app from a small Node static server with Playwright (390×844, touch, deviceScaleFactor 2), continue as Guest, restore `buildSampleBudget()` from `tests/fixtures/sampleBudget.mjs`, inject CSS or small DOM changes per option, screenshot, and join with `montage -label`. Scripts go in the session scratchpad, not the repo. Chromium can't draw iPhone-native controls; say when a picture approximates one.
+- Open questions for Mickey: should the Ready to Assign row in a transaction's Category list show its amount too? Did 1.40.1/1.41.0 check out on his iPhone (dropdowns open only the app's list, and closing it opens nothing else)?
+- Another session also releases to `main` (bank sync work, 1.39.0). Fetch before releasing; if `main` moved, merge it, take the next version number and re-run the checks.
+
 ## Done
 - **1. First steps after setup (1.34.1).** Bug: the card never showed. Option A (just fix it). Notes in `docs/ui-review-fixes.md`.
 - **2. Typeface (1.35.0).** Option B, "signature": the phone's own font for everything, Fraunces (one weight, 600) only for the big moments: Ready to Assign, the month and page title in the header, total cash balance, sheet titles, sign-in and setup headings, the category sheet's figures. Same-width digits app-wide. All of it lives in `css/type.css`, loaded last. Source Sans was shipped but never used, so its files and `@font-face` rules were removed.
