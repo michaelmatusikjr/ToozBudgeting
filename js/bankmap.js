@@ -8,6 +8,7 @@
 import { toTitleCase, isCard, isBank, ccPayCat, makePayFrom, RTA, dateDiffDays, round2 } from "./util.js";
 import { addTransaction, updateTransaction, deleteTransactions, isLocked, touch } from "./mutate.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "./payees.js";
+import { mergeNote } from "./bankmerge.js";
 
 export const BANK_CUTOVER_DEFAULT = "2026-11-27";
 /**
@@ -244,6 +245,10 @@ const bankFields = (t) => () => ({
   bankPfc: t.pfc?.primary || null,
   ...(t.pending ? {} : { cleared: true }),
 });
+const mergeFields = (b, tx, t) => {
+  const note = mergeNote(b, tx, { name: payeeFromPlaid(t), amount: t.amount, date: t.date, pending: t.pending, plaidAccountId: t.account_id });
+  return () => ({ ...bankFields(t)(), ...note });
+};
 
 /** Build the addTransaction form for one Plaid transaction. */
 export function formFor(budget, target, t, batchCardSide = []) {
@@ -326,15 +331,16 @@ export function applyBankBatch(budget, batch, opts = {}) {
     const prev = linked?.bankPending ? linked : (!linked ? findPendingMatch(b, r.target.id, r.t) : null);
     if (!prev || prev.type === "transfer") { rest.push(r); continue; }
     if (isLocked(b, prev)) {
-      b = annotate(b, [prev.id], bankFields(r.t));
+      b = annotate(b, [prev.id], mergeFields(b, prev, r.t));
       stats.locked++;
       continue;
     }
     const amount = amountFor(prev, r.t);
     const was = Math.abs(Number(prev.amount) || 0);
     if (round2(Math.abs(amount)) !== round2(was)) stats.changes.push({ payee: prev.payee, from: was, to: Math.abs(amount) });
+    const fields = mergeFields(b, prev, r.t);
     b = updateTransaction(b, prev.id, { date: r.t.date, amount });
-    b = annotate(b, [prev.id], bankFields(r.t));
+    b = annotate(b, [prev.id], fields);
     stats.updated++;
     stats.replaced++;
   }
@@ -365,7 +371,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
     const manual = findManualMatch(b, target.id, t, claimed);
     if (manual) {
       claimed.add(manual.id);
-      b = annotate(b, [manual.id], bankFields(t));
+      b = annotate(b, [manual.id], mergeFields(b, manual, t));
       stats.matched++;
       continue;
     }
@@ -375,8 +381,9 @@ export function applyBankBatch(budget, batch, opts = {}) {
       const amount = amountFor(typed, t);
       const was = Math.abs(Number(typed.amount) || 0);
       stats.changes.push({ payee: typed.payee, from: was, to: Math.abs(amount) });
+      const fields = mergeFields(b, typed, t);
       b = updateTransaction(b, typed.id, { date: t.date, amount });
-      b = annotate(b, [typed.id], bankFields(t));
+      b = annotate(b, [typed.id], fields);
       stats.matched++;
       continue;
     }
@@ -415,8 +422,9 @@ export function applyBankBatch(budget, batch, opts = {}) {
     const patch = { date: t.date, amount: amountFor(tx, t) };
     const fresh = payeeFromPlaid(t);
     if (tx.originalPayee === tx.bankName && tx.payee === tx.bankName && fresh !== tx.bankName) patch.payee = fresh;
+    const fields = mergeFields(b, tx, t);
     b = updateTransaction(b, tx.id, patch);
-    b = annotate(b, [tx.id], bankFields(t));
+    b = annotate(b, [tx.id], fields);
     stats.updated++;
   }
 

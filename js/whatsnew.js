@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.31.0",
-    slides: [
-      {
-        title: "Pull down to sync.",
-        body: "On your phone, pull down from the top of any page to sync your household's budget and check your bank for new transactions. A round arrow shows as you pull; let go once it turns dark. On a computer, click the sync button at the top. The two Sync now buttons in Settings are gone. The app still syncs by itself every minute and checks the bank when it opens.",
-      },
-    ],
-  },
-  {
     version: "1.32.0",
     slides: [
       {
@@ -115,6 +106,19 @@ const RELEASES = [
       {
         title: "Drawings, not emoji.",
         body: "The last emoji and symbol characters in the app are gone. Checks, close buttons, folder arrows, undo and redo, reorder and the keypad's delete key are now line drawings in the app's own style, so they look the same on every phone and computer. Confirm boxes now have just their two buttons, with no extra close button in the corner.",
+      },
+    ],
+  },
+  {
+    version: "1.39.0",
+    slides: [
+      {
+        title: "Not cleared yet, on top.",
+        body: "Transactions opens with a shaded Not cleared yet section, closed, with a count. Tap it to see what you typed in that the bank hasn't confirmed and the bank's pending charges. A charge you typed in shows a small hollow circle; once the bank's pending version matches it, an hourglass takes its place. When it posts, it clears and moves down into the list.",
+      },
+      {
+        title: "See both sides of a merge, and fix the wrong account.",
+        body: "When the bank's charge merges into one you typed in, View details now shows Merged from: your entry (who entered it, account, amount and date) and the bank's version. Merges made before this update don't have your original amount and date. And if you typed a charge on the wrong account, say $100 on Cash that your card then reports, the bell offers to move it to the card and merge them, or keep them separate.",
       },
     ],
   },

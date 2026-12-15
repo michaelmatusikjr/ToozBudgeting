@@ -15,6 +15,7 @@ import { openImport } from "./import.js";
 import { openTxFilters } from "./filtersheet.js";
 import { openDupes, openFixTransactions } from "./fix.js";
 import { selectionBar } from "./selbar.js";
+import { art } from "../../art.js";
 
 export function renderTransactions(root, ctx) {
   const budget = ctx.budget();
@@ -206,6 +207,10 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
       h("span", { class: "notice-go", text: "Review" }),
     ));
   }
+  // Not cleared yet: typed-in entries the bank hasn't confirmed and pending bank charges, in their own section on top.
+  const waiting = rows.filter((tx) => !tx.cleared && tx.subtype !== "starting_balance" && !isLocked(budget, tx));
+  const settled = waiting.length ? rows.filter((tx) => !waiting.includes(tx)) : rows;
+  if (waiting.length) root.append(notClearedSection(ctx, waiting, selected));
   const list = h("div", { class: "tx-list" });
   if (!rows.length) list.append(h("p", { class: "empty", text: (budget.transactions || []).length === 0 ? "No transactions yet. Tap + Add Transaction to get started." : "No transactions match your search/filters" }));
   const PAGE = 80;
@@ -215,10 +220,10 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
     ctx.ui.txLimit = PAGE;
   }
   const limit = ctx.ui.txLimit || PAGE;
-  const shown = rows.slice(0, limit);
+  const shown = settled.slice(0, limit);
   for (const tx of shown) list.append(txRow(ctx, tx, selected));
   root.append(list);
-  if (rows.length > shown.length) {
+  if (settled.length > shown.length) {
     root.append(btn("Show more", { kind: "ghost", onClick: () => { ctx.ui.txLimit = limit + PAGE; ctx.render(); } }));
     root.lastElementChild.classList.add("tx-show-more");
   }
@@ -230,6 +235,21 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
     root.append(bar);
   }
   ctx.ui.bulkShown = selected.size > 0;
+}
+
+/** Collapsed by default each time the app opens; the count shows on the header. */
+function notClearedSection(ctx, items, selected) {
+  const open = !!ctx.ui.unclrOpen;
+  const pending = items.filter((tx) => tx.bankPending).length;
+  const sec = h("section", { class: "tx-unclr-sec" + (open ? " open" : "") },
+    h("button", { class: "tx-unclr-head", type: "button", "aria-expanded": String(open), onclick: () => { ctx.ui.unclrOpen = !open; ctx.render(); } },
+      h("span", { class: "tx-unclr-title" }, h("strong", { text: "Not cleared yet" }),
+        pending ? h("span", { class: "tx-unclr-sub", text: `${pending} pending at the bank` }) : null),
+      h("span", { class: "tx-unclr-count", "aria-label": `${items.length} transactions`, text: String(items.length) }),
+      art(open ? "chevU" : "chevD"),
+    ));
+  if (open) sec.append(h("div", { class: "tx-list" }, ...items.map((tx) => txRow(ctx, tx, selected))));
+  return sec;
 }
 
 function signedDisplay(budget, tx) {
@@ -337,7 +357,8 @@ function txRow(ctx, tx, selected) {
   const hasPayee = !!(payee && payee !== "—");
   const title = hasPayee ? payee : (acct?.name || payee);
   const marks = [];
-  if (!cleared) marks.push(h("span", { class: "tx-unclr-dot", title: "Uncleared", "aria-label": "Uncleared" }));
+  if (tx.bankPending && !locked) marks.push(h("span", { class: "tx-pend", title: "Pending at the bank" }, art("pending", { label: "Pending at the bank" })));
+  else if (!cleared) marks.push(h("span", { class: "tx-unclr-dot", title: "Uncleared", "aria-label": "Uncleared" }));
   if (hasNote) marks.push(h("span", { class: "tx-mark", title: "Has a note", "aria-label": "Has a note", text: "📝" }));
   if (isSplit) marks.push(h("span", { class: "tx-mark", title: "Split", "aria-label": "Split", text: "🔀" }));
   row.append(

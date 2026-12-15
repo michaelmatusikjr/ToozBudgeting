@@ -57,6 +57,7 @@ const G = {
   redo: { s: '<path d="m15 14 4.5-4.5L15 5"/><path d="M19.5 9.5H10a5.5 5.5 0 0 0 0 11h3"/>', f: "", a: "" },
   reorder: { s: '<path d="M12 3.5v17M8 7.5l4-4 4 4M8 16.5l4 4 4-4"/>', f: "", a: "" },
   grip: { s: '<path d="M6 8h12M6 12h12M6 16h12"/>', f: "", a: "" },
+  pending: { s: '<path d="M7 3.5h10M7 20.5h10"/><path d="M8.5 3.5c0 4.2 3.5 5.3 3.5 8.5s-3.5 4.3-3.5 8.5M15.5 3.5c0 4.2-3.5 5.3-3.5 8.5s3.5 4.3 3.5 8.5"/>', f: '<path d="M9 20.5c.3-2.6 1.8-3.6 3-4.5 1.2.9 2.7 1.9 3 4.5z"/>', a: '<circle cx="12" cy="13.8" r=".9"/>' },
   backspace: { s: '<path d="M8.5 5.5H20v13H8.5L3 12z"/><path d="m11 9.5 5 5M16 9.5l-5 5"/>', f: '<path d="M8.5 5.5H20v13H8.5L3 12z"/>', a: "" },
 };
 export const ART_NAMES = Object.keys(G);
@@ -83,7 +84,7 @@ const EMOJI = {
   "💾": "data", "👤": "person", "✅": "check", "💡": "tip", "⚠": "warning", "💥": "warning", "🔴": "warning",
   "🏁": "flag", "🔄": "refresh", "↻": "refresh", "💳": "card", "⚖": "scale", "🧮": "scale", "🔗": "link",
   "⛓": "link", "📈": "chart", "📍": "pin", "❓": "question", "🤔": "question", "🛟": "question", "🚫": "block",
-  "➕": "plus", "＋": "plus", "↔": "swap",
+  "⏳": "pending", "➕": "plus", "＋": "plus", "↔": "swap",
   "✓": "tick", "✔": "tick", "✕": "close", "✖": "close", "○": "ring", "▼": "chevD", "▶": "chevR", "▲": "chevU",
   "←": "back", "→": "next", "↩": "undo", "↪": "redo", "↕": "reorder", "⌫": "backspace", "≡": "grip",
 };
