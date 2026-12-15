@@ -124,3 +124,25 @@ test("a typed-in charge with another payee or a far-off amount stays apart", () 
   const far = applyBankBatch(typed, batch({ added: [T("post2", 90, { merchant_name: "Kroger", name: "KROGER" })] }));
   assert.ok(!far.budget.transactions.find((x) => x.payee === "Kroger").bankId);
 });
+
+test("pending comes in uncleared and clears when the posted one replaces it", () => {
+  const { b, id } = withPending(13.04);
+  assert.equal(b.transactions.find((t) => t.id === id).cleared, false);
+  const r = applyBankBatch(b, batch({ added: [T("post1", 15.69, { pending_transaction_id: "pend1" })], removed: [{ transaction_id: "pend1", account_id: "p-chk" }] }));
+  assert.equal(findBankTx(r.budget, "post1").cleared, true);
+});
+
+test("pending that turns posted in place (modified) clears; a still-pending update keeps a hand-set cleared", () => {
+  const { b, id } = withPending(13.04);
+  const hand = updateTransaction(b, id, { cleared: true });
+  const still = applyBankBatch(hand, batch({ modified: [T("pend1", 13.5, { pending: true })] })).budget;
+  assert.equal(findBankTx(still, "pend1").cleared, true, "hand-cleared stays cleared");
+  const posted = applyBankBatch(b, batch({ modified: [T("pend1", 13.5)] })).budget;
+  assert.equal(findBankTx(posted, "pend1").cleared, true);
+});
+
+test("a posted charge comes in cleared", () => {
+  const { b } = fixture();
+  const r = applyBankBatch(b, batch({ added: [T("p9", 7)] }));
+  assert.equal(findBankTx(r.budget, "p9").cleared, true);
+});

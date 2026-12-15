@@ -17,7 +17,7 @@ export const BANK_CUTOVER_DEFAULT = "2026-11-27";
  */
 export const bankTxId = (plaidId, budgetId) => (budgetId ? `plaid-${budgetId}-${plaidId}` : "plaid-" + plaidId);
 
-/** Settings with defaults. Pending is on unless skipPending; old includePending is ignored (its default false was saved everywhere). */
+/** Settings with defaults. Pending is on unless skipPending; old includePending is ignored (its false default was saved everywhere). */
 export function bankSettings(budget) {
   const b = budget?.bankLinks || {};
   return {
@@ -242,14 +242,14 @@ const bankFields = (t) => () => ({
   bankPending: !!t.pending,
   bankName: payeeFromPlaid(t),
   bankPfc: t.pfc?.primary || null,
-  cleared: true,
+  ...(t.pending ? {} : { cleared: true }),
 });
 
 /** Build the addTransaction form for one Plaid transaction. */
 export function formFor(budget, target, t, batchCardSide = []) {
   const named = payeeFromPlaid(t);
   const amount = round2(Math.abs(t.amount));
-  const base = { id: bankTxId(t.transaction_id, budget.id), date: t.date, payee: named, amount, accountId: target.id, cleared: true };
+  const base = { id: bankTxId(t.transaction_id, budget.id), date: t.date, payee: named, amount, accountId: target.id, cleared: !t.pending };
   if (target.card) {
     if (t.amount > 0) {
       const s = suggestCategory(budget, named, t);

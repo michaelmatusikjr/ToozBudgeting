@@ -430,8 +430,8 @@ async function paintInner() {
   const view = h("div", { class: "view", id: "view" });
   const tabs = h("nav", { class: "tabs", "aria-label": "Primary" });
   const items = [
-    ["accounts", "accounts", "Accounts"],
     ["budget", "budget", "Budget"],
+    ["accounts", "accounts", "Accounts"],
     ["transactions", "tx", "Transactions"],
     ["settings", "settings", "Settings"],
   ];

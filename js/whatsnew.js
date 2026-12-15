@@ -100,6 +100,14 @@ const RELEASES = [
         title: "Pending charges come in on their own.",
         body: "Bank sync now brings in pending charges from the start, so you see them early and they update when they post. You don't need to turn anything on. If you had turned Include pending transactions off on purpose, it's back on, and you can turn it off again in Settings, Bank sync.",
       },
+      {
+        title: "Pending means uncleared.",
+        body: "A new pending charge comes in uncleared, so its dot shows it hasn't posted yet. When the bank posts it, Tooz swaps in the posted amount, keeps your category and memo, and marks it cleared. A charge you cleared yourself stays cleared.",
+      },
+      {
+        title: "Budget is the first tab.",
+        body: "Budget now sits first in the tab bar, on the far left, then Accounts, Transactions and Settings.",
+      },
     ],
   },
 ];
