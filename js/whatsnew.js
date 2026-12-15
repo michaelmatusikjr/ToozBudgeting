@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.29.1",
-    slides: [
-      {
-        title: "Bank accounts stay in Bank sync.",
-        body: "An account your bank no longer shares now stays listed after you choose Don't bring these in, so you can change your choice later.",
-      },
-    ],
-  },
-  {
     version: "1.29.2",
     slides: [
       {
@@ -111,6 +102,19 @@ const RELEASES = [
       {
         title: "Room for every amount.",
         body: "On a computer, the Budget's Assigned, Activity and Available columns are wider, so amounts no longer break onto two lines. On narrow phones the month in the header gets smaller, or short (Sep 2026), so it always fits.",
+      },
+    ],
+  },
+  {
+    version: "1.36.0",
+    slides: [
+      {
+        title: "Available, at a glance.",
+        body: "Each category's Available amount now sits on a colored background: green when there's money, amber when its goal is still short, red when it's overspent and gray at zero.",
+      },
+      {
+        title: "Spending bars.",
+        body: "A thin bar under each category shows how much of this month's money is already spent. It fills up as you spend and turns red when the category is overspent. Turn either look off in Settings, Appearance; it's saved on this device.",
       },
     ],
   },

@@ -462,6 +462,18 @@ html.picker-open, html.picker-open body { overflow: hidden; }
 .bud-avail.pos { color: var(--good); }
 .bud-avail.zero { color: var(--zero); font-weight: 500; }
 .bud-avail[type="button"] { cursor: pointer; }
+/* Settings › Appearance: color pills behind Available, and spending bars (classes on <html>, js/budgetlook.js). */
+.avail-pills .bud-cat .bud-avail { justify-self: end; width: auto; max-width: 100%; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.avail-pills .bud-cat .bud-avail.pos { background: color-mix(in srgb, var(--good) 15%, transparent); }
+.avail-pills .bud-cat .bud-avail.short { background: color-mix(in srgb, var(--amber) 20%, transparent); color: var(--amber); }
+.avail-pills .bud-cat .bud-avail.neg { background: var(--danger); color: var(--on-danger); }
+.avail-pills .bud-cat .bud-avail.zero { background: color-mix(in srgb, var(--muted) 13%, transparent); }
+.bud-cat { position: relative; }
+.bud-bar { display: none; }
+.spend-bars .bud-bar { display: block; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 16%, transparent); overflow: hidden; pointer-events: none; }
+.bud-bar i { display: block; height: 100%; border-radius: 2px; background: var(--good); }
+.bud-bar.short i { background: var(--amber); }
+.bud-bar.neg i { background: var(--danger); }
 .bud-hint {
   padding: 6px 12px 9px 12px;
   font-size: 12px;

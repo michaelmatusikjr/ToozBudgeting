@@ -1,8 +1,9 @@
-// Settings › Appearance: themes, night schedule and custom colors.
+// Settings › Appearance: themes, night schedule, custom colors and how the Budget shows Available.
 import { h, btn, openSheet, field } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
 import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../../theme.js";
 import { setSec } from "./page.js";
+import { LOOKS, lookSettings, setBudgetLook } from "../../budgetlook.js";
 
 const THEME_LABEL = { standard: "Standard", paper: "Paper", ink: "Ink", dusk: "Dusk", custom: "Custom" };
 
@@ -83,6 +84,17 @@ export async function appearanceSection(ctx, theme) {
       ),
       field("Night theme", themeSelect(night.theme, (v) => saveNight({ theme: v }))),
     ));
+  }
+  const looks = await lookSettings();
+  for (const l of LOOKS) {
+    const sw = h("input", { type: "checkbox", class: "tx-xfer-input", checked: looks[l.key], "aria-label": l.label });
+    const row = h("label", { class: `tx-xfer theme-night-toggle${looks[l.key] ? " on" : ""}` },
+      h("span", { class: "theme-night-label" }, h("span", { text: l.label }), h("span", { class: "muted", text: l.hint })),
+      sw,
+      h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
+    );
+    sw.addEventListener("change", () => { row.classList.toggle("on", sw.checked); setBudgetLook(l.key, sw.checked); });
+    kids.push(row);
   }
   return setSec("Appearance", h("div", { class: "set-card set-appearance" }, ...kids));
 }

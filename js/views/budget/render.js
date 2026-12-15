@@ -17,10 +17,12 @@ import { openCategorySheet } from "./catsheet.js";
 import { openGroupHistory } from "./cathistory.js";
 import { firstStepsCard } from "./firststeps.js";
 import { actionFab } from "../../actionMenu.js";
+import { applyBudgetLookOnce, spendFill } from "../../budgetlook.js";
 
 export function renderBudget(root, ctx) {
   const budget = ctx.budget();
   if (!budget) { root.append(h("p", { text: "No budget selected." })); return; }
+  applyBudgetLookOnce();
   const month = ctx.month;
   const today = monthKey();
   const snap = budgetSnapshot(budget, month, today);
@@ -401,8 +403,9 @@ function categoryRow(ctx, cat, snap, month, today) {
   }
 
   const isPos = avail > 0.005, isNeg = avail < -0.005;
+  const short = !isNeg && badge && badge.need > 0.005;
   const av = h((isPos || isNeg) && !ro ? "button" : "div", {
-    class: `bud-cell right bud-avail ${availableClass(avail)}`,
+    class: `bud-cell right bud-avail ${availableClass(avail)}${short ? " short" : ""}`,
     type: (isPos || isNeg) && !ro ? "button" : undefined,
     text: fmt(avail),
     onclick: (isPos || isNeg) && !ro ? (e) => {
@@ -414,6 +417,9 @@ function categoryRow(ctx, cat, snap, month, today) {
   });
   row.append(av);
   wrap.append(row);
+  // Spending bar (Settings › Appearance); always built, shown only while that setting is on.
+  const fill = spendFill(activity, avail);
+  if (fill != null) wrap.append(h("div", { class: `bud-bar${isNeg ? " neg" : short ? " short" : ""}`, "aria-hidden": "true" }, h("i", { style: `width:${Math.round(fill * 100)}%` })));
 
   if (reorder) wrap.append(reorderHandle(ctx, "category", cat.id, cat.name));
   else bindContextMenu(wrap, () => [
