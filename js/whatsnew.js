@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.35.0",
-    slides: [
-      {
-        title: "A new look for the big numbers.",
-        body: "Ready to Assign, the month, screen titles, your total cash and sheet titles now use Tooz's own serif type. Everything else keeps your phone's font, and money in every column lines up digit for digit.",
-      },
-      {
-        title: "Room for every amount.",
-        body: "On a computer, the Budget's Assigned, Activity and Available columns are wider, so amounts no longer break onto two lines. On narrow phones the month in the header gets smaller, or short (Sep 2026), so it always fits.",
-      },
-    ],
-  },
-  {
     version: "1.36.0",
     slides: [
       {
@@ -111,6 +98,15 @@ const RELEASES = [
       {
         title: "Errors say what to do.",
         body: "When something fails, you now get a short sentence about what happened and what to try, like \"You're offline. Your changes are saved here and will sync when you're back online.\", instead of a technical message.",
+      },
+    ],
+  },
+  {
+    version: "1.42.1",
+    slides: [
+      {
+        title: "Account balances show they open.",
+        body: "On Accounts, the dotted line under each balance is gone. A small arrow after it now shows that tapping the balance opens that account's transactions.",
       },
     ],
   },
