@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.29.0",
-    slides: [
-      {
-        title: "Targets keep their history.",
-        body: "When you change a category's target, the new one counts from the month you're on. Earlier months keep the target they had, so their goal checks, Fund goals and Auto-Assign stay as they were. Viewing a later month sets the change from that month on. The Goal tab lists the target history, and the old list of changes stays below it as Earlier changes. Raising a target from the ran-over alert works the same way.",
-      },
-    ],
-  },
-  {
     version: "1.29.1",
     slides: [
       {
@@ -107,6 +98,19 @@ const RELEASES = [
       {
         title: "First steps show up after setup.",
         body: "A budget you make with setup now opens with the First steps list, as the last setup screen promises: assign your money, add a transaction and set a goal. It goes away once all three are done, or when you hide it.",
+      },
+    ],
+  },
+  {
+    version: "1.35.0",
+    slides: [
+      {
+        title: "A new look for the big numbers.",
+        body: "Ready to Assign, the month, screen titles, your total cash and sheet titles now use Tooz's own serif type. Everything else keeps your phone's font, and money in every column lines up digit for digit.",
+      },
+      {
+        title: "Room for every amount.",
+        body: "On a computer, the Budget's Assigned, Activity and Available columns are wider, so amounts no longer break onto two lines. On narrow phones the month in the header gets smaller, or short (Sep 2026), so it always fits.",
       },
     ],
   },

@@ -1,7 +1,5 @@
 /* Styles 1 of 7 (load in order): Fonts, color tokens, themes and base element styles. */
 @font-face { font-family: Fraunces; src: url("../fonts/fraunces-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Source Sans 3"; src: url("../fonts/source-sans-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Source Sans 3"; src: url("../fonts/source-sans-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 :root {
   --navy: #1A2B4A; --good: #1c7c45; --good-on-navy: #5DDF9A; --danger: #c13f32; --gold: #846834; --purple: #7156d5; --amber: #96610b;
   --bg: #F0EEE9; --surface: #FFFFFF; --line: #E5E2DC; --muted: #6b6672; --ink: #1A2035; --ink-2: #6A6575; --input-bg: #FAFAF8; --on-navy: #FFFFFF;

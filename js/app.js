@@ -1,5 +1,5 @@
 // App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel } from "./util.js";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel, monthLabelShort } from "./util.js";
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
 import { h, art, clear, toast, closeAllModals, btn } from "./ui.js";
 import { renderIdentity, renderWizard, renderLoading, renderPicker } from "./views/gate.js";
@@ -400,7 +400,7 @@ async function paintInner() {
       // Before the budget's first month there is nothing to see, so Previous hides (keeping its space).
       h("button", { class: `hdr-mo-btn${prevOk ? "" : " gone"}`, type: "button", "aria-label": "Previous month", "aria-hidden": prevOk ? null : "true", tabindex: prevOk ? null : "-1", text: "‹", onclick: () => { if (prevOk) ctx.setMonth(prevMk); } }),
       h("button", { class: isToday ? "hdr-mo-label today" : "hdr-mo-label", type: "button", "aria-label": monthLabel(ctx.month), onclick: () => openHistory(ctx) },
-        h("div", { class: "hdr-mo-name", text: monthLabel(ctx.month) }),
+        h("div", { class: "hdr-mo-name" }, h("span", { class: "mo-long", text: monthLabel(ctx.month) }), h("span", { class: "mo-short", text: monthLabelShort(ctx.month) })),
         h("div", { class: "hdr-budget-name", text: budget.name }),
       ),
       // A locked Next stays tappable so it can say why it is locked.

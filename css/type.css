@@ -1,0 +1,40 @@
+/* Signature type (load last): the phone's own font for everything, Fraunces only for the big moments. */
+
+/* Money lines up in columns: every digit is the same width. */
+body { font-variant-numeric: tabular-nums; }
+
+/* Fraunces ships one weight (600); asking for more would fake a bold. */
+.hdr-rta-amt, .hdr-mo-name, .hdr-page, .acc-total-amt, .sheet-title, .cat-figs .fig-n,
+.gate-title, .gate-h, .wiz-h, .wiz-hero-title {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.hdr-rta-amt { font-size: 21px; }
+.hdr-mo-name, .hdr-page { font-size: 16px; white-space: nowrap; }
+.acc-total-amt { font-size: 24px; }
+.sheet-title { font-size: 21px; }
+.gate-title, .wiz-h { font-size: 26px; }
+.gate-h { font-size: 21px; }
+.wiz-hero-title { font-size: 30px; }
+
+/* The month button takes the room the bigger Ready to Assign leaves; the longest month ("September 2026")
+   must fit down to 320px wide, so narrow phones get a smaller month and the narrowest the short form. */
+.hdr-mo-label { min-width: 0; padding: 3px 6px; }
+.hdr-mo-btn { padding: 3px 7px; }
+.hdr-mo-name .mo-short { display: none; }
+@media (max-width: 400px) {
+  .hdr-mo-name { font-size: 15px; }
+  .hdr-rta-amt { font-size: 19px; }
+}
+@media (max-width: 360px) {
+  .hdr-mo-name .mo-long { display: none; }
+  .hdr-mo-name .mo-short { display: inline; }
+}
+
+/* With a mouse and room to spare, the number columns fit "−$12,345.67" on one line (same-width digits are wider). */
+@media (min-width: 600px) {
+  .bud-grid.has-activity { grid-template-columns: 1fr 96px 96px 96px; }
+  .bud-grid.has-activity .bud-act { white-space: nowrap; }
+}

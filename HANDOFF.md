@@ -15,6 +15,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/desktop-mouse.md`: how a computer reaches swipe and long-press actions, and keyboard typing on the keypad (1.23.0).
 - `docs/offline.md`: opening and working offline, what syncs after, and the offline browser check (1.33.0).
 - `docs/budget-fab.md`: the Budget + button menu and the shared pop-in style in `css/motion.css` (1.26.0).
+- `docs/aesthetic-review.md`: the Dec 15 aesthetic review, the items done (First steps, typeface) and the ones still to go, one at a time with Mickey.
 - `worker-bank/README.md`: Worker setup, API, migrations.
 
 Add a dated note for each release to the topic file it belongs to, or start a new topic file and add a line here. Keep every doc under 20 KB (`node tools/check-size.mjs`).
