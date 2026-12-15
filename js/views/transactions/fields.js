@@ -3,6 +3,7 @@ import { h, toast } from "../../ui.js";
 import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, RTA } from "../../util.js";
 import { displayName, isAccountPayee } from "../../payees.js";
 import { needsApproval } from "../../notify.js";
+import { budgetSnapshot } from "../../calc.js";
 import { openTx } from "./edit.js";
 
 export function openMissingSide(ctx, tx) {
@@ -30,10 +31,12 @@ export function amountLabel(budget, tx) {
 
 export const FIXED_CATEGORY = "Transfers and matched card payments keep their category. Edit or delete the payment instead.";
 
+const noteAttrs = (n) => (n == null ? {} : { "data-note": fmt(n), "data-note-class": n < -0.005 ? "neg" : "" });
+
 export function categorySelect(budget, accountId, includeRta, available = {}) {
   const sel = h("select", { class: "input" });
   sel.append(h("option", { value: "", text: "No category" }));
-  if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign" }));
+  if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign", ...noteAttrs(available[RTA]) }));
   const card = (budget.creditCards || []).some((c) => c.id === accountId);
   if (card) {
     for (const a of budget.accounts.filter((a) => !a.archived)) sel.append(h("option", { value: makePayFrom(a.id), plain: `Payment from ${a.name}` }));
@@ -42,8 +45,7 @@ export function categorySelect(budget, accountId, includeRta, available = {}) {
     const og = h("optgroup", { label: g.name });
     for (const c of budget.categories.filter((c) => c.groupId === g.id && !c.archived)) {
       if (card && c.creditCardId) continue;
-      const n = available[c.id];
-      og.append(h("option", { value: c.id, plain: c.name, ...(n == null ? {} : { "data-note": fmt(n), "data-note-class": n < -0.005 ? "neg" : "" }) }));
+      og.append(h("option", { value: c.id, plain: c.name, ...noteAttrs(available[c.id]) }));
     }
     sel.append(og);
   }
@@ -123,6 +125,12 @@ export function signToggle(isRefund, onChange, { disabled = false } = {}) {
     onclick: () => { if (refund !== isRefund) onChange(refund); },
   });
   return h("div", { class: "tx-sign-seg", role: "group", "aria-label": "Money out or in" }, half(false, "− Out"), half(true, "+ In"));
+}
+
+/** Each category's Available that month, and Ready to Assign's amount under RTA. */
+export function availableIn(budget, month) {
+  const snap = budgetSnapshot(budget, month);
+  return { ...snap.available, [RTA]: snap.free };
 }
 
 /** Category choices with each category's Available that month (from budgetSnapshot().available). */

@@ -9,23 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.34.0",
-    slides: [
-      {
-        title: "Pending charges come in on their own.",
-        body: "Bank sync now brings in pending charges from the start, so you see them early and they update when they post. You don't need to turn anything on. If you had turned Include pending transactions off on purpose, it's back on, and you can turn it off again in Settings, Bank sync.",
-      },
-      {
-        title: "Pending means uncleared.",
-        body: "A new pending charge comes in uncleared, so its dot shows it hasn't posted yet. When the bank posts it, Tooz swaps in the posted amount, keeps your category and memo, and marks it cleared. A charge you cleared yourself stays cleared.",
-      },
-      {
-        title: "Budget is the first tab.",
-        body: "Budget now sits first in the tab bar, on the far left, then Accounts, Transactions and Settings.",
-      },
-    ],
-  },
-  {
     version: "1.34.1",
     slides: [
       {
@@ -115,6 +98,15 @@ const RELEASES = [
       {
         title: "See what's available while you pick.",
         body: "Category lists now show each category's Available amount on the right, in red when it's overspent: in Move money (From and To, with Ready to Assign at the top), on split lines, in Set category for selected transactions, and on each row of an import. Lines like Select destination no longer show up as a choice.",
+      },
+    ],
+  },
+  {
+    version: "1.41.1",
+    slides: [
+      {
+        title: "Ready to Assign, with its amount.",
+        body: "When you pick a category for a transaction, a split, an import or several selected transactions, the Ready to Assign row now shows how much is ready to assign, like the categories below it.",
       },
     ],
   },

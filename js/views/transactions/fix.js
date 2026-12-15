@@ -4,9 +4,8 @@ import { isCard, RTA, todayKey } from "../../util.js";
 import { displayName } from "../../payees.js";
 import { isLocked, setTxCategory, categoryCanChange, updateTransaction, resolveDuplicatePair, confirmCategories } from "../../mutate.js";
 import { opApprove, opCategorize } from "../../op.js";
-import { budgetSnapshot } from "../../calc.js";
 import { needsAttention } from "./filters.js";
-import { FIXED_CATEGORY, amountLabel, categorySelect, catOptionsForAccount, withAvailable } from "./fields.js";
+import { FIXED_CATEGORY, amountLabel, availableIn, categorySelect, catOptionsForAccount, withAvailable } from "./fields.js";
 
 function liveDuplicatePairs(budget) {
   return (budget.pendingDuplicates || []).filter((p) => budget.transactions.some((t) => t.id === p.newTxId) && budget.transactions.some((t) => t.id === p.existingTxId));
@@ -174,7 +173,7 @@ export function openFixTransactions(ctx) {
             row.append(sel);
           }
           if (needCategory) {
-            const available = budgetSnapshot(budget, (tx.date || todayKey()).slice(0, 7)).available;
+            const available = availableIn(budget, (tx.date || todayKey()).slice(0, 7));
             const pick = searchableSel({
               value: tx.categoryId || "",
               placeholder: "Pick a category",
@@ -224,7 +223,7 @@ export function openBulkCat(ctx) {
   const sheet = openSheet({
     title: "Set category",
     body: (host) => {
-      const sel = categorySelect(budget, "", true, budgetSnapshot(budget, todayKey().slice(0, 7)).available);
+      const sel = categorySelect(budget, "", true, availableIn(budget, todayKey().slice(0, 7)));
       host.append(
         secHead("Category for all selected", { info: "Every selected transaction gets this one category. Splits are replaced, and types update where needed (for example, expense to payment)." }),
         sel, btn("Apply", { block: true, onClick: () => {

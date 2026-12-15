@@ -4,8 +4,7 @@ import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
-import { accountSelectOptions, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
-import { budgetSnapshot } from "../../calc.js";
+import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
 export function openTx(ctx, existing, opts = {}) {
   const budget = ctx.budget();
@@ -267,7 +266,7 @@ export function openTx(ctx, existing, opts = {}) {
         return box;
       };
 
-      const available = () => budgetSnapshot(budget, (form.date || todayKey()).slice(0, 7)).available;
+      const available = () => availableIn(budget, (form.date || todayKey()).slice(0, 7));
       const paint = () => {
         const isPayment = isPaymentCategory(budget, form.categoryId);
         const isTransfer = !!form.isTransfer;

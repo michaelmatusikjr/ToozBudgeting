@@ -1,11 +1,10 @@
 // Transactions: CSV import.
 import { h, setText, btn, openSheet, field, toast, searchableSel, btnRow, append, clear } from "../../ui.js";
 import { fmt, toTitleCase, RTA, todayKey } from "../../util.js";
-import { budgetSnapshot } from "../../calc.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../../payees.js";
 import { addTransaction } from "../../mutate.js";
 import { parseCSV, guessColumnMapping, prepareImportRows } from "../../csv.js";
-import { accountSelectOptions, catOptionsForAccount, withAvailable } from "./fields.js";
+import { accountSelectOptions, availableIn, catOptionsForAccount, withAvailable } from "./fields.js";
 
 export function openImport(ctx) {
   if (ctx.readOnly()) { toast("View only — importing is turned off"); return; }
@@ -217,7 +216,7 @@ export function openImport(ctx) {
           const byMonth = {};
           const catOptsFor = (date) => {
             const m = (date || todayKey()).slice(0, 7);
-            return (byMonth[m] ||= withAvailable(catBase, budgetSnapshot(budget, m).available));
+            return (byMonth[m] ||= withAvailable(catBase, availableIn(budget, m)));
           };
           st.parsedTxs.forEach((p, i) => {
             const named = displayName(budget, toTitleCase(p.payee || ""));
