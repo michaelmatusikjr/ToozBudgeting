@@ -4,8 +4,9 @@
  * who added and changed it.
  */
 import { h, btn, openSheet, append } from "../ui.js";
-import { TYPE_LABEL, payeeNames, detailRows, changeLines } from "../txInfo.js";
-import { listActivity, canManageBudgetAccess } from "../account.js";
+import { TYPE_LABEL, payeeNames, detailRows, changeLines, mergeSides } from "../txInfo.js";
+import { listActivity, canManageBudgetAccess, listMembers } from "../account.js";
+import { myUserId } from "../spender.js";
 import { activityEmoji } from "../activityfmt.js";
 import { formatTime } from "../time.js";
 
@@ -41,6 +42,35 @@ async function loadHistory(ctx, budget, tx, host) {
 }
 
 const HISTORY_LIMIT = 100;
+let people = null;
+
+const rowsList = (rows) => {
+  const dl = h("dl", { class: "txd-list" });
+  for (const [k, v] of rows) dl.append(h("dt", { text: k }), h("dd", { text: v }));
+  return dl;
+};
+
+/** Merged from: the entry as typed in and the bank's version. Names the person who typed it once the household list loads. */
+function mergedSection(ctx, budget, tx) {
+  const me = myUserId(ctx.account);
+  const nameOf = (id) => (id === me ? "You" : people?.get(id) || "");
+  const sides = mergeSides(budget, tx, nameOf);
+  if (!sides) return null;
+  const host = h("div");
+  const paint = () => {
+    const s = mergeSides(budget, tx, nameOf);
+    host.replaceChildren(
+      ...(s.entry ? [h("h4", { class: "txd-sub", text: "Your entry" }), rowsList(s.entry)] : [h("p", { class: "muted", text: "It merged before the app kept your entry’s original amount and date." })]),
+      h("h4", { class: "txd-sub", text: "The bank’s version" }), rowsList(s.bank),
+    );
+  };
+  paint();
+  const by = tx.merged?.entry?.by;
+  if (by && by !== me && !people?.has(by) && ctx.account?.token) {
+    listMembers().then((r) => { people = new Map((r.members || []).map((m) => [m.userId, m.name || m.email || ""])); paint(); }).catch(() => {});
+  }
+  return h("section", { class: "txd-sec" }, h("h3", { class: "txd-h", text: "Merged from" }), host);
+}
 
 /** Open the details sheet. onEdit: optional, shows an Edit button. */
 export function openTxDetails(ctx, tx, { onEdit } = {}) {
@@ -64,6 +94,7 @@ export function openTxDetails(ctx, tx, { onEdit } = {}) {
         const sec = h("section", { class: "txd-sec" }, h("h3", { class: "txd-h", text: "Payee" }), pl);
         append(host, sec);
       }
+      if (!sb) append(host, mergedSection(ctx, budget, tx));
       if (canHistory) {
         const hist = h("div");
         append(host, h("section", { class: "txd-sec" }, h("h3", { class: "txd-h", text: "Who added and changed it" }), hist));

@@ -5,6 +5,7 @@ import { openCover } from "../views/budget.js";
 import { openMissingSide, openDupes, openTxApproval } from "../views/transactions.js";
 import { openSuggestions } from "../views/payees.js";
 import { openOverrun } from "../views/budget/overrun.js";
+import { openWrongAccount } from "../views/transactions/wrongacct.js";
 import { ctx } from "../app.js";
 
 export function flushPendingTxApprove() {
@@ -46,6 +47,10 @@ function runAlertAction(ctx, n) {
   if (n.kind === "overrun") {
     ctx.go("budget");
     queueMicrotask(() => openOverrun(ctx, n.catId));
+    return;
+  }
+  if (n.kind === "wrongacct") {
+    openWrongAccount(ctx, n.typedId, n.bankTxId);
     return;
   }
   if (n.kind === "moneycheck") {

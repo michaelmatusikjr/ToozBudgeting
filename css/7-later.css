@@ -95,6 +95,8 @@
 /* View details (Transactions, swipe right) */
 .txd-sec { margin: 0 0 16px; }
 .txd-h { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+.txd-sub { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 10px 0 4px; }
+.txd-sub:first-child { margin-top: 0; }
 .txd-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .txd-list dt { color: var(--muted); font-size: 14px; }
 .txd-list dd { margin: 0; font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }

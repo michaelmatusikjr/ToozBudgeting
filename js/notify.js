@@ -4,6 +4,7 @@ import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util
 import { overspentMonths, staleReconcile, ccMismatches, moneyCheck, available } from "./calc.js";
 import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js";
 import { overrunCategories } from "./overrun.js";
+import { wrongAccountPairs } from "./bankmerge.js";
 
 const timers = new Set();
 
@@ -146,6 +147,18 @@ export function collectReminders(budget, month) {
       body: `You spent more than you assigned in ${list}, ${fmt(o.avg)} a month on average. ${offer}`,
       action: { label: o.current ? "Review the target" : "Set a target", color: "primary" },
       url: `./#overrun/${o.cat.id}`, catId: o.cat.id, once: true,
+    });
+  }
+  const acctName = (id) => [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === id)?.name || "another account";
+  for (const { typed, bank } of wrongAccountPairs(budget, today)) {
+    const payee = displayName(budget, typed.originalPayee || typed.payee) || "A transaction";
+    const to = acctName(bank.accountId);
+    push({
+      id: `wrongacct:${typed.id}:${bank.id}`, kind: "wrongacct", icon: "↔", tag: to,
+      title: `${payee} · ${fmt(Math.abs(Number(typed.amount) || 0))} may be on the wrong account`,
+      body: `You entered it on ${acctName(typed.accountId)} for ${dateLabel(typed.date)}. ${to} reported the same amount on ${dateLabel(bank.date)}. Move your entry to ${to} and merge them?`,
+      action: { label: "Review the match", color: "primary" },
+      panelOnly: true, typedId: typed.id, bankTxId: bank.id,
     });
   }
   const gap = moneyCheck(budget);

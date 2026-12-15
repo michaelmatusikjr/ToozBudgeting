@@ -41,6 +41,16 @@ function sampleWithShortGoal() {
     b.monthlyBudgets = { ...b.monthlyBudgets, [m]: { ...(b.monthlyBudgets?.[m] || {}), [over.id]: 1 } };
   }
   overrunCat = over;
+  // Not cleared yet, Merged from and the wrong-account alert: a $100 cash entry the card also reported, and a pending merge.
+  const cash = b.accounts.find((a) => a.type === "cash") || b.accounts[0];
+  const card = b.creditCards[0];
+  const day = (k) => { const x = new Date(d); x.setDate(x.getDate() - k); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  b.transactions.push(
+    { id: "smoke-wa-typed", type: "expense", accountId: cash.id, categoryId: over.id, amount: 100, date: day(1), payee: "Smoke Grocer", cleared: false },
+    { id: "plaid-smoke-wa", type: "expense", accountId: card.id, categoryId: over.id, amount: 100, date: day(0), payee: "Smoke Grocer", cleared: true, bankId: "smoke-wa", bankAccountId: "p-x", bankPending: false, bankName: "Smoke Grocer" },
+    { id: "smoke-merged", type: "expense", accountId: card.id, categoryId: over.id, amount: 21.5, date: day(0), payee: "Smoke Cafe", cleared: false, bankId: "smoke-m", bankAccountId: "p-x", bankPending: true, bankName: "Smoke Cafe",
+      merged: { entry: { by: null, accountId: card.id, amount: 20, date: day(1), payee: "Smoke Cafe" }, bank: { institution: "Chase", name: "Smoke Cafe", amount: 21.5, date: day(0), pending: true } } },
+  );
   return backup;
 }
 let overrunCat = null;
@@ -274,6 +284,11 @@ await step("29e-payees-select", async () => {
 await step("30-tx-select", async () => {
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "#transactions"; });
+  // The sample's open rows all sit in Not cleared yet, which starts closed.
+  const head = page.locator(".tx-unclr-head");
+  await head.waitFor({ timeout: 3000 });
+  if ((await head.getAttribute("aria-expanded")) !== "false") throw new Error("Not cleared yet starts open");
+  await head.click();
   await page.locator(".tx-list > .tx").nth(3).waitFor({ timeout: 3000 });
   const row = page.locator(".tx-list > .tx").nth(3);
   await row.click({ button: "right" });
@@ -452,6 +467,50 @@ await step("33c-overrun-not-now", async () => {
   const left = await page.getByText(`${overrunCat.name} ran over 3 months in a row`).count();
   await page.locator(".notif-close").click();
   if (left) throw new Error("Not now didn't hide the alert");
+});
+await step("34a-not-cleared-collapsed", async () => {
+  await page.evaluate(() => { location.hash = "#transactions"; });
+  await page.waitForTimeout(500);
+  const sec = page.locator(".tx-unclr-sec");
+  await sec.waitFor({ timeout: 3000 });
+  if ((await page.locator(".tx-unclr-head").getAttribute("aria-expanded")) === "true") await page.locator(".tx-unclr-head").click();
+  if (await sec.locator(".tx").count()) throw new Error("Not cleared yet doesn't close");
+  const n = Number(await sec.locator(".tx-unclr-count").innerText());
+  if (!(n >= 2)) throw new Error(`Not cleared yet counts ${n}`);
+  if (await page.locator('.tx-list > .tx[data-txid="smoke-merged"]').count()) throw new Error("an uncleared row also shows in the main list");
+});
+await step("34b-not-cleared-open", async () => {
+  await page.locator(".tx-unclr-head").click();
+  await page.locator('.tx-unclr-sec .tx[data-txid="smoke-merged"] .tx-pend').waitFor({ timeout: 3000 });
+  if (!(await page.locator('.tx-unclr-sec .tx[data-txid="smoke-wa-typed"] .tx-unclr-dot').count())) throw new Error("a typed uncleared entry has no uncleared mark");
+});
+await step("34c-merged-from", async () => {
+  await page.evaluate(async () => {
+    const [{ ctx }, { openTxDetails }] = await Promise.all([import("./js/app.js"), import("./js/views/txDetails.js")]);
+    openTxDetails(ctx, ctx.budget().transactions.find((t) => t.id === "smoke-merged"));
+  });
+  await page.getByText("Merged from").waitFor({ timeout: 3000 });
+  const text = await page.locator(".sheet").last().innerText();
+  if (!/Your entry[\s\S]*\$20\.00[\s\S]*The bank’s version[\s\S]*\$21\.50[\s\S]*Pending/.test(text)) throw new Error(`Merged from reads: ${text.replace(/\s+/g, " ").slice(0, 200)}`);
+});
+await page.keyboard.press("Escape");
+await step("34d-wrong-account-alert", async () => {
+  await page.waitForTimeout(300);
+  await page.locator(".hdr-bell").click();
+  await page.getByText("Smoke Grocer · $100.00 may be on the wrong account").click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Review the match" }).click({ timeout: 3000 });
+  await page.getByText("On the wrong account?").waitFor({ timeout: 3000 });
+});
+await step("34e-wrong-account-merged", async () => {
+  await page.getByRole("button", { name: "Merge", exact: true }).click();
+  await page.waitForTimeout(400);
+  const left = await page.evaluate(async () => {
+    const { ctx } = await import("./js/app.js");
+    const txs = ctx.budget().transactions;
+    const t = txs.find((x) => x.id === "smoke-wa-typed");
+    return { gone: !txs.some((x) => x.id === "plaid-smoke-wa"), moved: t?.accountId === ctx.budget().creditCards[0].id, bank: t?.bankId };
+  });
+  if (!left.gone || !left.moved || left.bank !== "smoke-wa") throw new Error(`merge left ${JSON.stringify(left)}`);
 });
 await step("33p-settings-payees-card", async () => {
   await page.evaluate(() => { location.hash = "#settings"; });

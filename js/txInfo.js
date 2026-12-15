@@ -116,3 +116,21 @@ export function changeLines(budget, ev) {
   return lines;
 }
 
+
+/** Merged from rows { entry, bank, old }, or null. Merges before 1.39.0 saved no original entry. */
+export function mergeSides(budget, tx, nameOf = () => "") {
+  const m = tx.merged;
+  const typedOnce = tx.bankId && !String(tx.id || "").startsWith("plaid-");
+  if (!m && !typedOnce) return null;
+  const n = namer(budget);
+  const link = budget.bankLinks?.accounts?.[tx.bankAccountId] || {};
+  const where = [m?.bank?.institution || link.institution, link.name, link.mask ? `••${link.mask}` : ""].filter(Boolean).join(" ");
+  const bank = [["Bank", where || "Bank sync"], ["Bank’s name", m?.bank?.name || tx.bankName || "—"]];
+  if (m?.bank) bank.push(["Amount", fmt(m.bank.amount)], ["Date", longDate(m.bank.date)]);
+  bank.push(["Status", (m?.bank ? m.bank.pending : tx.bankPending) ? "Pending" : "Posted"]);
+  if (!m?.entry) return { entry: null, bank, old: true };
+  const e = m.entry;
+  const entry = [["Entered by", (e.by && nameOf(e.by)) || "Not recorded"], ["Account", n.account(e.accountId) || "—"], ["Amount", fmt(e.amount)], ["Date", longDate(e.date)]];
+  if (e.payee) entry.push(["Payee", e.payee]);
+  return { entry, bank, old: false };
+}
