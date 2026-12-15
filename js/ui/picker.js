@@ -4,6 +4,7 @@ import { h, clear, openSheet, art } from "../ui.js";
 const SEARCH_FROM = 6;
 const AUTOFOCUS_ON_PHONE_FROM = 15;
 let openNow = null;
+const onComputer = () => !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
 
 // ---------- picker ----------
 /** options: [{ value, label, note?, noteClass?, group?, disabled? }]; onPick runs only for a different value. */
@@ -50,7 +51,7 @@ export function openPicker({ title, options = [], value, onPick, heading, placeh
   const sheet = openSheet({
     title: title || "Choose",
     cls: "pick",
-    onClose: () => { openNow = null; undoFit?.(); returnFocus?.focus?.({ preventScroll: true }); },
+    onClose: () => { openNow = null; undoFit?.(); if (onComputer()) returnFocus?.focus?.({ preventScroll: true }); }, // on iPhone, focusing a select opens its own menu
     body: (root) => {
       if (heading) root.append(h("div", { class: "ssel-head pick-heading" }, ...[].concat(heading)));
       if (input) root.append(input);
@@ -82,7 +83,7 @@ export function openPicker({ title, options = [], value, onPick, heading, placeh
 
   const current = list.querySelector(".pick-opt.on");
   current?.scrollIntoView({ block: "center" });
-  const computer = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+  const computer = onComputer();
   if (input && (computer || options.length >= AUTOFOCUS_ON_PHONE_FROM)) queueMicrotask(() => input.focus());
   else if (computer) (current || list.querySelector(".pick-opt:not(:disabled)"))?.focus({ preventScroll: true });
   return sheet;

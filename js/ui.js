@@ -171,7 +171,7 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   stack.push(scrim);
   popIn([sheet]);
   popChildren(content, { elapsed: -40 });
-  (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, select, textarea"))?.focus?.();
+  (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, textarea"))?.focus?.();
   return { content, close: () => dismiss(scrim), blocking: !!blocking };
 }
 

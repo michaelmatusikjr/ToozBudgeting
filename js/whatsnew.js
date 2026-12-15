@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.32.1",
-    slides: [
-      {
-        title: "The Move button stays put.",
-        body: "On Fund goals, Cover overspending and the one-goal sheet, the total and the Move button now stay at the bottom while the lists above them scroll.",
-      },
-    ],
-  },
-  {
     version: "1.33.0",
     slides: [
       {
@@ -119,6 +110,15 @@ const RELEASES = [
       {
         title: "Every dropdown, one list.",
         body: "Every dropdown in the app now opens the same list from the bottom of the screen, with a check next to the current choice. Long lists, like categories and accounts, have a search box at the top. On a computer the list opens in the middle, and the arrow keys and Enter work.",
+      },
+    ],
+  },
+  {
+    version: "1.40.1",
+    slides: [
+      {
+        title: "Dropdowns close cleanly.",
+        body: "On iPhone, closing the new dropdown list no longer opens the iPhone's own menu right after it.",
       },
     ],
   },
