@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.29.2",
-    slides: [
-      {
-        title: "Target history on the category page.",
-        body: "Tap a category's name and the page now lists its target history under the goal, with the older list of changes below it.",
-      },
-    ],
-  },
-  {
     version: "1.30.0",
     slides: [
       {
@@ -115,6 +106,15 @@ const RELEASES = [
       {
         title: "Spending bars.",
         body: "A thin bar under each category shows how much of this month's money is already spent. It fills up as you spend and turns red when the category is overspent. Turn either look off in Settings, Appearance; it's saved on this device.",
+      },
+    ],
+  },
+  {
+    version: "1.37.0",
+    slides: [
+      {
+        title: "One way to close.",
+        body: "Every sheet and panel now closes with the same round button in its top corner, instead of a mix of Close, Done and a small boxed X. Sheets where you're typing still keep their big Save at the bottom, and still ask before throwing away what you typed.",
       },
     ],
   },
