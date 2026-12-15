@@ -187,7 +187,11 @@ button.pill { color: var(--ink); }
 .sheet { width: 100%; max-width: 500px; max-height: 85vh; background: var(--surface); border-radius: 16px; display: flex; flex-direction: column; box-shadow: 0 8px 40px rgba(0,0,0,0.25); box-sizing: border-box; padding: 24px 20px; overflow: auto; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-shrink: 0; gap: 12px; padding: 0; }
 .sheet-title { font-size: 18px; font-weight: 800; color: var(--ink); margin: 0; }
-.sheet-close { background: none; border: 1.5px solid var(--line); cursor: pointer; font-size: 13px; font-weight: 700; color: var(--muted); padding: 4px 10px; border-radius: 6px; font-family: inherit; line-height: 1.2; }
+/* One close button for every sheet and panel: a round button in the top corner with a drawn X (js/art.js "close"). */
+.sheet-close { flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--ink-2); }
+.sheet-close .art { width: 16px; height: 16px; margin: 0; vertical-align: 0; }
+.sheet-close .art .art-s { stroke-width: 2.2; }
+@media (hover: hover) { .sheet-close:hover { background: color-mix(in srgb, var(--muted) 26%, transparent); } }
 .sheet-body { overflow: auto; padding: 0; }
 .btn-row { display: flex; gap: 10px; margin-top: 20px; }
 .btn-row > .btn:first-child { min-width: 90px; flex: 0 0 auto; }

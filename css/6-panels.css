@@ -37,17 +37,6 @@
   gap: 12px;
 }
 .notif-title { font-size: 18px; font-weight: 800; color: var(--ink); }
-.notif-close {
-  background: none;
-  border: 1.5px solid var(--line);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-family: inherit;
-}
 .notif-empty { text-align: center; padding: 32px 16px; color: var(--muted); }
 .notif-empty-ico { font-size: 32px; margin-bottom: 8px; }
 .notif-list { display: flex; flex-direction: column; }

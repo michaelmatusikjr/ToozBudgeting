@@ -1,5 +1,6 @@
 // App: the alerts panel (bell), its actions, and the keyboard shortcuts sheet.
 import { h, toast, btn } from "../ui.js";
+import { art } from "../art.js";
 import { openCover } from "../views/budget.js";
 import { openMissingSide, openDupes, openTxApproval } from "../views/transactions.js";
 import { openSuggestions } from "../views/payees.js";
@@ -84,7 +85,7 @@ export function renderNotifPanel(ctx, notes) {
   const title = `🔔 Notifications${notes.length ? ` (${notes.length})` : ""}`;
   modal.append(h("div", { class: "notif-head" },
     h("div", { class: "notif-title", text: title }),
-    h("button", { class: "notif-close", type: "button", "aria-label": "Close", text: "✕", onclick: close }),
+    h("button", { class: "notif-close sheet-close", type: "button", "aria-label": "Close", onclick: close }, art("close")),
   ));
   if (!notes.length) {
     modal.append(h("div", { class: "notif-empty" },
@@ -169,7 +170,7 @@ export function renderShortcuts(ctx) {
   const modal = h("div", { class: "notif-modal sc-modal", role: "dialog", "aria-modal": "true", "aria-label": "Keyboard shortcuts" });
   modal.append(h("div", { class: "notif-head" },
     h("div", { class: "notif-title", text: "⌨️ Keyboard shortcuts" }),
-    h("button", { class: "notif-close", type: "button", "aria-label": "Close", text: "✕", onclick: close }),
+    h("button", { class: "notif-close sheet-close", type: "button", "aria-label": "Close", onclick: close }, art("close")),
   ));
   rows.forEach((row, i) => {
     if (row.heading) {

@@ -140,8 +140,7 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false }
     class: "sheet-close", type: "button",
     "aria-label": editing ? "Close" : (closeLabel || "Close"),
     onclick: () => leave(() => dismiss(scrim)),
-    text: editing ? "✕" : (closeLabel || "✕"),
-  });
+  }, art("close"));
   const head = h("div", { class: "sheet-head" },
     h("h2", { class: "sheet-title" }, ...artLabel(title || "")),
     closeBtn,

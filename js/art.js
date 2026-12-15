@@ -45,6 +45,7 @@ const G = {
   block: { s: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', f: '<circle cx="12" cy="12" r="8.5"/>', a: "" },
   swap: { s: '<path d="M4 8.5h15M15.5 5l3.5 3.5-3.5 3.5M20 15.5H5M8.5 12 5 15.5 8.5 19"/>', f: "", a: '<circle cx="12" cy="12" r="1.3"/>' },
   plus: { s: '<path d="M12 5v14M5 12h14"/>', f: '<circle cx="12" cy="12" r="8.5"/>', a: "" },
+  close: { s: '<path d="M7 7l10 10M17 7 7 17"/>', f: "", a: "" },
 };
 export const ART_NAMES = Object.keys(G);
 
