@@ -9,20 +9,11 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.30.0",
-    slides: [
-      {
-        title: "A tidier Budgets page in Settings.",
-        body: "Accounts and cards is gone from This budget, since the Accounts tab has it. Payees now sits at the bottom of Settings › Budgets, with Remove or reset inside it. Each reset shows a number: tap it to see what's in that list, reset one item, or tap Reset all at the top. Resetting one item shows Undo.",
-      },
-    ],
-  },
-  {
     version: "1.31.0",
     slides: [
       {
         title: "Pull down to sync.",
-        body: "On your phone, pull down from the top of any page to sync your household's budget and check your bank for new transactions. A round arrow shows as you pull; let go once it turns dark. On a computer, click ↻ at the top. The two Sync now buttons in Settings are gone. The app still syncs by itself every minute and checks the bank when it opens.",
+        body: "On your phone, pull down from the top of any page to sync your household's budget and check your bank for new transactions. A round arrow shows as you pull; let go once it turns dark. On a computer, click the sync button at the top. The two Sync now buttons in Settings are gone. The app still syncs by itself every minute and checks the bank when it opens.",
       },
     ],
   },
@@ -115,6 +106,15 @@ const RELEASES = [
       {
         title: "One way to close.",
         body: "Every sheet and panel now closes with the same round button in its top corner, instead of a mix of Close, Done and a small boxed X. Sheets where you're typing still keep their big Save at the bottom, and still ask before throwing away what you typed.",
+      },
+    ],
+  },
+  {
+    version: "1.38.0",
+    slides: [
+      {
+        title: "Drawings, not emoji.",
+        body: "The last emoji and symbol characters in the app are gone. Checks, close buttons, folder arrows, undo and redo, reorder and the keypad's delete key are now line drawings in the app's own style, so they look the same on every phone and computer. Confirm boxes now have just their two buttons, with no extra close button in the corner.",
       },
     ],
   },

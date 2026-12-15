@@ -1,5 +1,5 @@
 // Transactions: the add/edit transaction sheet.
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear } from "../../ui.js";
+import { h, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText } from "../../ui.js";
 import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
@@ -122,7 +122,7 @@ export function openTx(ctx, existing, opts = {}) {
         const remaining = Math.round((Math.abs(form.amount) - splitSum) * 100) / 100;
         const balanced = Math.abs(remaining) < 0.005;
         el.classList.toggle("ok", balanced);
-        el.querySelector(".tx-split-remain").textContent = balanced ? "✓ Balanced" : `${fmt(remaining)} remaining`;
+        setText(el.querySelector(".tx-split-remain"), balanced ? "✓ Balanced" : `${fmt(remaining)} remaining`);
         el.querySelector(".tx-split-total").textContent = `Total: ${form.isRefund ? "+" : "−"}${fmt(Math.abs(form.amount))}`;
       };
 
@@ -361,7 +361,7 @@ export function openTx(ctx, existing, opts = {}) {
             placeholder: "Search categories...",
             disabled: locked && !form.categoryId,
             autoOpen: openCat,
-            options: withAvailable(catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "→ Ready to Assign" }]), available()),
+            options: withAvailable(catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "Ready to Assign" }]), available()),
             onChange: (v) => {
               // New money sent to Ready to Assign is usually income; the − button records money taken out.
               if (v === RTA && form.categoryId !== RTA && !editing) form.isRefund = true;

@@ -170,7 +170,7 @@ export function renderWizard(root, ctx) {
       }
       file.value = "";
     });
-    const start = btn("Get started →", { block: true, disabled: !draft.name.trim(), onClick: () => { if (!draft.name.trim()) return; draft.step = 1; paint(); } });
+    const start = btn("Get started", { block: true, disabled: !draft.name.trim(), onClick: () => { if (!draft.name.trim()) return; draft.step = 1; paint(); } });
     body.append(
       h("div", { class: "wiz-welcome" },
         h("img", { class: "wiz-hero-logo", src: "./icons/icon-192.png", alt: "", width: "64", height: "64" }),
@@ -205,7 +205,7 @@ export function renderWizard(root, ctx) {
       ));
     }
     if (draft.accounts.length) {
-      body.append(h("div", { class: "wiz-total", text: `Total: ${fmt(total)} → Ready to Assign` }));
+      body.append(h("div", { class: "wiz-total", text: `Total: ${fmt(total)}, all of it Ready to Assign` }));
     }
     const nm = textInput({ value: draft.accName, placeholder: "Chase Checking" });
     nm.dataset.focus = "acc-name";
@@ -388,7 +388,7 @@ export function renderWizard(root, ctx) {
           h("strong", { text: draft.name }),
           ` is ready. ${accN} account${accN !== 1 ? "s" : ""} · ${ccN} credit card${ccN !== 1 ? "s" : ""}`,
         ),
-        accN > 0 ? tipBanner(`✓ <strong>${fmt(total)}</strong> added to Ready to Assign.`) : null,
+        accN > 0 ? tipBanner(`<strong>${fmt(total)}</strong> added to Ready to Assign.`) : null,
         h("div", { class: "wiz-next", html: "<strong>Next:</strong> your budget opens with a short First steps list to get you going." }),
       ),
     );
@@ -406,9 +406,9 @@ export function renderWizard(root, ctx) {
     if (step === 3 && !draft.seeded) {
       // Back stays in the footer, where it is on every other step; Continue waits for a choice above.
     } else if (step < steps.length - 1) {
-      row.append(btn("Continue →", { disabled: blocked, onClick: () => continueFrom(step) }));
+      row.append(btn("Continue", { disabled: blocked, onClick: () => continueFrom(step) }));
     } else {
-      row.append(btn("Open my budget →", { kind: "good", onClick: () => {
+      row.append(btn("Open my budget", { kind: "good", onClick: () => {
         const budget = finishWizard({
           name: draft.name.trim() || "My Budget",
           accounts: draft.accounts,

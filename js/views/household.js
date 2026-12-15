@@ -67,7 +67,7 @@ export async function householdSection(ctx) {
   return kids;
 }
 
-const SYNC_HINT = "To sync now, pull down from the top of any page, or click ↻ at the top on a computer.";
+const SYNC_HINT = "To sync now, pull down from the top of any page, or click the sync button at the top on a computer.";
 const OWNER_HINT = "Account owner: every budget, plus people and banks";
 const PICK_HINT = "Only the budgets picked below";
 

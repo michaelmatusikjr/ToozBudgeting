@@ -115,8 +115,8 @@ export function isSuggestedCategory(tx) {
 
 function fixLede(rows) {
   const suggested = rows.filter(isSuggestedCategory).length;
-  if (rows.some((tx) => !tx.accountId)) return "Pick what's missing for each one. Tap ✓ to keep a suggested category, or tap the category to change it.";
-  if (suggested) return "Tap ✓ to keep a suggested category, or tap the category to change it.";
+  if (rows.some((tx) => !tx.accountId)) return "Pick what's missing for each one. Tap the check mark to keep a suggested category, or tap the category to change it.";
+  if (suggested) return "Tap the check mark to keep a suggested category, or tap the category to change it.";
   return "Pick a category for each one.";
 }
 
@@ -186,7 +186,7 @@ export function openFixTransactions(ctx) {
                 h("div", { class: "ssel-head-row" }, h("strong", { class: "ssel-head-payee", text: payee }), h("strong", { class: "ssel-head-amt", text: amountLabel(budget, tx) })),
                 h("div", { class: "ssel-head-date", text: fixDateLabel(tx.date) }),
               ],
-              options: withAvailable(catOptionsForAccount(budget, tx.accountId, [{ value: RTA, label: "→ Ready to Assign" }]).filter((o) => o.value), available),
+              options: withAvailable(catOptionsForAccount(budget, tx.accountId, [{ value: RTA, label: "Ready to Assign" }]).filter((o) => o.value), available),
               onChange: (v) => {
                 if (!v || ctx.readOnly()) { paint(); return; }
                 // Picking the suggestion itself keeps it: there is no change to save, only the confirmation.

@@ -174,6 +174,10 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 .btn.primary .art .art-a, .btn.good .art .art-a, .btn.purple .art .art-a, .am-item.hot .art .art-a, .am-item.tone-accent .am-ico .art .art-a { fill: currentColor; }
 .btn.primary .art .art-f, .btn.good .art .art-f, .btn.purple .art .art-f, .am-item.hot .art .art-f, .am-item.tone-accent .am-ico .art .art-f { fill: currentColor; opacity: .22; }
 .btn .art, .ctx-item .art, .toast .art, .sheet-title .art { margin-right: .4em; }
+/* Drawings that stand in for text symbols (check, close, chevrons, arrows): sized to the letters, bolder line. */
+:is(.art-tick, .art-close, .art-ring, .art-chevD, .art-chevR, .art-chevU, .art-back, .art-next, .art-undo, .art-redo, .art-reorder, .art-grip) { width: 1.05em; height: 1.05em; vertical-align: -0.15em; }
+:is(.art-tick, .art-close, .art-ring, .art-chevD, .art-chevR, .art-chevU, .art-back, .art-next, .art-undo, .art-redo, .art-reorder, .art-grip) .art-s { stroke-width: 2.4; }
+.bud-chev .art, .acc-archived-chev .art, .notif-chev .art, .ssel-caret .art { width: 12px; height: 12px; vertical-align: -1px; }
 .ctx-item { display: flex; align-items: center; }
 .nav-emoji .art { width: 24px; height: 24px; vertical-align: middle; }
 .nav-btn.on .nav-emoji .art .art-f { opacity: .38; }

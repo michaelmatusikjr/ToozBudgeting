@@ -63,7 +63,13 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(`page error: ${e.message}`));
 page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`console: ${m.text()}`); });
 page.on("response", (r) => { if (r.url().startsWith(base) && r.status() >= 400) errors.push(`${r.status()} ${r.url().slice(base.length)}`); });
-const shot = (name) => page.screenshot({ path: join(shots, `${name}.png`) });
+// No emoji or symbol glyph on screen: they all render as drawings (js/art.js). Arrows and Mac key names may stay text.
+const GLYPH = /[\u2195\u21A9\u21AA\u21BB\u2261\u232B\u25A0-\u25FF\u2713-\u2716]|\p{Extended_Pictographic}/gu;
+const shot = async (name) => {
+  const found = [...new Set((await page.evaluate(() => document.body.innerText)).match(GLYPH) || [])];
+  if (found.length) errors.push(`${name}: symbols on screen ${found.join(" ")}`);
+  return page.screenshot({ path: join(shots, `${name}.png`) });
+};
 const step = async (name, fn) => {
   try { await fn(); } catch (e) { errors.push(`${name}: ${e.message.split("\n")[0]}`); }
   await page.waitForTimeout(600);

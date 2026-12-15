@@ -212,7 +212,7 @@ export function openImport(ctx) {
         if (!st.parsedTxs.length) {
           list.append(h("div", { class: "tx-import-empty", text: "Nothing to import." }));
         } else {
-          const catOpts = catOptionsForAccount(budget, st.accountId, [{ value: RTA, label: "→ Ready to Assign (record as income)" }]);
+          const catOpts = catOptionsForAccount(budget, st.accountId, [{ value: RTA, label: "Ready to Assign (record as income)" }]);
           st.parsedTxs.forEach((p, i) => {
             const named = displayName(budget, toTitleCase(p.payee || ""));
             const defCat = named ? payeeDefaultCategory(budget, named) : "";
@@ -224,8 +224,8 @@ export function openImport(ctx) {
             try {
               meta.push(new Date(p.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }));
             } catch { meta.push(p.date); }
-            if (isRTA) meta.push("· → Ready to Assign");
-            else if (!isPositive) meta.push("· → Refund / Return");
+            if (isRTA) meta.push("· to Ready to Assign");
+            else if (!isPositive) meta.push("· refund or return");
             else meta.push("expense");
             if ((defCat || sugCat) && !isRTA && isPositive) meta.push(`${defCat ? "Default" : "Suggested"} pre-filled`);
             const skip = h("input", { type: "checkbox", checked: !!p.skip });

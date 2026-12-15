@@ -272,7 +272,7 @@ export function openSuggestions(ctx, groups) {
       }
     });
     host.append(field("Name to keep (leave blank to use the first one ticked)", input));
-    const mergeLabel = `✓ Merge ${checkedNames.length} payees${state.currentIdx + 1 < state.groups.length ? ` → Next (${state.groups.length - state.currentIdx - 1} left)` : ""}`;
+    const mergeLabel = `✓ Merge ${checkedNames.length} payees${state.currentIdx + 1 < state.groups.length ? `, then next (${state.groups.length - state.currentIdx - 1} left)` : ""}`;
     const mergeBtn = btn(mergeLabel, { kind: "purple", disabled: ro || checkedNames.length < 2, onClick: applyMerge });
     mergeBtn.addEventListener("mousedown", (e) => e.preventDefault());
     const rejectBtn = btn("These are different payees", { kind: "ghost", disabled: ro, onClick: rejectGroup });

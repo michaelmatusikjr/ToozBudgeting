@@ -119,7 +119,7 @@ export function closeAllModals() {
   while (stack.length) dismiss(stack[stack.length - 1]);
 }
 
-export function openSheet({ title, body, onClose, closeLabel, blocking = false }) {
+export function openSheet({ title, body, onClose, closeLabel, blocking = false, noClose = false }) {
   document.body.classList.add("modal-open");
   // An editing sheet (closeLabel "Discard") gets one way out: its own Cancel, or ✕ when it has none.
   // Leaving after something was typed asks "Discard changes?" first.
@@ -136,7 +136,7 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false }
   scrim._onClose = onClose;
   scrim._blocking = !!blocking;
   const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
-  const closeBtn = blocking ? null : h("button", {
+  const closeBtn = blocking || noClose ? null : h("button", {
     class: "sheet-close", type: "button",
     "aria-label": editing ? "Close" : (closeLabel || "Close"),
     onclick: () => leave(() => dismiss(scrim)),
@@ -203,15 +203,20 @@ export function iconBtn(opts = {}) {
 
 export function confirmModal({ title, body, yes = "OK", no = "Cancel", danger = false, onYes, onNo } = {}) {
   return new Promise((resolve) => {
+    let done = false;
+    const finish = (ok) => { if (done) return; done = true; sheet?.close(); (ok ? onYes : onNo)?.(); resolve(ok); };
+    // Its own two buttons are the way out; tapping outside or Escape counts as the "no" button.
     const sheet = openSheet({
       title: title || "",
+      noClose: true,
+      onClose: () => finish(false),
       body: (root) => {
         if (typeof body === "function") body(root);
         else if (body instanceof Node) root.append(body);
         else if (body) root.append(h("p", { class: "lede", text: String(body) }));
         root.append(btnRow(
-          { label: no, kind: "ghost", onClick: () => { sheet.close(); onNo?.(); resolve(false); } },
-          { label: yes, kind: danger ? "danger" : "primary", onClick: () => { sheet.close(); onYes?.(); resolve(true); } },
+          { label: no, kind: "ghost", onClick: () => finish(false) },
+          { label: yes, kind: danger ? "danger" : "primary", onClick: () => finish(true) },
         ));
       },
     });
@@ -275,6 +280,7 @@ export function moneyButton(value, onCommit, { allowNegative = false, label } = 
 export function confirmDialog({ title, message, confirm = "Confirm", danger = false, onConfirm, extra }) {
   const sheet = openSheet({
     title,
+    noClose: true,
     body: (root) => {
       root.append(h("p", { class: "lede", text: message }));
       extra?.(root, sheet);

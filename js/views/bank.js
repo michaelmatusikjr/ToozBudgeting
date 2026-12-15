@@ -102,7 +102,7 @@ async function paint(ctx, host, repaint, sheet) {
       h("span", { class: "hint", text: "On: pending ones show up early and update when they post. Off: only posted ones." }),
     )),
   );
-  kids.push(h("p", { class: "hint", text: s.lastPull ? `Last checked ${formatTime(s.lastPull)}. Bank sync also checks when the app opens and when you pull down from the top of a page (↻ at the top on a computer). The server checks twice a day.` : "Bank sync checks when the app opens and when you pull down from the top of a page (↻ at the top on a computer). The server checks twice a day." }));
+  kids.push(h("p", { class: "hint", text: s.lastPull ? `Last checked ${formatTime(s.lastPull)}. Bank sync also checks when the app opens and when you pull down from the top of a page (the sync button at the top on a computer). The server checks twice a day.` : "Bank sync checks when the app opens and when you pull down from the top of a page (the sync button at the top on a computer). The server checks twice a day." }));
   kids.push(btn("Server", { kind: "quiet", block: true, onClick: () => editServer(repaint) }));
   host.replaceChildren(...kids);
   void sheet;

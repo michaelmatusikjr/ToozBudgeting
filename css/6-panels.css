@@ -315,7 +315,6 @@ kbd.sc-key {
 .tx-check.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .tx-detail { grid-area: det; display: grid; gap: 4px; padding: 6px 0 2px; }
 .tx-note-text { font-size: 13px; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
-.tx-note-text::before { content: "📝 "; }
 .tx-list > .tx.expandable.open { background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 10px; padding-left: 8px; padding-right: 8px; }
 /* Uncleared: full strength, marked by a small hollow circle after the payee. */
 .tx-unclr-dot { flex: none; width: 9px; height: 9px; border: 1.5px solid var(--muted); border-radius: 50%; margin-left: 2px; align-self: center; }

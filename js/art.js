@@ -46,6 +46,18 @@ const G = {
   swap: { s: '<path d="M4 8.5h15M15.5 5l3.5 3.5-3.5 3.5M20 15.5H5M8.5 12 5 15.5 8.5 19"/>', f: "", a: '<circle cx="12" cy="12" r="1.3"/>' },
   plus: { s: '<path d="M12 5v14M5 12h14"/>', f: '<circle cx="12" cy="12" r="8.5"/>', a: "" },
   close: { s: '<path d="M7 7l10 10M17 7 7 17"/>', f: "", a: "" },
+  tick: { s: '<path d="m5.5 12.5 4.2 4.2L18.5 7.5"/>', f: "", a: "" },
+  ring: { s: '<circle cx="12" cy="12" r="6.5"/>', f: "", a: "" },
+  chevD: { s: '<path d="m6 9 6 6 6-6"/>', f: "", a: "" },
+  chevR: { s: '<path d="m9 6 6 6-6 6"/>', f: "", a: "" },
+  chevU: { s: '<path d="m6 15 6-6 6 6"/>', f: "", a: "" },
+  back: { s: '<path d="M19 12H5M11 6l-6 6 6 6"/>', f: "", a: "" },
+  next: { s: '<path d="M5 12h14M13 6l6 6-6 6"/>', f: "", a: "" },
+  undo: { s: '<path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/>', f: "", a: "" },
+  redo: { s: '<path d="m15 14 4.5-4.5L15 5"/><path d="M19.5 9.5H10a5.5 5.5 0 0 0 0 11h3"/>', f: "", a: "" },
+  reorder: { s: '<path d="M12 3.5v17M8 7.5l4-4 4 4M8 16.5l4 4 4-4"/>', f: "", a: "" },
+  grip: { s: '<path d="M6 8h12M6 12h12M6 16h12"/>', f: "", a: "" },
+  backspace: { s: '<path d="M8.5 5.5H20v13H8.5L3 12z"/><path d="m11 9.5 5 5M16 9.5l-5 5"/>', f: '<path d="M8.5 5.5H20v13H8.5L3 12z"/>', a: "" },
 };
 export const ART_NAMES = Object.keys(G);
 
@@ -71,7 +83,9 @@ const EMOJI = {
   "💾": "data", "👤": "person", "✅": "check", "💡": "tip", "⚠": "warning", "💥": "warning", "🔴": "warning",
   "🏁": "flag", "🔄": "refresh", "↻": "refresh", "💳": "card", "⚖": "scale", "🧮": "scale", "🔗": "link",
   "⛓": "link", "📈": "chart", "📍": "pin", "❓": "question", "🤔": "question", "🛟": "question", "🚫": "block",
-  "➕": "plus", "＋": "plus", "↔": "swap", "💥": "warning",
+  "➕": "plus", "＋": "plus", "↔": "swap",
+  "✓": "tick", "✔": "tick", "✕": "close", "✖": "close", "○": "ring", "▼": "chevD", "▶": "chevR", "▲": "chevU",
+  "←": "back", "→": "next", "↩": "undo", "↪": "redo", "↕": "reorder", "⌫": "backspace", "≡": "grip",
 };
 const LEAD = new RegExp(`^\\s*(${Object.keys(EMOJI).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\uFE0F?\\s*`, "u");
 
