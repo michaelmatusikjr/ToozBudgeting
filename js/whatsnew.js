@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.28.4",
-    slides: [
-      {
-        title: "The target sheet fits.",
-        body: "The \"ran over 3 months in a row\" sheet no longer cuts off its first line, and the amount box has one label, New monthly target. A line under it says the new target counts from this month on and doesn't move any money by itself.",
-      },
-    ],
-  },
-  {
     version: "1.29.0",
     slides: [
       {
@@ -107,6 +98,15 @@ const RELEASES = [
       {
         title: "Budget is the first tab.",
         body: "Budget now sits first in the tab bar, on the far left, then Accounts, Transactions and Settings.",
+      },
+    ],
+  },
+  {
+    version: "1.34.1",
+    slides: [
+      {
+        title: "First steps show up after setup.",
+        body: "A budget you make with setup now opens with the First steps list, as the last setup screen promises: assign your money, add a transaction and set a goal. It goes away once all three are done, or when you hide it.",
       },
     ],
   },

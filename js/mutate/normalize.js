@@ -38,6 +38,7 @@ export function normalizeBudget(b) {
     csvMappings: b.csvMappings || {},
     bankLinks: b.bankLinks || {},
     reminders: b.reminders || [],
+    ...(b.firstSteps === true ? { firstSteps: true } : {}),
   };
   return budget;
 }

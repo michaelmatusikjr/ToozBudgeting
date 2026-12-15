@@ -122,6 +122,7 @@ export function explode(state, prevMap = memoryRecords) {
       csvMappings: b.csvMappings || {},
       bankLinks: b.bankLinks || {},
       pendingDuplicates: b.pendingDuplicates || [],
+      ...(b.firstSteps === true ? { firstSteps: true } : {}),
     };
     put(rec("budget", "budget:" + b.id, b.id, header, prevMap.get("budget:" + b.id)));
     // Its own record, so an older app version (which rewrites the header without it) can't drop it.

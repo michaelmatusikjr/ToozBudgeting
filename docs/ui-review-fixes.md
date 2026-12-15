@@ -49,3 +49,6 @@ Dec 14, 1.24.6: picked transactions get an accent tint and outline on every row 
 ## Pull down to sync (1.31.0, Dec 14)
 - Mickey picked pull down plus a computer icon. `js/pullsync.js`: pulling down from the top of any page (touch, signed in, nothing open, not on a touch-action: none element) or the header's ↻ (shown only for hover + fine pointer) runs household sync, then asks the bank now (`requestSync`) and brings transactions in (`pullBank`), then toasts the result. Both Sync now buttons (Household, Bank sync) are gone; their hints say how to sync.
 - Not yet tried on a real iPhone: the smoke check runs signed out, so it doesn't exercise the pull.
+
+## Dec 15: First steps after setup (1.34.1)
+The First steps card never showed: `finishWizard` set `firstSteps: true`, but the store's budget header (`js/store.js` `explode`) and `normalizeBudget` both list their fields and dropped it on save. Both now keep it only while it is `true`, so hiding the card (false) or an older budget (unset) writes nothing new. Tests in `tests/firststeps.test.mjs`. Found in the Dec 15 aesthetic review; the rest of that review is being worked through item by item with Mickey.
