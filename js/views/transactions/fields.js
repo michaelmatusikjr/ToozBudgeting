@@ -30,7 +30,7 @@ export function amountLabel(budget, tx) {
 
 export const FIXED_CATEGORY = "Transfers and matched card payments keep their category. Edit or delete the payment instead.";
 
-export function categorySelect(budget, accountId, includeRta) {
+export function categorySelect(budget, accountId, includeRta, available = {}) {
   const sel = h("select", { class: "input" });
   sel.append(h("option", { value: "", text: "No category" }));
   if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign" }));
@@ -42,7 +42,8 @@ export function categorySelect(budget, accountId, includeRta) {
     const og = h("optgroup", { label: g.name });
     for (const c of budget.categories.filter((c) => c.groupId === g.id && !c.archived)) {
       if (card && c.creditCardId) continue;
-      og.append(h("option", { value: c.id, plain: c.name }));
+      const n = available[c.id];
+      og.append(h("option", { value: c.id, plain: c.name, ...(n == null ? {} : { "data-note": fmt(n), "data-note-class": n < -0.005 ? "neg" : "" }) }));
     }
     sel.append(og);
   }

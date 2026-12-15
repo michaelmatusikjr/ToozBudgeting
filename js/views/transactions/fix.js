@@ -224,7 +224,7 @@ export function openBulkCat(ctx) {
   const sheet = openSheet({
     title: "Set category",
     body: (host) => {
-      const sel = categorySelect(budget, "", true);
+      const sel = categorySelect(budget, "", true, budgetSnapshot(budget, todayKey().slice(0, 7)).available);
       host.append(
         secHead("Category for all selected", { info: "Every selected transaction gets this one category. Splits are replaced, and types update where needed (for example, expense to payment)." }),
         sel, btn("Apply", { block: true, onClick: () => {

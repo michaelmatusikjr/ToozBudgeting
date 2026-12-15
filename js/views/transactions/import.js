@@ -1,10 +1,11 @@
 // Transactions: CSV import.
 import { h, setText, btn, openSheet, field, toast, searchableSel, btnRow, append, clear } from "../../ui.js";
-import { fmt, toTitleCase, RTA } from "../../util.js";
+import { fmt, toTitleCase, RTA, todayKey } from "../../util.js";
+import { budgetSnapshot } from "../../calc.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../../payees.js";
 import { addTransaction } from "../../mutate.js";
 import { parseCSV, guessColumnMapping, prepareImportRows } from "../../csv.js";
-import { accountSelectOptions, catOptionsForAccount } from "./fields.js";
+import { accountSelectOptions, catOptionsForAccount, withAvailable } from "./fields.js";
 
 export function openImport(ctx) {
   if (ctx.readOnly()) { toast("View only — importing is turned off"); return; }
@@ -212,7 +213,12 @@ export function openImport(ctx) {
         if (!st.parsedTxs.length) {
           list.append(h("div", { class: "tx-import-empty", text: "Nothing to import." }));
         } else {
-          const catOpts = catOptionsForAccount(budget, st.accountId, [{ value: RTA, label: "Ready to Assign (record as income)" }]);
+          const catBase = catOptionsForAccount(budget, st.accountId, [{ value: RTA, label: "Ready to Assign (record as income)" }]);
+          const byMonth = {};
+          const catOptsFor = (date) => {
+            const m = (date || todayKey()).slice(0, 7);
+            return (byMonth[m] ||= withAvailable(catBase, budgetSnapshot(budget, m).available));
+          };
           st.parsedTxs.forEach((p, i) => {
             const named = displayName(budget, toTitleCase(p.payee || ""));
             const defCat = named ? payeeDefaultCategory(budget, named) : "";
@@ -243,7 +249,7 @@ export function openImport(ctx) {
               row.append(searchableSel({
                 value: p.categoryId || "",
                 placeholder: "Search categories...",
-                options: catOpts,
+                options: catOptsFor(p.date),
                 onChange: (v) => { p.categoryId = v; paint(); },
               }));
             }

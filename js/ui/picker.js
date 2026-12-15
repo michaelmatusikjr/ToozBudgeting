@@ -10,6 +10,7 @@ const onComputer = () => !!window.matchMedia?.("(hover: hover) and (pointer: fin
 /** options: [{ value, label, note?, noteClass?, group?, disabled? }]; onPick runs only for a different value. */
 export function openPicker({ title, options = [], value, onPick, heading, placeholder = "Search", returnFocus } = {}) {
   if (openNow) return openNow;
+  options = options.filter((o) => o.value !== "" || !/(\.\.\.|…)$/.test(o.label)); // a "Select..." prompt isn't a choice
   const searchable = options.length >= SEARCH_FROM;
   let q = "";
   let undoFit = null;
@@ -101,15 +102,17 @@ function fitToViewport(scrim) {
 }
 
 // ---------- native selects ----------
-// Every <select class="input"> keeps working as a select for the code that reads it, but opens the picker instead of
-// the browser's own menu; picking sets its value and fires input and change like a real choice.
+// A <select class="input"> stays a select for the code that reads it but opens the picker; picking fires input and change.
 const pickable = (el) => el instanceof HTMLSelectElement && el.classList.contains("input") && !el.multiple && !el.size;
+
+// data-label: the row name when the option text also shows an amount.
+const optionOf = (o) => ({ value: o.value, label: o.dataset.label || o.textContent, note: o.dataset.note || "", noteClass: o.dataset.noteClass || "", disabled: o.disabled });
 
 export function selectOptions(sel) {
   const out = [];
   for (const el of sel.children) {
-    if (el.tagName === "OPTGROUP") for (const o of el.children) out.push({ value: o.value, label: o.textContent, group: el.label, disabled: o.disabled });
-    else if (el.tagName === "OPTION") out.push({ value: el.value, label: el.textContent, disabled: el.disabled });
+    if (el.tagName === "OPTGROUP") for (const o of el.children) out.push({ ...optionOf(o), group: el.label });
+    else if (el.tagName === "OPTION") out.push(optionOf(el));
   }
   return out;
 }

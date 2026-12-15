@@ -29,8 +29,9 @@ export function openMove(ctx, fromId, toId) {
         const fromAvail = from === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[from] || 0);
         const fromSel = h("select", { class: "input" });
         const toSel = h("select", { class: "input" });
-        fromSel.append(h("option", { value: "rta", text: `Ready to Assign (${fmt(Math.max(0, snap.free))})` }));
-        toSel.append(h("option", { value: "", text: "Select destination..." }), h("option", { value: "rta", text: "Ready to Assign" }));
+        const note = (n) => ({ "data-note": fmt(n), "data-note-class": n < -0.005 ? "neg" : "" });
+        fromSel.append(h("option", { value: "rta", text: `Ready to Assign (${fmt(Math.max(0, snap.free))})`, "data-label": "Ready to Assign", ...note(snap.free) }));
+        toSel.append(h("option", { value: "", text: "Select destination..." }), h("option", { value: "rta", text: "Ready to Assign", ...note(snap.free) }));
         for (const g of budget.categoryGroups || []) {
           const og1 = h("optgroup", { label: g.name });
           const og2 = h("optgroup", { label: g.name });
@@ -38,9 +39,9 @@ export function openMove(ctx, fromId, toId) {
           let n2 = 0;
           for (const c of budget.categories.filter((c) => c.groupId === g.id && !c.archived)) {
             const av = snap.available[c.id] || 0;
-            og1.append(h("option", { value: c.id, plain: `${c.name} (${fmt(av)})`, disabled: av <= 0 }));
+            og1.append(h("option", { value: c.id, plain: `${c.name} (${fmt(av)})`, "data-label": c.name, ...note(av), disabled: av <= 0 }));
             n1++;
-            if (c.id !== from) { og2.append(h("option", { value: c.id, plain: c.name })); n2++; }
+            if (c.id !== from) { og2.append(h("option", { value: c.id, plain: c.name, ...note(av) })); n2++; }
           }
           if (n1) fromSel.append(og1);
           if (n2) toSel.append(og2);

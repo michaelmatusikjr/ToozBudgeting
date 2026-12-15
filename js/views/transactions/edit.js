@@ -210,7 +210,7 @@ export function openTx(ctx, existing, opts = {}) {
             h("div", { class: "tx-split-ed-cat" }, searchableSel({
               value: sp.categoryId,
               placeholder: "Search...",
-              options: splitCatOptions(budget),
+              options: withAvailable(splitCatOptions(budget), available()),
               onChange: (v) => { sp.categoryId = v; refreshActions(); },
             })),
             h("div", { class: "tx-split-ed-amt" }, amountInput({
