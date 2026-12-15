@@ -357,7 +357,6 @@
 .acc-row-archived .acc-name { font-size: 13px; }
 .mlog-head .btn { margin-left: auto; padding: 4px 12px; min-height: 32px; }
 .mlog-row.undone { text-decoration: line-through; color: var(--ink-2); }
-.ssel-option.has-note { display: flex; justify-content: space-between; gap: 12px; }
 .ssel-note { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .ssel-note.neg { color: var(--danger); }
 .tx-sign-seg { flex-shrink: 0; display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 44px; }

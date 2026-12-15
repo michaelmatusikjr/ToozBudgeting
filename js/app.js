@@ -587,7 +587,7 @@ async function boot() {
   }
   // Updates switch over by themselves, but never mid-edit or mid-sync (js/pwa.js).
   setBusyCheck(() => {
-    if (document.querySelector(".scrim, .dock-host, .ssel-overlay, iframe[id^='plaid']")) return true;
+    if (document.querySelector(".scrim, .dock-host, iframe[id^='plaid']")) return true;
     if (document.body.classList.contains("modal-open") || document.documentElement.classList.contains("bud-dragging") || ctx.ui.reorderMode) return true;
     if (syncStatus().busy || bankPulling()) return true;
     const el = document.activeElement;

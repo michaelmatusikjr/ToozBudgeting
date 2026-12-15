@@ -203,6 +203,14 @@ await step("25-filter-sheet", async () => {
     return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} vh=${innerHeight} hit=${t ? `${t.tagName}.${t.className}` : "none"} inside=${el.contains(t)} text=${el.textContent}`;
   })}`);
   await more.click({ timeout: 5000 });
+  // Dropdowns open the app's own picker, and picking still sets the select and applies the filter.
+  await page.locator("label.field", { hasText: "Type" }).locator("select").click();
+  await page.locator(".sheet.pick .pick-opt", { hasText: "Expenses" }).click({ timeout: 3000 });
+  await page.waitForTimeout(300);
+  const type = await page.locator("label.field", { hasText: "Type" }).locator("select").inputValue();
+  if (type !== "expense" || await page.locator(".sheet.pick").count()) throw new Error(`picking Expenses left Type "${type}"`);
+  await page.locator("label.field", { hasText: "Type" }).locator("select").click();
+  await page.locator(".sheet.pick .pick-opt", { hasText: "All types" }).click({ timeout: 3000 });
 });
 await page.keyboard.press("Escape");
 
@@ -218,12 +226,12 @@ await step("26-fix-transactions", async () => {
 });
 await step("27-fix-picker", async () => {
   await page.locator(".sheet .ssel-trigger").first().click();
-  await page.locator(".ssel-option .ssel-note").first().waitFor({ timeout: 3000 });
+  await page.locator(".sheet.pick .pick-note").first().waitFor({ timeout: 3000 });
   const head = await page.locator(".ssel-head").innerText();
   if (!/\$\d/.test(head)) throw new Error(`the picker heading "${head}" doesn't show the amount`);
 });
 await step("28-fix-confirm", async () => {
-  await page.locator(".ssel-x").click();
+  await page.keyboard.press("Escape");
   const before = await page.locator(".tx-fix-ok").count();
   await page.locator(".tx-fix-ok").first().click();
   await page.waitForTimeout(400);
@@ -245,11 +253,11 @@ await step("29b-payee-sheet", async () => {
 });
 await step("29c-payee-picker", async () => {
   await page.locator(".pay-seg-btn", { hasText: "Suggested" }).click();
-  if (!(await page.locator(".ssel-panel").count())) await page.locator(".sheet .ssel-trigger").click();
-  await page.locator(".ssel-option .ssel-note").first().waitFor({ timeout: 3000 });
+  if (!(await page.locator(".sheet.pick").count())) await page.locator(".sheet .ssel-trigger").click();
+  await page.locator(".sheet.pick .pick-note").first().waitFor({ timeout: 3000 });
 });
 await step("29d-payee-set", async () => {
-  await page.locator(".ssel-option").first().click();
+  await page.locator(".sheet.pick .pick-opt").first().click();
   await page.locator(".pay-seg-btn.on.suggested").waitFor({ timeout: 3000 });
   await page.keyboard.press("Escape");
   await page.locator(".pay-status.suggested").first().waitFor({ timeout: 3000 });

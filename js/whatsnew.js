@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.31.0",
-    slides: [
-      {
-        title: "Pull down to sync.",
-        body: "On your phone, pull down from the top of any page to sync your household's budget and check your bank for new transactions. A round arrow shows as you pull; let go once it turns dark. On a computer, click the sync button at the top. The two Sync now buttons in Settings are gone. The app still syncs by itself every minute and checks the bank when it opens.",
-      },
-    ],
-  },
-  {
     version: "1.32.0",
     slides: [
       {
@@ -115,6 +106,15 @@ const RELEASES = [
       {
         title: "Drawings, not emoji.",
         body: "The last emoji and symbol characters in the app are gone. Checks, close buttons, folder arrows, undo and redo, reorder and the keypad's delete key are now line drawings in the app's own style, so they look the same on every phone and computer. Confirm boxes now have just their two buttons, with no extra close button in the corner.",
+      },
+    ],
+  },
+  {
+    version: "1.39.0",
+    slides: [
+      {
+        title: "Every dropdown, one list.",
+        body: "Every dropdown in the app now opens the same list from the bottom of the screen, with a check next to the current choice. Long lists, like categories and accounts, have a search box at the top. On a computer the list opens in the middle, and the arrow keys and Enter work.",
       },
     ],
   },

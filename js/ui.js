@@ -119,7 +119,7 @@ export function closeAllModals() {
   while (stack.length) dismiss(stack[stack.length - 1]);
 }
 
-export function openSheet({ title, body, onClose, closeLabel, blocking = false, noClose = false }) {
+export function openSheet({ title, body, onClose, closeLabel, blocking = false, noClose = false, cls = "" }) {
   document.body.classList.add("modal-open");
   // An editing sheet (closeLabel "Discard") gets one way out: its own Cancel, or ✕ when it has none.
   // Leaving after something was typed asks "Discard changes?" first.
@@ -135,7 +135,8 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   const scrim = h("div", { class: "scrim", onclick: (e) => { if (!blocking && e.target === scrim) leave(() => dismiss(scrim)); } });
   scrim._onClose = onClose;
   scrim._blocking = !!blocking;
-  const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
+  if (cls) scrim.classList.add(`${cls}-scrim`);
+  const sheet = h("div", { class: `sheet${cls ? ` ${cls}` : ""}`, role: "dialog", "aria-modal": "true" });
   const closeBtn = blocking || noClose ? null : h("button", {
     class: "sheet-close", type: "button",
     "aria-label": editing ? "Close" : (closeLabel || "Close"),

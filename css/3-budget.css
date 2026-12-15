@@ -34,24 +34,12 @@
 .ssel-trigger { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
 .ssel-trigger.placeholder .ssel-value { color: var(--muted); }
 .ssel-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ssel-caret { font-size: 10px; color: var(--muted); margin-left: 6px; flex-shrink: 0; }
-.ssel-overlay { position: fixed; inset: 0; z-index: 9000; background: var(--scrim-select); display: flex; flex-direction: column; }
-.ssel-panel { background: var(--surface); border-bottom: 1.5px solid var(--navy); box-shadow: 0 4px 24px rgba(0,0,0,0.18); display: flex; flex-direction: column; max-height: calc(100% - 12px); padding-top: env(safe-area-inset-top); box-sizing: border-box; }
 .ssel-head { margin: 10px 10px 2px; padding: 10px 14px; border-radius: 12px; background: var(--green-bg); border: 1.5px solid var(--green-border); color: var(--ink); }
 .ssel-head-cap { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--green-ink); }
 .ssel-head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 2px; font-size: 18px; }
 .ssel-head-payee { min-width: 0; overflow-wrap: anywhere; }
 .ssel-head-amt { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .ssel-head-date { font-size: 13px; color: var(--ink-2); }
-.ssel-search-row { padding: 8px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.ssel-search { flex: 1; padding: 8px 12px; font-size: 14px; }
-.ssel-x { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 0 4px; flex-shrink: 0; }
-.ssel-list { overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-html.picker-open, html.picker-open body { overflow: hidden; }
-.ssel-empty { padding: 14px 16px; font-size: 14px; color: var(--muted); }
-.ssel-group-label { padding: 8px 14px 3px; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; background: var(--soft); }
-.ssel-option { display: block; width: 100%; text-align: left; padding: 11px 16px; background: none; border: none; border-bottom: 1px solid var(--row-divider); font-size: 14px; color: var(--ink); cursor: pointer; font-family: inherit; border-radius: 0; }
-.ssel-option.on { background: var(--green-bg); color: var(--good); font-weight: 700; }
 
 /* docked number pad */
 .dock-host { position: fixed; inset: 0; z-index: 9998; pointer-events: none; }
