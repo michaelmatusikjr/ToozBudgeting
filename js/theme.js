@@ -147,7 +147,6 @@ export function fixContrast(vars) {
 export function deriveCustom(input = {}) {
   const bg = hex(input.bg, THEMES.paper.bg);
   const surface = hex(input.surface, THEMES.paper.surface);
-  // Fixed first: every other shade mixes from ink.
   let ink = hex(input.ink, THEMES.paper.ink);
   ink = ensureContrast(ensureContrast(ink, bg, 10), surface, 10);
   const accent = hex(input.accent, THEMES.paper.accent);
