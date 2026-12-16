@@ -130,11 +130,16 @@ export function searchAll(budget, raw, { members = [], isOwner = false, today } 
 
   const uses = new Map();
   for (const tx of txs) { const n = txName(budget, tx); if (n) uses.set(n, (uses.get(n) || 0) + 1); }
-  const payees = [...uses.keys()].filter((n) => !isAccountPayee(budget, n)).map((n) => [n, score(n, q)]).filter(([, s]) => s)
-    .sort((a, b) => b[1] - a[1] || uses.get(b[0]) - uses.get(a[0]));
-  for (const [name, s] of payees.slice(0, PAYEE_CAP)) {
+  // A payee also matches by any original name merged into it ("Reformed Baptist Church of McKinney" finds RBCM).
+  const viaOriginal = (n) => originalsForCanonical(budget, n).map((o) => [score(o, q), o]).sort((a, b) => b[0] - a[0])[0] || [0, ""];
+  const payees = [...uses.keys()].filter((n) => !isAccountPayee(budget, n)).map((n) => {
+    const own = score(n, q);
+    const [os, oname] = own ? [0, ""] : viaOriginal(n);
+    return [n, own || os, os ? oname : ""];
+  }).filter(([, s]) => s).sort((a, b) => b[1] - a[1] || uses.get(b[0]) - uses.get(a[0]));
+  for (const [name, s, alias] of payees.slice(0, PAYEE_CAP)) {
     const spellings = originalsForCanonical(budget, name).length;
-    rows.push({ kind: "payee", tag: "Payee", label: name, detail: `${uses.get(name)} transaction${uses.get(name) === 1 ? "" : "s"}`, score: s, go: { act: "payeeTx", name } });
+    rows.push({ kind: "payee", tag: "Payee", label: name, sub: alias && alias !== name ? `Also: ${alias}` : "", detail: `${uses.get(name)} transaction${uses.get(name) === 1 ? "" : "s"}`, score: s, go: { act: "payeeTx", name } });
     rows.push({ kind: "payee", tag: "Payee names", label: `Names for ${name}`, detail: `${spellings} spelling${spellings === 1 ? "" : "s"}`, score: s - 0.5, go: { act: "payeeNames", name } });
   }
   if (payees.length > PAYEE_CAP) rows.push({ kind: "note", tag: "", label: `${payees.length - PAYEE_CAP} more payees match. Type more to narrow them.`, score: 1 });
@@ -156,7 +161,7 @@ export function searchAll(budget, raw, { members = [], isOwner = false, today } 
 
   // Transactions: the typed words against payee and note, then amount and date readings.
   const words = q.split(" ");
-  const textRows = txs.filter((t) => { const hay = normalizeSearch(`${txName(budget, t)} ${t.note || ""}`); return words.every((w) => hay.includes(w)); });
+  const textRows = txs.filter((t) => { const hay = normalizeSearch(`${txName(budget, t)} ${t.originalPayee || ""} ${t.note || ""}`); return words.every((w) => hay.includes(w)); });
   if (textRows.length) rows.push(countRow({ budget, rows: textRows, label: "Matching transactions", tag: "Transactions", score: 45, go: { act: "txList", query: raw.trim() }, today }));
   const rd = readings(raw, today);
   const abs = (t) => Math.abs(Number(t.amount) || 0);

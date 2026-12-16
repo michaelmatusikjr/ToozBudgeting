@@ -100,3 +100,16 @@ test("nothing typed finds nothing, and extra payees are summarized", () => {
   assert.equal(r.rows.filter((x) => x.go?.act === "payeeTx").length, 6);
   assert.ok(r.rows.some((x) => x.kind === "note" && /3 more payees/.test(x.label)));
 });
+
+test("an original name finds the payee it was merged into, and its transactions", () => {
+  const b = {
+    ...budget,
+    payees: [{ name: "Reformed Baptist Church of McKinney", canonicalName: "RBCM" }],
+    transactions: [{ id: "r1", date: "2026-12-10", amount: -100, originalPayee: "Reformed Baptist Church of McKinney", payee: "RBCM", accountId: "a1" }],
+  };
+  const r = searchAll(b, "mckinney", { today });
+  const p = r.rows.find((x) => x.go.act === "payeeTx");
+  assert.equal(p.label, "RBCM");
+  assert.equal(p.sub, "Also: Reformed Baptist Church of McKinney");
+  assert.equal(r.rows.find((x) => x.kind === "count").sub, "1 transaction");
+});
