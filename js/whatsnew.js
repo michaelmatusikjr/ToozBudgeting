@@ -9,9 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.39.0",
-    slides: [
-      {
         title: "Not cleared yet, on top.",
         body: "Transactions opens with a shaded Not cleared yet section, closed, with a count. Tap it to see what you typed in that the bank hasn't confirmed and the bank's pending charges. A charge you typed in shows a small hollow circle; once the bank's pending version matches it, an hourglass takes its place. When it posts, it clears and moves down into the list.",
       },
@@ -103,6 +100,15 @@ const RELEASES = [
       {
         title: "Real dates everywhere.",
         body: "Alerts, fix sheets and transaction details show the actual date, like Tue, Dec 15, instead of Today or Yesterday. The year shows only when it isn't this year.",
+      },
+    ],
+  },
+  {
+    version: "1.43.3",
+    slides: [
+      {
+        title: "Rename bank payees once.",
+        body: "Editing the payee on a bank-imported transaction now changes that payee's merge name, so every matching transaction and future imports use the new name.",
       },
     ],
   },
