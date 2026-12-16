@@ -1,7 +1,7 @@
 // Settings › Appearance: themes, night schedule, custom colors and how the Budget shows Available.
 import { h, btn, openSheet, field } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
-import { THEMES, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../../theme.js";
+import { THEMES, contrast, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../../theme.js";
 import { setSec } from "./page.js";
 import { LOOKS, lookSettings, setBudgetLook } from "../../budgetlook.js";
 
@@ -120,6 +120,18 @@ function themeSwatch(theme, on, onClick) {
   );
 }
 
+const NAMES = { bg: "background", surface: "card", ink: "text", accent: "accent" };
+/** Why a draft can't be used, or "": text needs 7:1 on the background and cards, the accent 4.5:1 on both. */
+function contrastProblem(d, changed) {
+  const rules = [["ink", "bg", 7], ["ink", "surface", 7], ["accent", "bg", 4.5], ["accent", "surface", 4.5]];
+  for (const [fg, bg, min] of rules) {
+    if ((fg === changed || bg === changed) && contrast(d[fg], d[bg]) < min) {
+      return `That ${NAMES[changed]} color is too close to the ${NAMES[changed] === NAMES[fg] ? NAMES[bg] : NAMES[fg]} color, so the text would be hard to read (needs at least ${min}:1, this is ${contrast(d[fg], d[bg]).toFixed(1)}:1). Pick a ${changed === "ink" || changed === "accent" ? "lighter or darker" : "different"} color.`;
+    }
+  }
+  return "";
+}
+
 function openCustomTheme(ctx, saved) {
   const draft = customFrom(saved || {});
   const sheet = openSheet({
@@ -128,8 +140,6 @@ function openCustomTheme(ctx, saved) {
       const preview = h("div", { class: "theme-preview" });
       const paint = () => {
         const d = deriveCustom(draft);
-        const adj = deriveCustom(draft).ink.toLowerCase() !== draft.ink.toLowerCase();
-        note.textContent = adj ? "Text on that background is hard to read, so it will be lightened or darkened automatically." : "";
         preview.replaceChildren(
           h("div", { class: "theme-preview-band", text: "Bills", style: `background:${d.band};color:${d.ink}` }),
           h("div", { class: "theme-preview-row", style: `background:${d.surface};color:${d.ink}` },
@@ -144,7 +154,14 @@ function openCustomTheme(ctx, saved) {
       const picker = (label, key) => {
         const input = h("input", { class: "input", type: "color", value: draft[key], "aria-label": label });
         pickers[key] = input;
-        input.addEventListener("input", () => { draft[key] = input.value; paint(); });
+        input.addEventListener("input", () => {
+          const prev = draft[key];
+          draft[key] = input.value;
+          const why = contrastProblem(draft, key);
+          if (why) { draft[key] = prev; input.value = prev; note.textContent = why; note.style.color = "var(--danger)"; return; }
+          note.textContent = "";
+          paint();
+        });
         return field(label, input);
       };
       const pickers = {};
@@ -154,6 +171,7 @@ function openCustomTheme(ctx, saved) {
         const t = THEMES[id];
         startFrom.append(btn(t.name, { kind: "ghost", onClick: () => {
           for (const k of ["bg", "surface", "ink", "accent"]) { draft[k] = t[k]; pickers[k].value = t[k]; }
+          note.textContent = "";
           paint();
         } }));
       }

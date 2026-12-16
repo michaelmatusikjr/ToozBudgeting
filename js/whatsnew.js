@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.52.6",
+    slides: [{ title: "Custom colors must be readable", body: "The custom theme editor now refuses a color that would make text hard to read and tells you why." }],
+  },
+  {
     version: "1.52.5",
     slides: [{ title: "Custom theme fixes", body: "Custom colors now keep text readable, and you can start a custom theme from Standard, Paper, Ink or Dusk and change just one color." }],
   },
@@ -57,10 +61,6 @@ const RELEASES = [
   {
     version: "1.52.3",
     slides: [{ title: "Pop-up buttons fit", body: "The Assign button in Auto-Assign no longer runs past the edge of the pop-up beside Cancel." }],
-  },
-  {
-    version: "1.52.4",
-    slides: [{ title: "Pop-up buttons line up", body: "Cancel and Assign in Auto-Assign now sit at the same height." }],
   },
 ];
 
