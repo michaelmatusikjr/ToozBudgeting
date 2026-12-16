@@ -59,7 +59,7 @@ export function renderBudget(root, ctx) {
     actions.push({ icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" });
   }
   if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
-  actions.push({ icon: "🔍", label: "Search", run: () => openSearch(ctx) });
+  actions.push({ icon: "🔍", label: "Search", run: () => openSearch(ctx), sync: true });
   actions.sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
   ctx.ui.budgetActions = actions;
   const actBar = hoverUi() && !reorder && actions.length ? budgetActionBar(actions) : null;

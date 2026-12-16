@@ -7,3 +7,4 @@ Opens with two fingers swiping down anywhere (a Search bar follows the fingers; 
 - `js/search/gesture.js`: the two-finger swipe. Fingers must stay about the same distance apart, or it is a pinch. One finger at the top still syncs (`js/pullsync.js`).
 - Payees get two rows (transactions, names). Transactions show a count row and the latest three. Archived categories and accounts sit in a collapsed Archived header at the bottom.
 - Not tested on a real iPhone yet: the two-finger swipe was checked with synthetic touches only.
+- 1.49.1: the + menu's Search item runs inside the tap (`sync: true` in js/actionMenu.js) so iOS raises the keyboard.

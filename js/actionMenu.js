@@ -54,7 +54,8 @@ export function openActionMenu({ side = DEFAULT_SIDE, items, from }) {
   function run(i) {
     const it = items[i];
     close();
-    if (it) setTimeout(() => it.run(), 60);
+    if (it?.sync) it.run(); // keyboard needs focus inside the tap
+    else if (it) setTimeout(() => it.run(), 60);
   }
   from.classList.add("open");
   current = {

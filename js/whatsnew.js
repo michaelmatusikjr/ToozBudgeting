@@ -9,27 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.45.0",
-    slides: [
-      {
-        title: "Budget headers stay put.",
-        body: "On Budget, the column names and the current group's name stay at the top as you scroll, and the next group takes over as it arrives. The Settings tabs stay put too.",
-      },
-      {
-        title: "Empty categories fade.",
-        body: "Categories with no money are lighter. Tap one and Tooz asks if you want to fund it first.",
-      },
-      {
-        title: "Goal badge under the name.",
-        body: "Long category names are no longer cut off by the goal badge, which now sits on its own line below.",
-      },
-      {
-        title: "Buttons stay visible.",
-        body: "In sheets, the Save and Cancel buttons stay at the bottom while the middle scrolls, and the faint scroll bar is gone. Accounts' Add buttons are smaller, Settings labels wrap instead of cutting off, Dusk's header matches the page, and with a mouse the row actions float above the row.",
-      },
-    ],
-  },
-  {
     version: "1.46.0",
     slides: [
       {
@@ -127,6 +106,15 @@ const RELEASES = [
       {
         title: "Search everything.",
         body: "Swipe down with two fingers, or tap + then Search. Type a category, group, payee, account, amount, date, setting or (for account owners) a household member. Tap a result to open it. Category sheets now have an All transactions button.",
+      },
+    ],
+  },
+  {
+    version: "1.49.1",
+    slides: [
+      {
+        title: "Search opens with the keyboard.",
+        body: "Tapping Search in the + menu now raises the keyboard right away.",
       },
     ],
   },
