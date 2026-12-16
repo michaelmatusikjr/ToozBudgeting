@@ -18,7 +18,6 @@ export function parse(raw) {
   try { const v = JSON.parse(raw); return v && typeof v === "object" ? v : null; } catch { return null; }
 }
 
-/** One value the way the app would write it. "" means the field is empty. */
 export function showValue(budget, key, v) {
   if (v == null || v === "" || (v === false && !FLAGS.has(key))) return "";
   const n = namer(budget || {});
@@ -35,15 +34,12 @@ export function showValue(budget, key, v) {
 /** Rows lined up across both cards: { label, before, after, kind: same | changed | added | removed }. */
 export function detailRows(budget, before, after) {
   const rows = [];
-  // Several payees edited at once: one line per name, so each previous name can be read on its own.
   if (Array.isArray(before?.names) || Array.isArray(after?.names)) {
     const b = before?.names || [], a = after?.names || [];
     return [{ label: "Payees", before: b.join("\n"), after: a.join("\n"), kind: "changed", lines: { before: b, after: a } }];
   }
-  // A payee shows under its display name; the bank's own name is not a separate field to the person.
   const fields = (before?.canonicalName || after?.canonicalName) ? FIELDS.filter(([k]) => k !== "name") : FIELDS;
   for (const [key, label] of fields) {
-    // A transaction always lists its flags (as No), so a deleted one shows everything the list showed.
     const tx = [before, after].some((x) => x && x.amount != null && x.date);
     if (!(before && key in before) && !(after && key in after) && !(tx && FLAGS.has(key))) continue;
     const flag = (x) => (tx && FLAGS.has(key) && x ? (x[key] ?? false) : x?.[key]);
