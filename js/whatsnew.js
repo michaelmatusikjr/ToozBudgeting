@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.51.3",
-    slides: [{ title: "Assigned", body: "The Budget page now calls the first column \"Assigned\" instead of \"Budgeted\"." }],
-  },
-  {
     version: "1.51.4",
     slides: [{ title: "Spent on each category", body: "On phone, each Budget row shows how much you've spent this month in small gray text under the category name." }],
   },
@@ -57,6 +53,10 @@ const RELEASES = [
   {
     version: "1.52.3",
     slides: [{ title: "Pop-up buttons fit", body: "The Assign button in Auto-Assign no longer runs past the edge of the pop-up beside Cancel." }],
+  },
+  {
+    version: "1.52.4",
+    slides: [{ title: "Pop-up buttons line up", body: "Cancel and Assign in Auto-Assign now sit at the same height." }],
   },
 ];
 
