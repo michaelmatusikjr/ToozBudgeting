@@ -70,6 +70,10 @@ const RELEASES = [
     version: "1.49.7",
     slides: [{ title: "Reload updates the app", body: "Reloading the app (or leaving it and coming back) now picks up a new version; you no longer have to close it completely." }],
   },
+  {
+    version: "1.50.0",
+    slides: [{ title: "Cleaner activity history", body: "Undo removes that action from the history, and Redo puts it back. Bank syncs are no longer credited to a person. Settings › Data now opens the history, with a colour and name tag per budget and filters for All, each person, or Bank sync." }],
+  },
 ];
 
 function versionCmp(a, b) {

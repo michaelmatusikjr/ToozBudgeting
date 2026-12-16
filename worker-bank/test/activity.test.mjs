@@ -239,3 +239,18 @@ test("several money-move lines in one push become one event that keeps every row
   const one = piece("2026-11", [{ from: "a", to: "b", amount: 1 }]);
   assert.equal(combineMoves([one]), one);
 });
+
+test("undo removes the original activity entry and logs nothing itself; bank sync has no person", async () => {
+  const t = setup();
+  const owner = await ownerOf(t);
+  const op = { id: "op-1", action: "transaction-added", label: "Added a transaction for Kroger · $5.00" };
+  await t.call("POST", "/sync/push", { records: [rec("tx:u", "transaction", { id: "u", payee: "Kroger", amount: 5, accountId: "chk", type: "expense" }, 10, { op })] }, owner.auth);
+  assert.equal(rows(t).length, 1);
+  await t.call("POST", "/sync/push", { records: [rec("tx:u", "transaction", null, 20, { deleted: true, op: { id: "op-1", action: "undo", label: "", undo: true } })] }, owner.auth);
+  assert.equal(rows(t).length, 0);
+  const bank = { id: "op-b", action: "bank-import", label: "🏦 Bank sync (applied on x)" };
+  await t.call("POST", "/sync/push", { records: [rec("tx:b", "transaction", { id: "b", payee: "Shell", amount: 9, accountId: "chk", type: "expense" }, 30, { op: bank })] }, owner.auth);
+  const r = rows(t);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].user_id, null);
+});

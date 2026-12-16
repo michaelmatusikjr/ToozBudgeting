@@ -7,6 +7,7 @@ import { isIOS, isStandalone, canInstall, promptInstall } from "../../pwa.js";
 import { openWhatsNew } from "../../whatsnew.js";
 import { DEFAULT_SIDE } from "../../actionMenu.js";
 import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../../account.js";
+import { openActivity } from "../activity.js";
 import { bankSection, openBankSheet } from "../bank.js";
 import { householdSection, avatar } from "../household.js";
 import { payeeSettingsCard } from "../payees.js";
@@ -126,6 +127,7 @@ export async function renderSettings(root, ctx) {
   }
 
   if (tab === "data") {
+    if (signedIn) pane.append(setSec("Activity", h("div", { class: "set-card" }, btn("📜 Open activity history", { kind: "ghost", block: true, onClick: () => openActivity(ctx, {}) }))));
     pane.append(secHead("Backup and restore", { info: [
       "Export backup saves one file with everything in ToozBudgeting: every budget, account, transaction and setting. Keep it somewhere safe.",
       "Import backup loads a file you exported earlier. It replaces everything currently in ToozBudgeting, and asks before it does.",

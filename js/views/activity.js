@@ -35,15 +35,18 @@ export function activityWhen(at) {
 }
 
 export function activityLine(event) {
-  const person = event.person || "Someone";
+  const person = event.source === "bank" ? "Bank sync" : (event.person || "Someone");
   const label = event.label || event.action || "made a change";
   const amt = event.amount != null && event.amount !== "" ? ` · ${fmt(event.amount)}` : "";
   const when = activityWhen(event.at);
   return `${person} ${label}${amt}${when ? " · " + when : ""}`;
 }
 
-function initial(name) {
-  return String(name || "?").trim().charAt(0).toUpperCase() || "?";
+/** A steady colour per budget, so rows from different budgets are told apart at a glance. */
+export function budgetHue(id) {
+  let n = 0;
+  for (const c of String(id || "")) n = (n * 31 + c.charCodeAt(0)) % 360;
+  return n;
 }
 
 function parseMaybe(raw) {
@@ -98,7 +101,7 @@ export function openActivity(ctx, scope) {
   let cursors = {}; // budgetId → { next, more }
   let people = [];
   let savedAt = null;
-  const title = person ? `📜 Activity — ${person.name || person.email}` : `📜 Activity — ${budget?.name || "Budget"}`;
+  const title = !budget && !person ? "📜 Activity" : person ? `📜 Activity — ${person.name || person.email}` : `📜 Activity — ${budget?.name || "Budget"}`;
   openSheet({
     title,
     body: (host) => {
@@ -152,22 +155,22 @@ export function openActivity(ctx, scope) {
         actionSel.value = filters.action || "";
         actionSel.addEventListener("change", () => { filters.action = actionSel.value; paint(); });
         kids.push(field("Action", actionSel));
-        if (person) {
-          // Opened for a person: choose which of your budgets to look in.
+        if (allowed.length > 1) {
           const budgetSel = h("select", { class: "input" });
-          budgetSel.append(h("option", { value: "", text: allowed.length > 1 ? "All budgets you can see" : "This budget" }));
+          budgetSel.append(h("option", { value: "", text: "All budgets you can see" }));
           for (const b of allowed) budgetSel.append(h("option", { value: b.id, plain: b.name }));
           budgetSel.value = filters.budgetId || "";
           budgetSel.addEventListener("change", () => { filters.budgetId = budgetSel.value; filters.category = ""; filters.account = ""; paint(); });
-          if (allowed.length > 1) kids.push(field("Budget", budgetSel));
-        } else {
-          const personSel = h("select", { class: "input" });
-          personSel.append(h("option", { value: "", text: "All people" }));
-          for (const p of people) personSel.append(h("option", { value: p.userId, plain: p.name || p.email }));
-          personSel.value = filters.user || "";
-          personSel.addEventListener("change", () => { filters.user = personSel.value; paint(); });
-          kids.push(field("Person", personSel));
+          kids.push(field("Budget", budgetSel));
         }
+        const who = h("div", { class: "hist-seg act-who", role: "group", "aria-label": "Who" });
+        const choices = [["", "All"], ...people.map((p) => [p.userId, p.name || p.email]), ["bank", "Bank sync"]];
+        for (const [v, label] of choices) {
+          const b = h("button", { type: "button", class: `seg-btn${(filters.user || "") === v ? " on" : ""}`, text: label });
+          b.addEventListener("click", () => { filters.user = v; paint(); });
+          who.append(b);
+        }
+        kids.push(who);
         const fromEl = h("input", { class: "input", type: "date", value: filters.from ? new Date(Number(filters.from)).toLocaleDateString("en-CA") : "" });
         fromEl.addEventListener("change", () => { filters.from = fromEl.value ? new Date(fromEl.value + "T00:00:00").getTime() : ""; paint(); });
         const toEl = h("input", { class: "input", type: "date", value: filters.to ? new Date(Number(filters.to)).toLocaleDateString("en-CA") : "" });
@@ -197,15 +200,14 @@ export function openActivity(ctx, scope) {
         }
         if (savedAt) kids.push(h("p", { class: "hint", text: `You’re offline. This is the activity from ${activityWhen(savedAt)}.` }));
         if (!events.length) kids.push(h("p", { class: "hint", text: "No activity matches these filters." }));
-        const showBudget = !one;
         const list = h("div", { class: "act-list" });
         for (const ev of events) {
-          const row = h("button", { type: "button", class: "act-row line" });
+          const row = h("button", { type: "button", class: "act-row line", style: `border-left:4px solid hsl(${budgetHue(ev.budgetId)} 60% 50%)` });
           row.append(
-            h("span", { class: "avatar", style: "width:28px;height:28px", text: initial(ev.person) }),
             h("span", { class: "act-emoji", text: activityEmoji(ev.action, ev.source) }),
-            h("span", { class: "act-text", text: activityLine(ev) + (showBudget && ev.budgetName ? ` · ${ev.budgetName}` : "") }),
+            h("span", { class: "act-text", text: activityLine(ev) }),
           );
+          if (ev.budgetName && allowed.length > 1) row.append(h("span", { class: "act-budget", style: `background:hsl(${budgetHue(ev.budgetId)} 60% 45%)`, plain: ev.budgetName }));
           const move = moveEntryOf(ev.after);
           if (move) {
             // A money move expands in place into each category, month and amount.

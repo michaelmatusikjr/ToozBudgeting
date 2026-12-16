@@ -34,7 +34,7 @@ export function cleanOp(raw) {
   const action = String(raw.action || "").slice(0, 80);
   const label = String(raw.label || "").slice(0, 200);
   if (!id && !action && !label) return null;
-  return { id, action, label };
+  return raw.undo ? { id, action, label, undo: true } : { id, action, label };
 }
 
 function parseBody(raw) {
@@ -269,9 +269,10 @@ export function buildEvents({ session, landed, previousById }) {
   const events = [];
   const at = now();
   const device = session.deviceName || "Device";
-  const userId = session.user?.id || null;
+  const sessionUser = session.user?.id || null;
   for (const recs of groups.values()) {
     const op = recs.find((r) => r.op)?.op || null;
+    if (op?.undo) continue; // Undo removes the original entry (see insertActivity); it is not an action of its own.
     const pieces = flatten(recs.map((r) => describeRecord(r, previousById.get(r.id) || null)));
     if (!pieces.length) continue;
     const primary = combineMoves(pieces);
@@ -289,7 +290,7 @@ export function buildEvents({ session, landed, previousById }) {
       budget_id: primary.budgetId,
       at,
       client_t: Math.max(...recs.map((r) => r.t || 0)),
-      user_id: userId,
+      user_id: src === "bank" ? null : sessionUser, // A bank sync belongs to no person.
       device,
       source: src,
       action: finalAction,
@@ -336,6 +337,13 @@ function relatedAction(got, wanted) {
 }
 
 export async function insertActivity(env, session, landed, previousById) {
+  const undone = [...new Set(landed.filter((r) => r.op?.undo && r.op.id).map((r) => r.op.id))];
+  for (const opId of undone) {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM activity_targets WHERE household_id = ? AND event_id IN (SELECT id FROM activity WHERE household_id = ? AND op_id = ?)").bind(session.householdId, session.householdId, opId),
+      env.DB.prepare("DELETE FROM activity WHERE household_id = ? AND op_id = ?").bind(session.householdId, opId),
+    ]);
+  }
   const events = buildEvents({ session, landed, previousById });
   if (!events.length) return 0;
   const stmts = [];
@@ -438,7 +446,8 @@ export async function listActivity(env, url, session, budgetId, { asCsv = false 
   const where = ["household_id = ?", "budget_id = ?"];
   const args = [session.householdId, scope.id];
   if (action) { where.push("action = ?"); args.push(action); }
-  if (user) { where.push("user_id = ?"); args.push(user); }
+  if (user === "bank") where.push("source = 'bank'");
+  else if (user) { where.push("user_id = ? AND source != 'bank'"); args.push(user); }
   if (category) { where.push("category_id = ?"); args.push(category); }
   if (account) { where.push("account_id = ?"); args.push(account); }
   if (target) {
@@ -466,7 +475,7 @@ export async function listActivity(env, url, session, budgetId, { asCsv = false 
     at: r.at,
     clientT: r.client_t,
     userId: r.user_id,
-    person: names[r.user_id] || r.user_id,
+    person: r.source === "bank" ? "Bank sync" : (names[r.user_id] || r.user_id),
     action: r.action,
     label: r.label,
     targetKind: r.target_kind,

@@ -1,5 +1,5 @@
 // App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
-import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, fmt, monthLabel, monthLabelShort } from "./util.js";
+import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, monthLabel, monthLabelShort } from "./util.js";
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
 import { h, art, clear, toast, closeAllModals, btn } from "./ui.js";
 import { renderIdentity, renderWizard, renderLoading, renderPicker } from "./views/gate.js";
@@ -66,7 +66,8 @@ export const ctx = {
     if (checked.refused) { toast(checked.refused); ctx.render(); return; }
     next = checked.next;
     if (undo && ctx.state?.setupComplete) {
-      undoStack.push({ state: deepClone(ctx.state), label: op?.label || describeStateChange(ctx.state, next) || "" });
+      op = { action: "edit", label: "", ...op, id: op?.id || uid() }; // the id lets Undo remove this activity entry
+      undoStack.push({ state: deepClone(ctx.state), label: op.label || describeStateChange(ctx.state, next) || "", op });
       if (undoStack.length > 30) undoStack.shift();
       redoStack.length = 0;
     }
@@ -153,21 +154,20 @@ export const ctx = {
     if (wasAccount) { await signOut(); ctx.account = null; }
     ctx.commit({ sv: 1, setupComplete: false, activeBudgetId: null, activeUserId: wasAccount ? null : ctx.state.activeUserId, users: ctx.state.users, budgets: [] }, { undo: false });
   },
-  /** What Undo / Redo would do, e.g. "Cleared Kroger" ("" if unknown). */
   undoLabel(redo = false) { const st = redo ? redoStack : undoStack; return st[st.length - 1]?.label || ""; },
   undo() {
     if (!undoStack.length || ctx.readOnly()) return;
     const prev = undoStack.pop();
-    redoStack.push({ state: deepClone(ctx.state), label: prev.label });
+    redoStack.push({ state: deepClone(ctx.state), label: prev.label, op: prev.op });
     ctx.state = prev.state;
-    saveState(ctx.state).then(() => { ctx.render(); syncSoon(ctx); });
+    saveState(ctx.state, { op: prev.op ? { id: prev.op.id, action: "undo", label: "", undo: true } : undefined }).then(() => { ctx.render(); syncSoon(ctx); });
   },
   redo() {
     if (!redoStack.length || ctx.readOnly()) return;
     const next = redoStack.pop();
-    undoStack.push({ state: deepClone(ctx.state), label: next.label });
+    undoStack.push({ state: deepClone(ctx.state), label: next.label, op: next.op });
     ctx.state = next.state;
-    saveState(ctx.state).then(() => { ctx.render(); syncSoon(ctx); });
+    saveState(ctx.state, { op: next.op }).then(() => { ctx.render(); syncSoon(ctx); });
   },
   setMonth(m) { ctx.month = m; closeAllModals(); if (location.hash.startsWith("#budget")) history.replaceState(null, "", `#budget/${m}`); ctx.render(); },
   go(nav, filter) {

@@ -306,6 +306,7 @@ export function attachOp(records, op) {
     return records;
   }
   const stamped = { id: String(op.id || uid()), action: String(op.action), label: String(op.label || "") };
+  if (op.undo) stamped.undo = true;
   for (const r of records) r.op = stamped;
   return records;
 }
@@ -415,7 +416,7 @@ export async function pendingRecords() {
       const waiting = (r) => r.refusedAt && r.refusedT === r.t && now - r.refusedAt < REFUSED_RETRY_MS;
       req.onsuccess = () => resolve((req.result || []).filter((r) => r.dirty && SYNC_KINDS.has(r.kind) && !waiting(r)).map((r) => {
         const row = { id: r.id, kind: r.kind, budgetId: r.budgetId ?? null, body: r.deleted ? null : r.body, deleted: !!r.deleted, t: r.t, dev: r.dev };
-        if (r.op && (r.op.id || r.op.action)) row.op = { id: r.op.id || "", action: r.op.action || "", label: r.op.label || "" };
+        if (r.op && (r.op.id || r.op.action)) row.op = { id: r.op.id || "", action: r.op.action || "", label: r.op.label || "", ...(r.op.undo ? { undo: true } : {}) };
         return row;
       }));
       req.onerror = () => reject(req.error);
