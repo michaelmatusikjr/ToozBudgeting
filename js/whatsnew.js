@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.44.1",
-    slides: [
-      {
-        title: "Edited bank charges stay pending.",
-        body: "Editing a pending bank transaction no longer drops its bank link. It stays pending until the bank clears it.",
-      },
-    ],
-  },
-  {
     version: "1.45.0",
     slides: [
       {
@@ -118,6 +109,15 @@ const RELEASES = [
       {
         title: "Stays upright.",
         body: "Turning your phone sideways no longer rotates the app. iPhone can't fully lock web apps, so if you tilt it, a short cover asks you to turn it upright again.",
+      },
+    ],
+  },
+  {
+    version: "1.48.2",
+    slides: [
+      {
+        title: "A nicer turn-upright screen.",
+        body: "If you tilt your phone sideways, the cover now shows the app icon and name in your theme colors.",
       },
     ],
   },
