@@ -1,13 +1,11 @@
 // Plain-language dates and error sentences shared by every screen. No DOM.
-import { todayKey, addDays } from "./util.js";
+import { todayKey } from "./util.js";
 
 const parse = (date) => new Date(`${date}T12:00:00`);
 
-/** "Today", "Yesterday", "Mon, Dec 14"; the year only when it is not this year. */
+/** "Mon, Dec 14": always the real date (Mick wants no Today/Yesterday); the year only when it is not this year. */
 export function friendlyDate(date, today = todayKey()) {
   if (!date) return "";
-  if (date === today) return "Today";
-  if (date === addDays(today, -1)) return "Yesterday";
   const d = parse(date);
   if (Number.isNaN(d.getTime())) return String(date);
   const opts = { weekday: "short", month: "short", day: "numeric" };

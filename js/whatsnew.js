@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.38.0",
-    slides: [
-      {
-        title: "Drawings, not emoji.",
-        body: "The last emoji and symbol characters in the app are gone. Checks, close buttons, folder arrows, undo and redo, reorder and the keypad's delete key are now line drawings in the app's own style, so they look the same on every phone and computer. Confirm boxes now have just their two buttons, with no extra close button in the corner.",
-      },
-    ],
-  },
-  {
     version: "1.39.0",
     slides: [
       {
@@ -103,6 +94,15 @@ const RELEASES = [
       {
         title: "Transaction list dates fixed.",
         body: "The list is back to short dates like Dec 15. Yesterday was running into the payee name. Today and Yesterday still show in the other places.",
+      },
+    ],
+  },
+  {
+    version: "1.43.2",
+    slides: [
+      {
+        title: "Real dates everywhere.",
+        body: "Alerts, fix sheets and transaction details show the actual date, like Tue, Dec 15, instead of Today or Yesterday. The year shows only when it isn't this year.",
       },
     ],
   },

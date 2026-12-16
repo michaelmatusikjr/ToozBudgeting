@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { friendlyDate, friendlyError } from "../js/friendly.js";
 
 test("dates read plainly", () => {
-  assert.equal(friendlyDate("2026-12-15", "2026-12-15"), "Today");
-  assert.equal(friendlyDate("2026-12-14", "2026-12-15"), "Yesterday");
+  assert.equal(friendlyDate("2026-12-15", "2026-12-15"), "Tue, Dec 15");
+  assert.equal(friendlyDate("2026-12-14", "2026-12-15"), "Mon, Dec 14");
   assert.equal(friendlyDate("2026-12-10", "2026-12-15"), "Thu, Dec 10");
   assert.equal(friendlyDate("2025-12-10", "2026-12-15"), "Wed, Dec 10, 2025");
   assert.equal(friendlyDate("", "2026-12-15"), "");
