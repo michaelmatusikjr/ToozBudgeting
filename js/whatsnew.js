@@ -9,24 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.48.1",
-    slides: [
-      {
-        title: "Stays upright.",
-        body: "Turning your phone sideways no longer rotates the app. iPhone can't fully lock web apps, so if you tilt it, a short cover asks you to turn it upright again.",
-      },
-    ],
-  },
-  {
-    version: "1.48.2",
-    slides: [
-      {
-        title: "A nicer turn-upright screen.",
-        body: "If you tilt your phone sideways, the cover now shows the app icon and name in your theme colors.",
-      },
-    ],
-  },
-  {
     version: "1.49.0",
     slides: [
       {
@@ -73,6 +55,10 @@ const RELEASES = [
   {
     version: "1.50.0",
     slides: [{ title: "Cleaner activity history", body: "Undo removes that action from the history, and Redo puts it back. Bank syncs are no longer credited to a person. Settings › Data now opens the history, with a colour and name tag per budget and filters for All, each person, or Bank sync." }],
+  },
+  {
+    version: "1.50.1",
+    slides: [{ title: "Activity icons", body: "Payee, account, category and transaction changes in the activity history each have their own icon, and the initial circle is gone." }],
   },
 ];
 
