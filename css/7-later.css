@@ -269,24 +269,17 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .bud-short-recap { flex: 1 1 100%; font-size: 13px; }
 .bud-short-recap .line { display: flex; justify-content: space-between; padding: 2px 0; }
 
-/* ---------- mouse: row actions on hover, anchored menus, budget action bar ---------- */
-.row-acts, .row-more { display: none; }
+/* ---------- mouse: row actions on right-click, anchored menus, budget action bar ---------- */
+.row-more { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .has-acts { position: relative; --row-tint: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
   .tx-list > .tx.has-acts { padding-left: 10px; padding-right: 10px; border-radius: 10px; }
-  .has-acts:hover, .has-acts:focus-visible, .has-acts:has(:focus-visible) { background: var(--row-tint); outline: 2px solid var(--accent); outline-offset: -2px; }
-  .row-acts { display: flex; align-items: center; gap: 5px; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 2; padding-left: 26px; background: linear-gradient(90deg, transparent, var(--row-tint) 22px); opacity: 0; pointer-events: none; transition: opacity .12s ease; }
-  .has-acts:hover > .row-acts, .has-acts:focus-visible > .row-acts, .has-acts:has(:focus-visible) > .row-acts { opacity: 1; pointer-events: auto; }
-  .row-act { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px 0 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--accent); font: 600 12.5px var(--font); white-space: nowrap; cursor: pointer; transition: background-color .12s, border-color .12s; }
-  .row-act .sw-ico { width: 15px; height: 15px; stroke-width: 2; }
-  .row-act.danger { padding: 0 7px; color: var(--danger); }
-  .row-act:hover { background: var(--bg-2); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
-  .row-act.danger:hover { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+  .has-acts:hover { background: var(--row-tint); }
   .row-more { display: inline-grid; place-items: center; flex: none; width: 24px; height: 22px; margin-left: 4px; vertical-align: middle; border-radius: 7px; color: var(--ink-2); cursor: pointer; opacity: 0; transition: opacity .12s ease; }
   .row-more svg { width: 16px; height: 16px; fill: currentColor; }
   .has-more:hover .row-more, .has-more:focus-within .row-more, .has-more:focus .row-more { opacity: 1; }
   .row-more:hover { background: var(--bg-2); color: var(--navy-ink); }
-  .row-act:focus-visible, .bud-abtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .bud-abtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 .ctx-scrim.at { display: block; background: transparent; }
 .ctx-scrim.at .ctx-menu { position: fixed; width: auto; min-width: 200px; max-width: 280px; padding: 5px; border-radius: 12px; box-shadow: 0 12px 32px color-mix(in srgb, var(--ink) 18%, transparent); }
@@ -329,7 +322,7 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
   .hdr-rta-amt { font-size: 26px; margin-top: 2px; }
   .hdr-ahead { font-size: 13.5px; padding: 0 32px 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .row-acts, .row-more, .row-act { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .row-more { transition: none; } }
 .pick-title { font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: -0.02em; color: var(--navy-ink); margin: 4px 0 0; }
 .pick-list { display: flex; flex-direction: column; gap: 10px; }
 .pick-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 14px 16px; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow); cursor: pointer; }

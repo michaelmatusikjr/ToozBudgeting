@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.47.1",
-    slides: [
-      {
-        title: "Original goal badge is back.",
-        body: "The goal ring and amount short sit after the category name again, and tapping it funds the goal. Rows with no money keep their even height.",
-      },
-    ],
-  },
-  {
     version: "1.48.0",
     slides: [
       {
@@ -79,6 +70,10 @@ const RELEASES = [
   {
     version: "1.49.5",
     slides: [{ title: "Edit transaction buttons", body: "In the transaction editor, Save is now the big button on the right and Delete is the smaller one on the left. On desktop, the hover actions on the top row no longer hide behind the header." }],
+  },
+  {
+    version: "1.49.6",
+    slides: [{ title: "Right-click rows", body: "On desktop, right-click a transaction to see its actions (Edit, Details, Clear, Select, Delete) instead of buttons appearing on hover." }],
   },
 ];
 

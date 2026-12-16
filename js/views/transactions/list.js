@@ -350,7 +350,7 @@ function txRow(ctx, tx, selected) {
     renderKeepingPlace(ctx, tx.id);
   };
   bindLongPress(row, startSelecting);
-  row.addEventListener("contextmenu", (e) => { e.preventDefault(); startSelecting(); });
+  row.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!hoverUi()) startSelecting(); });
   // The whole row is one target: in selection mode it toggles the row; otherwise it opens the split or note, if any.
   row.addEventListener("click", () => {
     if (Date.now() - (ctx.ui.longPressAt || 0) < 800) return;

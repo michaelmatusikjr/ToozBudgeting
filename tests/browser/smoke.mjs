@@ -410,18 +410,12 @@ await step("40-desktop-budget", async () => {
 await step("41-desktop-hover-row", async () => {
   await page.evaluate(() => { location.hash = "#transactions"; });
   await page.waitForTimeout(800);
-  const row = page.locator(".tx-list > .tx.has-acts").first();
-  await row.hover();
+  await page.locator(".tx-list > .tx.has-acts").first().click({ button: "right" });
   await page.waitForTimeout(300);
-  const m = await row.evaluate((r) => {
-    const acts = r.querySelector(".row-acts");
-    const a = acts.getBoundingClientRect(), b = r.getBoundingClientRect();
-    return { shown: getComputedStyle(acts).opacity === "1", inside: a.left >= b.left && a.right <= b.right + 1, labels: acts.innerText.replace(/\s+/g, " ").trim(), w: Math.round(a.width) };
-  });
-  console.log(`::notice::desktop hover row: "${m.labels}", ${m.w}px`);
-  if (!m.shown) throw new Error("pointing at a transaction doesn't show its buttons");
-  if (!m.inside) throw new Error("a transaction's buttons run outside the row");
-  if (!/Edit/.test(m.labels)) throw new Error(`the hover buttons read "${m.labels}"`);
+  const labels = await page.locator(".ctx-menu").innerText();
+  console.log(`::notice::desktop right-click row: "${labels.replace(/\s+/g, " ")}"`);
+  if (!/Edit/.test(labels)) throw new Error(`the right-click menu reads "${labels}"`);
+  await page.keyboard.press("Escape");
 });
 
 await page.setViewportSize({ width: 390, height: 844 });

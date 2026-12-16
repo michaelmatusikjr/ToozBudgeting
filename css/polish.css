@@ -16,12 +16,6 @@
 .sheet-body::-webkit-scrollbar { display: none; }
 .sheet-body .btn-row:last-child { position: sticky; bottom: 0; z-index: 3; background: var(--surface); padding: 10px 0 2px; margin-top: 10px; box-shadow: 0 -8px 8px -8px rgba(0,0,0,.18); }
 
-@media (hover: hover) and (pointer: fine) {
-  .row-acts { top: 0; right: 12px; transform: translateY(-62%); padding: 3px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
-  /* The first row has the header above it, so its actions sit inside the row. */
-  .tx-list > :first-child > .row-acts { top: 50%; transform: translateY(-50%); }
-}
-
 .tx-list.by-day > .tx { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "payee amt" "bot bot" "det det"; }
 .tx-list.by-day > .tx > .tx-date { display: none; }
 .tx-list.by-day > .tx.selecting { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "chk payee amt" "chk bot bot" "chk det det"; }
