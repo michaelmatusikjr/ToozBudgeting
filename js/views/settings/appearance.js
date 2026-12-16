@@ -1,7 +1,7 @@
 // Settings › Appearance: themes, night schedule, custom colors and how the Budget shows Available.
 import { h, btn, openSheet, field } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
-import { THEMES, contrast, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../../theme.js";
+import { THEMES, ensureContrast, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../../theme.js";
 import { setSec } from "./page.js";
 import { LOOKS, lookSettings, setBudgetLook } from "../../budgetlook.js";
 
@@ -121,15 +121,17 @@ function themeSwatch(theme, on, onClick) {
 }
 
 const NAMES = { bg: "background", surface: "card", ink: "text", accent: "accent" };
-/** Why a draft can't be used, or "": text needs 7:1 on the background and cards, the accent 4.5:1 on both. */
-function contrastProblem(d, changed) {
+/** Text needs 7:1 on the background and cards, the accent 4.5:1. Moves each color that fails the pick just far enough and returns what moved. */
+function adjustForContrast(d, changed) {
   const rules = [["ink", "bg", 7], ["ink", "surface", 7], ["accent", "bg", 4.5], ["accent", "surface", 4.5]];
-  for (const [fg, bg, min] of rules) {
-    if ((fg === changed || bg === changed) && contrast(d[fg], d[bg]) < min) {
-      return `That ${NAMES[changed]} color is too close to the ${NAMES[changed] === NAMES[fg] ? NAMES[bg] : NAMES[fg]} color, so the text would be hard to read (needs at least ${min}:1, this is ${contrast(d[fg], d[bg]).toFixed(1)}:1). Pick a ${changed === "ink" || changed === "accent" ? "lighter or darker" : "different"} color.`;
-    }
+  const moved = new Set();
+  for (const [x, y, min] of rules) {
+    if (x !== changed && y !== changed) continue;
+    const other = x === changed ? y : x;
+    const next = ensureContrast(d[other], d[changed], min);
+    if (next !== d[other]) { d[other] = next; moved.add(NAMES[other]); }
   }
-  return "";
+  return [...moved];
 }
 
 function openCustomTheme(ctx, saved) {
@@ -155,11 +157,11 @@ function openCustomTheme(ctx, saved) {
         const input = h("input", { class: "input", type: "color", value: draft[key], "aria-label": label });
         pickers[key] = input;
         input.addEventListener("input", () => {
-          const prev = draft[key];
           draft[key] = input.value;
-          const why = contrastProblem(draft, key);
-          if (why) { draft[key] = prev; input.value = prev; note.textContent = why; note.style.color = "var(--danger)"; return; }
-          note.textContent = "";
+          const moved = adjustForContrast(draft, key);
+          for (const k of Object.keys(pickers)) pickers[k].value = draft[k];
+          note.textContent = moved.length ? `The ${moved.join(" and ")} color was adjusted so the text stays readable against your ${NAMES[key]} color.` : "";
+          note.style.color = "var(--muted)";
           paint();
         });
         return field(label, input);

@@ -9,16 +9,16 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.52.7",
+    slides: [{ title: "Custom colors adjust themselves", body: "When a custom color would make text hard to read, the editor now lightens or darkens the other color for you and tells you it did." }],
+  },
+  {
     version: "1.52.6",
     slides: [{ title: "Custom colors must be readable", body: "The custom theme editor now refuses a color that would make text hard to read and tells you why." }],
   },
   {
     version: "1.52.5",
     slides: [{ title: "Custom theme fixes", body: "Custom colors now keep text readable, and you can start a custom theme from Standard, Paper, Ink or Dusk and change just one color." }],
-  },
-  {
-    version: "1.51.5",
-    slides: [{ title: "Combined payees in activity", body: "Editing several payees lists each payee's original name once, the name they were shown as, and the new shown name once." }],
   },
   {
     version: "1.51.6",
