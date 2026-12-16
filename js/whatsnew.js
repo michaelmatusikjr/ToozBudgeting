@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.40.0",
-    slides: [
-      {
-        title: "Every dropdown, one list.",
-        body: "Every dropdown in the app now opens the same list from the bottom of the screen, with a check next to the current choice. Long lists, like categories and accounts, have a search box at the top. On a computer the list opens in the middle, and the arrow keys and Enter work.",
-      },
-    ],
-  },
-  {
     version: "1.40.1",
     slides: [
       {
@@ -99,6 +90,15 @@ const RELEASES = [
       {
         title: "Rename bank payees once.",
         body: "Editing the payee on a bank-imported transaction now changes that payee's merge name, so every matching transaction and future imports use the new name.",
+      },
+    ],
+  },
+  {
+    version: "1.43.4",
+    slides: [
+      {
+        title: "Bank payee renames now stick.",
+        body: "Renaming the payee on a bank-imported transaction now shows up under Combined payee names in Settings, and later imports from that merchant use the new name.",
       },
     ],
   },

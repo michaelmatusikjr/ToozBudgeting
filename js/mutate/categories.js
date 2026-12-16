@@ -1,7 +1,7 @@
 // Budget mutations: categories, month notes, payees, groups and their order.
 import { uid, toTitleCase, round2, deepClone } from "../util.js";
 import { available } from "../calc.js";
-import { ensurePayee, prunePayees, originalsForCanonical } from "../payees.js";
+import { ensurePayee, prunePayees, originalsForCanonical, displayName } from "../payees.js";
 import { touch } from "./assign.js";
 import { ARCHIVE_RE, dateStamp, uniqueName } from "./accounts.js";
 
@@ -77,6 +77,21 @@ export function setCanonical(budget, originalNames, canonicalName) {
 export function renamePayee(budget, oldName, newName) {
   if (!oldName || !newName?.trim() || oldName === newName.trim()) return budget;
   return setCanonical(budget, originalsForCanonical(budget, oldName), newName);
+}
+
+/**
+ * An edited bank transaction keeps its bank-side name (and bank fields, which an edit drops) as its original payee,
+ * and the new name becomes the merge name. If the original name were replaced, no transaction would use it and the
+ * merge record would be pruned.
+ */
+export function renameBankPayee(budget, txId, before, newName) {
+  const keep = before.originalPayee || before.payee;
+  const shownBefore = displayName(budget, keep);
+  const bank = {};
+  for (const k of ["bankId", "bankAccountId", "bankPending", "bankName", "bankPfc", "merged"]) if (before[k] !== undefined) bank[k] = before[k];
+  const transactions = (budget.transactions || []).map((t) => t.id === txId ? { ...t, ...bank, payee: keep, originalPayee: keep } : t);
+  const b = { ...budget, transactions };
+  return setCanonical(b, originalsForCanonical(b, shownBefore), newName);
 }
 
 export function unmergeOriginal(budget, originalName) {

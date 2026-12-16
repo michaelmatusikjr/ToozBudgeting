@@ -2,7 +2,7 @@
 import { h, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText } from "../../ui.js";
 import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
-import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
+import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
@@ -95,7 +95,8 @@ export function openTx(ctx, existing, opts = {}) {
         ctx.updateBudget((b) => {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
           if (res.error) { toast(res.error); return b; }
-          if (renameAll) res.budget = renamePayee(res.budget, oldPayee, newPayee);
+          if (bankRename) res.budget = renameBankPayee(res.budget, existing.id, existing, newPayee);
+          else if (renameAll) res.budget = renamePayee(res.budget, oldPayee, newPayee);
           if (!editing) {
             ctx.ui.lastTxAccountId = payload.accountId;
             const had = new Set((b.transactions || []).map((t) => t.id));
