@@ -73,9 +73,12 @@ export function runResult(ctx, go) {
 }
 
 function rowEl(r, pick, sub) {
-  const main = h("span", { class: "srch-main" }, h("span", { class: "srch-label", text: r.label }), r.sub ? h("span", { class: "srch-sub", text: r.sub }) : null);
-  return h("button", { type: "button", class: `srch-row${sub ? " srch-child" : ""}`, onclick: () => pick(r) },
-    r.tag && !sub ? h("span", { class: "srch-tag", text: r.tag }) : null, main, r.detail ? h("span", { class: "srch-detail", text: r.detail }) : null);
+  const main = h("span", { class: "srch-main" }, r.tag && !sub ? h("span", { class: "srch-tag", text: r.tag }) : null,
+    h("span", { class: "srch-label", text: r.label }), r.sub ? h("span", { class: "srch-sub", text: r.sub }) : null);
+  const row = h("button", { type: "button", class: `srch-row${sub ? " srch-child" : ""}`, onclick: () => pick(r) }, main, r.detail ? h("span", { class: "srch-detail", text: r.detail }) : null);
+  if (!r.names) return row;
+  const names = h("button", { type: "button", class: "srch-names", text: "Names", "aria-label": `Names for ${r.label}`, onclick: () => pick({ go: r.names }) });
+  return h("div", { class: "srch-pair" }, row, names);
 }
 
 export function openSearch(ctx, { instant } = {}) {
@@ -86,6 +89,7 @@ export function openSearch(ctx, { instant } = {}) {
     enterkeyhint: "search", "aria-label": "Search the budget",
   });
   const list = h("div", { class: "srch-list", role: "list" });
+  const card = h("div", { class: "srch-card" });
   const root = h("div", { class: `srch${instant ? " instant" : ""}`, role: "dialog", "aria-modal": "true", "aria-label": "Search" },
     h("div", { class: "srch-top" }, h("div", { class: "srch-field" }, input), h("button", { type: "button", class: "srch-cancel", text: "Cancel", onclick: () => close() })),
     list);
@@ -94,15 +98,17 @@ export function openSearch(ctx, { instant } = {}) {
   const pick = (r) => { close(true); setTimeout(() => runResult(ctx, r.go), 40); };
   const paint = () => {
     list.replaceChildren();
+    card.replaceChildren();
     const { rows, archived } = searchAll(ctx.budget(), input.value, { members: people.list, isOwner: isHouseholdOwner(ctx.account), today: todayKey() });
     if (!input.value.trim()) return;
     for (const r of rows) {
-      if (r.kind === "note") { list.append(h("p", { class: "srch-note", text: r.label })); continue; }
-      list.append(rowEl(r, pick));
-      for (const c of r.children || []) list.append(rowEl(c, pick, true));
+      if (r.kind === "note") { card.append(h("p", { class: "srch-note", text: r.label })); continue; }
+      card.append(rowEl(r, pick));
+      for (const c of r.children || []) card.append(rowEl(c, pick, true));
     }
-    if (archived.length) list.append(h("details", { class: "srch-arch" }, h("summary", { text: `Archived (${archived.length})` }), ...archived.map((r) => rowEl(r, pick))));
-    if (!rows.length && !archived.length) list.append(h("p", { class: "srch-note", text: "Nothing found." }));
+    if (archived.length) card.append(h("details", { class: "srch-arch" }, h("summary", { text: `Archived (${archived.length})` }), ...archived.map((r) => rowEl(r, pick))));
+    if (!rows.length && !archived.length) card.append(h("p", { class: "srch-note", text: "Nothing found." }));
+    list.append(card);
   };
   let t = 0;
   input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(paint, 60); });

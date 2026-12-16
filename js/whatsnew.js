@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.50.0",
-    slides: [{ title: "Cleaner activity history", body: "Undo removes that action from the history, and Redo puts it back. Bank syncs are no longer credited to a person. Settings › Data now opens the history, with a colour and name tag per budget and filters for All, each person, or Bank sync." }],
-  },
-  {
     version: "1.50.1",
     slides: [{ title: "Activity icons", body: "Payee, account, category and transaction changes in the activity history each have their own icon, and the initial circle is gone." }],
   },
@@ -50,6 +46,15 @@ const RELEASES = [
       {
         title: "Search finds merged payees.",
         body: "Typing an original payee name now finds the payee it was merged into, and shows the original name under it.",
+      },
+    ],
+  },
+  {
+    version: "1.51.8",
+    slides: [
+      {
+        title: "Search is shorter and easier to read.",
+        body: "Transactions come first, each payee is one row with a Names button, and results sit on a solid panel with the type above each name.",
       },
     ],
   },

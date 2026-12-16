@@ -37,8 +37,10 @@ test("score ranks exact, prefix, word start, contains", () => {
 test("a payee gets two rows, transactions and names, and a count row with the latest three", () => {
   const r = find("kro");
   const payee = r.rows.filter((x) => x.kind === "payee");
-  assert.deepEqual(payee.map((x) => x.go.act), ["payeeTx", "payeeNames"]);
+  assert.equal(payee.length, 1);
+  assert.deepEqual([payee[0].go.act, payee[0].names.act], ["payeeTx", "payeeNames"]);
   assert.equal(payee[0].detail, "4 transactions");
+  assert.equal(r.rows[0].kind, "count");
   const count = r.rows.find((x) => x.kind === "count");
   assert.equal(count.sub, "4 transactions");
   assert.equal(count.children.length, 3);

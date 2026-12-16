@@ -138,9 +138,7 @@ export function searchAll(budget, raw, { members = [], isOwner = false, today } 
     return [n, own || os, os ? oname : ""];
   }).filter(([, s]) => s).sort((a, b) => b[1] - a[1] || uses.get(b[0]) - uses.get(a[0]));
   for (const [name, s, alias] of payees.slice(0, PAYEE_CAP)) {
-    const spellings = originalsForCanonical(budget, name).length;
-    rows.push({ kind: "payee", tag: "Payee", label: name, sub: alias && alias !== name ? `Also: ${alias}` : "", detail: `${uses.get(name)} transaction${uses.get(name) === 1 ? "" : "s"}`, score: s, go: { act: "payeeTx", name } });
-    rows.push({ kind: "payee", tag: "Payee names", label: `Names for ${name}`, detail: `${spellings} spelling${spellings === 1 ? "" : "s"}`, score: s - 0.5, go: { act: "payeeNames", name } });
+    rows.push({ kind: "payee", tag: "Payee", label: name, sub: alias && alias !== name ? `Also: ${alias}` : "", detail: `${uses.get(name)} transaction${uses.get(name) === 1 ? "" : "s"}`, score: s, go: { act: "payeeTx", name }, names: { act: "payeeNames", name } });
   }
   if (payees.length > PAYEE_CAP) rows.push({ kind: "note", tag: "", label: `${payees.length - PAYEE_CAP} more payees match. Type more to narrow them.`, score: 1 });
 
@@ -182,7 +180,8 @@ export function searchAll(budget, raw, { members = [], isOwner = false, today } 
     if (hit.length) rows.push(countRow({ budget, rows: hit, label, tag: "Month", score: 55, go: { act: "txList", chips: [{ type: "month", label, value: mk }] }, today }));
   }
 
-  rows.sort((a, b) => b.score - a.score);
+  const first = (r) => (r.kind === "count" ? 1 : 0); // transactions are what you usually look for
+  rows.sort((a, b) => first(b) - first(a) || b.score - a.score);
   archived.sort((a, b) => b.score - a.score);
   return { rows, archived };
 }
