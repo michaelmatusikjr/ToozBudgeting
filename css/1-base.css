@@ -279,3 +279,8 @@ button.pill { padding: 0px 12px; }
 .toast { flex-wrap: wrap; }
 
 .wn-sheet { max-height: min(96dvh, 760px); }
+
+/* iOS ignores the manifest orientation lock, so a phone held sideways gets a cover asking to turn it back. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body::before { content: "Turn your phone upright"; position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: var(--bg, #f4f1ea); color: var(--ink, #222); font: 600 18px system-ui, sans-serif; }
+}

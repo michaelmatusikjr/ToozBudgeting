@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.43.5",
-    slides: [
-      {
-        title: "Edit a combined payee from Settings.",
-        body: "In Settings, tap a name under Combined payee names to open its display name sheet, where you can rename it or unmerge its bank names.",
-      },
-    ],
-  },
-  {
     version: "1.44.0",
     slides: [
       {
@@ -127,6 +118,15 @@ const RELEASES = [
       {
         title: "Rows grow into their details.",
         body: "When you tap a category, transaction or account row, its sheet now grows out of the row in a quarter of a second. Nothing else moves, and Reduce Motion turns it off.",
+      },
+    ],
+  },
+  {
+    version: "1.48.1",
+    slides: [
+      {
+        title: "Stays upright.",
+        body: "Turning your phone sideways no longer rotates the app. iPhone can't fully lock web apps, so if you tilt it, a short cover asks you to turn it upright again.",
       },
     ],
   },

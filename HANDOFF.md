@@ -43,3 +43,5 @@ A separate delight review of ToozBudgeting is queued for later. Do not start it 
 - Do not load the YNAB import into production until the new app is live and he says to load it.
 - Do not commit YNAB data or tokens. This repo is public.
 
+
+2026-12-16: v1.48.1 portrait lock: manifest orientation (Android) + CSS cover in landscape on phones (iOS ignores manifest).
