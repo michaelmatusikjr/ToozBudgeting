@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.43.1",
-    slides: [
-      {
-        title: "Transaction list dates fixed.",
-        body: "The list is back to short dates like Dec 15. Yesterday was running into the payee name. Today and Yesterday still show in the other places.",
-      },
-    ],
-  },
-  {
     version: "1.43.2",
     slides: [
       {
@@ -123,6 +114,15 @@ const RELEASES = [
       {
         title: "New transactions start on your most-used account.",
         body: "When you add a transaction, the account is the one you've used most in your last 100 transactions, instead of just the last one you picked.",
+      },
+    ],
+  },
+  {
+    version: "1.46.2",
+    slides: [
+      {
+        title: "Even row heights on Budget.",
+        body: "Rows with no money had extra space above and below them, and goal badges made some rows taller. That is fixed. A goal now shows as a thin line along the bottom of its row: green when met, amber when short.",
       },
     ],
   },

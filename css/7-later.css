@@ -219,14 +219,6 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 /* Review fixes (Dec 14) */
 .bud-over-dot { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--danger); }
 .bud-over-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
-.bud-goal { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; flex: 0 0 auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.goal-ring { width: 14px; height: 14px; transform: rotate(-90deg); }
-.goal-ring-track { fill: none; stroke: var(--line); stroke-width: 2.5; }
-.goal-ring-arc { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
-.bud-goal.ok .goal-ring-arc { stroke: var(--good); }
-.bud-goal.need { color: var(--amber); }
-.bud-goal.need .goal-ring-arc { stroke: var(--amber); }
-button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 -6px 0; font: inherit; font-size: 11px; font-weight: 700; color: var(--amber); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .hdr-mo-btn.gone { visibility: hidden; }
 .hdr-mo-btn.locked { opacity: 0.4; }
 /* Phone: every pop-up is a bottom sheet (review #22). */

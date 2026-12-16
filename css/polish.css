@@ -1,10 +1,8 @@
 /* Review choices (Dec 16): per-feature rules for the Dusk header, goal line, empty rows, sticky headers, sheet buttons, day headers, table, themes, sign-in. Loaded last. */
 :root[data-theme="dusk"] .shell .topbar { background: var(--bg); border-bottom: 1px solid var(--line); }
 
-.bud-cat-name { flex-wrap: wrap; row-gap: 1px; }
-.bud-break { flex: 0 0 100%; height: 0; }
-.bud-cat.empty .bud-cat-label, .bud-cat.empty .bud-amt { color: var(--muted); font-weight: 400; }
-.bud-cat.empty .bud-avail { opacity: .65; }
+.bud-cat.no-money .bud-cat-label, .bud-cat.no-money .bud-amt { color: var(--muted); font-weight: 400; }
+.bud-cat.no-money .bud-avail { opacity: .65; }
 
 .bud-cols { position: sticky; top: var(--top-h, 56px); z-index: 8; height: 23px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
 .bud-group-h { position: sticky; top: calc(var(--top-h, 56px) + 23px); z-index: 7; }
@@ -58,3 +56,8 @@
   .tx-th { position: sticky; top: var(--top-h, 56px); z-index: 4; display: grid; grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 120px; column-gap: 14px; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .tx-th > span:last-child { text-align: right; }
 }
+
+.bud-gline { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--muted) 14%, transparent); pointer-events: none; }
+.bud-gline i { display: block; height: 100%; background: var(--accent); }
+.bud-gline.ok i { background: var(--good); }
+.bud-gline.need i { background: var(--amber); }
