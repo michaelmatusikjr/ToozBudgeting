@@ -92,7 +92,7 @@ const RELEASES = [
   },
   {
     version: "1.49.3",
-    slides: [{ title: "Smoother opening", body: "The app no longer reloads itself while opening, and no longer pops up an update banner." }],
+    slides: [{ title: "Smoother opening", body: "The app no longer reloads itself while opening or pops up an update banner, and Settings has less empty space at the bottom." }],
   },
 ];
 
