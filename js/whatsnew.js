@@ -9,16 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-        title: "Not cleared yet, on top.",
-        body: "Transactions opens with a shaded Not cleared yet section, closed, with a count. Tap it to see what you typed in that the bank hasn't confirmed and the bank's pending charges. A charge you typed in shows a small hollow circle; once the bank's pending version matches it, an hourglass takes its place. When it posts, it clears and moves down into the list.",
-      },
-      {
-        title: "See both sides of a merge, and fix the wrong account.",
-        body: "When the bank's charge merges into one you typed in, View details now shows Merged from: your entry (who entered it, account, amount and date) and the bank's version. Merges made before this update don't have your original amount and date. And if you typed a charge on the wrong account, say $100 on Cash that your card then reports, the bell offers to move it to the card and merge them, or keep them separate.",
-      },
-    ],
-  },
-  {
     version: "1.40.0",
     slides: [
       {
