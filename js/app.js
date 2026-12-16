@@ -15,7 +15,6 @@ import { scheduleLocal, collectReminders, needsApproval } from "./notify.js";
 import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js";
 import { bankOnOpen, bankPulling } from "./banksync.js";
 import { normalizeBudget } from "./mutate.js";
-import { announceIfUpdated } from "./whatsnew.js";
 import { startThemeClock } from "./theme.js";
 import { describeStateChange } from "./changeLabel.js";
 import { monthAccessible, globalFree, assignedAhead } from "./calc.js";
@@ -124,7 +123,7 @@ export const ctx = {
   },
   signIn(user, { create }) {
     const users = create ? [...(ctx.state.users || []).filter((u) => u.userId !== user.userId), user] : ctx.state.users;
-    ctx.commit({ ...ctx.state, users, activeUserId: user.userId }, { undo: false }).then(() => announceIfUpdated(ctx));
+    ctx.commit({ ...ctx.state, users, activeUserId: user.userId }, { undo: false });
   },
   saveUser(user) {
     const users = (ctx.state.users || []).map((u) => u.userId === user.userId ? user : u);
@@ -615,7 +614,6 @@ async function boot() {
   });
   void syncNow;
   document.title = `ToozBudgeting ${APP_VERSION}`;
-  if (ctx.state?.setupComplete) setTimeout(() => announceIfUpdated(ctx), 700);
 }
 
 boot().catch((e) => {

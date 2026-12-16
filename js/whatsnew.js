@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.46.1",
-    slides: [
-      {
-        title: "New transactions start on your most-used account.",
-        body: "When you add a transaction, the account is the one you've used most in your last 100 transactions, instead of just the last one you picked.",
-      },
-    ],
-  },
-  {
     version: "1.46.2",
     slides: [
       {
@@ -98,6 +89,10 @@ const RELEASES = [
         body: "Tapping Search in the + menu now raises the keyboard right away.",
       },
     ],
+  },
+  {
+    version: "1.49.3",
+    slides: [{ title: "Smoother opening", body: "The app no longer reloads itself while opening, and no longer pops up an update banner." }],
   },
 ];
 

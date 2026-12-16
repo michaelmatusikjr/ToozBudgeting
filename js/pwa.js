@@ -46,25 +46,12 @@ export function whenIdle(fn) {
 }
 
 /**
- * Registers the service worker. A newly installed version is switched to automatically once the person isn't busy
- * (no Reload button), and the page then reloads into it. Updates are also checked when the app comes back to the front.
+ * Registers the service worker. A new version waits and takes over the next time the app is opened from closed;
+ * it never reloads the open page (that caused a visible second load on launch). Pages are fetched network-first anyway.
  */
 export async function registerSW() {
   if (!("serviceWorker" in navigator)) return null;
-  const hadController = !!navigator.serviceWorker.controller;
   const reg = await navigator.serviceWorker.register("./sw.js");
-  const activate = () => whenIdle(() => reg.waiting?.postMessage({ type: "SKIP_WAITING" }));
-  if (reg.waiting && navigator.serviceWorker.controller) activate();
-  reg.addEventListener("updatefound", () => {
-    const nw = reg.installing;
-    nw?.addEventListener("statechange", () => { if (nw.state === "installed" && navigator.serviceWorker.controller) activate(); });
-  });
-  let reloading = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (reloading || !hadController) return;
-    reloading = true;
-    whenIdle(() => location.reload());
-  });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   return reg;
 }
