@@ -111,7 +111,7 @@ export function renderBudget(root, ctx) {
       text: "↕",
       onclick: () => setReorder(!reorder),
     })),
-    h("span", { text: "Budgeted" }),
+    h("span", { text: "Assigned" }),
     showAct ? h("span", { text: "Activity" }) : null,
     h("span", { text: "Available" }),
   );
@@ -192,7 +192,7 @@ export function renderBudget(root, ctx) {
   const totals = h("div", { class: "bud-totals" }, fab,
     h("div", { class: "bud-totals-row" },
       h("div", { class: "bud-tot" },
-        h("span", { class: "bud-tot-k", text: "Budgeted " }),
+        h("span", { class: "bud-tot-k", text: "Assigned " }),
         h("span", { class: "bud-tot-n", text: fmt(totalBudgeted) }),
       ),
       showAct ? h("div", { class: "bud-tot mid" },

@@ -199,7 +199,7 @@ export const BUDGET_SPEC = {
     meta: [
       row.starting ? `Starting money: ${fmt(row.starting)}` : null,
       `Income: ${fmt(row.income)}`,
-      `Budgeted: ${fmt(row.budgeted)}`,
+      `Assigned: ${fmt(row.budgeted)}`,
       `Spent: ${fmt(row.spent)}`,
     ],
   }),

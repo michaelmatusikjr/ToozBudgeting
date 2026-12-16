@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.49.3",
-    slides: [{ title: "Smoother opening", body: "The app no longer reloads itself while opening or pops up an update banner, and Settings has less empty space at the bottom." }],
-  },
-  {
     version: "1.49.4",
     slides: [{ title: "Desktop header fixed", body: "On a wide screen the top bar is back in one row: bell and sync on the left, the page name in the middle, Ready to Assign on the right." }],
   },
@@ -47,6 +43,10 @@ const RELEASES = [
   {
     version: "1.51.2",
     slides: [{ title: "Deleted transactions in activity", body: "A deleted transaction in the activity history now shows its whole detail: date, payee, amount, category, account, memo, type and cleared state." }],
+  },
+  {
+    version: "1.51.3",
+    slides: [{ title: "Assigned", body: "The Budget page now calls the first column \"Assigned\" instead of \"Budgeted\"." }],
   },
 ];
 
