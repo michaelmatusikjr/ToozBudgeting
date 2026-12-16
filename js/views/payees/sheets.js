@@ -169,7 +169,7 @@ function toModalGroups(rawGroups) {
   }));
 }
 
-function currentSuggestionGroups(ctx) {
+export function currentSuggestionGroups(ctx) {
   const budget = ctx.budget();
   const shown = payeeDirectory(budget).filter((n) => txCount(budget, n));
   return buildMergeGroups(shown, budget.rejectedMerges || [], budget.mergeExcludeWords || ["TST*"])
@@ -177,7 +177,7 @@ function currentSuggestionGroups(ctx) {
     .filter((names) => names.length > 1);
 }
 
-export function openSuggestions(ctx, groups) {
+export function openSuggestions(ctx, groups, onClose) {
   const start = toModalGroups((groups || currentSuggestionGroups(ctx)).map((names) => names.filter((n) => !isAccountPayee(ctx.budget(), n))).filter((names) => names.length > 1));
   if (!start.length) return;
   let state = { groups: start, currentIdx: 0 };
@@ -192,7 +192,7 @@ export function openSuggestions(ctx, groups) {
     if (state.currentIdx >= state.groups.length) {
       sheet?.close();
       const leftover = currentSuggestionGroups(ctx);
-      if (leftover.length) queueMicrotask(() => openSuggestions(ctx, leftover));
+      if (leftover.length && !onClose) queueMicrotask(() => openSuggestions(ctx, leftover));
       return;
     }
     paint();
@@ -283,7 +283,7 @@ export function openSuggestions(ctx, groups) {
   sheet = openSheet({
     title: `🔀 Suggested merge (1 of ${start.length})`,
     body: () => {},
-    onClose: () => { /* closing skips the rest, like the JSX */ },
+    onClose: () => { onClose?.(); },
   });
   paint();
 }

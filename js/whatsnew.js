@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.41.0",
-    slides: [
-      {
-        title: "See what's available while you pick.",
-        body: "Category lists now show each category's Available amount on the right, in red when it's overspent: in Move money (From and To, with Ready to Assign at the top), on split lines, in Set category for selected transactions, and on each row of an import. Lines like Select destination no longer show up as a choice.",
-      },
-    ],
-  },
-  {
     version: "1.41.1",
     slides: [
       {
@@ -99,6 +90,15 @@ const RELEASES = [
       {
         title: "Edit a combined payee from Settings.",
         body: "In Settings, tap a name under Combined payee names to open its display name sheet, where you can rename it or unmerge its bank names.",
+      },
+    ],
+  },
+  {
+    version: "1.44.0",
+    slides: [
+      {
+        title: "Merge names right in the transaction.",
+        body: "When you edit a transaction, a Merge name link under the payee opens the display name sheet. If similar payee names could be merged, a hint offers them too. Your other edits stay as you left them.",
       },
     ],
   },

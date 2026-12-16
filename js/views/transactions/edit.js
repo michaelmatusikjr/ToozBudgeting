@@ -4,6 +4,7 @@ import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
+import { mergeLink } from "./mergelink.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
 export function openTx(ctx, existing, opts = {}) {
@@ -80,9 +81,10 @@ export function openTx(ctx, existing, opts = {}) {
         const rtaType = form.isRefund ? "income" : "expense";
         if (!form.isTransfer) form.transferAccountId = "";
         const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? rtaType : (form.type === "income" ? "expense" : form.type)) };
-        const oldPayee = editing ? displayName(budget, existing.originalPayee || existing.payee) : "";
+        const cur = ctx.budget();
+        const oldPayee = editing ? displayName(cur, existing.originalPayee || existing.payee) : "";
         const newPayee = toTitleCase(String(form.payee || "").trim());
-        const others = editing && !payload.transferAccountId && newPayee && oldPayee && newPayee !== oldPayee ? payeeUseCount(budget, oldPayee, existing.id) : 0;
+        const others = editing && !payload.transferAccountId && newPayee && oldPayee && newPayee !== oldPayee ? payeeUseCount(cur, oldPayee, existing.id) : 0;
         // A bank import's payee is its merge name: renaming it renames the merge so future imports follow.
         const bankRename = !!(editing && existing.bankName && !payload.transferAccountId && newPayee && oldPayee && newPayee !== oldPayee);
         const renameAll = bankRename || (others > 0 && await confirmModal({
@@ -190,6 +192,8 @@ export function openTx(ctx, existing, opts = {}) {
           if (form.categoryId !== before) paint();
         }, 150));
         wrap.append(input, drop);
+        const ml = mergeLink(ctx, () => form.payee, () => { form.payee = displayName(ctx.budget(), String(form.payee || "").trim()); paint(); });
+        if (ml && !ctx.readOnly()) wrap.append(ml);
         return field("Payee", wrap);
       };
 

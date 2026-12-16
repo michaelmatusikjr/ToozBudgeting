@@ -267,3 +267,5 @@
 .acc-rec-hint { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
 .acc-rec-empty { font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
 .acc-rec-block > .btn { margin-top: 8px; }
+.tx-merge-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
+.tx-merge-link { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; color: var(--ink-2, var(--muted)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
