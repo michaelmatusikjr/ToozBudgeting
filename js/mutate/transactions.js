@@ -156,7 +156,6 @@ export function deleteTransactions(budget, ids, { withPaymentPartner = true } = 
       const partner = (budget.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id);
       if (partner && !isLocked(budget, partner)) remove.add(partner.id);
     }
-    // Both sides of a card payment go together, like a transfer.
     if (withPaymentPartner && tx.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) {
       const partner = (budget.transactions || []).find((t) => t.id === tx.paymentLinkId && t.type === "payment");
       if (partner && !isLocked(budget, partner)) remove.add(partner.id);
@@ -217,7 +216,7 @@ export function replaceTransaction(budget, id, form) {
   return res.error ? res : { budget: keepBankFields(res.budget, id, old) };
 }
 
-/** An edit rebuilds the transaction, so the bank link (and its pending status, until the bank clears it) is put back. */
+// An edit rebuilds the transaction: restore its bank link so it stays pending until the bank clears it.
 function keepBankFields(budget, id, old) {
   const keep = {};
   for (const k of ["bankId", "bankAccountId", "bankPending", "bankName", "bankPfc", "merged"]) if (old[k] !== undefined) keep[k] = old[k];
