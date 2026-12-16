@@ -71,3 +71,9 @@ test("settings defaults", () => {
   assert.deepEqual(s.night, { on: false, start: "21:00", end: "07:00", theme: "ink" });
   assert.equal(normalizeThemeSettings({ night: { on: true, start: "nope", theme: "system" } }).night.theme, "ink");
 });
+
+test("custom theme with black text on black stays readable", () => {
+  const d = deriveCustom({ bg: "#000000", surface: "#000000", ink: "#000000", accent: "#4dd0ff" });
+  assert.ok(contrast(d.vars["--ink"], "#000000") >= 7);
+  assert.ok(contrast(d.vars["--muted"], "#000000") >= 4.5);
+});

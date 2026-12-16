@@ -128,6 +128,8 @@ function openCustomTheme(ctx, saved) {
       const preview = h("div", { class: "theme-preview" });
       const paint = () => {
         const d = deriveCustom(draft);
+        const adj = deriveCustom(draft).ink.toLowerCase() !== draft.ink.toLowerCase();
+        note.textContent = adj ? "Text on that background is hard to read, so it will be lightened or darkened automatically." : "";
         preview.replaceChildren(
           h("div", { class: "theme-preview-band", text: "Bills", style: `background:${d.band};color:${d.ink}` }),
           h("div", { class: "theme-preview-row", style: `background:${d.surface};color:${d.ink}` },
@@ -141,12 +143,26 @@ function openCustomTheme(ctx, saved) {
       };
       const picker = (label, key) => {
         const input = h("input", { class: "input", type: "color", value: draft[key], "aria-label": label });
+        pickers[key] = input;
         input.addEventListener("input", () => { draft[key] = input.value; paint(); });
         return field(label, input);
       };
+      const pickers = {};
+      const startFrom = h("div", { class: "theme-grid" });
+      const note = h("p", { class: "hint" });
+      for (const id of ["standard", "paper", "ink", "dusk"]) {
+        const t = THEMES[id];
+        startFrom.append(btn(t.name, { kind: "ghost", onClick: () => {
+          for (const k of ["bg", "surface", "ink", "accent"]) { draft[k] = t[k]; pickers[k].value = t[k]; }
+          paint();
+        } }));
+      }
       host.append(
+        h("p", { class: "hint", text: "Start from a theme, then change any color." }),
+        startFrom,
         h("p", { class: "hint", text: "Set the background, the cards, the text, and one accent. Everything else follows from those." }),
         preview,
+        note,
         picker("Background", "bg"),
         picker("Cards", "surface"),
         picker("Text", "ink"),

@@ -147,7 +147,9 @@ export function fixContrast(vars) {
 export function deriveCustom(input = {}) {
   const bg = hex(input.bg, THEMES.paper.bg);
   const surface = hex(input.surface, THEMES.paper.surface);
-  const ink = hex(input.ink, THEMES.paper.ink);
+  // Fixed first: every other shade mixes from ink.
+  let ink = hex(input.ink, THEMES.paper.ink);
+  ink = ensureContrast(ensureContrast(ink, bg, 10), surface, 10);
   const accent = hex(input.accent, THEMES.paper.accent);
   const dark = relLum(bg) < 0.42;
   const band = mix(surface, ink, dark ? 0.16 : 0.07);
@@ -200,7 +202,7 @@ export function deriveCustom(input = {}) {
     "--scrim-select": "rgba(0,0,0,0.35)",
   };
   const fixed = fixContrast(vars);
-  return { bg, surface, ink: fixed["--ink"], accent, band, dark, vars: fixed, picked: { bg, surface, ink, accent } };
+  return { bg, surface, ink: fixed["--ink"], accent, band, dark, vars: fixed, picked: { bg, surface, ink: hex(input.ink, THEMES.paper.ink), accent } };
 }
 
 const PROPS = [

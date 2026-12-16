@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.52.5",
+    slides: [{ title: "Custom theme fixes", body: "Custom colors now keep text readable, and you can start a custom theme from Standard, Paper, Ink or Dusk and change just one color." }],
+  },
+  {
     version: "1.51.4",
     slides: [{ title: "Spent on each category", body: "On phone, each Budget row shows how much you've spent this month in small gray text under the category name." }],
   },
