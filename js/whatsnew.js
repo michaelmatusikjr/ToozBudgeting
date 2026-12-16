@@ -17,10 +17,6 @@ const RELEASES = [
     slides: [{ title: "Custom theme fixes", body: "Custom colors now keep text readable, and you can start a custom theme from Standard, Paper, Ink or Dusk and change just one color." }],
   },
   {
-    version: "1.51.4",
-    slides: [{ title: "Spent on each category", body: "On phone, each Budget row shows how much you've spent this month in small gray text under the category name." }],
-  },
-  {
     version: "1.51.5",
     slides: [{ title: "Combined payees in activity", body: "Editing several payees lists each payee's original name once, the name they were shown as, and the new shown name once." }],
   },
