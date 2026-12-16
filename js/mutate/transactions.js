@@ -213,7 +213,16 @@ export function replaceTransaction(budget, id, form) {
     : (budget.categories || []).some((c) => c.id === form.categoryId && c.creditCardId));
   const drop = payPartner && !stillPayment ? [id, payPartner.id] : [id];
   const cleared = deleteTransactions(budget, drop, { withPaymentPartner: false });
-  return addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared });
+  const res = addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared });
+  return res.error ? res : { budget: keepBankFields(res.budget, id, old) };
+}
+
+/** An edit rebuilds the transaction, so the bank link (and its pending status, until the bank clears it) is put back. */
+function keepBankFields(budget, id, old) {
+  const keep = {};
+  for (const k of ["bankId", "bankAccountId", "bankPending", "bankName", "bankPfc", "merged"]) if (old[k] !== undefined) keep[k] = old[k];
+  if (!Object.keys(keep).length) return budget;
+  return { ...budget, transactions: budget.transactions.map((t) => t.id === id ? { ...t, ...keep } : t) };
 }
 
 export function isLocked(budget, tx) {

@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.41.1",
-    slides: [
-      {
-        title: "Ready to Assign, with its amount.",
-        body: "When you pick a category for a transaction, a split, an import or several selected transactions, the Ready to Assign row now shows how much is ready to assign, like the categories below it.",
-      },
-    ],
-  },
-  {
     version: "1.42.0",
     slides: [
       {
@@ -99,6 +90,15 @@ const RELEASES = [
       {
         title: "Merge names right in the transaction.",
         body: "When you edit a transaction, a Merge name link under the payee opens the display name sheet. If similar payee names could be merged, a hint offers them too. Your other edits stay as you left them.",
+      },
+    ],
+  },
+  {
+    version: "1.44.1",
+    slides: [
+      {
+        title: "Edited bank charges stay pending.",
+        body: "Editing a pending bank transaction no longer drops its bank link. It stays pending until the bank clears it.",
       },
     ],
   },
