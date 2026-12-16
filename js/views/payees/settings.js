@@ -1,7 +1,7 @@
 // Payees: the Payees card at the bottom of Settings › Budgets, and the lists its counts open.
 import { h, btn, toast, confirmDialog, infoBtn, openSheet } from "../../ui.js";
 import { unmergeAll, clearPayeeCategories } from "../../mutate.js";
-import { openAddExclude } from "./sheets.js";
+import { openAddExclude, openDisplayName } from "./sheets.js";
 import { notCombinedList, combinedList, categoryList, wordList, allowCombine, undoCombined, clearPayeeCategory, removeWord } from "./resets.js";
 
 const WORDS_INFO = "Words that never make two payees look like the same store on their own, like a card reader's prefix (TST*). Other words in the payee still count.";
@@ -17,7 +17,7 @@ const LISTS = [
     allDo: (b) => ({ ...b, rejectedMerges: [] }), allToast: "Combine suggestions reset",
   },
   {
-    id: "combined", label: "Combined payee names",
+    id: "combined", label: "Combined payee names", openName: true,
     lede: "Names you combined or renamed. Reset one and its payees show their original names again. Transactions don't change.",
     items: (b) => combinedList(b).map((x) => ({ id: x.name, name: x.name, sub: `From ${x.originals.join(", ")}` })),
     one: (b, id) => undoCombined(b, id), oneToast: "Original names are back",
@@ -91,7 +91,9 @@ function openResetList(ctx, list) {
         const rows = items.map((it) => {
           const row = h("div", { class: "reset-row" },
             h("div", { class: "reset-row-text" },
-              h("div", { class: "reset-row-name", text: it.name }),
+              list.openName
+                ? h("button", { type: "button", class: "reset-row-name reset-row-link", text: it.name, onclick: () => openDisplayName(ctx, it.id, paint) })
+                : h("div", { class: "reset-row-name", text: it.name }),
               it.sub ? h("div", { class: "reset-row-sub", text: it.sub }) : null,
             ),
           );

@@ -52,7 +52,7 @@ function txCount(budget, name) {
   return (budget.transactions || []).reduce((n, t) => n + (t.subtype !== "starting_balance" && displayName(budget, t.originalPayee || t.payee) === name ? 1 : 0), 0);
 }
 
-export function openDisplayName(ctx, name) {
+export function openDisplayName(ctx, name, onClose) {
   const ro = !!ctx.readOnly();
   const budget = ctx.budget();
   const originals = originalsForCanonical(budget, name);
@@ -62,6 +62,7 @@ export function openDisplayName(ctx, name) {
   const sheet = openSheet({
     title: "Payee display name",
     closeLabel: "Discard",
+    onClose,
     body: (host) => {
       host.append(h("p", { class: "pay-dn-lede", text: `All transactions whose original payee name maps to "${name}" will show the selected name.` }));
       const list = h("div", { class: "pay-dn-list" });

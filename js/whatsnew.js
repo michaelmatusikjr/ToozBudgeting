@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.40.1",
-    slides: [
-      {
-        title: "Dropdowns close cleanly.",
-        body: "On iPhone, closing the new dropdown list no longer opens the iPhone's own menu right after it.",
-      },
-    ],
-  },
-  {
     version: "1.41.0",
     slides: [
       {
@@ -99,6 +90,15 @@ const RELEASES = [
       {
         title: "Bank payee renames now stick.",
         body: "Renaming the payee on a bank-imported transaction now shows up under Combined payee names in Settings, and later imports from that merchant use the new name.",
+      },
+    ],
+  },
+  {
+    version: "1.43.5",
+    slides: [
+      {
+        title: "Edit a combined payee from Settings.",
+        body: "In Settings, tap a name under Combined payee names to open its display name sheet, where you can rename it or unmerge its bank names.",
       },
     ],
   },

@@ -93,6 +93,7 @@
 .reset-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 56px; }
 .reset-row + .reset-row { border-top: 1px solid var(--line); }
 .reset-row-text { flex: 1; min-width: 0; }
+.reset-row-link { background: none; border: 0; padding: 0; font-family: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line, currentColor); text-underline-offset: 3px; }
 .reset-row-name { font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .reset-row-sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .reset-empty { text-align: center; padding: 18px 0; }
