@@ -15,7 +15,8 @@ export function noteOf(budget, month, cat) {
 export { splitGoalNote, joinGoalNote, withGoalChange, userNote, goalChangeLines, nextGoalChanges } from "../../goalnotes.js";
 
 export function showActivityCol() {
-  return !isTouchUi();
+  // Touch laptops report touch points, so width decides too; phones stay narrow.
+  return !isTouchUi() || window.innerWidth >= 700;
 }
 
 export function budgetGridClass() {

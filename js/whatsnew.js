@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.49.6",
-    slides: [{ title: "Right-click rows", body: "On desktop, right-click a transaction to see its actions (Edit, Details, Clear, Select, Delete) instead of buttons appearing on hover." }],
-  },
-  {
     version: "1.49.7",
     slides: [{ title: "Reload updates the app", body: "Reloading the app (or leaving it and coming back) now picks up a new version; you no longer have to close it completely." }],
   },
@@ -47,6 +43,10 @@ const RELEASES = [
   {
     version: "1.51.5",
     slides: [{ title: "Combined payees in activity", body: "Editing several payees lists each payee's original name once, the name they were shown as, and the new shown name once." }],
+  },
+  {
+    version: "1.51.6",
+    slides: [{ title: "Activity column on wide screens", body: "The Budget page shows the Activity column on any wide screen, including touchscreen laptops and iPads." }],
   },
 ];
 
