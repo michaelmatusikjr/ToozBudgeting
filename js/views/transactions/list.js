@@ -16,7 +16,6 @@ import { openTxFilters } from "./filtersheet.js";
 import { openDupes, openFixTransactions } from "./fix.js";
 import { selectionBar } from "./selbar.js";
 import { art } from "../../art.js";
-import { friendlyDate } from "../../friendly.js";
 
 export function renderTransactions(root, ctx) {
   const budget = ctx.budget();
@@ -273,7 +272,7 @@ function monthRangeSafe(k) {
 
 function shortTxDate(date) {
   if (!date) return "";
-  return friendlyDate(date);
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }); // the list's date column is 46 px: "Yesterday" would run into the payee
 }
 
 /**

@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.37.0",
-    slides: [
-      {
-        title: "One way to close.",
-        body: "Every sheet and panel now closes with the same round button in its top corner, instead of a mix of Close, Done and a small boxed X. Sheets where you're typing still keep their big Save at the bottom, and still ask before throwing away what you typed.",
-      },
-    ],
-  },
-  {
     version: "1.38.0",
     slides: [
       {
@@ -103,6 +94,15 @@ const RELEASES = [
       {
         title: "Messages no longer cover the + button.",
         body: "On the Budget screen, a message like Transaction saved now appears in the + button's spot, then the + button comes back when it fades. Undo stays right under your thumb.",
+      },
+    ],
+  },
+  {
+    version: "1.43.1",
+    slides: [
+      {
+        title: "Transaction list dates fixed.",
+        body: "The list is back to short dates like Dec 15. Yesterday was running into the payee name. Today and Yesterday still show in the other places.",
       },
     ],
   },

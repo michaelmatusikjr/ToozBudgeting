@@ -24,6 +24,7 @@ Rule from Mickey: no emoji anywhere in the UI.
 - **7. Plain wording (1.42.0, Dec 15).** Option B. `js/friendly.js`: `friendlyDate` (Today, Yesterday, "Mon, Dec 14", year only when not this year) used by transaction rows, fix sheets, alerts, wrong-account and transaction details; `friendlyError` (offline, signed out, server trouble, unreadable file, technical text falls back to a calm sentence) used by Activity, household sync, import, bank sync and push. Month names (budget header, filters) are unchanged. Tests: `tests/friendly.test.mjs`.
 - **8. Account balances (1.42.1, Dec 15).** Option B: no dotted underline; a CSS chevron after each balance (`.acc-bal::after` in `css/4-sheets.css`). Tapping still opens that account's transactions (not reconcile).
 - **9. Toasts and the + button (1.43.0, Dec 15).** Option C: with the Budget + button on screen, `toast` (`placeOverFab` in `js/ui.js`) sits in the button's spot, grows from its corner, and the button fades while any toast shows (`body:has(#toasts .toast)` in `css/7-later.css`). Elsewhere toasts stay centered above the tab bar.
+- 1.43.1: the transaction list keeps short dates ("Dec 15"); Today/Yesterday in 1.42.0 overflowed the 46 px date column. Friendly dates stay in alerts, fix sheets, wrong-account and details.
 
 ## Still to go (from the review)
 Global: Dusk's accent in the header.
