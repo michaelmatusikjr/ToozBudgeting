@@ -311,6 +311,10 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 @media (min-width: 960px) {
   .hdr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; max-width: 880px; margin: 0 auto; padding: 12px 32px 8px; }
   .hdr-row > .hdr-bell { justify-self: start; }
+  .hdr-row > .hdr-sync { grid-area: 1 / 1; justify-self: start; margin-left: 62px; align-self: center; }
+  .hdr-row > .hdr-bell { grid-area: 1 / 1; }
+  .hdr-row > .hdr-title, .hdr-row > .hdr-month { grid-column: 2; grid-row: 1; }
+  .hdr-row > .hdr-rta { grid-column: 3; grid-row: 1; }
   .hdr-row > .hdr-rta { justify-self: end; }
   .hdr-bell { min-width: 46px; padding: 8px 12px; border-radius: 12px; font-size: 14px; }
   .hdr-bell .art { width: 26px; height: 26px; }

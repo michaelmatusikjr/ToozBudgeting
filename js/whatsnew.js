@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.46.2",
-    slides: [
-      {
-        title: "Even row heights on Budget.",
-        body: "Rows with no money had extra space above and below them, and goal badges made some rows taller. That is fixed. A goal now shows as a thin line along the bottom of its row: green when met, amber when short.",
-      },
-    ],
-  },
-  {
     version: "1.47.0",
     slides: [
       {
@@ -93,6 +84,10 @@ const RELEASES = [
   {
     version: "1.49.3",
     slides: [{ title: "Smoother opening", body: "The app no longer reloads itself while opening or pops up an update banner, and Settings has less empty space at the bottom." }],
+  },
+  {
+    version: "1.49.4",
+    slides: [{ title: "Desktop header fixed", body: "On a wide screen the top bar is back in one row: bell and sync on the left, the page name in the middle, Ready to Assign on the right." }],
   },
 ];
 
