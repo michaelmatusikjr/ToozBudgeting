@@ -1,0 +1,18 @@
+/* Insights tab: cards with a line chart each. */
+.ins-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 12px; }
+.ins-h1 { font-size: 22px; margin: 0; }
+.ins-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ins-seg button { border: 0; background: var(--surface); color: var(--ink); padding: 8px 12px; min-height: 36px; font-size: 13px; }
+.ins-seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.ins-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.ins-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ins-title { font-size: 15px; margin: 0; }
+.ins-now strong { font-size: 22px; }
+.ins-delta { display: block; font-size: 12px; color: var(--muted); text-align: right; }
+.ins-delta.up { color: var(--good); }
+.ins-chart { width: 100%; height: auto; display: block; margin-top: 6px; }
+.ins-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+.ins-axis { fill: var(--muted); font-size: 10px; }
+.ins-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ins-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+@media (min-width: 960px) { .ins-card { max-width: 720px; } }

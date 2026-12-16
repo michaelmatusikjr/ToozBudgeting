@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.43.2",
-    slides: [
-      {
-        title: "Real dates everywhere.",
-        body: "Alerts, fix sheets and transaction details show the actual date, like Tue, Dec 15, instead of Today or Yesterday. The year shows only when it isn't this year.",
-      },
-    ],
-  },
-  {
     version: "1.43.3",
     slides: [
       {
@@ -123,6 +114,19 @@ const RELEASES = [
       {
         title: "Even row heights on Budget.",
         body: "Rows with no money had extra space above and below them, and goal badges made some rows taller. That is fixed. A goal now shows as a thin line along the bottom of its row: green when met, amber when short.",
+      },
+    ],
+  },
+  {
+    version: "1.47.0",
+    slides: [
+      {
+        title: "Insights tab.",
+        body: "A new tab with two trend charts: days of buffer (how long your cash would last at your recent spending) and age of money (how old the money was when you spent it). Switch between 6 and 12 months.",
+      },
+      {
+        title: "Wider desktop layout.",
+        body: "On a computer the content is a little wider and stays centered.",
       },
     ],
   },

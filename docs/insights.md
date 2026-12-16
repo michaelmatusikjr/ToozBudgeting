@@ -1,0 +1,8 @@
+# Insights tab (1.47.0, Dec 16)
+
+Mick asked for a tab with budget insights; he picked "Trend charts" of three options. Fifth tab (`#insights`, shortcut g then i).
+
+- `js/insights.js` (pure, tests in `tests/insights.test.mjs`): `spendAges` runs first-in, first-out over cash-account deposits and spends (transfers ignored) and gives each spend's average money age in days. `insightSeries` gives one point per month-end (newest is today): **days of buffer** = cash-account balance divided by the average daily expense of the last 90 days (credit card debt is not subtracted); **age of money** = mean age of the last 10 spends up to that date.
+- `js/views/insights.js` draws a plain SVG line chart per figure (6 or 12 months, `ctx.ui.insRange`), `css/insights.css` styles it. No chart library.
+- Not built yet: a plain-language summary line, more insights.
+- Desktop content column is 960 px wide (`css/polish.css`).

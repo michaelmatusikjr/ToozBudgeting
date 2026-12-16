@@ -8,6 +8,7 @@ const G = {
   budget: { s: '<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M3.6 9.2 12 14.6l8.4-5.4"/><path d="M7 8V4.5h10V8"/>', f: '<rect x="3" y="8" width="18" height="12" rx="2.5"/>', a: '<path d="M10.3 5.6h3.4v1.4h-3.4z"/>' },
   tx: { s: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6"/>', f: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/>', a: '<rect x="12.2" y="14.2" width="3.3" height="2.2" rx="1"/>' },
   payees: { s: '<path d="M4 9 5.4 4.5h13.2L20 9"/><path d="M4 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0"/><path d="M5.2 11.6V20h13.6v-8.4"/>', f: '<path d="M4 9 5.4 4.5h13.2L20 9a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0z"/>', a: '<rect x="10.2" y="14.6" width="3.6" height="5.4" rx=".8"/>' },
+  insights: { s: '<path d="M4 19.5h16"/><path d="M5 15.5 9.5 10l3.5 3 5.5-7"/>', f: '<path d="M4 19h16v1.5H4z"/>', a: '<circle cx="18.5" cy="6" r="1.4"/>' },
   settings: { s: '<path d="M4 7h16M4 12h16M4 17h16"/>', f: '<circle cx="8.5" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/>', a: '<circle cx="15.5" cy="12" r="2.4"/>' },
   bell: { s: '<path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z"/>', f: '<path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z"/>', a: '<path d="M10 19.6a2 2 0 0 0 4 0z"/>' },
   goal: { s: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/>', f: '<circle cx="12" cy="12" r="8"/>', a: '<circle cx="12" cy="12" r="1.7"/>' },

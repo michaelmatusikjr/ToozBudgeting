@@ -1,0 +1,66 @@
+// Budget insights from the transactions: days of buffer and age of money, for the last month-ends. No DOM.
+import { txBalanceEffect } from "./calc.js";
+import { todayKey, addDays } from "./util.js";
+
+const DAY = 86400000;
+const days = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / DAY);
+const monthEnd = (key) => { const [y, m] = key.split("-").map(Number); return `${key}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; };
+
+/** Oldest money is spent first; each spend's age is the average age in days of the dollars it used. */
+export function spendAges(budget) {
+  const cash = new Set((budget.accounts || []).filter((a) => !a.archived).map((a) => a.id));
+  const events = (budget.transactions || [])
+    .filter((t) => cash.has(t.accountId) && t.type !== "transfer")
+    .map((t) => ({ date: t.date, fx: txBalanceEffect(t, false) }))
+    .filter((e) => e.date && Math.abs(e.fx) > 0.005)
+    .sort((a, b) => a.date.localeCompare(b.date) || b.fx - a.fx);
+  const queue = [];
+  const out = [];
+  for (const e of events) {
+    if (e.fx > 0) { queue.push({ date: e.date, left: e.fx }); continue; }
+    let need = -e.fx, weighted = 0;
+    while (need > 0.005 && queue.length) {
+      const lot = queue[0];
+      const take = Math.min(need, lot.left);
+      weighted += take * days(lot.date, e.date);
+      lot.left -= take; need -= take;
+      if (lot.left < 0.005) queue.shift();
+    }
+    const used = -e.fx - need;
+    if (used > 0.005) out.push({ date: e.date, age: weighted / used });
+  }
+  return out;
+}
+
+function figuresOn(budget, date) {
+  const cash = (budget.accounts || []).filter((a) => !a.archived);
+  const ids = new Set(cash.map((a) => a.id));
+  let balance = cash.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  let spent = 0;
+  const from = addDays(date, -90);
+  for (const t of budget.transactions || []) {
+    if (!t.date || t.date > date) continue;
+    if (ids.has(t.accountId)) balance += txBalanceEffect(t, false);
+    if (t.type === "expense" && t.subtype !== "starting_balance" && t.date > from) spent += Number(t.amount) || 0;
+  }
+  return { balance, perDay: spent / 90 };
+}
+
+export function insightSeries(budget, today = todayKey(), months = 12) {
+  const ages = spendAges(budget);
+  const out = [];
+  let y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+  for (let i = 0; i < months; i++) {
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    const date = i === 0 ? today : monthEnd(key);
+    const { balance, perDay } = figuresOn(budget, date);
+    const recent = ages.filter((a) => a.date <= date).slice(-10);
+    out.unshift({
+      month: key, date,
+      buffer: perDay > 0.005 ? Math.max(0, balance) / perDay : null,
+      age: recent.length ? recent.reduce((s, a) => s + a.age, 0) / recent.length : null,
+    });
+    m -= 1; if (m === 0) { m = 12; y -= 1; }
+  }
+  return out;
+}

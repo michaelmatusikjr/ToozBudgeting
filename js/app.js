@@ -8,6 +8,7 @@ import { renderBudget, openHistory } from "./views/budget.js";
 import { renderTransactions, openTx, applyTxNav } from "./views/transactions.js";
 import { renderAccounts } from "./views/accounts.js";
 import { renderPayees } from "./views/payees.js";
+import { renderInsights } from "./views/insights.js";
 import { renderSettings } from "./views/settings.js";
 import { registerSW, setBusyCheck } from "./pwa.js";
 import { scheduleLocal, collectReminders, needsApproval } from "./notify.js";
@@ -190,7 +191,7 @@ export const ctx = {
 function applyHash() {
   const parts = location.hash.replace(/^#/, "").split("/").filter(Boolean);
   const [nav, a, b] = parts;
-  if (nav === "budget" || nav === "transactions" || nav === "accounts" || nav === "payees" || nav === "settings") ctx.nav = nav === "transactions" ? "transactions" : nav;
+  if (nav === "budget" || nav === "transactions" || nav === "accounts" || nav === "payees" || nav === "insights" || nav === "settings") ctx.nav = nav === "transactions" ? "transactions" : nav;
   if (nav === "tx") ctx.nav = "transactions";
   if (nav === "tx" && a && b === "approve") ctx.ui.pendingTxApprove = a;
   if (nav === "overrun" && a) { ctx.nav = "budget"; ctx.ui.pendingOverrun = a; }
@@ -432,6 +433,7 @@ async function paintInner() {
     ["budget", "budget", "Budget"],
     ["accounts", "accounts", "Accounts"],
     ["transactions", "tx", "Transactions"],
+    ["insights", "insights", "Insights"],
     ["settings", "settings", "Settings"],
   ];
   const openCount = (budget.transactions || []).filter(needsApproval).length;
@@ -471,6 +473,7 @@ async function paintInner() {
   else if (ctx.nav === "transactions") renderTransactions(view, ctx);
   else if (ctx.nav === "accounts") renderAccounts(view, ctx);
   else if (ctx.nav === "payees") renderPayees(view, ctx);
+  else if (ctx.nav === "insights") renderInsights(view, ctx);
   else await renderSettings(view, ctx);
   flushPendingTxApprove();
   flushPendingOverrun();
@@ -502,7 +505,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "g" || e.key === "G") { gPending = true; clearTimeout(gTimer); gTimer = setTimeout(() => { gPending = false; }, 1000); return; }
   if (gPending) {
     gPending = false;
-    const dest = { b: "budget", t: "transactions", a: "accounts", p: "payees", s: "settings" }[e.key.toLowerCase()];
+    const dest = { b: "budget", t: "transactions", a: "accounts", p: "payees", i: "insights", s: "settings" }[e.key.toLowerCase()];
     if (dest) { e.preventDefault(); ctx.go(dest); }
     return;
   }

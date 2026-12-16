@@ -61,3 +61,8 @@
 .bud-gline i { display: block; height: 100%; background: var(--accent); }
 .bud-gline.ok i { background: var(--good); }
 .bud-gline.need i { background: var(--amber); }
+
+@media (min-width: 960px) {
+  .view { max-width: 960px; }
+  .hdr-row { max-width: 960px; }
+}

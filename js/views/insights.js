@@ -1,0 +1,70 @@
+// Insights tab: days of buffer and age of money as trend charts over 6 or 12 months.
+import { h } from "../ui.js";
+import { insightSeries } from "../insights.js";
+import { monthLabelShort } from "../util.js";
+
+const NS = "http://www.w3.org/2000/svg";
+const el = (name, attrs = {}) => { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v)); return e; };
+const W = 320, H = 130, PAD = { l: 34, r: 12, t: 10, b: 22 };
+
+/** Line chart of [{ label, value }] (null values are gaps) with 3 value gridlines, the first and last month under it, and a dot on the newest. */
+export function lineChart(points, unit) {
+  const vals = points.map((p) => p.value).filter((v) => v != null);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "ins-chart", role: "img" });
+  if (!vals.length) return svg;
+  const top = niceMax(Math.max(...vals));
+  const x = (i) => PAD.l + (points.length < 2 ? 0 : (i * (W - PAD.l - PAD.r)) / (points.length - 1));
+  const y = (v) => PAD.t + (1 - v / top) * (H - PAD.t - PAD.b);
+  for (const f of [0, 0.5, 1]) {
+    const gy = y(top * f);
+    svg.append(el("line", { x1: PAD.l, x2: W - PAD.r, y1: gy, y2: gy, class: "ins-grid" }));
+    const t = el("text", { x: PAD.l - 5, y: gy + 3, class: "ins-axis", "text-anchor": "end" });
+    t.textContent = String(Math.round(top * f));
+    svg.append(t);
+  }
+  const run = [];
+  const flush = () => { if (run.length > 1) svg.append(el("polyline", { points: run.join(" "), class: "ins-line" })); run.length = 0; };
+  points.forEach((p, i) => { if (p.value == null) flush(); else run.push(`${x(i).toFixed(1)},${y(p.value).toFixed(1)}`); });
+  flush();
+  const last = points.length - 1;
+  if (points[last].value != null) svg.append(el("circle", { cx: x(last), cy: y(points[last].value), r: 4, class: "ins-dot" }));
+  for (const [i, anchor] of [[0, "start"], [last, "end"]]) {
+    const t = el("text", { x: i === 0 ? PAD.l : W - PAD.r, y: H - 5, class: "ins-axis", "text-anchor": anchor });
+    t.textContent = points[i].label;
+    svg.append(t);
+  }
+  svg.setAttribute("aria-label", `${unit} over ${points.length} months, now ${points[last].value == null ? "no data" : Math.round(points[last].value)}`);
+  return svg;
+}
+
+function niceMax(v) {
+  if (v <= 0) return 10;
+  const p = 10 ** Math.floor(Math.log10(v));
+  return [1, 2, 5, 10].map((m) => m * p).find((c) => c >= v * 1.05) || v;
+}
+
+function card(title, blurb, series, key, unit) {
+  const now = series[series.length - 1][key];
+  const before = series.length > 1 ? series[series.length - 2][key] : null;
+  const delta = now != null && before != null ? Math.round(now - before) : null;
+  return h("section", { class: "ins-card" },
+    h("div", { class: "ins-head" },
+      h("h2", { class: "ins-title", text: title }),
+      h("div", { class: "ins-now" }, h("strong", { text: now == null ? "No data yet" : `${Math.round(now)} ${unit}` }),
+        delta == null || delta === 0 ? null : h("span", { class: `ins-delta ${delta > 0 ? "up" : "down"}`, text: `${delta > 0 ? "+" : "−"}${Math.abs(delta)} since last month` }))),
+    h("p", { class: "hint", text: blurb }),
+    lineChart(series.map((p) => ({ label: monthLabelShort(p.month), value: p[key] })), unit),
+  );
+}
+
+export function renderInsights(root, ctx) {
+  const range = ctx.ui.insRange || 12;
+  const series = insightSeries(ctx.budget(), undefined, range);
+  const seg = h("div", { class: "ins-seg", role: "group", "aria-label": "Range" },
+    ...[6, 12].map((n) => h("button", { type: "button", class: range === n ? "on" : "", "aria-pressed": String(range === n), text: `${n} months`, onclick: () => { ctx.ui.insRange = n; ctx.render(); } })));
+  root.append(
+    h("div", { class: "ins-top" }, h("h1", { class: "ins-h1", text: "Insights" }), seg),
+    card("Days of buffer", "How many days your cash accounts would last at your spending over the last 90 days. Credit card balances are not subtracted.", series, "buffer", "days"),
+    card("Age of money", "How old the money was when you spent it, averaged over your last 10 spends. Older is better: it means you spend last month's income, not this week's.", series, "age", "days"),
+  );
+}
