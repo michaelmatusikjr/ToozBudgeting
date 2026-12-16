@@ -8,6 +8,7 @@ import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
 import { goalBadgeInfo } from "../../goalbadge.js";
 import { askFund, isEmptyCat } from "./emptyrow.js";
+import { trackHeight } from "../../app/layout.js";
 import { activityClass, availableClass, actionSide, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
@@ -217,11 +218,13 @@ const BAR_ORDER = Object.keys(BAR);
 
 /** With a mouse, the swipe menu's actions sit in one row of buttons pinned under the header. */
 function budgetActionBar(actions) {
-  return h("div", { class: "bud-actbar", role: "toolbar", "aria-label": "Budget actions" }, ...actions.map((a) => h("button", {
+  const bar = h("div", { class: "bud-actbar", role: "toolbar", "aria-label": "Budget actions" }, ...actions.map((a) => h("button", {
     type: "button",
     class: `bud-abtn${a.label === "Transaction" ? " primary" : ""}`,
     onclick: () => a.run(),
   }, h("span", { class: "bud-abtn-ico", "aria-hidden": "true" }, ...artLabel(a.icon || "").filter((x) => x !== "")), h("span", { text: BAR[a.label] || a.label }))));
+  trackHeight(bar, "--act-h"); // the sticky column and group headers sit below this bar
+  return bar;
 }
 
 function commitAssigned(ctx, cat, month, val, inp) {
