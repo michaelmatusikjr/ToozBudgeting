@@ -88,6 +88,16 @@ export function icon(name) {
 
 const toastHost = () => document.getElementById("toasts");
 let toastTimer = null;
+// With the Budget + button on screen the toast takes its spot (the CSS hides the button while a toast shows), so it never covers the button.
+function placeOverFab(host, el) {
+  const fab = document.querySelector(".am-fab:not(.open)");
+  const r = fab?.getBoundingClientRect();
+  const on = !!r && r.width > 0 && r.bottom > 0 && r.bottom <= innerHeight;
+  host.style.bottom = on ? `${Math.round(innerHeight - r.bottom)}px` : "";
+  host.classList.toggle("over-fab", on);
+  host.classList.toggle("fab-left", on && fab.classList.contains("side-left"));
+  el.style.transformOrigin = on ? (fab.classList.contains("side-left") ? "left bottom" : "right bottom") : "";
+}
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;
@@ -95,6 +105,7 @@ export function toast(message, { action, label, ms = 4200 } = {}) {
   const [mArt, mText] = artLabel(message);
   const el = h("div", { class: "toast", role: "status" }, h("span", null, mText === undefined ? mArt : [mArt, mText]));
   if (action) el.append(h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }));
+  placeOverFab(host, el);
   host.append(el);
   popIn([el], { small: true });
   clearTimeout(toastTimer);

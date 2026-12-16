@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.36.0",
-    slides: [
-      {
-        title: "Available, at a glance.",
-        body: "Each category's Available amount now sits on a colored background: green when there's money, amber when its goal is still short, red when it's overspent and gray at zero.",
-      },
-      {
-        title: "Spending bars.",
-        body: "A thin bar under each category shows how much of this month's money is already spent. It fills up as you spend and turns red when the category is overspent. Turn either look off in Settings, Appearance; it's saved on this device.",
-      },
-    ],
-  },
-  {
     version: "1.37.0",
     slides: [
       {
@@ -107,6 +94,15 @@ const RELEASES = [
       {
         title: "Account balances show they open.",
         body: "On Accounts, the dotted line under each balance is gone. A small arrow after it now shows that tapping the balance opens that account's transactions.",
+      },
+    ],
+  },
+  {
+    version: "1.43.0",
+    slides: [
+      {
+        title: "Messages no longer cover the + button.",
+        body: "On the Budget screen, a message like Transaction saved now appears in the + button's spot, then the + button comes back when it fades. Undo stays right under your thumb.",
       },
     ],
   },
