@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.51.1",
-    slides: [{ title: "Payee edits in activity", body: "Renaming or combining payees shows each old name and the new one in the activity details, and several at once read as Edited 3 payees." }],
-  },
-  {
     version: "1.51.2",
     slides: [{ title: "Deleted transactions in activity", body: "A deleted transaction in the activity history now shows its whole detail: date, payee, amount, category, account, memo, type and cleared state." }],
   },
@@ -57,6 +53,10 @@ const RELEASES = [
   {
     version: "1.52.1",
     slides: [{ title: "Budget totals line up", body: "The bottom bar now says Total on the left, and Assigned, Activity and Available totals sit under their own columns. The demo also loads through the same code as your real budgets." }],
+  },
+  {
+    version: "1.52.2",
+    slides: [{ title: "Sheet text fits", body: "In Auto-Assign and other pop-ups, category names no longer break mid-word and the Cancel button stays on one line." }],
   },
 ];
 
