@@ -261,6 +261,12 @@ await step("29e-payees-select", async () => {
   await page.getByRole("button", { name: "Merge 2 payees" }).waitFor({ timeout: 3000 });
 });
 
+// The next steps are touch gestures (swipe, long-press); a mouse gets right-click menus instead, so pretend to be a finger.
+const cdp = await page.context().newCDPSession(page);
+const pointer = (kind) => cdp.send("Emulation.setEmulatedMedia", { features: kind === "touch"
+  ? [{ name: "hover", value: "none" }, { name: "pointer", value: "coarse" }]
+  : [{ name: "hover", value: "hover" }, { name: "pointer", value: "fine" }] });
+await pointer("touch");
 // The selection toolbar sits over the tab bar: no row is ever hidden behind it, and it fits a phone.
 await step("30-tx-select", async () => {
   await page.keyboard.press("Escape");
@@ -377,6 +383,7 @@ await step("33e-reconcile-add", async () => {
 });
 await page.keyboard.press("Escape");
 await page.keyboard.press("Escape");
+await pointer("mouse");
 // A computer window: Budget buttons fit one row and stay under the header, the app column is centered, and pointing
 // at a transaction shows its labeled buttons inside the row. The measures print as notices on the run.
 await page.setViewportSize({ width: 1250, height: 900 });
