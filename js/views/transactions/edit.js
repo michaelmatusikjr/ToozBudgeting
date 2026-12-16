@@ -427,12 +427,11 @@ export function openTx(ctx, existing, opts = {}) {
           const actions = [];
           if (editing) {
             actions.push(h("div", { class: "btn-row tx-edit-actions" },
-              btn("Save & close", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
               btn("Delete", { kind: "danger", onClick: () => {
                 ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) });
                 sheet.close();
-
               } }),
+              btn("Save & close", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
             ));
           } else {
             actions.push(h("div", { class: "btn-row tx-edit-actions" },

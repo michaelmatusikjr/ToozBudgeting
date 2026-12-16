@@ -9,19 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.47.0",
-    slides: [
-      {
-        title: "Insights tab.",
-        body: "A new tab with two trend charts: days of buffer (how long your cash would last at your recent spending) and age of money (how old the money was when you spent it). Switch between 6 and 12 months.",
-      },
-      {
-        title: "Wider desktop layout.",
-        body: "On a computer the content is a little wider and stays centered.",
-      },
-    ],
-  },
-  {
     version: "1.47.1",
     slides: [
       {
@@ -88,6 +75,10 @@ const RELEASES = [
   {
     version: "1.49.4",
     slides: [{ title: "Desktop header fixed", body: "On a wide screen the top bar is back in one row: bell and sync on the left, the page name in the middle, Ready to Assign on the right." }],
+  },
+  {
+    version: "1.49.5",
+    slides: [{ title: "Edit transaction buttons", body: "In the transaction editor, Save is now the big button on the right and Delete is the smaller one on the left. On desktop, the hover actions on the top row no longer hide behind the header." }],
   },
 ];
 
