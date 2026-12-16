@@ -14,6 +14,7 @@ import { payeeSettingsCard } from "../payees.js";
 import { getTimeZone } from "../../time.js";
 import { appearanceSection } from "./appearance.js";
 import { bankPushControl, budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
+import { demoCard } from "../../demo.js";
 import { syncStatus } from "../../sync.js";
 
 export async function renderSettings(root, ctx) {
@@ -90,6 +91,7 @@ export async function renderSettings(root, ctx) {
     const archivedBudgets = visible.filter((b) => b.archived);
     pane.append(h("div", { class: "set-sec-h", text: "Active budgets" }));
     for (const b of activeBudgets) pane.append(budgetCard(ctx, b, false));
+    if (!ctx.demo) pane.append(demoCard(ctx));
     if (archivedBudgets.length) {
       pane.append(h("div", { class: "set-sec-h set-sec-h-gap", text: "Archived" }));
       for (const b of archivedBudgets) pane.append(budgetCard(ctx, b, true));

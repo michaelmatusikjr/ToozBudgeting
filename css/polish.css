@@ -58,3 +58,8 @@
   .view { max-width: 960px; }
   .hdr-row { max-width: 960px; }
 }
+
+/* Demo mode strip under the header. */
+.demo-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--accent-soft, rgba(255, 190, 0, .18)); border-top: 1px solid rgba(255, 190, 0, .5); }
+.demo-tag { font-weight: 700; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #f5b800; color: #1b1b1b; }
+.demo-note { flex: 1; font-size: 12px; opacity: .8; }

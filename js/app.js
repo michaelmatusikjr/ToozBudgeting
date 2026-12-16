@@ -21,6 +21,7 @@ import { monthAccessible, globalFree, assignedAhead } from "./calc.js";
 import { checkCommit, spenderOwns } from "./spender.js";
 import { account, redeemSignInCode, onAccountChange, signOut, withCode, isViewOnlyBudget } from "./account.js";
 import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
+import { demoBar } from "./demo.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
@@ -56,13 +57,13 @@ export const ctx = {
   budget() {
     return ctx.state?.budgets?.find((b) => b.id === ctx.state.activeBudgetId) || ctx.state?.budgets?.[0] || null;
   },
-  readOnly() { return isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
+  readOnly() { return !ctx.demo && isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
   /** Read-only for this transaction: View only, or a Spender looking at one they didn't add. */
   txReadOnly(tx) { return ctx.readOnly() && !spenderOwns(ctx.account, ctx.state?.activeBudgetId, tx); },
   clearHistory() { undoStack.length = 0; redoStack.length = 0; },
   async commit(next, { undo = true, op } = {}) {
     if (!next) return;
-    const checked = checkCommit(ctx.account, ctx.state, next);
+    const checked = ctx.demo ? { next } : checkCommit(ctx.account, ctx.state, next);
     if (checked.refused) { toast(checked.refused); ctx.render(); return; }
     next = checked.next;
     if (undo && ctx.state?.setupComplete) {
@@ -74,11 +75,11 @@ export const ctx = {
     ctx.state = next;
     await saveState(ctx.state, { op });
     ctx.render();
-    scheduleLocal(ctx.budget(), ctx.month);
-    syncSoon(ctx);
+    if (!ctx.demo) { scheduleLocal(ctx.budget(), ctx.month); syncSoon(ctx); }
   },
   /** Changes from the household arrived. Undo history is cleared so Undo can't roll back someone else's edit. */
   applyRemoteState(state) {
+    if (ctx.demo) { ctx.realState = { ...state, activeBudgetId: ctx.realState?.activeBudgetId || state.activeBudgetId }; return; }
     const next = { ...state };
     if (!next.activeUserId && ctx.state?.activeUserId) next.activeUserId = ctx.state.activeUserId;
     // Which budget is open is this device's own; a reload read before a tap on the picker must not undo the tap.
@@ -102,7 +103,6 @@ export const ctx = {
     const user = accountUser(acct);
     if (!user) return;
     const users = [...(ctx.state.users || []).filter((u) => u.userId !== user.userId), user];
-    // A sign-in from the first screen (no one was using the app here) asks which budget to open.
     const fresh = !(ctx.state.users || []).some((u) => u.userId === ctx.state.activeUserId);
     await ctx.commit({ ...ctx.state, users, activeUserId: user.userId, pickBudget: fresh || !!ctx.state.pickBudget }, { undo: false });
     toast(`Signed in as ${user.displayName}`);
@@ -396,7 +396,6 @@ async function paintInner() {
     const nextOk = monthAccessible(budget, nextMk);
     const isToday = ctx.month === monthKey();
     center = h("div", { class: "hdr-month" },
-      // Before the budget's first month there is nothing to see, so Previous hides (keeping its space).
       h("button", { class: `hdr-mo-btn${prevOk ? "" : " gone"}`, type: "button", "aria-label": "Previous month", "aria-hidden": prevOk ? null : "true", tabindex: prevOk ? null : "-1", text: "‹", onclick: () => { if (prevOk) ctx.setMonth(prevMk); } }),
       h("button", { class: isToday ? "hdr-mo-label today" : "hdr-mo-label", type: "button", "aria-label": monthLabel(ctx.month), onclick: () => openHistory(ctx) },
         h("div", { class: "hdr-mo-name" }, h("span", { class: "mo-long", text: monthLabel(ctx.month) }), h("span", { class: "mo-short", text: monthLabelShort(ctx.month) })),
@@ -422,6 +421,7 @@ async function paintInner() {
   const top = h("header", { class: "topbar" },
     h("div", { class: "hdr-row" }, bell, refreshButton(ctx), center, rtaBox),
     netLine(ctx),
+    ctx.demo ? demoBar(ctx) : null,
     (ctx.nav === "budget" && ahead > 0.001)
       ? h("div", { class: "hdr-ahead" }, art("calendar"), ` ${fmt(ahead)} assigned in future months`)
       : null,
@@ -458,7 +458,6 @@ async function paintInner() {
     side.append(navBtn(id, emoji, label));
     tabs.append(id === "budget" ? bindBudgetSwitch(navBtn(id, emoji, label), ctx) : navBtn(id, emoji, label));
   }
-  // Desktop: Undo/Redo in the sidebar. Phone: swipe the bottom bar left to undo, right to redo.
   side.append(undoRedo());
   bindUndoSwipe(tabs);
   trackHeight(tabs, "--tabs-h");
