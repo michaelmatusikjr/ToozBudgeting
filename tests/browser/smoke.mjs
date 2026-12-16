@@ -262,10 +262,14 @@ await step("29e-payees-select", async () => {
 });
 
 // The next steps are touch gestures (swipe, long-press); a mouse gets right-click menus instead, so pretend to be a finger.
-const cdp = await page.context().newCDPSession(page);
-const pointer = (kind) => cdp.send("Emulation.setEmulatedMedia", { features: kind === "touch"
-  ? [{ name: "hover", value: "none" }, { name: "pointer", value: "coarse" }]
-  : [{ name: "hover", value: "hover" }, { name: "pointer", value: "fine" }] });
+// Chromium can't emulate pointer type at run time, so the app's own check (matchMedia) is answered by a flag.
+const patchMedia = () => {
+  const real = window.matchMedia.bind(window);
+  window.matchMedia = (q) => (window.__finger && /hover:\s*hover/.test(q) ? { ...real("not all"), media: q, matches: false } : real(q));
+};
+await page.addInitScript(patchMedia);
+await page.evaluate(patchMedia);
+const pointer = (kind) => page.evaluate((f) => { window.__finger = f; }, kind === "touch");
 await pointer("touch");
 // The selection toolbar sits over the tab bar: no row is ever hidden behind it, and it fits a phone.
 await step("30-tx-select", async () => {
