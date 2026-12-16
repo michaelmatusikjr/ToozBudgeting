@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.43.0",
-    slides: [
-      {
-        title: "Messages no longer cover the + button.",
-        body: "On the Budget screen, a message like Transaction saved now appears in the + button's spot, then the + button comes back when it fades. Undo stays right under your thumb.",
-      },
-    ],
-  },
-  {
     version: "1.43.1",
     slides: [
       {
@@ -123,6 +114,15 @@ const RELEASES = [
       {
         title: "Also new.",
         body: "Theme choices show a miniature Budget. A new empty budget shows First steps with an Add an account step. Finishing a reconcile says Reconciled through the date. Sign-in and setup sit on one calm card.",
+      },
+    ],
+  },
+  {
+    version: "1.46.1",
+    slides: [
+      {
+        title: "New transactions start on your most-used account.",
+        body: "When you add a transaction, the account is the one you've used most in your last 100 transactions, instead of just the last one you picked.",
       },
     ],
   },

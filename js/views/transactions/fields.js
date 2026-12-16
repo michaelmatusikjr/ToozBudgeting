@@ -142,13 +142,15 @@ export function withAvailable(opts, available) {
   });
 }
 
-/** The account a new transaction starts on: the last one used here, else the newest transaction's, else the only one. */
-export function defaultAccountId(budget, lastUsed) {
-  const open = [...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived);
-  if (lastUsed && open.some((a) => a.id === lastUsed)) return lastUsed;
-  const newest = [...(budget.transactions || [])].reverse().find((t) => t.accountId && open.some((a) => a.id === t.accountId));
-  if (newest) return newest.accountId;
-  return open.length === 1 ? open[0].id : "";
+/** The account a new transaction starts on: the one used most in the last 100 transactions (ties go to the newer), else the only one. */
+export function defaultAccountId(budget) {
+  const open = new Set([...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived).map((a) => a.id));
+  const counts = new Map();
+  const recent = (budget.transactions || []).filter((t) => t.accountId && open.has(t.accountId)).slice(-100);
+  for (const t of recent) counts.set(t.accountId, (counts.get(t.accountId) || 0) + 1);
+  let best = "", n = 0;
+  for (const t of [...recent].reverse()) if (counts.get(t.accountId) > n) { best = t.accountId; n = counts.get(t.accountId); }
+  return best || (open.size === 1 ? [...open][0] : "");
 }
 
 /** What still stops Save, in one plain line, or "" when it can save. */

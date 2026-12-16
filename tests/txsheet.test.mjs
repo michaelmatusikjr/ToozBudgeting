@@ -34,11 +34,13 @@ const budget = {
   transactions: [{ id: "1", accountId: "visa" }, { id: "2", accountId: "old" }],
 };
 
-test("new transaction starts on the last account used, else the newest transaction's", () => {
-  assert.equal(defaultAccountId(budget, "chk"), "chk");
-  assert.equal(defaultAccountId(budget, "old"), "visa");
-  assert.equal(defaultAccountId({ accounts: [{ id: "a" }] }, null), "a");
-  assert.equal(defaultAccountId({ accounts: [{ id: "a" }, { id: "b" }] }, null), "");
+test("new transaction starts on the account used most recently and most often", () => {
+  assert.equal(defaultAccountId(budget), "visa");
+  const many = { ...budget, transactions: [{ id: "1", accountId: "visa" }, { id: "2", accountId: "chk" }, { id: "3", accountId: "chk" }, { id: "4", accountId: "visa" }, { id: "5", accountId: "chk" }, { id: "6", accountId: "visa" }] };
+  assert.equal(defaultAccountId(many), "visa", "a tie goes to the newer transaction's account");
+  assert.equal(defaultAccountId({ ...many, transactions: [...many.transactions, { id: "7", accountId: "chk" }] }), "chk");
+  assert.equal(defaultAccountId({ accounts: [{ id: "a" }] }), "a");
+  assert.equal(defaultAccountId({ accounts: [{ id: "a" }, { id: "b" }] }), "");
 });
 
 test("one line says what still stops Save", () => {

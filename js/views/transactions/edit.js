@@ -30,7 +30,7 @@ export function openTx(ctx, existing, opts = {}) {
     amount: existing ? Math.abs(Number(existing.amount) || 0) : 0,
     // "+" means money in: refunds and income.
     isRefund: existing?.type === "income" || (existing?.type === "expense" && Number(existing.amount) < 0),
-    accountId: existing?.accountId || (existing ? "" : defaultAccountId(budget, ctx.ui.lastTxAccountId)),
+    accountId: existing?.accountId || (existing ? "" : defaultAccountId(budget)),
     categoryId: (() => {
       if (existing?.type === "income") return RTA;
       if (existing?.type === "payment") {
@@ -100,7 +100,6 @@ export function openTx(ctx, existing, opts = {}) {
           if (bankRename) res.budget = renameBankPayee(res.budget, existing.id, existing, newPayee);
           else if (renameAll) res.budget = renamePayee(res.budget, oldPayee, newPayee);
           if (!editing) {
-            ctx.ui.lastTxAccountId = payload.accountId;
             const had = new Set((b.transactions || []).map((t) => t.id));
             ctx.ui.flashTxId = (res.budget.transactions || []).find((t) => !had.has(t.id))?.id || null;
           }
