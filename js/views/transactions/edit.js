@@ -83,12 +83,14 @@ export function openTx(ctx, existing, opts = {}) {
         const oldPayee = editing ? displayName(budget, existing.originalPayee || existing.payee) : "";
         const newPayee = toTitleCase(String(form.payee || "").trim());
         const others = editing && !payload.transferAccountId && newPayee && oldPayee && newPayee !== oldPayee ? payeeUseCount(budget, oldPayee, existing.id) : 0;
-        const renameAll = others > 0 && await confirmModal({
+        // A bank import's payee is its merge name: renaming it renames the merge so future imports follow.
+        const bankRename = !!(editing && existing.bankName && !payload.transferAccountId && newPayee && oldPayee && newPayee !== oldPayee);
+        const renameAll = bankRename || (others > 0 && await confirmModal({
           title: `Change ${oldPayee} everywhere?`,
           body: `${others} other transaction${others === 1 ? " has" : "s have"} the payee ${oldPayee}. Change ${others === 1 ? "it" : "them"} to ${newPayee} too?`,
           yes: `Change all ${others + 1}`, no: "Just this one",
-        });
-        const saveOp = renameAll ? { action: "transaction-edited", label: `Renamed payee ${oldPayee} to ${newPayee} on ${others + 1} transactions` }
+        }));
+        const saveOp = renameAll ? { action: "transaction-edited", label: `Renamed payee ${oldPayee} to ${newPayee} on ${others + 1} transaction${others ? "s" : ""}` }
           : payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
         ctx.updateBudget((b) => {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
