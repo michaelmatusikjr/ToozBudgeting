@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.51.2",
-    slides: [{ title: "Deleted transactions in activity", body: "A deleted transaction in the activity history now shows its whole detail: date, payee, amount, category, account, memo, type and cleared state." }],
-  },
-  {
     version: "1.51.3",
     slides: [{ title: "Assigned", body: "The Budget page now calls the first column \"Assigned\" instead of \"Budgeted\"." }],
   },
@@ -57,6 +53,10 @@ const RELEASES = [
   {
     version: "1.52.2",
     slides: [{ title: "Sheet text fits", body: "In Auto-Assign and other pop-ups, category names no longer break mid-word and the Cancel button stays on one line." }],
+  },
+  {
+    version: "1.52.3",
+    slides: [{ title: "Pop-up buttons fit", body: "The Assign button in Auto-Assign no longer runs past the edge of the pop-up beside Cancel." }],
   },
 ];
 

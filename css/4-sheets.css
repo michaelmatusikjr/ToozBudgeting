@@ -106,6 +106,7 @@
 .sheet .line > span:first-child { flex: 0 0 auto; max-width: 55%; white-space: normal; }
 .sheet .line > .money-btn { flex: 1 1 0; width: auto; min-width: 0; }
 .sheet .row.gap > .btn { white-space: nowrap; flex: 0 0 auto; }
+.sheet .row.gap > .btn.block { flex: 1 1 0; width: auto; min-width: 0; margin-top: 0; }
 .btn.good, .btn.primary.good, .sheet .btn.good, .sheet .btn.good.block, .sheet .btn.primary.good {
   background: var(--good); color: var(--on-good); border-color: var(--good);
 }
