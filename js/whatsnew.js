@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.43.4",
-    slides: [
-      {
-        title: "Bank payee renames now stick.",
-        body: "Renaming the payee on a bank-imported transaction now shows up under Combined payee names in Settings, and later imports from that merchant use the new name.",
-      },
-    ],
-  },
-  {
     version: "1.43.5",
     slides: [
       {
@@ -127,6 +118,15 @@ const RELEASES = [
       {
         title: "Original goal badge is back.",
         body: "The goal ring and amount short sit after the category name again, and tapping it funds the goal. Rows with no money keep their even height.",
+      },
+    ],
+  },
+  {
+    version: "1.48.0",
+    slides: [
+      {
+        title: "Rows grow into their details.",
+        body: "When you tap a category, transaction or account row, its sheet now grows out of the row in a quarter of a second. Nothing else moves, and Reduce Motion turns it off.",
       },
     ],
   },

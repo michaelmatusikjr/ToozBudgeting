@@ -21,7 +21,7 @@ function node(top, height, kids = [], extra = {}) {
   return el;
 }
 
-const { popIn } = await import("../js/ui/motion.js");
+const { popIn, growFromTap, rememberTap } = await import("../js/ui/motion.js");
 
 test("popIn staggers and caps the delay", () => {
   const els = Array.from({ length: 14 }, () => node(0, 40));
@@ -40,5 +40,23 @@ test("reduce motion: nothing animates", () => {
   const el = node(0, 40);
   popIn([el]);
   assert.equal(el.cls.size, 0);
+  reduce = false;
+});
+
+test("a sheet grows from the tapped row only when a row was just tapped", () => {
+  const calls = [];
+  const sheet = { animate: (frames, opts) => calls.push({ frames, opts }), getBoundingClientRect: () => ({ left: 0, top: 200, width: 400, height: 400 }) };
+  assert.equal(growFromTap(sheet), false, "no tap yet");
+  assert.equal(calls.length, 0);
+  clock = 1000;
+  rememberTap({ getBoundingClientRect: () => ({ left: 10, top: 50, width: 300, height: 40 }) });
+  clock = 1100;
+  assert.equal(growFromTap(sheet), true);
+  assert.equal(calls[0].frames[0].transform, "translate(-40px, -330px) scale(0.75, 0.1)");
+  rememberTap({ getBoundingClientRect: () => ({ left: 10, top: 50, width: 300, height: 40 }) });
+  assert.equal(growFromTap(sheet, 5000), false, "a tap a few seconds ago does not count");
+  reduce = true;
+  rememberTap({ getBoundingClientRect: () => ({ left: 10, top: 50, width: 300, height: 40 }) });
+  assert.equal(growFromTap(sheet), false, "reduce motion");
   reduce = false;
 });

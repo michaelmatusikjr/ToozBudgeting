@@ -1,7 +1,7 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js";
 import { art, artLabel, stripEmoji } from "./art.js";
-import { popIn } from "./ui/motion.js";
+import { popIn, growFromTap } from "./ui/motion.js";
 export { art, artLabel, stripEmoji };
 
 export function h(tag, attrs, ...kids) {
@@ -180,7 +180,7 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   scrim.append(sheet);
   document.body.append(scrim);
   stack.push(scrim);
-  popIn([sheet]);
+  if (!growFromTap(sheet)) popIn([sheet]);
   (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, textarea"))?.focus?.();
   return { content, close: () => dismiss(scrim), blocking: !!blocking };
 }

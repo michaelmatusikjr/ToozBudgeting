@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v107";
+const CACHE = "tooz-shell-v108";
 const SHELL = [
   "./",
   "./index.html",
