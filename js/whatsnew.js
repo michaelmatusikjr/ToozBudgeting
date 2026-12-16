@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.43.3",
-    slides: [
-      {
-        title: "Rename bank payees once.",
-        body: "Editing the payee on a bank-imported transaction now changes that payee's merge name, so every matching transaction and future imports use the new name.",
-      },
-    ],
-  },
-  {
     version: "1.43.4",
     slides: [
       {
@@ -127,6 +118,15 @@ const RELEASES = [
       {
         title: "Wider desktop layout.",
         body: "On a computer the content is a little wider and stays centered.",
+      },
+    ],
+  },
+  {
+    version: "1.47.1",
+    slides: [
+      {
+        title: "Original goal badge is back.",
+        body: "The goal ring and amount short sit after the category name again, and tapping it funds the goal. Rows with no money keep their even height.",
       },
     ],
   },

@@ -179,10 +179,9 @@ await step("13-reconcile-edit-and-delete-offline", async () => {
 });
 await step("14-fund-goal-offline", async () => {
   await page.evaluate(() => { location.hash = "#budget"; });
-  const short = page.locator(".bud-cat:has(.bud-gline.need) .bud-cat-label");
-  if (!(await short.count())) { console.log("14: no goal short this month, skipped"); return; }
-  await short.first().click();
-  await page.getByRole("button", { name: /Fund this goal/ }).click();
+  const ring = page.locator("button.bud-goal");
+  if (!(await ring.count())) { console.log("14: no goal short this month, skipped"); return; }
+  await ring.first().click();
   await page.locator(".fg-foot button").last().click({ timeout: 3000 });
 });
 let waiting = [];

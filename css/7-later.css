@@ -338,3 +338,11 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .pick-meta.neg { color: var(--danger); }
 .pick-go { font-size: 24px; line-height: 1; color: var(--muted); }
 .pick-new { display: block; margin: 18px auto 0; padding: 10px 14px; min-height: var(--tap); font: inherit; font-size: 14px; font-weight: 600; color: var(--navy-ink); background: none; border: 0; cursor: pointer; }
+.bud-goal { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; flex: 0 0 auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.goal-ring { width: 14px; height: 14px; transform: rotate(-90deg); }
+.goal-ring-track { fill: none; stroke: var(--line); stroke-width: 2.5; }
+.goal-ring-arc { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
+.bud-goal.ok .goal-ring-arc { stroke: var(--good); }
+.bud-goal.need { color: var(--amber); }
+.bud-goal.need .goal-ring-arc { stroke: var(--amber); }
+button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 -6px 0; font: inherit; font-size: 11px; font-weight: 700; color: var(--amber); cursor: pointer; -webkit-tap-highlight-color: transparent; }

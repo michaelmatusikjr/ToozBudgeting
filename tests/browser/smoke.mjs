@@ -143,13 +143,12 @@ await step("23-fund-goals", async () => {
 });
 await page.keyboard.press("Escape");
 
-// A short goal's category sheet has Fund this goal, which opens the one-goal sheet with money already picked.
+// Tapping a short goal's amber amount opens the one-goal sheet with money already picked.
 await step("23b-fund-one-goal", async () => {
   await page.waitForTimeout(400);
-  const short = page.locator(".bud-cat:has(.bud-gline.need) .bud-cat-label");
-  if (!(await short.count())) { console.log("23b-fund-one-goal: no goal short this month, skipped"); return; }
-  await short.first().click();
-  await page.getByRole("button", { name: /Fund this goal/ }).click();
+  const ring = page.locator("button.bud-goal");
+  if (!(await ring.count())) { console.log("23b-fund-one-goal: no goal short this month, skipped"); return; }
+  await ring.first().click();
   await page.locator(".fg-list").first().waitFor({ timeout: 3000 });
   if ((await page.locator(".fg-list").first().locator(".fg-row").count()) !== 1) throw new Error("one-goal sheet should list just the tapped goal");
   if (!(await page.locator(".fg-list").nth(1).locator('input[type="checkbox"]:checked').count())) throw new Error("no source picked at the start");
