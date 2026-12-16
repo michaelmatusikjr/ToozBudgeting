@@ -26,9 +26,9 @@ import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sy
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { trackHeight } from "./app/layout.js";
+import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
-// The old test tools' device switch is gone; clear what it left behind.
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 
 const appRoot = document.getElementById("app");
@@ -457,9 +457,9 @@ async function paintInner() {
   side.append(h("div", { class: "side-brand", text: "Tooz" }));
   for (const [id, emoji, label] of items) {
     side.append(navBtn(id, emoji, label));
-    tabs.append(navBtn(id, emoji, label));
+    tabs.append(id === "budget" ? bindBudgetSwitch(navBtn(id, emoji, label), ctx) : navBtn(id, emoji, label));
   }
-  // Desktop: Undo/Redo sit at the bottom of the sidebar. Phone: swipe the bottom bar left to undo, right to redo.
+  // Desktop: Undo/Redo in the sidebar. Phone: swipe the bottom bar left to undo, right to redo.
   side.append(undoRedo());
   bindUndoSwipe(tabs);
   trackHeight(tabs, "--tabs-h");
@@ -551,7 +551,7 @@ async function finishRedirectSignIn() {
 }
 
 async function boot() {
-  // Times always follow this device's own time zone; drop any zone picked by hand in older versions.
+  // Times follow this device's own zone; drop any hand-picked zone.
   setTimeZoneOverride(null);
   if (await deviceGet("timeZone")) await deviceSet("timeZone", null);
   ctx.state = await loadState();
