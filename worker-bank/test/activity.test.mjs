@@ -277,11 +277,11 @@ test("a payee rename shows old name to new name, not a deletion", async () => {
   assert.deepEqual([out[0].action, out[0].before.name, out[0].after.name], ["payee-renamed", "Usaa", "USAA"]);
 });
 
-test("editing several payees reads Edited N payees with each name listed", async () => {
+test("editing several payees reads Edited N payees: original names, old shown name, new shown name once", async () => {
   const { detailFirst } = await import("../src/activity.js");
-  const p = (a, b) => ({ targetKind: "payee", action: "payee-edited", before: { name: a, canonicalName: a }, after: { name: a, canonicalName: b } });
-  const out = detailFirst([p("A1", "A"), p("B1", "A")]);
+  const p = (n) => ({ targetKind: "payee", action: "payee-edited", before: { name: n, canonicalName: "Reformed" }, after: { name: n, canonicalName: "RBCM" } });
+  const out = detailFirst([p("A1"), p("B1")]);
   assert.equal(out[0].wording, "Edited 2 payees");
-  assert.deepEqual(out[0].before.names, ["A1", "A1".replace("A1", "B1")].map((x, i) => ["A1", "B1"][i]));
-  assert.deepEqual(out[0].after.names, ["A", "A"]);
+  assert.deepEqual(out[0].before, { names: ["A1", "B1"], shownAs: ["Reformed"] });
+  assert.deepEqual(out[0].after, { shownAs: ["RBCM"] });
 });

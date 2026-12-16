@@ -339,9 +339,11 @@ export function detailFirst(pieces) {
   }
   const edited = pieces.filter((p) => p.targetKind === "payee" && p.before && p.after);
   if (edited.length > 1) {
+    const uniq = (list) => [...new Set(list.filter(Boolean))];
     const shown = (b) => b.canonicalName || b.name || "";
     const lead = { ...edited[0], action: "payee-edited", summary: true, wording: `Edited ${edited.length} payees`,
-      before: { names: edited.map((p) => shown(p.before)) }, after: { names: edited.map((p) => shown(p.after)) } };
+      before: { names: edited.map((p) => p.before.name || shown(p.before)), shownAs: uniq(edited.map((p) => shown(p.before))) },
+      after: { shownAs: uniq(edited.map((p) => shown(p.after))) } };
     return [lead, ...pieces];
   }
   const both = pieces.findIndex((p) => p.before && p.after);

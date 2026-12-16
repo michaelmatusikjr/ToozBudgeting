@@ -34,6 +34,13 @@ export function showValue(budget, key, v) {
 /** Rows lined up across both cards: { label, before, after, kind: same | changed | added | removed }. */
 export function detailRows(budget, before, after) {
   const rows = [];
+  if (Array.isArray(before?.shownAs) || Array.isArray(after?.shownAs)) {
+    const o = before?.names || [], b = before?.shownAs || [], a = after?.shownAs || [];
+    return [
+      ...(o.length ? [{ label: "Payees", before: o.join("\n"), after: "", kind: "same", lines: { before: o, after: [] }, plain: true }] : []),
+      { label: "Shown as", before: b.join("\n"), after: a.join("\n"), kind: "changed", lines: { before: b, after: a } },
+    ];
+  }
   if (Array.isArray(before?.names) || Array.isArray(after?.names)) {
     const b = before?.names || [], a = after?.names || [];
     return [{ label: "Payees", before: b.join("\n"), after: a.join("\n"), kind: "changed", lines: { before: b, after: a } }];

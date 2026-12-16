@@ -22,3 +22,9 @@ test("a deleted transaction lists its whole detail, flags included", () => {
   const labels = rows.map((r) => r.label);
   for (const l of ["Payee", "Date", "Amount", "Category", "Account", "Memo", "Cleared", "Reconciled", "Type"]) assert.ok(labels.includes(l), l);
 });
+
+test("several payees edited: originals once, old shown name struck, new shown name once", () => {
+  const rows = detailRows(budget, { names: ["A1", "B1"], shownAs: ["Old"] }, { shownAs: ["New"] });
+  assert.deepEqual(rows.map((r) => r.label), ["Payees", "Shown as"]);
+  assert.deepEqual(rows[1].lines, { before: ["Old"], after: ["New"] });
+});

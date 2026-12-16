@@ -7,8 +7,9 @@ function card(title, rows, side) {
   for (const r of rows) {
     if (r.lines) {
       const mine = r.lines[side], other = new Set(r.lines[side === "before" ? "after" : "before"]);
+      if (!mine.length) continue;
       el.append(h("div", { class: "act-field" }, h("span", { class: "act-field-l", text: r.label }),
-        ...mine.map((n) => h("span", { class: `act-field-v${other.has(n) ? "" : side === "before" ? " act-out" : " act-in"}`, plain: n }))));
+        ...mine.map((n) => h("span", { class: `act-field-v${r.plain || other.has(n) ? "" : side === "before" ? " act-out" : " act-in"}`, plain: n }))));
       continue;
     }
     const mark = side === "before" ? (r.kind === "changed" || r.kind === "removed" ? "out" : "") : (r.kind === "changed" || r.kind === "added" ? "in" : "");

@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.49.5",
-    slides: [{ title: "Edit transaction buttons", body: "In the transaction editor, Save is now the big button on the right and Delete is the smaller one on the left. On desktop, the hover actions on the top row no longer hide behind the header." }],
-  },
-  {
     version: "1.49.6",
     slides: [{ title: "Right-click rows", body: "On desktop, right-click a transaction to see its actions (Edit, Details, Clear, Select, Delete) instead of buttons appearing on hover." }],
   },
@@ -47,6 +43,10 @@ const RELEASES = [
   {
     version: "1.51.4",
     slides: [{ title: "Spent on each category", body: "On phone, each Budget row shows how much you've spent this month in small gray text under the category name." }],
+  },
+  {
+    version: "1.51.5",
+    slides: [{ title: "Combined payees in activity", body: "Editing several payees lists each payee's original name once, the name they were shown as, and the new shown name once." }],
   },
 ];
 
