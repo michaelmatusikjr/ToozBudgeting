@@ -1,6 +1,7 @@
 // Accounts: reconcile and adding a new account.
 import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear, confirmDialog, hoverUi } from "../../ui.js";
 import { fmt, todayKey } from "../../util.js";
+import { friendlyDate } from "../../friendly.js";
 import { accountBalances, findUnclearedSuggestion, txBalanceEffect } from "../../calc.js";
 import { addAccount, addCreditCard, reconcileAccount, isLocked, deleteTransactions } from "../../mutate.js";
 import { opReconcile, opDeleteTx } from "../../op.js";
@@ -112,7 +113,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         if (blocked()) return;
         ctx.updateBudget((b) => reconcileAccount(b, a.id, date, 0, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
         sheet.close();
-        toast("Reconciled");
+        toast(`✓ Reconciled through ${friendlyDate(date)}`);
         after?.();
       }});
       const adjust = btn("Add adjustment & reconcile", { kind: "purple", onClick: () => {
@@ -120,7 +121,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         if (matches || blocked()) return;
         ctx.updateBudget((b) => reconcileAccount(b, a.id, date, diff, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
         sheet.close();
-
+        toast(`✓ Reconciled through ${friendlyDate(date)}`);
         after?.();
       }});
       const blocked = () => {

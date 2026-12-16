@@ -1,7 +1,7 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js";
 import { art, artLabel, stripEmoji } from "./art.js";
-import { popIn, popChildren } from "./ui/motion.js";
+import { popIn } from "./ui/motion.js";
 export { art, artLabel, stripEmoji };
 
 export function h(tag, attrs, ...kids) {
@@ -181,7 +181,6 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   document.body.append(scrim);
   stack.push(scrim);
   popIn([sheet]);
-  popChildren(content, { elapsed: -40 });
   (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, textarea"))?.focus?.();
   return { content, close: () => dismiss(scrim), blocking: !!blocking };
 }
@@ -390,7 +389,6 @@ export function openContextMenu(items = [], { readOnly = false, title = "", at =
     menu.style.top = `${up ? Math.max(8, at.y - r.height) : at.y}px`;
   }
   popIn([menu], { small: true });
-  popIn([...menu.querySelectorAll(".ctx-item")], { elapsed: -40 });
   window.addEventListener("keydown", onKey, true);
   menu.querySelector("button:not([disabled])")?.focus?.({ preventScroll: true });
   return { close: dismissCtx };

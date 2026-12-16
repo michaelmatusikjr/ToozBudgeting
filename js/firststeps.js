@@ -7,4 +7,10 @@ export function firstSteps(budget) {
 }
 
 /** Shown only on a budget made with setup, until all three are done or it's hidden. */
-export const showFirstSteps = (budget) => budget?.firstSteps === true && !firstSteps(budget).done;
+export const showFirstSteps = (budget) => {
+  const fresh = budget?.firstSteps === undefined && !(budget?.accounts || []).length && !(budget?.creditCards || []).length && !(budget?.transactions || []).length;
+  return (budget?.firstSteps === true || fresh) && !firstSteps(budget).done;
+};
+
+/** Shown as a step on a brand-new empty budget; it doesn't count toward done, so older checklists keep working. */
+export const hasAccount = (budget) => (budget?.accounts || []).length + (budget?.creditCards || []).length > 0;

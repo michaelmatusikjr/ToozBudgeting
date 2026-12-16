@@ -1,5 +1,5 @@
 // Transactions screen: the list, its rows, swipes and delete confirm.
-import { h, btn, confirmDialog, keepFocus, iconBtn, bindLongPress, clear } from "../../ui.js";
+import { h, btn, confirmDialog, keepFocus, iconBtn, bindLongPress, clear, hoverUi } from "../../ui.js";
 import { fmt, RTA, uid } from "../../util.js";
 import { deviceSet } from "../../store.js";
 import { displayName } from "../../payees.js";
@@ -9,6 +9,7 @@ import { needsApproval } from "../../notify.js";
 import { makeSwipeable } from "../../swipe.js";
 import { rowActions, rowActionOrder } from "../../rowacts.js";
 import { openTxDetails } from "../txDetails.js";
+import { dayHeaders, pairTransfers } from "./dayheads.js";
 import { blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
 import { openTx } from "./edit.js";
 import { openImport } from "./import.js";
@@ -221,7 +222,18 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
   }
   const limit = ctx.ui.txLimit || PAGE;
   const shown = settled.slice(0, limit);
-  for (const tx of shown) list.append(txRow(ctx, tx, selected));
+  // With a mouse on a wide window the list is a table (columns line up); otherwise rows grouped under day headers.
+  const table = hoverUi() && matchMedia("(min-width: 960px)").matches;
+  list.classList.add(table ? "tx-table" : "by-day");
+  if (table && shown.length) list.append(h("div", { class: "tx-th" }, ...["Date", "Payee", "Category", "Account", "Amount"].map((t) => h("span", { text: t }))));
+  const head = table ? () => null : dayHeaders(budget, settled);
+  for (const { tx, link } of pairTransfers(shown)) {
+    const hd = head(tx);
+    if (hd) list.append(hd);
+    const row = txRow(ctx, tx, selected);
+    if (link) row.classList.add("tx-tie", `tx-tie-${link}`);
+    list.append(row);
+  }
   root.append(list);
   if (settled.length > shown.length) {
     root.append(btn("Show more", { kind: "ghost", onClick: () => { ctx.ui.txLimit = limit + PAGE; ctx.render(); } }));

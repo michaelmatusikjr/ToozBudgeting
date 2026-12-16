@@ -18,6 +18,7 @@ import { openFundGoal } from "./fundone.js";
 import { openCategorySheet } from "./catsheet.js";
 import { openGroupHistory } from "./cathistory.js";
 import { firstStepsCard } from "./firststeps.js";
+import { monthCard } from "./monthcard.js";
 import { actionFab } from "../../actionMenu.js";
 import { applyBudgetLookOnce, spendFill } from "../../budgetlook.js";
 
@@ -203,7 +204,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), cols, groups, archivedBox, fab ? h("div", { class: "am-fab-room" }) : null, totals, reorderDone));
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), monthCard(ctx), cols, groups, archivedBox, fab ? h("div", { class: "am-fab-room" }) : null, totals, reorderDone));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;

@@ -83,6 +83,17 @@ function runAlertAction(ctx, n) {
   }
 }
 
+const ALERT_GROUP = { merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", reconcile: "Accounts" };
+/** Alerts in the panel are grouped by what they are about, in the order the first of each appears. */
+function alertGroups(notes) {
+  const out = [];
+  for (const n of notes) {
+    const label = ALERT_GROUP[n.kind] || "Other";
+    (out.find((g) => g.label === label) || out[out.push({ label, notes: [] }) - 1]).notes.push(n);
+  }
+  return out;
+}
+
 export function renderNotifPanel(ctx, notes) {
   const close = () => { ctx.ui.notifOpen = false; ctx.ui.expandedNotifId = null; ctx.render(); };
   const overlay = h("div", { class: "notif-overlay", onclick: (e) => { if (e.target === overlay) close(); } });
@@ -99,8 +110,27 @@ export function renderNotifPanel(ctx, notes) {
     ));
   } else {
     const list = h("div", { class: "notif-list" });
+    const closed = (ctx.ui.notifClosed ||= new Set());
+    const groups = alertGroups(notes);
+    const sections = new Map();
+    const hostFor = (n) => {
+      if (groups.length < 2) return list;
+      const label = ALERT_GROUP[n.kind] || "Other";
+      if (!sections.has(label)) {
+        const count = groups.find((g) => g.label === label).notes.length;
+        const open = !closed.has(label);
+        const sec = h("div", { class: "notif-sec" },
+          h("button", { class: "notif-sec-h", type: "button", "aria-expanded": String(open), onclick: () => { if (open) closed.add(label); else closed.delete(label); ctx.render(); } },
+            h("span", { text: label }), h("span", { class: "notif-sec-n", text: String(count) }), art(open ? "chevU" : "chevD")));
+        sections.set(label, sec);
+        list.append(sec);
+      }
+      return closed.has(label) ? null : sections.get(label);
+    };
     notes.forEach((n, i) => {
       const expanded = ctx.ui.expandedNotifId === n.id;
+      const host = hostFor(n);
+      if (!host) return;
       const row = h("div", { class: "notif-item" + (i < notes.length - 1 ? " split" : "") });
       row.append(h("button", {
         class: "notif-row" + (expanded ? " on" : ""),
@@ -142,7 +172,7 @@ export function renderNotifPanel(ctx, notes) {
         }
         row.append(detail);
       }
-      list.append(row);
+      host.append(row);
     });
     modal.append(list);
   }

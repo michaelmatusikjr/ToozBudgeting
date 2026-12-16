@@ -24,7 +24,6 @@ import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
-import { popScreen } from "./ui/motion.js";
 import { trackHeight } from "./app/layout.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
@@ -184,7 +183,7 @@ export const ctx = {
   },
   /** Repaint the theme from the saved settings (theme, light/dark picks, night window). */
   refreshTheme() { return themeClock?.refresh(); },
-  render() { paint().then(() => popScreen(appRoot, ctx.nav + ctx.month)); },
+  render() { paint(); },
   toast,
 };
 

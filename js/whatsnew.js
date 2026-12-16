@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.42.1",
-    slides: [
-      {
-        title: "Account balances show they open.",
-        body: "On Accounts, the dotted line under each balance is gone. A small arrow after it now shows that tapping the balance opens that account's transactions.",
-      },
-    ],
-  },
-  {
     version: "1.43.0",
     slides: [
       {
@@ -107,6 +98,31 @@ const RELEASES = [
       {
         title: "Buttons stay visible.",
         body: "In sheets, the Save and Cancel buttons stay at the bottom while the middle scrolls, and the faint scroll bar is gone. Accounts' Add buttons are smaller, Settings labels wrap instead of cutting off, Dusk's header matches the page, and with a mouse the row actions float above the row.",
+      },
+    ],
+  },
+  {
+    version: "1.46.0",
+    slides: [
+      {
+        title: "Transactions grouped by day.",
+        body: "The list now has a header for each day with that day's net, and the two halves of a transfer sit together with a line joining them. On a wide screen with a mouse the list is a table with columns for date, payee, category, account and amount.",
+      },
+      {
+        title: "No more pop-in motion.",
+        body: "Screens and their rows no longer pop in every time you open them. Sheets, messages and menus keep a short rise.",
+      },
+      {
+        title: "Alerts are grouped.",
+        body: "The alerts panel groups items by what they are about, with a count on each group that you can collapse.",
+      },
+      {
+        title: "A look at last month.",
+        body: "In the first five days of a month, Budget shows a card with last month's assigned, spent and top categories. Hide it with the x.",
+      },
+      {
+        title: "Also new.",
+        body: "Theme choices show a miniature Budget. A new empty budget shows First steps with an Add an account step. Finishing a reconcile says Reconciled through the date. Sign-in and setup sit on one calm card.",
       },
     ],
   },

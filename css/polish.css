@@ -1,4 +1,4 @@
-/* Review choices (Dec 16): Dusk header, goal badge line, faded empty rows, sticky headers, fixed sheet buttons. Loaded last. The sticky button row applies only to a row that ends its container. */
+/* Review choices (Dec 16): per-feature rules for the Dusk header, goal line, empty rows, sticky headers, sheet buttons, day headers, table, themes, sign-in. Loaded last. */
 :root[data-theme="dusk"] .shell .topbar { background: var(--bg); border-bottom: 1px solid var(--line); }
 
 .bud-cat-name { flex-wrap: wrap; row-gap: 1px; }
@@ -6,7 +6,6 @@
 .bud-cat.empty .bud-cat-label, .bud-cat.empty .bud-amt { color: var(--muted); font-weight: 400; }
 .bud-cat.empty .bud-avail { opacity: .65; }
 
-/* Column headers and group headers stay under the top bar; a group's header lets go when the next group's reaches it. */
 .bud-cols { position: sticky; top: var(--top-h, 56px); z-index: 8; height: 23px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
 .bud-group-h { position: sticky; top: calc(var(--top-h, 56px) + 23px); z-index: 7; }
 .bud-view:has(.bud-actbar) .bud-cols { top: calc(var(--top-h, 56px) + var(--act-h, 0px)); }
@@ -15,12 +14,47 @@
 
 .set-row-l, .set-row-l * { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 
-/* Sheets: title and close stay put, the middle scrolls, the button row stays visible at the bottom. */
 .sheet-body { scrollbar-width: none; }
 .sheet-body::-webkit-scrollbar { display: none; }
 .sheet-body .btn-row:last-child { position: sticky; bottom: 0; z-index: 3; background: var(--surface); padding: 10px 0 2px; margin-top: 10px; box-shadow: 0 -8px 8px -8px rgba(0,0,0,.18); }
 
-/* With a mouse, a row's actions float over the row's top edge so they never cover the amount. */
 @media (hover: hover) and (pointer: fine) {
   .row-acts { top: 0; right: 12px; transform: translateY(-62%); padding: 3px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+}
+
+.tx-list.by-day > .tx { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "payee amt" "bot bot" "det det"; }
+.tx-list.by-day > .tx > .tx-date { display: none; }
+.tx-list.by-day > .tx.selecting { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "chk payee amt" "chk bot bot" "chk det det"; }
+.tx-day { position: sticky; top: var(--top-h, 56px); z-index: 4; display: flex; justify-content: space-between; padding: 6px 10px; background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--line); }
+.tx-day-net { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tx-list > .tx.tx-tie { box-shadow: inset 3px 0 0 var(--navy-ink, var(--accent)); padding-left: 12px; }
+.tx-list > .tx.tx-tie-top { border-bottom-style: dashed; margin-bottom: 0; }
+
+.notif-sec-h { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 4px 6px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-align: left; }
+.notif-sec-h > span:first-child { flex: 1; }
+.notif-sec-n { background: var(--bg-2); border-radius: 99px; padding: 0 8px; }
+
+.swatch-face { height: 76px; display: flex; flex-direction: column; overflow: hidden; background-image: none; }
+.swatch-face::after { display: none; }
+.swatch-face .mini-hd, .swatch-face .mini-row { display: flex; align-items: center; justify-content: space-between; padding: 0 7px; flex: 1; }
+.swatch-face .mini-hd { background: var(--sw-band); }
+.swatch-face .mini-row { border-top: 1px solid color-mix(in srgb, var(--sw-ink) 14%, transparent); }
+.swatch-face b { display: block; width: 42%; height: 5px; border-radius: 3px; background: var(--sw-ink); opacity: .55; }
+.swatch-face u { display: block; width: 26%; height: 7px; border-radius: 99px; background: var(--sw-accent); text-decoration: none; }
+.swatch-face .mini-hd b { opacity: .85; }
+
+.month-card { margin: 8px 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.mc-line { display: flex; justify-content: space-between; font-size: 14px; padding: 2px 0; }
+
+.gate-inner { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 28px 22px 20px; box-shadow: var(--card-shadow, 0 2px 14px rgba(0,0,0,.06)); }
+.gate-brand { margin-bottom: 22px; }
+
+@media (min-width: 960px) {
+  .tx-list.tx-table > .tx { grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 120px; grid-template-areas: "date payee cat acct amt" "det det det det det"; align-items: center; column-gap: 14px; }
+  .tx-list.tx-table > .tx.selecting { grid-template-columns: 22px 96px minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 120px; grid-template-areas: "chk date payee cat acct amt" "chk det det det det det"; }
+  .tx-list.tx-table > .tx > .tx-bot { display: contents; }
+  .tx-list.tx-table > .tx .tx-acct { grid-area: acct; }
+  .tx-list.tx-table > .tx .tx-cat { grid-area: cat; max-width: none; justify-content: flex-start; }
+  .tx-th { position: sticky; top: var(--top-h, 56px); z-index: 4; display: grid; grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 120px; column-gap: 14px; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .tx-th > span:last-child { text-align: right; }
 }

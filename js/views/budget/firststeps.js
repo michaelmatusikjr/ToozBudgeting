@@ -1,6 +1,6 @@
 // The first-visit checklist card on the Budget: assign your money, add a transaction, set a goal.
 import { h, btn } from "../../ui.js";
-import { firstSteps, showFirstSteps } from "../../firststeps.js";
+import { firstSteps, showFirstSteps, hasAccount } from "../../firststeps.js";
 import { openTx } from "../transactions.js";
 
 export function firstStepsCard(ctx) {
@@ -19,6 +19,7 @@ export function firstStepsCard(ctx) {
         onclick: () => ctx.updateBudget((b) => ({ ...b, firstSteps: false })) }),
     ),
     h("ol", { class: "fs-list" },
+      item(hasAccount(budget), "Add an account: Accounts tab, then Add."),
       item(s.assign, "Assign your money: type an amount in a category’s Assigned box."),
       item(s.tx, "Add a transaction.", btn("Add", { kind: "quiet", onClick: () => openTx(ctx) })),
       item(s.goal, "Set a goal: tap a category’s name, then Settings."),

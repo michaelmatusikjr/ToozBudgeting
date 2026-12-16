@@ -112,7 +112,9 @@ function themeSwatch(theme, on, onClick) {
     style: `--sw-bg:${theme.bg};--sw-surface:${theme.surface};--sw-ink:${theme.ink};--sw-accent:${theme.accent};--sw-band:${theme.band}`,
     onclick: onClick,
   },
-    h("span", { class: "swatch-face", "aria-hidden": "true" }),
+    h("span", { class: "swatch-face", "aria-hidden": "true" },
+      h("i", { class: "mini-hd" }, h("b"), h("u")),
+      ...[0, 1, 2].map(() => h("i", { class: "mini-row" }, h("b"), h("u")))),
     h("span", { class: "swatch-name", text: theme.name }),
     h("span", { class: "swatch-hint", text: theme.hint }),
   );
