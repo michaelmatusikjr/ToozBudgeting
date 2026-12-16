@@ -386,6 +386,8 @@ function categoryRow(ctx, cat, snap, month, today) {
   const badge = goalBadgeInfo(metrics, budgeted);
   if (badge) nameCell.append(goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat)));
   if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
+  // Phone has no Activity column, so show money spent under the name (activity > 0 is outflow).
+  if (!showAct && activity > 0.005) nameCell.append(h("div", { class: "bud-spent", text: `${fmt(activity)} spent` }));
   row.append(nameCell);
 
   const amtCell = h("div", { class: "bud-cell right", onclick: (e) => e.stopPropagation() });

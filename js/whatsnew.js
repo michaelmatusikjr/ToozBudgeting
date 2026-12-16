@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.49.4",
-    slides: [{ title: "Desktop header fixed", body: "On a wide screen the top bar is back in one row: bell and sync on the left, the page name in the middle, Ready to Assign on the right." }],
-  },
-  {
     version: "1.49.5",
     slides: [{ title: "Edit transaction buttons", body: "In the transaction editor, Save is now the big button on the right and Delete is the smaller one on the left. On desktop, the hover actions on the top row no longer hide behind the header." }],
   },
@@ -47,6 +43,10 @@ const RELEASES = [
   {
     version: "1.51.3",
     slides: [{ title: "Assigned", body: "The Budget page now calls the first column \"Assigned\" instead of \"Budgeted\"." }],
+  },
+  {
+    version: "1.51.4",
+    slides: [{ title: "Spent on each category", body: "On phone, each Budget row shows how much you've spent this month in small gray text under the category name." }],
   },
 ];
 
