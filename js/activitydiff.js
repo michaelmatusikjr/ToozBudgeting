@@ -7,6 +7,7 @@ const FIELDS = [
   ["categoryId", "Category"], ["accountId", "Account"], ["transferAccountId", "Transfer account"],
   ["note", "Memo"], ["cleared", "Cleared"], ["reconciled", "Reconciled"], ["categoryConfirmed", "Category approved"],
   ["archived", "Archived"], ["goal", "Goal"],
+  ["canonicalName", "Name"], ["defaultCategoryId", "Default category"], ["suggestedCategoryId", "Suggested category"],
 ];
 const FLAGS = new Set(["cleared", "reconciled", "categoryConfirmed"]);
 
@@ -20,7 +21,7 @@ export function parse(raw) {
 export function showValue(budget, key, v) {
   if (v == null || v === "" || (v === false && !FLAGS.has(key))) return "";
   const n = namer(budget || {});
-  if (key === "categoryId") return n.category(v);
+  if (key === "categoryId" || key === "defaultCategoryId" || key === "suggestedCategoryId") return n.category(v);
   if (key === "accountId" || key === "transferAccountId") return n.account(v);
   if (key === "amount") return fmt(Math.abs(Number(v) || 0));
   if (key === "goal") return typeof v === "object" ? [v.type, v.amount != null ? fmt(v.amount) : ""].filter(Boolean).join(" ") : String(v);
@@ -31,7 +32,14 @@ export function showValue(budget, key, v) {
 /** Rows lined up across both cards: { label, before, after, kind: same | changed | added | removed }. */
 export function detailRows(budget, before, after) {
   const rows = [];
-  for (const [key, label] of FIELDS) {
+  // Several payees edited at once: one line per name, so each previous name can be read on its own.
+  if (Array.isArray(before?.names) || Array.isArray(after?.names)) {
+    const b = before?.names || [], a = after?.names || [];
+    return [{ label: "Payees", before: b.join("\n"), after: a.join("\n"), kind: "changed", lines: { before: b, after: a } }];
+  }
+  // A payee shows under its display name; the bank's own name is not a separate field to the person.
+  const fields = (before?.canonicalName || after?.canonicalName) ? FIELDS.filter(([k]) => k !== "name") : FIELDS;
+  for (const [key, label] of fields) {
     if (!(before && key in before) && !(after && key in after)) continue;
     const b = showValue(budget, key, before?.[key]);
     const a = showValue(budget, key, after?.[key]);

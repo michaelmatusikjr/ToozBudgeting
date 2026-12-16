@@ -9,12 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.49.1",
-    slides: [
-      { title: "Switch budgets from the tab bar", body: "Press and hold the Budget tab to pick another budget. A normal tap still opens Budget." },
-    ],
-  },
-  {
     version: "1.49.2",
     slides: [
       {
@@ -54,6 +48,10 @@ const RELEASES = [
   {
     version: "1.51.0",
     slides: [{ title: "Clearer activity history", body: "Entries say exactly what changed (Mick added the payee McDonald's). Tap one to see the item before and after, with changes struck out and highlighted. Budget names are tags under each entry." }],
+  },
+  {
+    version: "1.51.1",
+    slides: [{ title: "Payee edits in activity", body: "Renaming or combining payees shows each old name and the new one in the activity details, and several at once read as Edited 3 payees." }],
   },
 ];
 

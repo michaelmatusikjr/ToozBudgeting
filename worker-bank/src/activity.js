@@ -295,6 +295,7 @@ export function buildEvents({ session, landed, previousById }) {
     let label;
     if (src === "bank") label = `🏦 Bank sync (applied on ${device})`;
     else if (op?.label && labelMatches(op.label, pieces)) label = op.label;
+    else if (primary.summary) label = primary.wording;
     else label = pieces.length === 1 ? primary.wording : (pieces.map((p) => p.wording).join("; ") || primary.wording);
     events.push({
       household_id: session.householdId,
@@ -335,6 +336,13 @@ export function detailFirst(pieces) {
   const oldName = gone?.before?.name;
   if (oldName && nowName && oldName !== nowName) {
     return [{ ...gone, action: "payee-renamed", wording: `Renamed the payee ${oldName} to ${nowName}`, before: { name: oldName }, after: { name: nowName } }, ...pieces];
+  }
+  const edited = pieces.filter((p) => p.targetKind === "payee" && p.before && p.after);
+  if (edited.length > 1) {
+    const shown = (b) => b.canonicalName || b.name || "";
+    const lead = { ...edited[0], action: "payee-edited", summary: true, wording: `Edited ${edited.length} payees`,
+      before: { names: edited.map((p) => shown(p.before)) }, after: { names: edited.map((p) => shown(p.after)) } };
+    return [lead, ...pieces];
   }
   const both = pieces.findIndex((p) => p.before && p.after);
   return both > 0 ? [pieces[both], ...pieces.filter((_, i) => i !== both)] : pieces;

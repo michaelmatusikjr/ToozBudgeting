@@ -5,6 +5,12 @@ import { detailRows, parse } from "../activitydiff.js";
 function card(title, rows, side) {
   const el = h("div", { class: "act-card" }, h("div", { class: "act-card-h", text: title }));
   for (const r of rows) {
+    if (r.lines) {
+      const mine = r.lines[side], other = new Set(r.lines[side === "before" ? "after" : "before"]);
+      el.append(h("div", { class: "act-field" }, h("span", { class: "act-field-l", text: r.label }),
+        ...mine.map((n) => h("span", { class: `act-field-v${other.has(n) ? "" : side === "before" ? " act-out" : " act-in"}`, plain: n }))));
+      continue;
+    }
     const mark = side === "before" ? (r.kind === "changed" || r.kind === "removed" ? "out" : "") : (r.kind === "changed" || r.kind === "added" ? "in" : "");
     el.append(h("div", { class: "act-field" },
       h("span", { class: "act-field-l", text: r.label }),
