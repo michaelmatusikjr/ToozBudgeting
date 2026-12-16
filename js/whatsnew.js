@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.48.0",
-    slides: [
-      {
-        title: "Rows grow into their details.",
-        body: "When you tap a category, transaction or account row, its sheet now grows out of the row in a quarter of a second. Nothing else moves, and Reduce Motion turns it off.",
-      },
-    ],
-  },
-  {
     version: "1.48.1",
     slides: [
       {
@@ -74,6 +65,10 @@ const RELEASES = [
   {
     version: "1.49.6",
     slides: [{ title: "Right-click rows", body: "On desktop, right-click a transaction to see its actions (Edit, Details, Clear, Select, Delete) instead of buttons appearing on hover." }],
+  },
+  {
+    version: "1.49.7",
+    slides: [{ title: "Reload updates the app", body: "Reloading the app (or leaving it and coming back) now picks up a new version; you no longer have to close it completely." }],
   },
 ];
 

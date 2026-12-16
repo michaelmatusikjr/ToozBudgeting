@@ -46,12 +46,15 @@ export function whenIdle(fn) {
 }
 
 /**
- * Registers the service worker. A new version waits and takes over the next time the app is opened from closed;
- * it never reloads the open page (that caused a visible second load on launch). Pages are fetched network-first anyway.
+ * Registers the service worker. A new version waits and is told to take over when the page is left or reloaded, so the
+ * next load already runs it; it never reloads the open page (that caused a visible second load on launch).
  */
 export async function registerSW() {
   if (!("serviceWorker" in navigator)) return null;
   const reg = await navigator.serviceWorker.register("./sw.js");
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  const takeOver = () => { reg.waiting?.postMessage({ type: "SKIP_WAITING" }); };
+  window.addEventListener("pagehide", takeOver);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") takeOver(); });
   return reg;
 }
