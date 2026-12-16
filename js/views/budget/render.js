@@ -20,6 +20,7 @@ import { openGroupHistory } from "./cathistory.js";
 import { firstStepsCard } from "./firststeps.js";
 import { monthCard } from "./monthcard.js";
 import { actionFab } from "../../actionMenu.js";
+import { openSearch } from "../../search/screen.js";
 import { applyBudgetLookOnce, spendFill } from "../../budgetlook.js";
 
 export function renderBudget(root, ctx) {
@@ -58,6 +59,7 @@ export function renderBudget(root, ctx) {
     actions.push({ icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" });
   }
   if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
+  actions.push({ icon: "🔍", label: "Search", run: () => openSearch(ctx) });
   actions.sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
   ctx.ui.budgetActions = actions;
   const actBar = hoverUi() && !reorder && actions.length ? budgetActionBar(actions) : null;
@@ -214,7 +216,7 @@ export function renderBudget(root, ctx) {
   maybeOpenExpiredGoals(ctx, ro);
 }
 
-const BAR = { Transaction: "Add transaction", "Auto-Assign": "Auto-Assign", Category: "Add category", Group: "Add group", History: "History" };
+const BAR = { Transaction: "Add transaction", "Auto-Assign": "Auto-Assign", Category: "Add category", Group: "Add group", History: "History", Search: "Search" };
 const BAR_ORDER = Object.keys(BAR);
 
 /** With a mouse, the swipe menu's actions sit in one row of buttons pinned under the header. */

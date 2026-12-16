@@ -17,6 +17,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/budget-fab.md`: the Budget + button menu and the shared pop-in style in `css/motion.css` (1.26.0).
 - `docs/aesthetic-review.md`: the Dec 15 aesthetic review, worked one item at a time with Mickey: items 1–6 done (through 1.41.0, dropdown picker), what's next and how to pick it up ("Pick up here").
 - `docs/insights.md`: the Insights tab (days of buffer, age of money, trend charts) (1.47.0).
+- `docs/search.md`: universal search: two-finger swipe, + menu pill, what it finds and where a tap goes (1.49.0).
 - `worker-bank/README.md`: Worker setup, API, migrations.
 
 Add a dated note for each release to the topic file it belongs to, or start a new topic file and add a line here. Keep every doc under 20 KB (`node tools/check-size.mjs`).

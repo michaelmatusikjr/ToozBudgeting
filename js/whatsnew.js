@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.44.0",
-    slides: [
-      {
-        title: "Merge names right in the transaction.",
-        body: "When you edit a transaction, a Merge name link under the payee opens the display name sheet. If similar payee names could be merged, a hint offers them too. Your other edits stay as you left them.",
-      },
-    ],
-  },
-  {
     version: "1.44.1",
     slides: [
       {
@@ -127,6 +118,15 @@ const RELEASES = [
       {
         title: "Stays upright.",
         body: "Turning your phone sideways no longer rotates the app. iPhone can't fully lock web apps, so if you tilt it, a short cover asks you to turn it upright again.",
+      },
+    ],
+  },
+  {
+    version: "1.49.0",
+    slides: [
+      {
+        title: "Search everything.",
+        body: "Swipe down with two fingers, or tap + then Search. Type a category, group, payee, account, amount, date, setting or (for account owners) a household member. Tap a result to open it. Category sheets now have an All transactions button.",
       },
     ],
   },

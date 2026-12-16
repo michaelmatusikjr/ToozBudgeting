@@ -3,6 +3,7 @@ import { h, toast } from "./ui.js";
 import { syncNow } from "./sync.js";
 import { bankAccess, requestSync, pullBank, plainBankError } from "./banksync.js";
 import { friendlyError } from "./friendly.js";
+import { bindSearchGesture } from "./search/gesture.js";
 
 const ARM = 64; // px, after resistance
 const MAX = 96;
@@ -67,6 +68,7 @@ let bound = false;
 export function bindPullSync(ctx) {
   if (bound) return;
   bound = true;
+  bindSearchGesture(ctx); // two fingers down is search; one finger is sync
   let y0 = 0, x0 = 0, lock = null, armed = false, chip = null, dist = 0;
   const vib = (p) => { try { navigator.vibrate?.(p); } catch { /* not supported */ } };
   const reset = () => { lock = null; armed = false; dist = 0; };
@@ -78,7 +80,7 @@ export function bindPullSync(ctx) {
     lock = "no";
     if (e.touches.length !== 1 || window.scrollY > 0 || busy || chip) return;
     if (!ctx.account?.token || !ctx.budget() || ctx.ui.reorderMode) return;
-    if (document.body.classList.contains("modal-open") || document.querySelector(".scrim, .ctx-scrim, .notif-overlay")) return;
+    if (document.body.classList.contains("modal-open") || document.querySelector(".scrim, .ctx-scrim, .notif-overlay, .srch")) return;
     if (ownsDrag(e.target)) return;
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
     lock = null;

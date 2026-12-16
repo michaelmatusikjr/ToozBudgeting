@@ -40,6 +40,7 @@ export function openCategorySheet(ctx, cat, { openCategory, openNote }) {
         }
       }
       if (Math.abs(activity) > 0.005) host.append(btn("View this month's activity", { kind: "ghost", onClick: () => { sheet.close(); goMonthActivity(ctx, { categoryId: cat.id }); } }));
+      host.append(btn("All transactions in this category", { kind: "ghost", onClick: () => { sheet.close(); ctx.go("transactions", { categoryId: cat.id }); } }));
       host.append(h("div", { class: "cat-sheet-k", text: "Goal" }));
       host.append(h("p", { class: "cat-sheet-line", text: goalFor(cat, month)?.type ? describeGoal(goalFor(cat, month)) : "No goal yet." }));
       const status = goalStatusLine(metrics, budgeted);
