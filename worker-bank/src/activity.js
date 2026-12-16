@@ -286,7 +286,7 @@ export function buildEvents({ session, landed, previousById }) {
     if (op?.undo) continue; // Undo removes the original entry (see insertActivity); it is not an action of its own.
     const pieces = flatten(recs.map((r) => describeRecord(r, previousById.get(r.id) || null)));
     if (!pieces.length) continue;
-    const primary = combineMoves(pieces);
+    const primary = combineMoves(detailFirst(pieces));
     const wanted = op?.action ? OP_ACTION[op.action] : null;
     const src = sourceOf(recs[0], op, primary.budgetId);
     let finalAction = primary.action;
@@ -321,6 +321,23 @@ export function buildEvents({ session, landed, previousById }) {
     });
   }
   return events;
+}
+
+/**
+ * The entry's details come from the first piece, so lead with one that has both a before and an after. A payee
+ * rename also retires the old payee record: show "old name → new name", not a lone deletion.
+ */
+export function detailFirst(pieces) {
+  if (pieces.some((p) => Array.isArray(p.after?.entries))) return pieces;
+  const gone = pieces.find((p) => p.targetKind === "payee" && p.before && !p.after);
+  const nowName = pieces.find((p) => p.targetKind === "payee" && p.after?.name)?.after.name
+    || pieces.find((p) => p.targetKind === "transaction" && p.after?.payee)?.after.payee;
+  const oldName = gone?.before?.name;
+  if (oldName && nowName && oldName !== nowName) {
+    return [{ ...gone, action: "payee-renamed", wording: `Renamed the payee ${oldName} to ${nowName}`, before: { name: oldName }, after: { name: nowName } }, ...pieces];
+  }
+  const both = pieces.findIndex((p) => p.before && p.after);
+  return both > 0 ? [pieces[both], ...pieces.filter((_, i) => i !== both)] : pieces;
 }
 
 /**

@@ -267,3 +267,12 @@ test("entries name what changed and keep the whole item for before/after", async
   assert.equal(JSON.parse(last.before).payee, "Shell");
   assert.equal(JSON.parse(last.after).amount, 12);
 });
+
+test("a payee rename shows old name to new name, not a deletion", async () => {
+  const { detailFirst } = await import("../src/activity.js");
+  const out = detailFirst([
+    { targetKind: "payee", action: "payee-deleted", before: { name: "Usaa" }, after: null },
+    { targetKind: "transaction", action: "transaction-edited", before: { payee: "Usaa" }, after: { payee: "USAA" } },
+  ]);
+  assert.deepEqual([out[0].action, out[0].before.name, out[0].after.name], ["payee-renamed", "Usaa", "USAA"]);
+});
