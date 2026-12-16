@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.49.2",
-    slides: [
-      {
-        title: "Search opens with the keyboard.",
-        body: "Tapping Search in the + menu now raises the keyboard right away.",
-      },
-    ],
-  },
-  {
     version: "1.49.3",
     slides: [{ title: "Smoother opening", body: "The app no longer reloads itself while opening or pops up an update banner, and Settings has less empty space at the bottom." }],
   },
@@ -52,6 +43,10 @@ const RELEASES = [
   {
     version: "1.51.1",
     slides: [{ title: "Payee edits in activity", body: "Renaming or combining payees shows each old name and the new one in the activity details, and several at once read as Edited 3 payees." }],
+  },
+  {
+    version: "1.51.2",
+    slides: [{ title: "Deleted transactions in activity", body: "A deleted transaction in the activity history now shows its whole detail: date, payee, amount, category, account, memo, type and cleared state." }],
   },
 ];
 

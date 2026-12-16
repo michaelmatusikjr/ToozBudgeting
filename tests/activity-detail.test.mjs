@@ -15,3 +15,10 @@ test("activity lines read as sentences; bank syncs have no person", () => {
   assert.equal(activityLine({ person: "Mick", label: "Added the payee McDonald's", at: 0 }).startsWith("Mick added the payee McDonald's"), true);
   assert.equal(activityLine({ source: "bank", person: "Bank sync", label: "Bank sync (applied on x)", at: 0 }).startsWith("Bank sync (applied"), true);
 });
+
+test("a deleted transaction lists its whole detail, flags included", () => {
+  const tx = { payee: "Shell", amount: 9, date: "2026-12-01", type: "expense", accountId: "c", categoryId: "g", note: "gas" };
+  const rows = detailRows(budget, tx, null);
+  const labels = rows.map((r) => r.label);
+  for (const l of ["Payee", "Date", "Amount", "Category", "Account", "Memo", "Cleared", "Reconciled", "Type"]) assert.ok(labels.includes(l), l);
+});

@@ -7,6 +7,7 @@ const FIELDS = [
   ["categoryId", "Category"], ["accountId", "Account"], ["transferAccountId", "Transfer account"],
   ["note", "Memo"], ["cleared", "Cleared"], ["reconciled", "Reconciled"], ["categoryConfirmed", "Category approved"],
   ["archived", "Archived"], ["goal", "Goal"],
+  ["type", "Type"], ["splits", "Split between"],
   ["canonicalName", "Name"], ["defaultCategoryId", "Default category"], ["suggestedCategoryId", "Suggested category"],
 ];
 const FLAGS = new Set(["cleared", "reconciled", "categoryConfirmed"]);
@@ -24,6 +25,8 @@ export function showValue(budget, key, v) {
   if (key === "categoryId" || key === "defaultCategoryId" || key === "suggestedCategoryId") return n.category(v);
   if (key === "accountId" || key === "transferAccountId") return n.account(v);
   if (key === "amount") return fmt(Math.abs(Number(v) || 0));
+  if (key === "type") return { expense: "Expense", income: "Income", transfer: "Transfer" }[v] || String(v);
+  if (key === "splits") return Array.isArray(v) && v.length ? v.map((x) => `${n.category(x.categoryId) || "No category"} ${fmt(Math.abs(Number(x.amount) || 0))}`).join(", ") : "";
   if (key === "goal") return typeof v === "object" ? [v.type, v.amount != null ? fmt(v.amount) : ""].filter(Boolean).join(" ") : String(v);
   if (typeof v === "boolean") return v ? "Yes" : "No";
   return String(v);
@@ -40,9 +43,12 @@ export function detailRows(budget, before, after) {
   // A payee shows under its display name; the bank's own name is not a separate field to the person.
   const fields = (before?.canonicalName || after?.canonicalName) ? FIELDS.filter(([k]) => k !== "name") : FIELDS;
   for (const [key, label] of fields) {
-    if (!(before && key in before) && !(after && key in after)) continue;
-    const b = showValue(budget, key, before?.[key]);
-    const a = showValue(budget, key, after?.[key]);
+    // A transaction always lists its flags (as No), so a deleted one shows everything the list showed.
+    const tx = [before, after].some((x) => x && x.amount != null && x.date);
+    if (!(before && key in before) && !(after && key in after) && !(tx && FLAGS.has(key))) continue;
+    const flag = (x) => (tx && FLAGS.has(key) && x ? (x[key] ?? false) : x?.[key]);
+    const b = showValue(budget, key, flag(before));
+    const a = showValue(budget, key, flag(after));
     if (!b && !a) continue;
     rows.push({ label, before: b, after: a, kind: b === a ? "same" : !b ? "added" : !a ? "removed" : "changed" });
   }
