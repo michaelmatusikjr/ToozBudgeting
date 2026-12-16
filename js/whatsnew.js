@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.44.0",
-    slides: [
-      {
-        title: "Merge names right in the transaction.",
-        body: "When you edit a transaction, a Merge name link under the payee opens the display name sheet. If similar payee names could be merged, a hint offers them too. Your other edits stay as you left them.",
-      },
-    ],
-  },
-  {
     version: "1.44.1",
     slides: [
       {
@@ -127,6 +118,15 @@ const RELEASES = [
       {
         title: "Stays upright.",
         body: "Turning your phone sideways no longer rotates the app. iPhone can't fully lock web apps, so if you tilt it, a short cover asks you to turn it upright again.",
+      },
+    ],
+  },
+  {
+    version: "1.48.2",
+    slides: [
+      {
+        title: "A nicer turn-upright screen.",
+        body: "If you tilt your phone sideways, the cover now shows the app icon and name in your theme colors.",
       },
     ],
   },
