@@ -190,19 +190,12 @@ export function renderBudget(root, ctx) {
   const actNet = round2(-totalActivity);
   // The + button rides on the totals bar, so it always sits just above it and never covers it.
   const totals = h("div", { class: "bud-totals" }, fab,
-    h("div", { class: "bud-totals-row" },
-      h("div", { class: "bud-tot" },
-        h("span", { class: "bud-tot-k", text: "Assigned " }),
-        h("span", { class: "bud-tot-n", text: fmt(totalBudgeted) }),
-      ),
-      showAct ? h("div", { class: "bud-tot mid" },
-        h("span", { class: "bud-tot-k", text: "Activity " }),
-        h("span", { class: `bud-tot-n ${actNet > 0 ? "in" : actNet < 0 ? "out" : "zero"}`, text: fmtSigned(actNet) }),
-      ) : null,
-      h("div", { class: "bud-tot end" },
-        h("span", { class: "bud-tot-k", text: "Available " }),
-        h("span", { class: "bud-tot-n", text: fmt(totalAvailable) }),
-      ),
+    // Same grid as the rows, so each total sits under its own column and needs no label.
+    h("div", { class: `${budgetGridClass()} bud-totals-row` },
+      h("span", {}),
+      h("span", { class: "bud-tot-n", "aria-label": "Total assigned", text: fmt(totalBudgeted) }),
+      showAct ? h("span", { class: `bud-tot-n ${actNet > 0 ? "in" : actNet < 0 ? "out" : "zero"}`, "aria-label": "Total activity", text: fmtSigned(actNet) }) : null,
+      h("span", { class: "bud-tot-n", "aria-label": "Total available", text: fmt(totalAvailable) }),
     ),
   );
 

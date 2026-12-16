@@ -263,21 +263,8 @@
   z-index: 25; /* above everything on the budget (note icons are 10); below the tab bar (30) and the action menu (70) */
   margin-top: 8px;
 }
-.bud-totals-row {
-  display: flex;
-  align-items: center;
-  padding: 6px 12px;
-  gap: 4px;
-}
-.bud-tot { flex: 1; }
-.bud-tot.mid { text-align: center; }
-.bud-tot.end { text-align: right; }
-.bud-tot-k {
-  font-size: 9px;
-  opacity: 0.55;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
+.bud-totals-row { padding: 8px 12px; }
+.bud-totals-row .bud-tot-n { justify-self: end; white-space: nowrap; }
 .bud-tot-n { font-size: 12px; font-weight: 700; }
 .bud-tot-n.in { color: var(--good-on-navy); }
 .bud-tot-n.out { color: var(--activity-neg-on-navy); }

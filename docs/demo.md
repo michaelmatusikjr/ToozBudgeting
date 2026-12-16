@@ -7,3 +7,4 @@ Settings › Budgets › **Open demo** (1.52.0, Dec 16). A showcase budget for a
 - The strip under the header (`demoBar` in `js/demo.js`) shows DEMO and Exit demo.
 - Bank sync, Plaid and household screens are untouched; they should not be used inside the demo.
 - Test: `tests/demo.test.mjs` (no overspent category, Ready to Assign about $226, on any date).
+- 2026-12-16 (1.52.1): enterDemo runs the demo through normalizeBudget (same loader as real budgets); test keeps it a fixed point. The demo uses the real budget screen code, so only data can differ.

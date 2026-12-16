@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildDemoBudget } from "../js/demo/data.js";
 import { readyToAssign, available, accountBalances } from "../js/calc.js";
+import { normalizeBudget } from "../js/mutate.js";
 import { monthKey } from "../js/util.js";
 
 for (const day of ["2026-12-16", "2026-03-31", "2026-12-01", "2026-07-02"]) {
@@ -19,3 +20,11 @@ for (const day of ["2026-12-16", "2026-03-31", "2026-12-01", "2026-07-02"]) {
     assert.ok(Object.values(accountBalances(b)).every((v) => Number.isFinite(v)));
   });
 }
+
+test("demo budget is a fixed point of the app's own loader, so it can't drift from the real data shape", () => {
+  const b = buildDemoBudget(new Date("2026-12-16T12:00:00"));
+  const once = normalizeBudget(b);
+  assert.deepEqual(normalizeBudget(once), once);
+  assert.equal(once.transactions.length, b.transactions.length);
+  assert.equal(once.categories.length, b.categories.length);
+});

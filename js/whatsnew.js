@@ -9,10 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.51.0",
-    slides: [{ title: "Clearer activity history", body: "Entries say exactly what changed (Mick added the payee McDonald's). Tap one to see the item before and after, with changes struck out and highlighted. Budget names are tags under each entry." }],
-  },
-  {
     version: "1.51.1",
     slides: [{ title: "Payee edits in activity", body: "Renaming or combining payees shows each old name and the new one in the activity details, and several at once read as Edited 3 payees." }],
   },
@@ -57,6 +53,10 @@ const RELEASES = [
   {
     version: "1.52.0",
     slides: [{ title: "Demo budget", body: "Settings › Budgets › Open demo shows a made-up household on about $100,000 a year with four months of activity, dated to end today. Use it freely: nothing in it is saved or synced, and Exit demo brings your own budgets back." }],
+  },
+  {
+    version: "1.52.1",
+    slides: [{ title: "Budget totals line up", body: "Assigned, Activity and Available totals at the bottom now sit under their own columns, with no labels. The demo also loads through the same code as your real budgets." }],
   },
 ];
 

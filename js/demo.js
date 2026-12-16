@@ -3,10 +3,12 @@ import { h, btn } from "./ui.js";
 import { setSaveBlocked } from "./store.js";
 import { buildDemoBudget } from "./demo/data.js";
 import { monthKey } from "./util.js";
+import { normalizeBudget } from "./mutate.js";
 
 export function enterDemo(ctx) {
   if (ctx.demo) return;
-  const budget = buildDemoBudget();
+  // Same loader as a real budget, so new defaults added to the app reach the demo without editing the demo data.
+  const budget = normalizeBudget(buildDemoBudget());
   ctx.realState = ctx.state;
   ctx.demo = true;
   setSaveBlocked(true);
