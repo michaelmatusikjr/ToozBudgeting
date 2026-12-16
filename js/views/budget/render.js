@@ -7,6 +7,7 @@ import { setAssigned, planClawback, applyClawback, archiveCategory } from "../..
 import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
 import { goalBadgeInfo } from "../../goalbadge.js";
+import { askFund, isEmptyCat } from "./emptyrow.js";
 import { activityClass, availableClass, actionSide, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
@@ -326,7 +327,7 @@ function categoryRow(ctx, cat, snap, month, today) {
   const reorder = !!ctx.ui.reorderMode;
 
   const wrap = h("div", {
-    class: "bud-cat" + (reorder ? " reorder" : "") + (ctx.ui.flashCatId === cat.id ? " flash" : ""),
+    class: "bud-cat" + (reorder ? " reorder" : "") + (isEmptyCat(budgeted, avail, activity) ? " empty" : "") + (ctx.ui.flashCatId === cat.id ? " flash" : ""),
     "data-dnd-cat": cat.id,
     "data-dnd-group": cat.groupId,
   });
@@ -341,7 +342,11 @@ function categoryRow(ctx, cat, snap, month, today) {
     class: "bud-cat-label",
     type: "button",
     text: cat.name,
-    onclick: () => { if (!reorder) openCategorySheet(ctx, cat, { openCategory, openNote }); },
+    onclick: () => {
+      if (reorder) return;
+      const open = () => openCategorySheet(ctx, cat, { openCategory, openNote });
+      if (!ro && isEmptyCat(budgeted, avail, activity)) askFund(ctx, cat, open); else open();
+    },
   });
   nameCell.append(nameBtn);
   if (hasNote) {
@@ -373,7 +378,7 @@ function categoryRow(ctx, cat, snap, month, today) {
     nameCell.append(ico);
   }
   const badge = goalBadgeInfo(metrics, budgeted);
-  if (badge) nameCell.append(goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat)));
+  if (badge) nameCell.append(h("span", { class: "bud-break" }), goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat)));
   if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
   row.append(nameCell);
 

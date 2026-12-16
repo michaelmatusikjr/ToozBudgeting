@@ -73,7 +73,7 @@ export function renderAccounts(root, ctx) {
 function sectionHeader(label, onAdd, addLabel) {
   return h("div", { class: "acc-sec-head" },
     h("div", { class: "acc-sec-label", text: label }),
-    onAdd ? btn(addLabel, { kind: "primary small", onClick: onAdd }) : null,
+    onAdd ? btn(addLabel, { kind: "ghost small", onClick: onAdd }) : null,
   );
 }
 
