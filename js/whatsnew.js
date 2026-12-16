@@ -9,15 +9,6 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.49.0",
-    slides: [
-      {
-        title: "Search everything.",
-        body: "Swipe down with two fingers, or tap + then Search. Type a category, group, payee, account, amount, date, setting or (for account owners) a household member. Tap a result to open it. Category sheets now have an All transactions button.",
-      },
-    ],
-  },
-  {
     version: "1.49.1",
     slides: [
       { title: "Switch budgets from the tab bar", body: "Press and hold the Budget tab to pick another budget. A normal tap still opens Budget." },
@@ -59,6 +50,10 @@ const RELEASES = [
   {
     version: "1.50.1",
     slides: [{ title: "Activity icons", body: "Payee, account, category and transaction changes in the activity history each have their own icon, and the initial circle is gone." }],
+  },
+  {
+    version: "1.51.0",
+    slides: [{ title: "Clearer activity history", body: "Entries say exactly what changed (Mick added the payee McDonald's). Tap one to see the item before and after, with changes struck out and highlighted. Budget names are tags under each entry." }],
   },
 ];
 

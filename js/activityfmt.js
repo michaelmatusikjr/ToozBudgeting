@@ -1,4 +1,6 @@
-/** Pure helpers for the activity log (WU-50). */
+import { formatTime } from "./time.js";
+import { fmt } from "./util.js";
+/** Pure helpers for the activity log. */
 const ACTION_EMOJI = {
   "bank-import": "🏦",
   categorized: "🏷",
@@ -30,4 +32,17 @@ export function activityEmoji(action, source) {
   if (action === "uncleared") return "○";
   if (verb === "deleted") return "🗑";
   return KIND_EMOJI[kind] || "•";
+}
+
+export function activityWhen(at) {
+  return formatTime(at, { year: undefined });
+}
+
+export function activityLine(event) {
+  const label = event.label || event.action || "made a change";
+  // Reads as a sentence: "Mick added the payee X". A bank sync belongs to no person.
+  const sentence = event.source === "bank" ? label : `${event.person || "Someone"} ${label.replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase())}`;
+  const amt = event.amount != null && event.amount !== "" ? ` · ${fmt(event.amount)}` : "";
+  const when = activityWhen(event.at);
+  return `${sentence}${amt}${when ? " · " + when : ""}`;
 }

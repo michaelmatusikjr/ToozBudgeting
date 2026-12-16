@@ -6,8 +6,9 @@ import { formatTime } from "../time.js";
 import { deviceGet, deviceSet } from "../store.js";
 import { fmt } from "../util.js";
 import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js";
-import { activityEmoji } from "../activityfmt.js";
+import { activityEmoji, activityWhen, activityLine } from "../activityfmt.js";
 import { moveEntryOf, moveRows } from "../movelog.js";
+import { openEventDetail } from "./activitydetail.js";
 import { friendlyDate, friendlyError } from "../friendly.js";
 
 const ACTIONS = [
@@ -30,30 +31,13 @@ const ACTIONS = [
   ["transaction-deleted", "Transaction deleted"],
 ];
 
-export function activityWhen(at) {
-  return formatTime(at, { year: undefined });
-}
-
-export function activityLine(event) {
-  const person = event.source === "bank" ? "Bank sync" : (event.person || "Someone");
-  const label = event.label || event.action || "made a change";
-  const amt = event.amount != null && event.amount !== "" ? ` · ${fmt(event.amount)}` : "";
-  const when = activityWhen(event.at);
-  return `${person} ${label}${amt}${when ? " · " + when : ""}`;
-}
+export { activityWhen, activityLine };
 
 /** A steady colour per budget, so rows from different budgets are told apart at a glance. */
 export function budgetHue(id) {
   let n = 0;
   for (const c of String(id || "")) n = (n * 31 + c.charCodeAt(0)) % 360;
   return n;
-}
-
-function parseMaybe(raw) {
-  if (raw == null || raw === "") return "";
-  if (typeof raw === "object") return JSON.stringify(raw, null, 2);
-  const s = String(raw);
-  try { return JSON.stringify(JSON.parse(s), null, 2); } catch { return s; }
 }
 
 function triggerDownload(blob, filename) {
@@ -202,12 +186,14 @@ export function openActivity(ctx, scope) {
         if (!events.length) kids.push(h("p", { class: "hint", text: "No activity matches these filters." }));
         const list = h("div", { class: "act-list" });
         for (const ev of events) {
-          const row = h("button", { type: "button", class: "act-row line", style: `border-left:4px solid hsl(${budgetHue(ev.budgetId)} 60% 50%)` });
+          const row = h("button", { type: "button", class: "act-row line" });
           row.append(
             h("span", { class: "act-emoji", text: activityEmoji(ev.action, ev.source) }),
-            h("span", { class: "act-text", text: activityLine(ev) }),
+            h("span", { class: "act-text" },
+              h("span", { class: "act-line", text: activityLine(ev) }),
+              ev.budgetName && allowed.length > 1
+                ? h("span", { class: "act-budget", style: `--bh:${budgetHue(ev.budgetId)}`, plain: ev.budgetName }) : null),
           );
-          if (ev.budgetName && allowed.length > 1) row.append(h("span", { class: "act-budget", style: `background:hsl(${budgetHue(ev.budgetId)} 60% 45%)`, plain: ev.budgetName }));
           const move = moveEntryOf(ev.after);
           if (move) {
             // A money move expands in place into each category, month and amount.
@@ -222,7 +208,7 @@ export function openActivity(ctx, scope) {
             });
             list.append(row, sub);
           } else {
-            row.addEventListener("click", () => openEvent(ev));
+            row.addEventListener("click", () => openEventDetail(ctx, ev, activityLine(ev)));
             list.append(row);
           }
         }
@@ -232,19 +218,6 @@ export function openActivity(ctx, scope) {
       };
 
       paint();
-    },
-  });
-}
-
-function openEvent(ev) {
-  openSheet({
-    title: ev.label || ev.action || "Activity",
-    body: (host) => {
-      host.append(
-        h("p", { class: "lede", text: activityLine(ev) }),
-        field("Before", h("pre", { class: "act-json", text: parseMaybe(ev.before) || "—" })),
-        field("After", h("pre", { class: "act-json", text: parseMaybe(ev.after) || "—" })),
-      );
     },
   });
 }

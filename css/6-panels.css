@@ -429,4 +429,13 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .tx-pend { flex: none; align-self: center; display: inline-flex; color: var(--brass); }
 .tx-pend .art { width: 14px; height: 14px; }
 .act-who { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px 0; }
-.act-budget { flex: none; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.act-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.act-budget { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, hsl(var(--bh) 55% 50%) 22%, var(--surface)); border: 1px solid color-mix(in srgb, hsl(var(--bh) 55% 50%) 55%, var(--surface)); }
+.act-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.act-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.act-card-h { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.act-field { display: flex; flex-direction: column; padding: 4px 0; border-top: 1px solid var(--row-divider); }
+.act-field-l { font-size: 11px; color: var(--muted); }
+.act-field-v { font-size: 14px; overflow-wrap: anywhere; }
+.act-out { text-decoration: line-through; color: var(--danger); background: var(--danger-soft); border-radius: 4px; padding: 0 4px; align-self: flex-start; }
+.act-in { color: var(--good); background: var(--good-soft); font-weight: 700; border-radius: 4px; padding: 0 4px; align-self: flex-start; }

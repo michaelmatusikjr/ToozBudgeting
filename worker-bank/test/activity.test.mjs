@@ -254,3 +254,16 @@ test("undo removes the original activity entry and logs nothing itself; bank syn
   assert.equal(r.length, 1);
   assert.equal(r[0].user_id, null);
 });
+
+test("entries name what changed and keep the whole item for before/after", async () => {
+  const t = setup();
+  const owner = await ownerOf(t);
+  await t.call("POST", "/sync/push", { records: [rec("payee:p1", "payee", { id: "p1", name: "McDonald's" }, 10)] }, owner.auth);
+  assert.equal(rows(t).at(-1).label, "Added the payee McDonald's");
+  await t.call("POST", "/sync/push", { records: [rec("tx:e", "transaction", { id: "e", payee: "Shell", amount: 9, accountId: "chk", type: "expense" }, 20)] }, owner.auth);
+  await t.call("POST", "/sync/push", { records: [rec("tx:e", "transaction", { id: "e", payee: "Shell", amount: 12, accountId: "chk", type: "expense" }, 30)] }, owner.auth);
+  const last = rows(t).at(-1);
+  assert.equal(last.label, "Edited a transaction for Shell");
+  assert.equal(JSON.parse(last.before).payee, "Shell");
+  assert.equal(JSON.parse(last.after).amount, 12);
+});

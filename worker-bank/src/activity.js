@@ -108,6 +108,18 @@ function entityVerb(kind, prev, next, deleted) {
   return null;
 }
 
+const NOUN = { payee: "payee", account: "account", creditCard: "card", categoryGroup: "group", category: "category", reminder: "reminder" };
+const PAST = { added: "Added", renamed: "Renamed", archived: "Archived", deleted: "Deleted", edited: "Edited" };
+
+/** "Added the payee McDonald's": names the thing, since the log must say exactly what changed. */
+function named(kind, verb, prev, next) {
+  const noun = NOUN[kind] || kind;
+  const name = (next || prev)?.name || (next || prev)?.payee || "";
+  if (!name) return `${PAST[verb]} a ${noun}`;
+  if (verb === "renamed" && prev?.name && next?.name) return `Renamed the ${noun} ${prev.name} to ${next.name}`;
+  return `${PAST[verb]} the ${noun} ${name}`;
+}
+
 function describeRecord(rec, prevRow) {
   const prevDeleted = !!(prevRow && prevRow.deleted);
   const existed = !!prevRow && !prevDeleted;
@@ -130,7 +142,7 @@ function describeRecord(rec, prevRow) {
   const diff = changedFields(prevBody, nextBody || {});
   if (rec.kind === "transaction") {
     if (rec.deleted) {
-      return { ...base, action: isTransfer(prevBody) ? "transfer-deleted" : "transaction-deleted", wording: isTransfer(prevBody) ? "Deleted a transfer" : "Deleted a transaction", before: prevBody, after: null, amount: prevBody?.amount ?? null };
+      return { ...base, action: isTransfer(prevBody) ? "transfer-deleted" : "transaction-deleted", wording: isTransfer(prevBody) ? "Deleted a transfer" : `Deleted a transaction${prevBody?.payee ? " for " + prevBody.payee : ""}`, before: prevBody, after: null, amount: prevBody?.amount ?? null };
     }
     if (!existed) {
       const tr = isTransfer(nextBody);
@@ -161,13 +173,15 @@ function describeRecord(rec, prevRow) {
       const on = !!nextBody?.cleared;
       pieces.push({ ...base, action: on ? "cleared" : "uncleared", wording: on ? "Cleared a transaction" : "Uncleared a transaction", before: { cleared: !!prevBody?.cleared }, after: { cleared: on } });
     }
-    if (pieces.length) return pieces;
+    // Full before/after bodies, so the app can show the transaction as it looked and mark what changed.
+    const whole = (p) => ({ ...p, before: { ...prevBody, ...p.before }, after: { ...nextBody, ...p.after } });
+    if (pieces.length) return pieces.map(whole);
     const tr = isTransfer(nextBody) || isTransfer(prevBody);
-    return {
+    const who = nextBody?.payee ? ` for ${nextBody.payee}` : "";
+    return whole({
       ...base, action: tr ? "transfer-edited" : "transaction-edited",
-      wording: tr ? "Edited a transfer" : "Edited a transaction",
-      before: diff.before, after: diff.after,
-    };
+      wording: tr ? "Edited a transfer" : `Edited a transaction${who}`,
+    });
   }
   if (rec.kind === "assignmentCell") {
     const prevAmt = Number(prevBody?.amount || 0);
@@ -190,7 +204,7 @@ function describeRecord(rec, prevRow) {
     }
     const verb = entityVerb("category", existed ? { deleted: false, body: prevBody } : null, nextBody || {}, rec.deleted);
     if (verb) {
-      const word = { "category-added": "Added a category", "category-renamed": "Renamed a category", "category-archived": "Archived a category", "category-deleted": "Deleted a category" }[verb];
+      const word = named("category", verb.split("-")[1], prevBody, nextBody);
       return { ...base, action: verb, wording: word, before: prevBody, after: nextBody, targetId: (nextBody || prevBody)?.id || rec.id };
     }
   }
@@ -198,10 +212,7 @@ function describeRecord(rec, prevRow) {
     const kind = rec.kind;
     const verb = entityVerb(kind, existed ? { deleted: false, body: prevBody } : null, nextBody || {}, rec.deleted);
     if (verb) {
-      const nouns = { account: "an account", creditCard: "a card", categoryGroup: "a group" };
-      const acts = { added: "Added", renamed: "Renamed", archived: "Archived", deleted: "Deleted" };
-      const tail = verb.split("-")[1];
-      return { ...base, action: verb, wording: `${acts[tail] || tail} ${nouns[kind]}`, before: prevBody, after: nextBody };
+      return { ...base, action: verb, wording: named(kind, verb.split("-")[1], prevBody, nextBody), before: prevBody, after: nextBody };
     }
   }
   if (rec.kind === "note") {
@@ -229,13 +240,13 @@ function describeRecord(rec, prevRow) {
     }
   }
   if (!existed && !rec.deleted) {
-    return { ...base, action: `${rec.kind}-added`, wording: `Added a ${rec.kind}`, after: nextBody, before: null };
+    return { ...base, action: `${rec.kind}-added`, wording: named(rec.kind, "added", null, nextBody), after: nextBody, before: null };
   }
   if (rec.deleted) {
-    return { ...base, action: `${rec.kind}-deleted`, wording: `Deleted a ${rec.kind}`, before: prevBody, after: null };
+    return { ...base, action: `${rec.kind}-deleted`, wording: named(rec.kind, "deleted", prevBody, null), before: prevBody, after: null };
   }
   if (Object.keys(diff.before).length) {
-    return { ...base, action: `${rec.kind}-edited`, wording: `Edited a ${rec.kind}`, before: diff.before, after: diff.after };
+    return { ...base, action: `${rec.kind}-edited`, wording: named(rec.kind, "edited", prevBody, nextBody), before: prevBody, after: nextBody };
   }
   return null;
 }

@@ -1,0 +1,30 @@
+// Activity entry detail: the item as the app shows it, before and after, with what changed struck out or highlighted.
+import { h, openSheet } from "../ui.js";
+import { detailRows, parse } from "../activitydiff.js";
+
+function card(title, rows, side) {
+  const el = h("div", { class: "act-card" }, h("div", { class: "act-card-h", text: title }));
+  for (const r of rows) {
+    const mark = side === "before" ? (r.kind === "changed" || r.kind === "removed" ? "out" : "") : (r.kind === "changed" || r.kind === "added" ? "in" : "");
+    el.append(h("div", { class: "act-field" },
+      h("span", { class: "act-field-l", text: r.label }),
+      h("span", { class: `act-field-v${mark ? " act-" + mark : ""}`, plain: r[side] || "—" })));
+  }
+  return el;
+}
+
+export function openEventDetail(ctx, ev, line) {
+  const budget = (ctx.state?.budgets || []).find((b) => b.id === ev.budgetId) || ctx.budget();
+  const before = parse(ev.before), after = parse(ev.after);
+  const rows = detailRows(budget, before, after);
+  openSheet({
+    title: ev.label || ev.action || "Activity",
+    body: (host) => {
+      host.append(h("p", { class: "lede", text: line }));
+      if (!rows.length) host.append(h("p", { class: "hint", text: "No more detail was saved for this one." }));
+      else if (!before) host.append(card("Added", rows.map((r) => ({ ...r, kind: "added" })), "after"));
+      else if (!after) host.append(card("Deleted", rows.map((r) => ({ ...r, kind: "removed" })), "before"));
+      else host.append(h("div", { class: "act-cards" }, card("Before", rows, "before"), card("After", rows, "after")));
+    },
+  });
+}
