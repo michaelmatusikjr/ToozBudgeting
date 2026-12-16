@@ -192,7 +192,7 @@ export function renderBudget(root, ctx) {
   const totals = h("div", { class: "bud-totals" }, fab,
     // Same grid as the rows, so each total sits under its own column and needs no label.
     h("div", { class: `${budgetGridClass()} bud-totals-row` },
-      h("span", {}),
+      h("span", { class: "bud-tot-n bud-tot-label", text: "Total" }),
       h("span", { class: "bud-tot-n", "aria-label": "Total assigned", text: fmt(totalBudgeted) }),
       showAct ? h("span", { class: `bud-tot-n ${actNet > 0 ? "in" : actNet < 0 ? "out" : "zero"}`, "aria-label": "Total activity", text: fmtSigned(actNet) }) : null,
       h("span", { class: "bud-tot-n", "aria-label": "Total available", text: fmt(totalAvailable) }),

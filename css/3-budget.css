@@ -265,6 +265,7 @@
 }
 .bud-totals-row { padding: 8px 12px; }
 .bud-totals-row .bud-tot-n { justify-self: end; white-space: nowrap; }
+.bud-totals-row .bud-tot-label { justify-self: start; }
 .bud-tot-n { font-size: 12px; font-weight: 700; }
 .bud-tot-n.in { color: var(--good-on-navy); }
 .bud-tot-n.out { color: var(--activity-neg-on-navy); }

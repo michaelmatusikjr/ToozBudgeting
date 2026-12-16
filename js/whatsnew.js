@@ -56,7 +56,7 @@ const RELEASES = [
   },
   {
     version: "1.52.1",
-    slides: [{ title: "Budget totals line up", body: "Assigned, Activity and Available totals at the bottom now sit under their own columns, with no labels. The demo also loads through the same code as your real budgets." }],
+    slides: [{ title: "Budget totals line up", body: "The bottom bar now says Total on the left, and Assigned, Activity and Available totals sit under their own columns. The demo also loads through the same code as your real budgets." }],
   },
 ];
 
