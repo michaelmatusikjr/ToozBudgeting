@@ -9,7 +9,7 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.54.1",
+    version: "1.54.2",
     slides: [{ title: "Hidden amounts: empty fields and banner", body: "Empty amount fields (0.00) are now blurred too in hide-amounts mode, and the notice moved to a banner at the top." }],
   },
   {
