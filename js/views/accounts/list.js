@@ -109,11 +109,11 @@ function accountRow(ctx, a, balance, card, last) {
     meta.append(
       h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }),
       h("span", { text: " · " }),
-      h("span", { class: balance > 0 ? "acc-owed" : "acc-paid", text: balance > 0.005 ? `${fmt(balance)} owed` : balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }),
+      h("span", { class: balance > 0.005 ? "acc-owed" : "acc-paid", text: balance > 0.005 ? `${fmt(balance)} owed` : balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }),
     );
   }
   const amt = h("button", {
-    class: `acc-bal${card && balance > 0 ? " owed" : card ? " paid" : ""}`,
+    class: `acc-bal${card && balance > 0.005 ? " owed" : card ? " paid" : ""}`,
     type: "button",
     text: card ? (balance > 0.005 ? fmt(-balance) : balance < -0.005 ? fmt(-balance) : "$0.00") : fmt(balance),
     onclick: (e) => { e.stopPropagation(); ctx.go("transactions", { accountId: a.id }); },

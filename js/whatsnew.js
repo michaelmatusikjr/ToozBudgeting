@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.54.9",
+    slides: [{ title: "Paid-off cards no longer show red", body: "A card with a leftover fraction of a cent now shows gray \"Paid off\" like the others instead of red." }],
+  },
+  {
     version: "1.54.8",
     slides: [{ title: "No extra header space when amounts are hidden", body: "On a phone, the hide-amounts banner now covers the top edge, so the header no longer adds its own extra space." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.0",
     slides: [{ title: "Hide all amounts", body: "Press and hold the Settings tab (or right-click it) to hide every amount. Tap a hidden amount to see it for 5 seconds. What you type on the keypad is always visible." }],
-  },
-  {
-    version: "1.53.0",
-    slides: [{ title: "Bank syncs show every transaction", body: "Tap a bank sync in Activity to see each transaction it added, linked or updated, and removed, one row each. Syncs from now on keep this detail." }],
   },
 ];
 
