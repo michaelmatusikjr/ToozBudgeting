@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.54.5",
+    slides: [{ title: "Hidden amounts line up", body: "In hide-amounts mode the blurred Assigned amounts now sit right where the real numbers were." }],
+  },
+  {
     version: "1.54.4",
     slides: [{ title: "Hidden Assigned amounts blurred again", body: "On the Budget, the Assigned column now shows the blurred placeholder in hide-amounts mode instead of going blank." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.52.8",
     slides: [{ title: "Card payment alerts use month-end balances", body: "A card payment alert now compares what you set aside with what you owed by the end of the month shown." }],
-  },
-  {
-    version: "1.52.7",
-    slides: [{ title: "Custom colors adjust themselves", body: "When a custom color would make text hard to read, the editor now lightens or darkens the other color for you and tells you it did." }],
   },
 ];
 
