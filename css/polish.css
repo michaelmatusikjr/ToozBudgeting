@@ -79,3 +79,5 @@ body.hide-amounts .amount-input:not(:focus) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='24'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3Ctext x='71' y='17' text-anchor='end' font-size='15' fill='%23999' filter='url(%23b)' font-family='sans-serif'%3E$8,888%3C/text%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important; background-position: right center !important; background-origin: content-box !important; background-size: 72px 24px !important;
 }
+/* The banner already covers the phone's top inset, so the header must not add it again. */
+body.hide-amounts .topbar { padding-top: 10px; }
