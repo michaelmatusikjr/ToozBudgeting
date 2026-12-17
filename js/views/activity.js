@@ -9,6 +9,7 @@ import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess }
 import { activityEmoji, activityWhen, activityLine } from "../activityfmt.js";
 import { moveEntryOf, moveRows } from "../movelog.js";
 import { openEventDetail } from "./activitydetail.js";
+import { bankRowsOf, openBankSync } from "./banksyncdetail.js";
 import { friendlyDate, friendlyError } from "../friendly.js";
 
 const ACTIONS = [
@@ -208,7 +209,7 @@ export function openActivity(ctx, scope) {
             });
             list.append(row, sub);
           } else {
-            row.addEventListener("click", () => openEventDetail(ctx, ev, activityLine(ev)));
+            row.addEventListener("click", () => (bankRowsOf(ev) ? openBankSync(ctx, ev, activityLine(ev)) : openEventDetail(ctx, ev, activityLine(ev))));
             list.append(row);
           }
         }

@@ -194,6 +194,9 @@ test("bank imports are logged with source=bank; test- budgets use source=test", 
   assert.equal(ev.source, "bank");
   assert.equal(ev.action, "bank-import");
   assert.equal(ev.label, "🏦 Bank sync (applied on Test)");
+  const list = JSON.parse(ev.after);
+  assert.equal(list.bankRows.length, 1);
+  assert.deepEqual([list.bankRows[0].k, list.bankRows[0].p, list.bankRows[0].amt], ["added", "Plaid Store", 8]);
 
   await t.call("POST", "/sync/push", { records: [rec("budget:test-1", "budget", { id: "test-1", name: "🧪 Test Budget" }, 20, { budgetId: "test-1" })] }, owner.auth);
   const testRows = t.DB.raw.prepare("SELECT * FROM activity WHERE budget_id = 'test-1'").all();

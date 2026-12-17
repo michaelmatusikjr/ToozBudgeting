@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.53.0",
+    slides: [{ title: "Bank syncs show every transaction", body: "Tap a bank sync in Activity to see each transaction it added, linked or updated, and removed, one row each. Syncs from now on keep this detail." }],
+  },
+  {
     version: "1.52.10",
     slides: [{ title: "Right-click to switch budgets", body: "On a computer, right-click the Budget tab to switch budgets, the same as pressing and holding it on a phone." }],
   },
@@ -31,10 +35,6 @@ const RELEASES = [
   {
     version: "1.52.5",
     slides: [{ title: "Custom theme fixes", body: "Custom colors now keep text readable, and you can start a custom theme from Standard, Paper, Ink or Dusk and change just one color." }],
-  },
-  {
-    version: "1.51.6",
-    slides: [{ title: "Activity column on wide screens", body: "The Budget page shows the Activity column on any wide screen, including touchscreen laptops and iPads." }],
   },
   {
     version: "1.51.7",

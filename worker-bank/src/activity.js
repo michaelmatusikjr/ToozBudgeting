@@ -3,6 +3,7 @@
  * Denied, invalid, and losing records are never logged.
  */
 import { now, HttpError } from "./http.js";
+import { bankRows } from "./activity-bank.js";
 import { recordBudgetId, budgetRole, householdRole } from "./roles.js";
 
 export const ACTIVITY_KEEP_DAYS = 30;
@@ -313,8 +314,8 @@ export function buildEvents({ session, landed, previousById }) {
       category_id: primary.categoryId,
       account_id: primary.accountId,
       amount: primary.amount,
-      before: primary.before == null ? null : JSON.stringify(primary.before),
-      after: primary.after == null ? null : JSON.stringify(primary.after),
+      before: src === "bank" ? null : primary.before == null ? null : JSON.stringify(primary.before),
+      after: src === "bank" ? JSON.stringify(bankRows(pieces)) : primary.after == null ? null : JSON.stringify(primary.after),
       // Other transactions this one event changed (a bank sync, a multi-select edit): indexed in activity_targets
       // so each transaction's own history (View details) finds it.
       extra_targets: [...new Set(pieces.filter((p) => p.targetKind === "transaction" && p.targetId).map((p) => String(p.targetId)))]
