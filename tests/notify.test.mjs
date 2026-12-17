@@ -173,3 +173,14 @@ test("the overspending alert names the category and the amount", () => {
   assert.match(alert.title, /^Groceries is \$17\.45 overspent in /);
   assert.equal(alert.action.label, "Cover overspending");
 });
+
+test("card payment alert for a past month ignores later charges", async () => {
+  const { ccMismatches } = await import("../js/calc.js");
+  const b = {
+    accounts: [], categories: [{ id: "pay", name: "Visa payment", creditCardId: "cc" }],
+    creditCards: [{ id: "cc", name: "Visa", balance: 0 }],
+    transactions: [{ id: "t1", accountId: "cc", date: "2026-12-05", amount: -500, type: "expense" }],
+    monthlyBudgets: {}, inflows: {},
+  };
+  assert.equal(ccMismatches(b, "2026-11").length, 0);
+});

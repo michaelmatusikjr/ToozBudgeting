@@ -326,13 +326,14 @@ export function txBalanceEffect(tx, card) {
   return 0;
 }
 
-export function accountBalances(budget) {
+export function accountBalances(budget, throughMonth) {
   const map = {};
   for (const a of budget.accounts || []) map[a.id] = Number(a.balance) || 0;
   for (const c of budget.creditCards || []) map[c.id] = Number(c.balance) || 0;
   const card = (id) => (budget.creditCards || []).some((c) => c.id === id);
   for (const tx of budget.transactions || []) {
     if (map[tx.accountId] === undefined) continue;
+    if (throughMonth && String(tx.date || "").slice(0, 7) > throughMonth) continue;
     map[tx.accountId] += txBalanceEffect(tx, card(tx.accountId));
   }
   return map;
@@ -672,7 +673,7 @@ export function staleReconcile(budget, today = todayKey()) {
 }
 
 export function ccMismatches(budget, month) {
-  const bal = accountBalances(budget);
+  const bal = accountBalances(budget, month);
   const out = [];
   for (const cc of budget.creditCards || []) {
     if (cc.archived) continue;

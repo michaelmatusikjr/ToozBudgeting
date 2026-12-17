@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.52.8",
+    slides: [{ title: "Card payment alerts for past months", body: "Looking at an earlier month, a card payment alert now compares what you set aside with what you owed by the end of that month, not today's balance." }],
+  },
+  {
     version: "1.52.7",
     slides: [{ title: "Custom colors adjust themselves", body: "When a custom color would make text hard to read, the editor now lightens or darkens the other color for you and tells you it did." }],
   },
@@ -53,10 +57,6 @@ const RELEASES = [
   {
     version: "1.52.2",
     slides: [{ title: "Sheet text fits", body: "In Auto-Assign and other pop-ups, category names no longer break mid-word and the Cancel button stays on one line." }],
-  },
-  {
-    version: "1.52.3",
-    slides: [{ title: "Pop-up buttons fit", body: "The Assign button in Auto-Assign no longer runs past the edge of the pop-up beside Cancel." }],
   },
 ];
 
