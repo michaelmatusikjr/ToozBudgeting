@@ -19,4 +19,4 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 
 1.28.4 (Dec 14): the intro line used `.form-muted`, whose -10px top margin (meant for under a field) pushed it above the sheet body where it can't be scrolled to; it uses `.hint` now. The amount box had two labels (a `field()` around `amountInput`, which adds its own); one now. Added "The new target counts from <this month> on": a goal has no start month, so a raised target applies to the month in progress at once (an old month viewed later shows the new figure too); it moves no money.
 
-- 2026-12-17 (1.52.8): the card-payment-short alert uses the card's balance at the end of the viewed month (`accountBalances(budget, month)`), so past months aren't judged against today's balance.
+- 2026-12-17 (1.52.9): the card-payment-short alert shows only for the current and future months; past months show none, since owed vs set-aside there was misleading.

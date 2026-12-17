@@ -193,7 +193,7 @@ export function collectReminders(budget, month) {
     });
   }
   const mk = month || monthKey();
-  for (const m of ccMismatches(budget, mk)) {
+  for (const m of mk < monthKey() ? [] : ccMismatches(budget, mk)) {
     push({
       id: `cc:${m.card.id}`, kind: "cc", icon: "💳", tag: "Credit Cards",
       title: `${m.card.name} payment is ${fmt(m.short)} short`,
