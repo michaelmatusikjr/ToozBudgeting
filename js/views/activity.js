@@ -105,7 +105,8 @@ export function openActivity(ctx, scope) {
           host.replaceChildren(h("p", { class: "hint", text: "You can see activity for budgets you own. A household owner can see every budget." }));
           return;
         }
-        if (!append) { host.replaceChildren(h("p", { class: "hint", text: "Loading…" })); cursors = {}; }
+        // Once the filters are on screen, dim them while loading instead of blanking the sheet (that flashed).
+        if (!append) { cursors = {}; if (host.querySelector(".act-list, .act-who")) host.classList.add("act-busy"); else host.replaceChildren(h("p", { class: "hint", text: "Loading…" })); }
         try {
           if (!people.length) {
             try { people = (await listMembers()).members || []; } catch { people = []; }
@@ -123,6 +124,7 @@ export function openActivity(ctx, scope) {
         } catch (e) {
           const offline = e.status === 0 || e.code === "OFFLINE" || /offline|connection/i.test(e.message || "");
           if (offline && !append) { await offlineCopy(); return; }
+          host.classList.remove("act-busy");
           host.replaceChildren(h("p", { class: "error", text: offline ? "Activity needs a connection." : friendlyError(e) }));
           return;
         }
@@ -130,6 +132,7 @@ export function openActivity(ctx, scope) {
       };
 
       const render = () => {
+        host.classList.remove("act-busy");
         const one = filters.budgetId ? allowed.find((b) => b.id === filters.budgetId) : null;
         const live = one && ctx.budget()?.id === one.id ? ctx.budget() : one;
         const cats = live?.categories || [];
@@ -152,7 +155,7 @@ export function openActivity(ctx, scope) {
         const choices = [["", "All"], ...people.map((p) => [p.userId, p.name || p.email]), ["bank", "Bank sync"]];
         for (const [v, label] of choices) {
           const b = h("button", { type: "button", class: `seg-btn${(filters.user || "") === v ? " on" : ""}`, text: label });
-          b.addEventListener("click", () => { filters.user = v; paint(); });
+          b.addEventListener("click", () => { filters.user = v; who.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("on", x === b)); paint(); });
           who.append(b);
         }
         kids.push(who);
@@ -199,9 +202,17 @@ export function openActivity(ctx, scope) {
           if (move) {
             // A money move expands in place into each category, month and amount.
             const b = ctx.budget()?.id === ev.budgetId ? ctx.budget() : (ctx.state?.budgets || []).find((x) => x.id === ev.budgetId);
+            const rows = moveRows(b, move);
+            const oneFrom = rows.length > 1 && rows.every((r) => r.from === rows[0].from) ? rows[0].from : "";
+            const line = (r) => h("div", { class: "act-sub-row" },
+              h("span", { class: "act-sub-name", text: oneFrom ? r.to : `${r.from} → ${r.to}` }), h("span", { class: "money", text: fmt(r.amount) }));
             const sub = h("div", { class: "act-sub", hidden: true },
-              ...moveRows(b, move).map((r) => h("div", { class: "act-sub-row" },
-                h("span", { text: `${r.from} → ${r.to}` }), h("span", { class: "money", text: fmt(r.amount) }))));
+              oneFrom ? h("div", { class: "act-sub-from", text: `From ${oneFrom}` }) : null, ...rows.slice(0, 9).map(line));
+            if (rows.length > 9) {
+              const more = h("button", { type: "button", class: "act-sub-more", text: `+ ${rows.length - 9} more` });
+              more.addEventListener("click", (e) => { e.stopPropagation(); rows.slice(9).forEach((r) => sub.insertBefore(line(r), more)); more.remove(); });
+              sub.append(more);
+            }
             row.setAttribute("aria-expanded", "false");
             row.addEventListener("click", () => {
               sub.hidden = !sub.hidden;

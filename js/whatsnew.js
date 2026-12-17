@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.55.3",
+    slides: [{ title: "Tidier Activity", body: "An auto-assign entry now shows its total once, says \"From Ready to Assign\" once, and its amounts no longer wrap. Switching people in Activity no longer blanks the whole screen." }],
+  },
+  {
     version: "1.55.2",
     slides: [{ title: "Swipe buttons fit in Not cleared yet", body: "Swiping a row in the Not cleared yet section now keeps its buttons inside the section instead of being cut off at the edge." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.4",
     slides: [{ title: "Hidden Assigned amounts blurred again", body: "On the Budget, the Assigned column now shows the blurred placeholder in hide-amounts mode instead of going blank." }],
-  },
-  {
-    version: "1.54.3",
-    slides: [{ title: "Bell holds alerts and bank notifications", body: "The bell now has an Alerts tab and a Transactions tab. Each new bank transaction notification is kept there until you read it: tap one to open the transaction, tap the check to mark it read, or Mark all read. Read ones are under the Read button. The bell count includes unread ones." }],
   },
 ];
 

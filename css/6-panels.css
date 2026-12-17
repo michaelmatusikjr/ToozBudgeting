@@ -397,6 +397,10 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .bud-view.reordering { padding-bottom: 64px; }
 .act-sub { margin: -2px 0 6px 44px; padding: 4px 10px; border-left: 2px solid var(--line); font-size: 13px; }
 .act-sub-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.act-sub-name { flex: 1; min-width: 0; }
+.act-sub-row .money { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+.act-sub-from { color: var(--muted, #777); padding: 3px 0; }
+.act-sub-more { background: none; border: 0; padding: 6px 0; color: var(--accent, #1b6b3a); font: inherit; cursor: pointer; }
 .tx-amt-filter { display: grid; gap: 8px; }
 .tx-amt-mode { display: flex; gap: 4px; background: var(--input-bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .tx-amt-mode .seg-btn { flex: 1; min-height: 40px; border: 0; background: transparent; color: var(--ink-2); font: 600 14px var(--font); border-radius: 8px; cursor: pointer; }
@@ -441,3 +445,6 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .act-field-v { font-size: 14px; overflow-wrap: anywhere; }
 .act-out { text-decoration: line-through; color: var(--danger); background: var(--danger-soft); border-radius: 4px; padding: 0 4px; align-self: flex-start; }
 .act-in { color: var(--good); background: var(--good-soft); font-weight: 700; border-radius: 4px; padding: 0 4px; align-self: flex-start; }
+.act-busy { opacity: .45; pointer-events: none; transition: opacity .15s; }
+.act-list { animation: act-in .18s ease-out; }
+@keyframes act-in { from { opacity: 0; } to { opacity: 1; } }

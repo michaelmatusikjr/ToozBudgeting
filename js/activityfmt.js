@@ -42,7 +42,8 @@ export function activityLine(event) {
   const label = event.label || event.action || "made a change";
   // Reads as a sentence: "Mick added the payee X". A bank sync belongs to no person.
   const sentence = event.source === "bank" ? label : `${event.person || "Someone"} ${label.replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase())}`;
-  const amt = event.amount != null && event.amount !== "" ? ` · ${fmt(event.amount)}` : "";
+  // The label often already carries the amount ("Auto-assigned $5"): don't show it twice.
+  const amt = event.amount != null && event.amount !== "" && !label.includes(fmt(event.amount)) ? ` · ${fmt(event.amount)}` : "";
   const when = activityWhen(event.at);
   return `${sentence}${amt}${when ? " · " + when : ""}`;
 }
