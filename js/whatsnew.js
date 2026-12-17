@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.55.2",
+    slides: [{ title: "Swipe buttons fit in Not cleared yet", body: "Swiping a row in the Not cleared yet section now keeps its buttons inside the section instead of being cut off at the edge." }],
+  },
+  {
     version: "1.55.1",
     slides: [{ title: "Smarter suggested categories", body: "A payee's suggested category now follows the category you use most for it, so one odd purchase no longer sticks." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.3",
     slides: [{ title: "Bell holds alerts and bank notifications", body: "The bell now has an Alerts tab and a Transactions tab. Each new bank transaction notification is kept there until you read it: tap one to open the transaction, tap the check to mark it read, or Mark all read. Read ones are under the Read button. The bell count includes unread ones." }],
-  },
-  {
-    version: "1.54.2",
-    slides: [{ title: "Hidden amounts: empty fields and banner", body: "Empty amount fields (0.00) are now blurred too in hide-amounts mode, and the notice moved to a banner at the top." }],
   },
 ];
 
