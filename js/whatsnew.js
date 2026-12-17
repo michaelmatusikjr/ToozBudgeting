@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.52.10",
+    slides: [{ title: "Right-click to switch budgets", body: "On a computer, right-click the Budget tab to switch budgets, the same as pressing and holding it on a phone." }],
+  },
+  {
     version: "1.52.9",
     slides: [{ title: "Card payment alerts only for now", body: "Card payment alerts no longer appear when you look at a past month. They show for the current and future months, where they are accurate." }],
   },
@@ -53,10 +57,6 @@ const RELEASES = [
   {
     version: "1.52.0",
     slides: [{ title: "Demo budget", body: "Settings › Budgets › Open demo shows a made-up household on about $100,000 a year with four months of activity, dated to end today. Use it freely: nothing in it is saved or synced, and Exit demo brings your own budgets back." }],
-  },
-  {
-    version: "1.52.1",
-    slides: [{ title: "Budget totals line up", body: "The bottom bar now says Total on the left, and Assigned, Activity and Available totals sit under their own columns. The demo also loads through the same code as your real budgets." }],
   },
 ];
 
