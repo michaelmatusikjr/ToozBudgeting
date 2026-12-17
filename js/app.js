@@ -12,7 +12,7 @@ import { renderInsights } from "./views/insights.js";
 import { renderSettings } from "./views/settings.js";
 import { registerSW, setBusyCheck } from "./pwa.js";
 import { scheduleLocal, collectReminders, needsApproval } from "./notify.js";
-import { refreshInbox, setInboxListener } from "./inbox.js";
+import { startInbox } from "./inbox.js";
 import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js";
 import { bankOnOpen, bankPulling } from "./banksync.js";
 import { normalizeBudget } from "./mutate.js";
@@ -598,17 +598,14 @@ async function boot() {
     bankOnOpen(ctx);
   }
   clearBadge();
-  setInboxListener(() => ctx.render());
-  refreshInbox();
+  startInbox(() => ctx.render());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     clearBadge();
-    refreshInbox();
     if (ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx);
   });
   // A new-transaction notification arrived while the app is open: fetch it now.
   navigator.serviceWorker?.addEventListener?.("message", (e) => {
-    if (e.data?.type === "bank-tx") refreshInbox();
     if (e.data?.type === "bank-tx" && document.visibilityState === "visible" && ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx, { force: true });
   });
   void syncNow;

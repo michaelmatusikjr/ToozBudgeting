@@ -57,3 +57,11 @@ export async function markRead(ids) {
   await update((l) => l.map((i) => (all || set.has(i.id) ? { ...i, read: true } : i)));
   onChange();
 }
+
+/** Wire the inbox to the app: load now, and again when the app is shown or the service worker stores a push. */
+export function startInbox(listener) {
+  onChange = listener;
+  refreshInbox();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshInbox(); });
+  navigator.serviceWorker?.addEventListener?.("message", (e) => { if (e.data?.type === "bank-tx") refreshInbox(); });
+}
