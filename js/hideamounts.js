@@ -83,7 +83,7 @@ function apply(state) {
   document.body.classList.toggle("hide-amounts", on);
   banner ||= Object.assign(document.createElement("div"), { className: "hide-banner", textContent: "Amounts hidden. Tap one to reveal it for 5 seconds." });
   if (on) {
-    document.body.append(banner);
+    document.body.prepend(banner); // in the page flow, so sticky headers never slide under it
     scan(document.body);
     obs ||= new MutationObserver((muts) => {
       for (const m of muts) {

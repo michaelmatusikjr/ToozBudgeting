@@ -66,8 +66,7 @@
 
 /* Hide-all-amounts mode: a fixed placeholder, blurred, so width never reveals digit count. */
 .amt-h.hid { filter: blur(5px); user-select: none; -webkit-user-select: none; cursor: pointer; }
-.hide-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 60; padding: calc(env(safe-area-inset-top, 0px) + 3px) 12px 3px; font-size: 12px; text-align: center; background: #f5b800; color: #1b1b1b; pointer-events: none; }
-body.hide-amounts #app { padding-top: 24px; }
+.hide-banner { padding: calc(env(safe-area-inset-top, 0px) + 3px) 12px 3px; font-size: 12px; text-align: center; background: #f5b800; color: #1b1b1b; }
 /* Amount fields: the stored value stays, but while idle it is drawn as the same fixed blurred placeholder. Focusing (typing) shows it. */
 body.hide-amounts .amount-input:not(:focus)::placeholder { color: transparent; }
 body.hide-amounts .amount-input:not(:focus) {

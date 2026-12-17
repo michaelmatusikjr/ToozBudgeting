@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.54.6",
+    slides: [{ title: "Hidden-amounts banner scrolls away", body: "The hide-amounts banner is now part of the page, so the header and sidebar no longer slide under it when you scroll." }],
+  },
+  {
     version: "1.54.5",
     slides: [{ title: "Hidden amounts line up", body: "In hide-amounts mode the blurred Assigned amounts now sit right where the real numbers were." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.52.9",
     slides: [{ title: "Card payment alerts only for now", body: "Card payment alerts no longer appear when you look at a past month. They show for the current and future months, where they are accurate." }],
-  },
-  {
-    version: "1.52.8",
-    slides: [{ title: "Card payment alerts use month-end balances", body: "A card payment alert now compares what you set aside with what you owed by the end of the month shown." }],
   },
 ];
 
