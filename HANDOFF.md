@@ -8,6 +8,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/notifications.md`: bank transaction push notifications (Worker and app); the "ran over 3 months" category alert.
 - `docs/reviews-incidents.md`: Dec 4–5 adversarial reviews, the Matusik re-upload, the D1 free-tier limit.
 - `docs/go-live.md`: go-live history and the YNAB import file (finished).
+- `docs/hide-amounts.md`: hide-all-amounts mode (Settings tab long-press / right-click).
 - `docs/ynab-import.md`: loading YNAB from a start month into a new test budget (Actions › Import YNAB).
 - `docs/ui-review-fixes.md`: the Dec 14 build of the 42 UI/UX review fixes in four batches, and what server 2.5.0 changes.
 - `docs/budget-picker.md`: which budget opens after a fresh sign-in (1.24.0).

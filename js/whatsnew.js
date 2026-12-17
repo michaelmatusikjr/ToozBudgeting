@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.54.0",
+    slides: [{ title: "Hide all amounts", body: "Press and hold the Settings tab (or right-click it) to hide every amount. Tap a hidden amount to see it for 5 seconds. What you type on the keypad is always visible." }],
+  },
+  {
     version: "1.53.0",
     slides: [{ title: "Bank syncs show every transaction", body: "Tap a bank sync in Activity to see each transaction it added, linked or updated, and removed, one row each. Syncs from now on keep this detail." }],
   },
@@ -53,10 +57,6 @@ const RELEASES = [
         body: "Transactions come first, each payee is one row with a Names button, and results sit on a solid panel with the type above each name.",
       },
     ],
-  },
-  {
-    version: "1.52.0",
-    slides: [{ title: "Demo budget", body: "Settings › Budgets › Open demo shows a made-up household on about $100,000 a year with four months of activity, dated to end today. Use it freely: nothing in it is saved or synced, and Exit demo brings your own budgets back." }],
   },
 ];
 

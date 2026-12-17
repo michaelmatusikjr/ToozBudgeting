@@ -27,6 +27,7 @@ import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { trackHeight } from "./app/layout.js";
 import { bindBudgetSwitch } from "./app/budgetmenu.js";
+import { bindHideToggle } from "./hideamounts.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
@@ -77,7 +78,7 @@ export const ctx = {
     ctx.render();
     if (!ctx.demo) { scheduleLocal(ctx.budget(), ctx.month); syncSoon(ctx); }
   },
-  /** Changes from the household arrived. Undo history is cleared so Undo can't roll back someone else's edit. */
+  /** Household changes arrived: undo history is cleared so Undo can't roll back someone else's edit. */
   applyRemoteState(state) {
     if (ctx.demo) { ctx.realState = { ...state, activeBudgetId: ctx.realState?.activeBudgetId || state.activeBudgetId }; return; }
     const next = { ...state };
@@ -230,7 +231,7 @@ async function paint() {
     const y = window.scrollY;
     // Hold the page height so a shorter page can't pull the scroll position up.
     appRoot.style.minHeight = `${appRoot.offsetHeight}px`;
-    // Keep the section that was just tapped exactly where it was on screen, even if something above it changed size.
+    // Keep the just-tapped section where it was on screen even if something above it resized.
     const sec = lastTap?.isConnected ? lastTap.closest(".set-sec") : null;
     const key = sec?.querySelector(".set-sec-h")?.textContent || "";
     const top = sec ? sec.getBoundingClientRect().top : 0;
@@ -455,8 +456,9 @@ async function paintInner() {
   );
   side.append(h("div", { class: "side-brand", text: "Tooz" }));
   for (const [id, emoji, label] of items) {
-    side.append(navBtn(id, emoji, label));
-    tabs.append(id === "budget" ? bindBudgetSwitch(navBtn(id, emoji, label), ctx) : navBtn(id, emoji, label));
+    const mk = () => (id === "settings" ? bindHideToggle(navBtn(id, emoji, label)) : navBtn(id, emoji, label));
+    side.append(mk());
+    tabs.append(id === "budget" ? bindBudgetSwitch(mk(), ctx) : mk());
   }
   side.append(undoRedo());
   bindUndoSwipe(tabs);

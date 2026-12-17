@@ -103,6 +103,19 @@ for (const nav of ["budget", "transactions", "accounts", "payees", "settings"]) 
     if (text < 40) throw new Error(`the ${nav} screen looks empty`);
   });
 }
+await step("15-hide-amounts", async () => {
+  await page.evaluate(() => { location.hash = "#budget"; });
+  await page.waitForTimeout(500);
+  await page.locator(".tabs .nav-btn").last().click({ button: "right" });
+  await page.waitForTimeout(500);
+  const real = await page.evaluate(() => [...document.querySelectorAll(".amt-h")].filter((e) => !/^\$8,888$/.test(e.textContent)).length);
+  if (!await page.locator(".amt-h.hid").count() || real) throw new Error("amounts not hidden");
+  await page.locator(".amt-h.hid").first().click({ force: true });
+  if (await page.locator(".amt-h:not(.hid)").count() !== 1) throw new Error("tap did not reveal one amount");
+  await page.locator(".tabs .nav-btn").last().click({ button: "right" });
+  await page.waitForTimeout(300);
+  if (await page.locator(".amt-h").count()) throw new Error("amounts not restored");
+});
 await step("20-new-transaction", async () => {
   await page.evaluate(() => { location.hash = "#transactions"; });
   await page.waitForTimeout(500);
