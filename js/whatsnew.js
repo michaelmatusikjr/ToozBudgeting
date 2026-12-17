@@ -10,6 +10,10 @@ import { deviceGet, deviceSet } from "./store.js";
 const RELEASES = [
   {
     version: "1.54.1",
+    slides: [{ title: "Hidden amounts: empty fields and banner", body: "Empty amount fields (0.00) are now blurred too in hide-amounts mode, and the notice moved to a banner at the top." }],
+  },
+  {
+    version: "1.54.1",
     slides: [{ title: "Right-click fixes", body: "On a computer, right-clicking the Budget button in the side menu now switches budgets. The browser's own right-click menu is turned off; only the app's menus open." }],
   },
   {
@@ -43,15 +47,6 @@ const RELEASES = [
   {
     version: "1.52.5",
     slides: [{ title: "Custom theme fixes", body: "Custom colors now keep text readable, and you can start a custom theme from Standard, Paper, Ink or Dusk and change just one color." }],
-  },
-  {
-    version: "1.51.7",
-    slides: [
-      {
-        title: "Search finds merged payees.",
-        body: "Typing an original payee name now finds the payee it was merged into, and shows the original name under it.",
-      },
-    ],
   },
 ];
 
