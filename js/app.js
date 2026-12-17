@@ -26,6 +26,8 @@ import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sy
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { trackHeight } from "./app/layout.js";
+// The browser's own right-click menu is off everywhere; app menus open from their own handlers.
+document.addEventListener("contextmenu", (e) => e.preventDefault());
 import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindHideToggle } from "./hideamounts.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
@@ -457,7 +459,7 @@ async function paintInner() {
   side.append(h("div", { class: "side-brand", text: "Tooz" }));
   for (const [id, emoji, label] of items) {
     const mk = () => (id === "settings" ? bindHideToggle(navBtn(id, emoji, label)) : navBtn(id, emoji, label));
-    side.append(mk());
+    side.append(id === "budget" ? bindBudgetSwitch(mk(), ctx) : mk());
     tabs.append(id === "budget" ? bindBudgetSwitch(mk(), ctx) : mk());
   }
   side.append(undoRedo());

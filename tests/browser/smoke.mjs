@@ -116,6 +116,16 @@ await step("15-hide-amounts", async () => {
   await page.waitForTimeout(300);
   if (await page.locator(".amt-h").count()) throw new Error("amounts not restored");
 });
+await step("16-desktop-right-click", async () => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.waitForTimeout(500);
+  const blocked = await page.evaluate(() => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; });
+  if (!blocked) throw new Error("the browser's own right-click menu is not blocked");
+  await page.locator(".side .nav-btn").first().click({ button: "right" });
+  await page.waitForTimeout(300);
+  if (!/Only one budget|Switch budget/.test(await page.evaluate(() => document.body.innerText))) throw new Error("right-click on the desktop Budget button did nothing");
+  await page.setViewportSize({ width: 390, height: 844 });
+});
 await step("20-new-transaction", async () => {
   await page.evaluate(() => { location.hash = "#transactions"; });
   await page.waitForTimeout(500);

@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.54.1",
+    slides: [{ title: "Right-click fixes", body: "On a computer, right-clicking the Budget button in the side menu now switches budgets. The browser's own right-click menu is turned off; only the app's menus open." }],
+  },
+  {
     version: "1.54.0",
     slides: [{ title: "Hide all amounts", body: "Press and hold the Settings tab (or right-click it) to hide every amount. Tap a hidden amount to see it for 5 seconds. What you type on the keypad is always visible." }],
   },
@@ -46,15 +50,6 @@ const RELEASES = [
       {
         title: "Search finds merged payees.",
         body: "Typing an original payee name now finds the payee it was merged into, and shows the original name under it.",
-      },
-    ],
-  },
-  {
-    version: "1.51.8",
-    slides: [
-      {
-        title: "Search is shorter and easier to read.",
-        body: "Transactions come first, each payee is one row with a Names button, and results sit on a solid panel with the type above each name.",
       },
     ],
   },
