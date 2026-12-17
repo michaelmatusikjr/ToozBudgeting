@@ -32,12 +32,9 @@ import { bindHideToggle } from "./hideamounts.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
-
 const appRoot = document.getElementById("app");
 let root = appRoot;
-const undoStack = [];
-const redoStack = [];
-
+const undoStack = [], redoStack = [];
 /** A local profile for the signed-in Google account, so the rest of the app knows who's here. */
 function accountUser(acct) {
   const u = acct?.me?.user;
@@ -49,9 +46,7 @@ function accountUser(acct) {
 }
 
 let pendingRemote = false;
-
 export const ctx = {
-  state: null,
   account: null,
   month: monthKey(),
   nav: "budget",
@@ -449,9 +444,8 @@ async function paintInner() {
   );
   side.append(h("div", { class: "side-brand", text: "Tooz" }));
   for (const [id, emoji, label] of items) {
-    const mk = () => (id === "settings" ? bindHideToggle(navBtn(id, emoji, label)) : navBtn(id, emoji, label));
-    side.append(id === "budget" ? bindBudgetSwitch(mk(), ctx) : mk());
-    tabs.append(id === "budget" ? bindBudgetSwitch(mk(), ctx) : mk());
+    const mk = () => (id === "settings" ? bindHideToggle(navBtn(id, emoji, label)) : id === "budget" ? bindBudgetSwitch(navBtn(id, emoji, label), ctx) : navBtn(id, emoji, label));
+    side.append(mk()); tabs.append(mk());
   }
   side.append(undoRedo());
   bindUndoSwipe(tabs);
