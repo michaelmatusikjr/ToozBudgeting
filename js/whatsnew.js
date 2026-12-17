@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.54.7",
+    slides: [{ title: "Hidden-amounts banner stays on top", body: "The hide-amounts banner now stays at the top while you scroll, and the header and sidebar sit just below it." }],
+  },
+  {
     version: "1.54.6",
     slides: [{ title: "Hidden-amounts banner scrolls away", body: "The hide-amounts banner is now part of the page, so the header and sidebar no longer slide under it when you scroll." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.52.10",
     slides: [{ title: "Right-click to switch budgets", body: "On a computer, right-click the Budget tab to switch budgets, the same as pressing and holding it on a phone." }],
-  },
-  {
-    version: "1.52.9",
-    slides: [{ title: "Card payment alerts only for now", body: "Card payment alerts no longer appear when you look at a past month. They show for the current and future months, where they are accurate." }],
   },
 ];
 

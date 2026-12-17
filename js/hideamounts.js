@@ -1,6 +1,7 @@
 // Hide-all-amounts mode: amounts become one fixed blurred placeholder; tap one to reveal it for 5 s.
 import { bindLongPress, toast } from "./ui.js";
 import { deviceGet, deviceSet } from "./store.js";
+import { trackHeight } from "./app/layout.js";
 import { PLACEHOLDER, splitMoney, maskText } from "./amounttext.js";
 
 const REVEAL_MS = 5000;
@@ -83,7 +84,8 @@ function apply(state) {
   document.body.classList.toggle("hide-amounts", on);
   banner ||= Object.assign(document.createElement("div"), { className: "hide-banner", textContent: "Amounts hidden. Tap one to reveal it for 5 seconds." });
   if (on) {
-    document.body.prepend(banner); // in the page flow, so sticky headers never slide under it
+    document.body.prepend(banner);
+    trackHeight(banner, "--bh");
     scan(document.body);
     obs ||= new MutationObserver((muts) => {
       for (const m of muts) {
@@ -96,6 +98,7 @@ function apply(state) {
   } else {
     obs?.disconnect();
     banner.remove();
+    document.documentElement.style.removeProperty("--bh");
     unscan();
   }
 }
