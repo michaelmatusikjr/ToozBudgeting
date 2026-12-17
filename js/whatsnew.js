@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.54.4",
+    slides: [{ title: "Hidden Assigned amounts blurred again", body: "On the Budget, the Assigned column now shows the blurred placeholder in hide-amounts mode instead of going blank." }],
+  },
+  {
     version: "1.54.3",
     slides: [{ title: "Bell holds alerts and bank notifications", body: "The bell now has an Alerts tab and a Transactions tab. Each new bank transaction notification is kept there until you read it: tap one to open the transaction, tap the check to mark it read, or Mark all read. Read ones are under the Read button. The bell count includes unread ones." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.52.7",
     slides: [{ title: "Custom colors adjust themselves", body: "When a custom color would make text hard to read, the editor now lightens or darkens the other color for you and tells you it did." }],
-  },
-  {
-    version: "1.52.6",
-    slides: [{ title: "Custom colors must be readable", body: "The custom theme editor now refuses a color that would make text hard to read and tells you why." }],
   },
 ];
 
