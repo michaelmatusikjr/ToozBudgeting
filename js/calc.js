@@ -336,6 +336,7 @@ export function accountBalances(budget, throughMonth) {
     if (throughMonth && String(tx.date || "").slice(0, 7) > throughMonth) continue;
     map[tx.accountId] += txBalanceEffect(tx, card(tx.accountId));
   }
+  for (const k of Object.keys(map)) map[k] = round2(map[k]);
   return map;
 }
 
@@ -402,7 +403,7 @@ export function available(budget, catId, mk, mb = budget.monthlyBudgets || {}, i
     const roll = rollFrom(cat, forgiveCredit(prevAvail, unf, pk, catId), pk);
     prevAvail = budgeted - sp + roll;
   }
-  return prevAvail;
+  return round2(prevAvail);
 }
 
 export function catReturned(budget, cat, mk, mb, inf) {
@@ -434,7 +435,7 @@ export function readyToAssign(budget, mk, mb = budget.monthlyBudgets || {}, inf 
   const start = rangeStart(budget, mb, inf);
   if (!start || mk < start) {
     const budgeted = Object.values(mb[mk] || {}).reduce((s, v) => s + Number(v), 0);
-    return Number(inf[mk] || 0) - budgeted;
+    return round2(Number(inf[mk] || 0) - budgeted);
   }
   const over = cardOverpaid(budget);
   let prev = 0;
@@ -445,11 +446,11 @@ export function readyToAssign(budget, mk, mb = budget.monthlyBudgets || {}, inf 
     const inflow = Number(inf[k] || 0);
     const returned = returnedToRTA(budget, k, mb, inf, today);
     prev = prev + inflow + returned + (over[k] || 0) - budgeted;
-    if (k === mk) return prev;
+    if (k === mk) return round2(prev);
     k = nextMonth(k);
     guard++;
   }
-  return prev;
+  return round2(prev);
 }
 
 export function furthestMonth(budget, viewMonth) {

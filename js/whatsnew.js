@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.55.0",
+    slides: [{ title: "Balances round to the cent", body: "Account balances, category available and Ready to Assign are now rounded to the cent, so tiny leftover fractions can no longer show up." }],
+  },
+  {
     version: "1.54.9",
     slides: [{ title: "Paid-off cards no longer show red", body: "A card with a leftover fraction of a cent now shows gray \"Paid off\" like the others instead of red." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.1",
     slides: [{ title: "Right-click fixes", body: "On a computer, right-clicking the Budget button in the side menu now switches budgets. The browser's own right-click menu is turned off; only the app's menus open." }],
-  },
-  {
-    version: "1.54.0",
-    slides: [{ title: "Hide all amounts", body: "Press and hold the Settings tab (or right-click it) to hide every amount. Tap a hidden amount to see it for 5 seconds. What you type on the keypad is always visible." }],
   },
 ];
 
