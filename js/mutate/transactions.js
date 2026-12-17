@@ -1,6 +1,6 @@
 // Budget mutations: adding, editing, deleting and reconciling transactions, with card payment partners.
 import { uid, toTitleCase, todayKey, addDays, isCard, isBank, ccPayCat, isPayFrom, payFromId, round2, RTA } from "../util.js";
-import { ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../payees.js";
+import { ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName, payeeDefaultCategory, mostUsedCategory } from "../payees.js";
 import { touch } from "./assign.js";
 
 const PAY_DAYS = 5 * 86400000;
@@ -131,13 +131,16 @@ export function addTransaction(budget, form) {
     ? form.splits.map((sp) => ({ categoryId: sp.categoryId, amount: form.isRefund ? -Math.abs(round2(sp.amount)) : Math.abs(round2(sp.amount)) }))
     : null;
   const displayed = displayName(budget, originalPayee);
-  const suggested = !splits && form.categoryId && form.categoryId !== RTA && !payeeDefaultCategory(budget, displayed) && !payeeSuggestedCategory(budget, displayed);
   const tx = {
     ...base, type: "expense", amount: signed,
     ...(splits ? { splits } : form.categoryId ? { categoryId: form.categoryId, categoryConfirmed: form.categoryConfirmed !== false } : {}),
   };
   const updates = { transactions: [...existing, tx] };
-  updates.payees = ensurePayee(budget.payees || [], originalPayee, "", suggested ? form.categoryId : "");
+  updates.payees = ensurePayee(budget.payees || [], originalPayee, "");
+  if (!splits && !payeeDefaultCategory(budget, displayed)) {
+    const learned = mostUsedCategory(budget, displayed, updates.transactions);
+    if (learned) updates.payees = updates.payees.map((p) => p.name === originalPayee ? { ...p, suggestedCategoryId: learned } : p);
+  }
   updates.pendingDuplicates = withDupes(budget, tx, existing);
   return { budget: touch(budget, updates) };
 }

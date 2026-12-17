@@ -34,3 +34,12 @@ test("a payee with neither default nor suggested is none", () => {
   assert.equal(state.mode, "none");
   assert.equal(state.catId, "");
 });
+
+test("mostUsedCategory ignores one-offs and unconfirmed guesses", async () => {
+  const { mostUsedCategory } = await import("../js/payees.js");
+  const b = budgetWith([]);
+  const tx = (c, extra = {}) => ({ type: "expense", payee: "Target", originalPayee: "Target", categoryId: c, ...extra });
+  const txs = [tx("din"), tx("groc"), tx("groc"), tx("din", { categoryConfirmed: false }), tx("din", { categoryConfirmed: false })];
+  assert.equal(mostUsedCategory(b, "Target", txs), "groc");
+  assert.equal(mostUsedCategory(b, "Target", []), "");
+});

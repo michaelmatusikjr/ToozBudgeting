@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.55.1",
+    slides: [{ title: "Smarter suggested categories", body: "A payee's suggested category now follows the category you use most for it, so one odd purchase no longer sticks." }],
+  },
+  {
     version: "1.55.0",
     slides: [{ title: "Balances round to the cent", body: "Account balances, category available and Ready to Assign are now rounded to the cent, so tiny leftover fractions can no longer show up." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.2",
     slides: [{ title: "Hidden amounts: empty fields and banner", body: "Empty amount fields (0.00) are now blurred too in hide-amounts mode, and the notice moved to a banner at the top." }],
-  },
-  {
-    version: "1.54.1",
-    slides: [{ title: "Right-click fixes", body: "On a computer, right-clicking the Budget button in the side menu now switches budgets. The browser's own right-click menu is turned off; only the app's menus open." }],
   },
 ];
 

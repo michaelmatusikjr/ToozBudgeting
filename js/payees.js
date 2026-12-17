@@ -246,6 +246,21 @@ export function payeeSuggestedCategory(budget, canonical) {
   return "";
 }
 
+/** The category this payee's confirmed, unsplit expenses use most (ties go to the latest), so one odd purchase can't stick. */
+export function mostUsedCategory(budget, canonical, txs) {
+  const cats = new Set((budget.categories || []).filter((c) => !c.creditCardId).map((c) => c.id));
+  const counts = new Map();
+  let best = "";
+  for (const t of txs || []) {
+    if (t.type !== "expense" || t.splits || t.categoryConfirmed === false || !cats.has(t.categoryId)) continue;
+    if (displayName(budget, t.originalPayee || t.payee) !== canonical) continue;
+    const n = (counts.get(t.categoryId) || 0) + 1;
+    counts.set(t.categoryId, n);
+    if (!best || n >= counts.get(best)) best = t.categoryId;
+  }
+  return best;
+}
+
 export function payeeCategoryState(budget, name) {
   const def = payeeDefaultCategory(budget, name);
   const sug = payeeSuggestedCategory(budget, name);
