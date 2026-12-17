@@ -12,6 +12,7 @@ import { renderInsights } from "./views/insights.js";
 import { renderSettings } from "./views/settings.js";
 import { registerSW, setBusyCheck } from "./pwa.js";
 import { scheduleLocal, collectReminders, needsApproval } from "./notify.js";
+import { refreshInbox, setInboxListener } from "./inbox.js";
 import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js";
 import { bankOnOpen, bankPulling } from "./banksync.js";
 import { normalizeBudget } from "./mutate.js";
@@ -24,7 +25,7 @@ import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
 import { demoBar } from "./demo.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
-import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
+import { flushPendingTxApprove, flushPendingOverrun, flushPendingBankTx, makeBell, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { trackHeight } from "./app/layout.js";
 import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindHideToggle } from "./hideamounts.js";
@@ -194,6 +195,7 @@ function applyHash() {
   if (nav === "budget" || nav === "transactions" || nav === "accounts" || nav === "payees" || nav === "insights" || nav === "settings") ctx.nav = nav === "transactions" ? "transactions" : nav;
   if (nav === "tx") ctx.nav = "transactions";
   if (nav === "tx" && a && b === "approve") ctx.ui.pendingTxApprove = a;
+  if (nav === "tx" && a && b === "open") ctx.ui.pendingBankTx = decodeURIComponent(a);
   if (nav === "overrun" && a) { ctx.nav = "budget"; ctx.ui.pendingOverrun = a; }
   if (nav === "budget" && /^\d{4}-\d{2}$/.test(a)) ctx.month = a;
   if (nav === "budget" && b) ctx.ui.focusCat = b;
@@ -379,16 +381,7 @@ async function paintInner() {
   const free = globalFree(budget, ctx.month);
   const ahead = assignedAhead(budget, ctx.month);
   const rtaColor = free < -0.005 ? "var(--rta-neg)" : Math.abs(free) < 0.005 ? "var(--on-navy-soft)" : "var(--good-on-navy)";
-  const bell = h("button", {
-    class: notes.length ? "hdr-bell has" : "hdr-bell",
-    type: "button",
-    "aria-label": notes.length ? `${notes.length} alert${notes.length === 1 ? "" : "s"}` : "Alerts",
-    onclick: () => {
-      ctx.ui.notifOpen = !ctx.ui.notifOpen;
-      ctx.ui.expandedNotifId = ctx.ui.notifOpen ? ctx.ui.expandedNotifId : null;
-      ctx.render();
-    },
-  }, art("bell"), notes.length ? h("span", { class: "hdr-bell-n", text: String(notes.length) }) : null);
+  const bell = makeBell(ctx, notes);
   let center;
   if (ctx.nav === "budget") {
     const prevMk = prevMonth(ctx.month);
@@ -477,6 +470,7 @@ async function paintInner() {
   else await renderSettings(view, ctx);
   flushPendingTxApprove();
   flushPendingOverrun();
+  flushPendingBankTx();
 }
 
 let gPending = false;
@@ -604,13 +598,17 @@ async function boot() {
     bankOnOpen(ctx);
   }
   clearBadge();
+  setInboxListener(() => ctx.render());
+  refreshInbox();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     clearBadge();
+    refreshInbox();
     if (ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx);
   });
   // A new-transaction notification arrived while the app is open: fetch it now.
   navigator.serviceWorker?.addEventListener?.("message", (e) => {
+    if (e.data?.type === "bank-tx") refreshInbox();
     if (e.data?.type === "bank-tx" && document.visibilityState === "visible" && ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx, { force: true });
   });
   void syncNow;

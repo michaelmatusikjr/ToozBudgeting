@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.54.3",
+    slides: [{ title: "Bell holds alerts and bank notifications", body: "The bell now has an Alerts tab and a Transactions tab. Each new bank transaction notification is kept there until you read it: tap one to open the transaction, tap the check to mark it read, or Mark all read. Read ones are under the Read button. The bell count includes unread ones." }],
+  },
+  {
     version: "1.54.2",
     slides: [{ title: "Hidden amounts: empty fields and banner", body: "Empty amount fields (0.00) are now blurred too in hide-amounts mode, and the notice moved to a banner at the top." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.52.6",
     slides: [{ title: "Custom colors must be readable", body: "The custom theme editor now refuses a color that would make text hard to read and tells you why." }],
-  },
-  {
-    version: "1.52.5",
-    slides: [{ title: "Custom theme fixes", body: "Custom colors now keep text readable, and you can start a custom theme from Standard, Paper, Ink or Dusk and change just one color." }],
   },
 ];
 

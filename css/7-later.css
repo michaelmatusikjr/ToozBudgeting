@@ -345,3 +345,18 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 -6px 0; font: inherit; font-size: 11px; font-weight: 700; color: var(--amber); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .view:has(> .set-pane) { padding-bottom: calc(var(--tabs-h, calc(var(--tabh) + env(safe-area-inset-bottom))) + 8px); }
 @media (min-width: 960px) { .view:has(> .set-pane) { padding-bottom: 24px; } }
+
+/* bell: Alerts / Transactions tabs and the pushed-transaction list */
+.inb-tabs { display: flex; border-bottom: 1px solid var(--line); margin: -8px 0 8px; }
+.inb-tab { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 8px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+.inb-tab.on { color: var(--ink); border-bottom-color: var(--gold); }
+.inb-n { background: var(--danger); color: var(--on-danger); border-radius: 9px; padding: 0 6px; font-size: 11px; margin-left: 6px; }
+.inb-bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 8px; }
+.inb-link { background: none; border: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; padding: 6px 4px; }
+.inb-link:disabled { opacity: .4; cursor: default; }
+.inb-cap { font-weight: 700; }
+.inb-item { display: flex; align-items: center; }
+.inb-item .notif-row { flex: 1; min-width: 0; }
+.inb-item.read { opacity: .65; }
+.inb-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+.inb-check { width: 32px; height: 32px; margin-right: 8px; border-radius: 50%; border: 1px solid var(--good, #2e9e5b); background: none; color: var(--good, #2e9e5b); font-size: 16px; cursor: pointer; flex-shrink: 0; }

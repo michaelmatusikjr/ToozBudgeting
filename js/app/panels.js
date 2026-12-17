@@ -7,6 +7,8 @@ import { openSuggestions } from "../views/payees.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { openWrongAccount } from "../views/transactions/wrongacct.js";
 import { ctx } from "../app.js";
+import { renderInboxTab, openBankTx } from "./inboxpanel.js";
+import { unreadCount } from "../inbox.js";
 
 export function flushPendingTxApprove() {
   const id = ctx.ui.pendingTxApprove;
@@ -23,6 +25,30 @@ export function flushPendingOverrun() {
   ctx.ui.pendingOverrun = null;
   history.replaceState(null, "", `#budget/${ctx.month}`);
   queueMicrotask(() => openOverrun(ctx, id));
+}
+
+export function makeBell(ctx, notes) {
+  const n = notes.length + unreadCount();
+  return h("button", {
+    class: n ? "hdr-bell has" : "hdr-bell",
+    type: "button",
+    "aria-label": n ? `${n} notification${n === 1 ? "" : "s"}` : "Notifications",
+    onclick: () => {
+      ctx.ui.notifOpen = !ctx.ui.notifOpen;
+      ctx.ui.expandedNotifId = ctx.ui.notifOpen ? ctx.ui.expandedNotifId : null;
+      ctx.ui.notifTab = null; ctx.ui.notifRead = false;
+      ctx.render();
+    },
+  }, art("bell"), n ? h("span", { class: "hdr-bell-n", text: String(n) }) : null);
+}
+
+/** A tapped phone notice for a bank transaction lands on #tx/<bank id>/open. */
+export function flushPendingBankTx() {
+  const id = ctx.ui.pendingBankTx;
+  if (!id || !ctx.budget() || !ctx.state?.setupComplete) return;
+  ctx.ui.pendingBankTx = null;
+  history.replaceState(null, "", "#transactions");
+  queueMicrotask(() => openBankTx(ctx, id));
 }
 
 function runAlertAction(ctx, n) {
@@ -95,15 +121,23 @@ function alertGroups(notes) {
 }
 
 export function renderNotifPanel(ctx, notes) {
-  const close = () => { ctx.ui.notifOpen = false; ctx.ui.expandedNotifId = null; ctx.render(); };
+  const close = () => { ctx.ui.notifOpen = false; ctx.ui.expandedNotifId = null; ctx.ui.notifTab = null; ctx.ui.notifRead = false; ctx.render(); };
   const overlay = h("div", { class: "notif-overlay", onclick: (e) => { if (e.target === overlay) close(); } });
   const modal = h("div", { class: "notif-modal", role: "dialog", "aria-modal": "true", "aria-label": "Notifications" });
-  const title = `🔔 Notifications${notes.length ? ` (${notes.length})` : ""}`;
+  const unread = unreadCount();
+  const total = notes.length + unread;
+  const title = `🔔 Notifications${total ? ` (${total})` : ""}`;
+  const tab = ctx.ui.notifTab || (!notes.length && unread ? "tx" : "alerts");
   modal.append(h("div", { class: "notif-head" },
     h("div", { class: "notif-title", text: title }),
     h("button", { class: "notif-close sheet-close", type: "button", "aria-label": "Close", onclick: close }, art("close")),
   ));
-  if (!notes.length) {
+  const tabBtn = (id, label, n) => h("button", { class: "inb-tab" + (tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(tab === id),
+    onclick: () => { ctx.ui.notifTab = id; ctx.ui.notifRead = false; ctx.render(); } }, label, n ? h("span", { class: "inb-n", text: String(n) }) : null);
+  modal.append(h("div", { class: "inb-tabs", role: "tablist" }, tabBtn("alerts", "Alerts", notes.length), tabBtn("tx", "Transactions", unread)));
+  if (tab === "tx") {
+    renderInboxTab(ctx, modal, close);
+  } else if (!notes.length) {
     modal.append(h("div", { class: "notif-empty" },
       h("div", { class: "notif-empty-ico", text: "✅" }),
       h("div", { text: "No active notifications" }),
