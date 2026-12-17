@@ -20,3 +20,6 @@ export function bindBudgetSwitch(el, ctx) {
   el.addEventListener("contextmenu", (e) => { e.preventDefault(); open(); });
   return el;
 }
+
+// The browser's own right-click menu is off everywhere; app menus open from their own handlers.
+document.addEventListener("contextmenu", (e) => e.preventDefault());

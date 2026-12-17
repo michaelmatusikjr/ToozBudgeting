@@ -26,8 +26,6 @@ import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sy
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { trackHeight } from "./app/layout.js";
-// The browser's own right-click menu is off everywhere; app menus open from their own handlers.
-document.addEventListener("contextmenu", (e) => e.preventDefault());
 import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindHideToggle } from "./hideamounts.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
