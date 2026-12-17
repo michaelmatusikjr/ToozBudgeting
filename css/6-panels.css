@@ -371,7 +371,8 @@ kbd.sc-key {
 .tx-sheet .btn-row { margin-top: 0; }
 .tx-payee-drop { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 /* The lifted card is 10px wider than the row on each side, so the date and amount aren't on its edge. */
-.tx-list > .tx.swiping::after, .tx-list > .tx > .swipe-under { left: -10px; right: -10px; }
+.tx-list > .tx.swiping::after { left: -10px; right: -10px; }
+.tx-list > .tx > .swipe-under { left: -16px; right: -16px; }
 .tx-pill > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* The bottom bar takes horizontal swipes (Undo / Redo), never page scrolls. */
 .tabs { touch-action: none; }
@@ -431,7 +432,8 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .tx-unclr-sec > .tx-list { border-top: 1px solid color-mix(in srgb, var(--brass) 35%, var(--line)); padding: 0 6px 4px; }
 .tx-unclr-sec .tx { background: transparent; }
 /* The section clips at its border and its list has 6px side padding, so the lifted card (and the buttons under it) stays inside. */
-.tx-unclr-sec .tx-list > .tx.swiping::after, .tx-unclr-sec .tx-list > .tx > .swipe-under { left: -4px; right: -4px; }
+.tx-unclr-sec .tx-list > .tx.swiping::after { left: -4px; right: -4px; }
+.tx-unclr-sec .tx-list > .tx > .swipe-under { left: -6px; right: -6px; }
 .tx-pend { flex: none; align-self: center; display: inline-flex; color: var(--brass); }
 .tx-pend .art { width: 14px; height: 14px; }
 .act-who { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px 0; }

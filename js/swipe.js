@@ -48,7 +48,8 @@ export function makeSwipeable(el, actionsFor) {
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
   const back = (t) => { const c = 1.9; t -= 1; return 1 + t * t * ((c + 1) * t + c); }; // ease out with a small overshoot
   const outset = () => (layer ? Math.max(0, (layer.el.offsetWidth - el.offsetWidth) / 2) : 0);
-  const openW = () => acts.length * SLOT_W + (acts.length - 1) * GAP + 4 + outset();
+  const cardOut = () => -parseFloat(getComputedStyle(el, "::after").left) || 0;
+  const openW = () => acts.length * SLOT_W + (acts.length - 1) * GAP + 2 * GAP + cardOut() - outset();
 
   const rise = (w, e, x, wd) => {
     if (!w) return;
@@ -63,12 +64,11 @@ export function makeSwipeable(el, actionsFor) {
   const render = (v) => {
     dx = v;
     if (!layer) return;
-    // The moving card can be wider than the row (css insets), so wells are placed across the layer, not the row.
     const W = el.offsetWidth, LW = layer.el.offsetWidth || W, r = Math.abs(v), dir = v < 0 ? 1 : -1;
     const calm = reduced();
     const outerW = layer.wells[layer.wells.length - 1], innerW = layer.wells.length > 1 ? layer.wells[0] : null;
     const commit = r > W * 0.55;
-    const pos = (i) => (dir === 1 ? LW - (i + 1) * SLOT_W - i * GAP : i * (SLOT_W + GAP));
+    const pos = (i) => (dir === 1 ? LW - GAP - (i + 1) * SLOT_W - i * GAP : GAP + i * (SLOT_W + GAP));
     const pop = calm ? 0 : clamp01(r / POP_PX);
     const scale = 1 + LIFT * pop;
     el.style.transform = v ? `translateX(${v.toFixed(1)}px)${pop ? ` scale(${scale.toFixed(3)})` : ""}` : "";

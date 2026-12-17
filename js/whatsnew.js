@@ -10,6 +10,10 @@ import { deviceGet, deviceSet } from "./store.js";
 const RELEASES = [
   {
     version: "1.55.3",
+    slides: [{ title: "Even gaps on swipe buttons", body: "When you swipe a transaction, the gap at the edge, between the buttons and next to the row is now the same, in both directions and in the Not cleared yet section." }],
+  },
+  {
+    version: "1.55.3",
     slides: [{ title: "Tidier Activity", body: "An auto-assign entry now shows its total once, says \"From Ready to Assign\" once, and its amounts no longer wrap. Switching people in Activity no longer blanks the whole screen." }],
   },
   {
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.5",
     slides: [{ title: "Hidden amounts line up", body: "In hide-amounts mode the blurred Assigned amounts now sit right where the real numbers were." }],
-  },
-  {
-    version: "1.54.4",
-    slides: [{ title: "Hidden Assigned amounts blurred again", body: "On the Budget, the Assigned column now shows the blurred placeholder in hide-amounts mode instead of going blank." }],
   },
 ];
 
