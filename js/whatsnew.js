@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.11",
+    slides: [{ title: "Theme fade timing", body: "The screen no longer waits before fading when you switch themes." }],
+  },
+  {
     version: "1.56.10",
     slides: [{ title: "Theme fade timing", body: "The page now follows the iPhone status bar more closely when you switch themes." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.2",
     slides: [{ title: "Bank alert choices only when alerts are on", body: "Pause or choose budgets now shows in Settings › Notifications only while bank notifications are turned on for this device." }],
-  },
-  {
-    version: "1.56.1",
-    slides: [{ title: "Bank alert choices always visible", body: "Settings › Notifications now always shows Pause or choose budgets, even before bank notifications are turned on for this device." }],
   },
 ];
 
