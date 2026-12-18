@@ -249,7 +249,7 @@ function fadeIn(root) {
 export function withFade(change) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!document.startViewTransition || reduce) return change();
-  return document.startViewTransition(change).updateCallbackDone;
+  return document.startViewTransition(async () => { await change(); await new Promise((r) => setTimeout(r, 140)); }).updateCallbackDone;
 }
 
 /** Paint one concrete theme (standard, paper, ink, dusk or custom). */

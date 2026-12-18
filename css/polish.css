@@ -86,4 +86,4 @@ body.hide-amounts .topbar { padding-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .theme-fade, .theme-fade * { transition: none !important; } }
 .theme-fade .topbar, .theme-fade .topbar * { transition-delay: .02s !important; }
 /* withFade (js/theme.js): a theme switch crossfades a screenshot of the page, which works even though the screen is rebuilt. */
-::view-transition-group(root) { animation-duration: .12s; }
+::view-transition-group(root) { animation-duration: .15s; }

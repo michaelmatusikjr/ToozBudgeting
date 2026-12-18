@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.9",
+    slides: [{ title: "Theme follows the status bar", body: "On a theme switch the screen now waits a moment before fading, so the iPhone status bar changes first and the page follows." }],
+  },
+  {
     version: "1.56.8",
     slides: [{ title: "Theme fade that shows", body: "Switching themes now crossfades the whole screen, so the fade is visible and lines up with the iPhone status bar. It stays off if Reduce Motion is on." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.1",
     slides: [{ title: "Simpler roles", body: "People are now Account owner, Budget owner or Spender. The old Member and View only roles are gone; anyone who had Member is a Budget owner." }],
-  },
-  {
-    version: "1.56.0",
-    slides: [{ title: "Choose which budgets send bank alerts", body: "In Settings › Notifications, tap Pause or choose budgets. You can pause bank alerts for a while, or turn them off for a budget. Those transactions still show in the bell under Transactions; they just don't buzz your phone." }],
   },
 ];
 
