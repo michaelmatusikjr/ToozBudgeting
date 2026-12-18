@@ -10,6 +10,8 @@ import { deviceGet, deviceSet } from "./store.js";
 import { applyBankBatch, rememberBankAccounts, sumStats, statsLine, heldByAccount } from "./bankmap.js";
 import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js";
 import { opBankImport } from "./op.js";
+import { addImported } from "./inbox.js";
+import { fmtSigned } from "./util.js";
 import { syncNow } from "./sync.js";
 import { friendlyError } from "./friendly.js";
 
@@ -103,6 +105,16 @@ export function pullBank(ctx) {
   return pulling;
 }
 
+/** Posted bank transactions dated in the last 4 days that `after` has and `before` lacks. */
+export function newBankTxEntries(before, after, at = Date.now()) {
+  const had = new Set((before.transactions || []).map((t) => t.bankId).filter(Boolean));
+  const since = new Date(at - 4 * 864e5).toISOString().slice(0, 10);
+  const acct = (id) => (after.accounts || []).find((a) => a.id === id)?.name || "";
+  return (after.transactions || [])
+    .filter((t) => t.bankId && !had.has(t.bankId) && !t.bankPending && (t.date || "") >= since)
+    .map((t) => ({ id: "tx:" + t.bankId, title: t.payee || "New transaction", body: [fmtSigned(t.amount), acct(t.accountId)].filter(Boolean).join(" · "), ts: at, plaidId: t.bankId, read: false }));
+}
+
 async function pullInner(ctx) {
   const access = await bankAccess();
   if (!access.canApply || !ctx.budget()) return { stats: null };
@@ -145,6 +157,7 @@ async function pullInner(ctx) {
     await ctx.commit({ ...ctx.state, budgets }, { op: opBankImport(deviceName()) });
     // The bank transactions must reach the server before the inbox lets go of them.
     await syncNow(ctx);
+    try { await addImported(newBankTxEntries(start, b)); } catch { /* inbox is optional */ }
   }
   await api("POST", "/bank/ack", { ids: done, release, held });
   if (legacy.length) await deviceSet("bankHeld", legacyLeft);

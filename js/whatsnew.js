@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.14",
+    slides: [{ title: "Bell transactions", body: "New bank transactions the app imports now always show in the bell's Transactions tab, even when a phone notice never arrived." }],
+  },
+  {
     version: "1.56.13",
     slides: [{ title: "Bank sync details", body: "The bank sync details sheet now has evenly sized text and rows that wrap cleanly instead of getting cut off." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.5",
     slides: [{ title: "Themes fade in", body: "When you switch themes the whole page now fades to the new colors together, so the header and the iPhone status bar change at about the same time." }],
-  },
-  {
-    version: "1.56.4",
-    slides: [{ title: "Scrolling fixes", body: "Settings tabs no longer scroll past their last item, and the page no longer gets stuck unable to scroll after a sheet closes." }],
   },
 ];
 

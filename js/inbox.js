@@ -43,6 +43,17 @@ export function pruneInbox(list, now = Date.now()) {
   return list.filter((i) => !i.read || now - i.ts < KEEP_READ_MS).slice(0, KEEP);
 }
 
+/** Transactions the app itself imported, so the bell lists them even when no push arrived (paused, offline, pending-then-posted). Same id as a push ("tx:<bank id>") so nothing doubles. */
+export async function addImported(entries) {
+  if (!entries.length) return;
+  await update((l) => {
+    const have = new Set(l.map((i) => i.id));
+    const add = entries.filter((e) => !have.has(e.id));
+    return add.length ? pruneInbox([...add, ...l]) : l;
+  });
+  onChange();
+}
+
 /** Load from storage; calls the listener when something changed. */
 export async function refreshInbox() {
   const before = JSON.stringify(items);

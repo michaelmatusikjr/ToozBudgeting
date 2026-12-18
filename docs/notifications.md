@@ -22,3 +22,5 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 - 2026-12-17 (1.52.9): the card-payment-short alert shows only for the current and future months; past months show none, since owed vs set-aside there was misleading.
 
 - 2026-12-17 (1.54.3): the bell has Alerts and Transactions tabs. sw.js stores each bank-tx push in IndexedDB (`toozbudgeting-push` › kv › `inbox`, newest first, max 100; app prunes read items after 30 days; `js/inbox.js`). Tapping a phone notice marks it read and opens `#tx/<bank id>/open` (the bank id comes from the push tag `tx:<id>`, so no Worker change). Bell count = alerts + unread pushes. Read items sit behind the Read button. Summary pushes ("N more") have no transaction and open Transactions.
+
+- 2026-12-18 (1.56.14): the bell's Transactions tab was fed only by pushes, so a transaction imported without a push (paused budget, missed push) never showed. The app now adds new posted transactions (last 4 days) to the inbox itself after each bank import (`newBankTxEntries` in `js/banksync.js`), using the push's id so nothing doubles.
