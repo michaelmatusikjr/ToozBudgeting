@@ -259,8 +259,8 @@ export async function bankPushControl(ctx) {
       h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
     ),
   );
-  wrap.append(btn("Pause or choose budgets", { block: true, kind: "ghost", onClick: () => openPushPrefs(ctx) }));
   if (st.kind === "on") {
+    wrap.append(btn("Pause or choose budgets", { block: true, kind: "ghost", onClick: () => openPushPrefs(ctx) }));
     wrap.append(btn("Send a test notification", { block: true, kind: "ghost", onClick: async () => {
       const r = await testBankPush();
       toast(r.ok ? "Sent. It should arrive in a few seconds." : (r.message || "No devices got it. Turn notifications off and on again."));

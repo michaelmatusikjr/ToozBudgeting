@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.2",
+    slides: [{ title: "Bank alert choices only when alerts are on", body: "Pause or choose budgets now shows in Settings › Notifications only while bank notifications are turned on for this device." }],
+  },
+  {
     version: "1.56.1",
     slides: [{ title: "Bank alert choices always visible", body: "Settings › Notifications now always shows Pause or choose budgets, even before bank notifications are turned on for this device." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.9",
     slides: [{ title: "Paid-off cards no longer show red", body: "A card with a leftover fraction of a cent now shows gray \"Paid off\" like the others instead of red." }],
-  },
-  {
-    version: "1.54.8",
-    slides: [{ title: "No extra header space when amounts are hidden", body: "On a phone, the hide-amounts banner now covers the top edge, so the header no longer adds its own extra space." }],
   },
 ];
 
