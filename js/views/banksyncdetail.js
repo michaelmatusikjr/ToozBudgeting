@@ -5,34 +5,15 @@ import { namer } from "../txInfo.js";
 import { parse } from "../activitydiff.js";
 import { friendlyDate } from "../friendly.js";
 import { formatTime } from "../time.js";
+import { bankPill, updateEls } from "../bankpills.js";
 
-const KIND = { added: ["➕", "Added"], updated: ["🔗", "Linked / updated"], removed: ["🗑", "Removed"] };
-const FIELD = { payee: "payee", amount: "amount", date: "date", categoryId: "category", accountId: "account", note: "memo", cleared: "cleared", pending: "pending", bankPending: "pending" };
+const KIND = { added: ["➕", "Added"], updated: ["🔗", "Updated"], removed: ["🗑", "Removed"] };
 
 /** The saved rows, or null for a sync logged before rows were kept. */
 export function bankRowsOf(ev) {
   if (ev.source !== "bank") return null;
   const a = parse(ev.after);
   return Array.isArray(a?.bankRows) && a.bankRows.length ? a : null;
-}
-
-/** [label, old, new] per changed field; pending/cleared collapse into one Status line (Pending → Cleared). */
-export function changeLines(r, n) {
-  const c = new Map((r.c || []).map(([f, a, b]) => [f, [a, b]]));
-  const out = [];
-  const show = (f, v) => v == null || v === "" ? "—" : f === "amount" ? fmt(v) : f === "date" ? friendlyDate(v) : f === "categoryId" ? n.category(v) : f === "accountId" ? n.account(v) : String(v);
-  for (const [f, [a, b]] of c) {
-    if (["cleared", "pending", "bankPending"].includes(f)) continue;
-    out.push([`${FIELD[f] || f} updated`, show(f, a), show(f, b)]);
-  }
-  const st = ["pending", "bankPending", "cleared"].filter((f) => c.has(f));
-  if (st.length) {
-    const pend = c.get("pending") || c.get("bankPending"), clr = c.get("cleared");
-    const from = pend ? (pend[0] ? "Pending" : "Posted") : clr?.[0] ? "Cleared" : "Uncleared";
-    const to = clr ? (clr[1] ? "Cleared" : "Uncleared") : pend[1] ? "Pending" : "Posted";
-    if (from !== to) out.push(["status updated", from, to]);
-  }
-  return out;
 }
 
 export function openBankSync(ctx, ev) {
@@ -53,16 +34,14 @@ export function openBankSync(ctx, ev) {
       for (const r of bankRows) {
         const [emoji, word] = KIND[r.k] || KIND.updated;
         const what = r.t === "transaction" ? "" : ` ${r.t}`;
-        const sub = [word + what, r.d ? friendlyDate(r.d) : "", r.acc ? n.account(r.acc) : "", r.cat ? n.category(r.cat) : "",
-          r.k === "updated" && r.f?.length && !r.c?.length ? `changed ${r.f.map((f) => FIELD[f] || f).join(", ")}` : ""].filter(Boolean).join(" · ");
+        const sub = [r.k === "updated" ? "" : word + what, r.d ? friendlyDate(r.d) : "", r.acc ? n.account(r.acc) : "", r.cat ? n.category(r.cat) : ""].filter(Boolean).join(" · ");
         list.append(h("div", { class: "bs-row" },
           h("span", { class: "bs-ico", text: emoji }),
           h("span", { class: "bs-text" },
             h("span", { class: "bs-payee", plain: r.p || "Transaction" }),
             h("span", { class: "bs-sub", plain: sub }),
-            r.t === "transaction" && r.k === "added" && newPayee.has(r.p) ? h("span", { class: "bs-chg" }, h("span", { class: "bs-pill new", text: "New payee" })) : null,
-            ...changeLines(r, n).map(([label, a, b]) => h("span", { class: "bs-chg" },
-              h("span", { class: "bs-chg-l", text: `${label}:` }), h("span", { class: "bs-pill old", plain: a }), "→", h("span", { class: "bs-pill new", plain: b })))),
+            r.t === "transaction" && r.k === "added" && newPayee.has(r.p) ? h("span", { class: "bs-chg" }, bankPill("n", "New payee")) : null,
+            ...(r.k === "updated" ? updateEls(r, n) : [])),
           r.amt != null ? h("span", { class: "bs-amt", text: fmt(r.amt) }) : null));
       }
       host.append(list);

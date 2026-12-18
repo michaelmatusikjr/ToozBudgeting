@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.22",
+    slides: [{ title: "Bank sync notices", body: "The bell now shows the amount as a green or red pill, your own account name and the transaction date on separate lines, and a pill when a sync updated or confirmed a transaction. The same pills appear in the Bank sync sheet and a transaction's history." }],
+  },
+  {
     version: "1.56.21",
     slides: [{ title: "Goal sliders show the full need", body: "In Fund goals and Auto-Assign, a goal's slider now spans everything it needs, so the thumb moves when the money you keep in Ready to Assign changes." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.13",
     slides: [{ title: "Bank sync details", body: "The bank sync details sheet now has evenly sized text and rows that wrap cleanly instead of getting cut off." }],
-  },
-  {
-    version: "1.56.12",
-    slides: [{ title: "Theme fade timing", body: "The screen waits a hundredth of a second before fading when you switch themes." }],
   },
 ];
 

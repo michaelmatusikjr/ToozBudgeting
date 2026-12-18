@@ -463,3 +463,16 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .bs-chg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .bs-pill { font-size: 12px; font-weight: 700; color: var(--ink); padding: 1px 8px; border-radius: 999px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); overflow-wrap: anywhere; }
 .bs-pill.new { background: var(--good-soft); border-color: transparent; color: var(--good); }
+/* ---------- bank sync pills: a triad of hues from the theme's accent ---------- */
+.bp { --pc: hsl(40 70% 60%); display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 9px; color: var(--pc); background: color-mix(in srgb, var(--pc) 18%, var(--surface)); border: 1px solid color-mix(in srgb, var(--pc) 45%, var(--surface)); }
+.bp-u { --pc: hsl(40 70% 60%); }
+.bp-c { --pc: var(--accent); }
+.bp-n { --pc: hsl(280 60% 72%); }
+@supports (color: hsl(from red h s l)) {
+  .bp-u { --pc: hsl(from var(--accent) calc(h - 120) s l); }
+  .bp-n { --pc: hsl(from var(--accent) calc(h + 120) s l); }
+}
+.bp-amt { flex: none; align-self: center; font-size: 12px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; border-radius: 999px; padding: 3px 10px; }
+.bp-amt.pos { color: var(--good); background: var(--good-soft); }
+.bp-amt.neg { color: var(--danger); background: var(--danger-soft); }
+.notif-row .bs-chg { margin-top: 3px; }

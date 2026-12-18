@@ -4,30 +4,31 @@
  * who added and changed it.
  */
 import { h, btn, openSheet, append } from "../ui.js";
-import { TYPE_LABEL, payeeNames, detailRows, changeLines, mergeSides } from "../txInfo.js";
+import { TYPE_LABEL, payeeNames, detailRows, changeLines, mergeSides, namer } from "../txInfo.js";
 import { listActivity, canManageBudgetAccess, listMembers } from "../account.js";
 import { myUserId } from "../spender.js";
 import { activityEmoji } from "../activityfmt.js";
 import { formatTime } from "../time.js";
 import { bankRowsOf } from "./banksyncdetail.js";
+import { updateEls } from "../bankpills.js";
 
-const BANK_FIELD = { payee: "payee", amount: "amount", date: "date", categoryId: "category", accountId: "account", note: "memo", cleared: "cleared status", pending: "pending status", bankPending: "pending status" };
+const bankRowFor = (ev, ids) => bankRowsOf(ev)?.bankRows.find((r) => ids.includes(r.id));
 
-function bankWhat(ev, ids, first, linked) {
-  const row = bankRowsOf(ev)?.bankRows.find((r) => ids.includes(r.id));
+function bankWhat(row, first, linked) {
   // Syncs logged before rows were kept have no detail: say the likeliest result rather than just "Bank sync".
   if (!row) return linked ? "Bank sync linked it to your entry" : first ? "Bank sync added it" : "Bank sync updated it";
-  if (row.k === "added") return "Bank sync added it";
-  if (row.k === "removed") return "Bank sync removed it";
-  return row.f?.length ? `Bank sync updated ${row.f.map((f) => BANK_FIELD[f] || f).join(", ")}` : "Bank sync matched it to your bank's copy";
+  return row.k === "added" ? "Bank sync added it" : row.k === "removed" ? "Bank sync removed it" : "";
 }
 
 function historyItem(budget, ev, ids, first, linked) {
   const bank = ev.source === "bank";
+  const row = bank ? bankRowFor(ev, ids) : null;
+  const pills = row?.k === "updated" ? updateEls(row, namer(budget)) : [];
   return h("li", { class: "txd-ev" },
     h("span", { class: "txd-ev-ico", "aria-hidden": "true", text: activityEmoji(ev.action, ev.source) }),
     h("div", { class: "txd-ev-main" },
-      h("div", { class: "txd-ev-what", text: bank ? bankWhat(ev, ids, first, linked) : `${ev.person || "Someone"} · ${String(ev.label || ev.action || "changed it").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}` }),
+      pills.length ? null : h("div", { class: "txd-ev-what", text: bank ? bankWhat(row, first, linked) : `${ev.person || "Someone"} · ${String(ev.label || ev.action || "changed it").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}` }),
+      ...pills,
       ...changeLines(budget, ev).map((l) => h("div", { class: "txd-ev-change", text: l })),
       h("div", { class: "txd-ev-when muted", text: `${formatTime(ev.at)}${ev.device && !bank ? " · " + ev.device : ""}` }),
     ),

@@ -11,7 +11,6 @@ import { applyBankBatch, rememberBankAccounts, sumStats, statsLine, heldByAccoun
 import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js";
 import { opBankImport } from "./op.js";
 import { addImported } from "./inbox.js";
-import { fmtSigned } from "./util.js";
 import { syncNow } from "./sync.js";
 import { friendlyError } from "./friendly.js";
 
@@ -105,14 +104,28 @@ export function pullBank(ctx) {
   return pulling;
 }
 
-/** Posted bank transactions dated in the last 4 days that `after` has and `before` lacks. */
+const WATCH = ["date", "amount", "payee", "cleared", "bankPending"];
+
+/**
+ * Bell entries for what a pull did to transactions dated in the last 4 days: new posted ones, and ones the bank
+ * updated or linked to an entry (kind "updated" with the changed fields in `c`, or "confirmed" when nothing differed).
+ */
 export function newBankTxEntries(before, after, at = Date.now()) {
-  const had = new Set((before.transactions || []).map((t) => t.bankId).filter(Boolean));
+  const hadBank = new Map((before.transactions || []).filter((t) => t.bankId).map((t) => [t.bankId, t]));
+  const hadId = new Map((before.transactions || []).map((t) => [t.id, t]));
   const since = new Date(at - 4 * 864e5).toISOString().slice(0, 10);
-  const acct = (id) => (after.accounts || []).find((a) => a.id === id)?.name || "";
-  return (after.transactions || [])
-    .filter((t) => t.bankId && !had.has(t.bankId) && !t.bankPending && (t.date || "") >= since)
-    .map((t) => ({ id: "tx:" + t.bankId, title: t.payee || "New transaction", body: [fmtSigned(t.amount), acct(t.accountId)].filter(Boolean).join(" · "), ts: at, plaidId: t.bankId, read: false }));
+  const out = [];
+  for (const t of after.transactions || []) {
+    if (!t.bankId || (t.date || "") < since) continue;
+    const prev = hadBank.get(t.bankId) || (t.id ? hadId.get(t.id) : null);
+    const base = { title: t.payee || "New transaction", ts: at, plaidId: t.bankId, read: false };
+    if (!prev) { if (!t.bankPending) out.push({ ...base, id: "tx:" + t.bankId, kind: "new" }); continue; }
+    if (prev === t) continue;
+    const c = WATCH.filter((f) => JSON.stringify(prev[f] ?? null) !== JSON.stringify(t[f] ?? null)).map((f) => [f, prev[f] ?? null, t[f] ?? null]);
+    if (!c.length && hadBank.has(t.bankId)) continue; // already known to the bank and unchanged
+    out.push({ ...base, id: `up:${t.bankId}:${at}`, kind: c.length ? "updated" : "confirmed", c });
+  }
+  return out;
 }
 
 async function pullInner(ctx) {
