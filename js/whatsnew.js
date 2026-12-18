@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.19",
+    slides: [{ title: "Bank sync new payees", body: "A bank-added transaction that also created a payee now shows a New payee tag instead of a separate Added payee row." }],
+  },
+  {
     version: "1.56.18",
     slides: [{ title: "Bank sync changes", body: "The bank sync details sheet now shows each change on its own line with the old and new value in pills, like Pending → Cleared or a date change." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.10",
     slides: [{ title: "Theme fade timing", body: "The page now follows the iPhone status bar more closely when you switch themes." }],
-  },
-  {
-    version: "1.56.9",
-    slides: [{ title: "Theme follows the status bar", body: "On a theme switch the screen now waits a moment before fading, so the iPhone status bar changes first and the page follows." }],
   },
 ];
 

@@ -36,7 +36,10 @@ export function changeLines(r, n) {
 }
 
 export function openBankSync(ctx, ev) {
-  const { bankRows, bankMore } = bankRowsOf(ev);
+  const { bankRows: all, bankMore } = bankRowsOf(ev);
+  const txNames = new Set(all.filter((r) => r.t === "transaction").map((r) => r.p));
+  const newPayee = new Set(all.filter((r) => r.t === "payee" && r.k === "added" && txNames.has(r.p)).map((r) => r.p));
+  const bankRows = all.filter((r) => !(r.t === "payee" && r.k === "added" && newPayee.has(r.p)));
   const budget = (ctx.state?.budgets || []).find((b) => b.id === ev.budgetId) || ctx.budget();
   const n = namer(budget || {});
   const counts = {};
@@ -57,6 +60,7 @@ export function openBankSync(ctx, ev) {
           h("span", { class: "bs-text" },
             h("span", { class: "bs-payee", plain: r.p || "Transaction" }),
             h("span", { class: "bs-sub", plain: sub }),
+            r.t === "transaction" && r.k === "added" && newPayee.has(r.p) ? h("span", { class: "bs-chg" }, h("span", { class: "bs-pill new", text: "New payee" })) : null,
             ...changeLines(r, n).map(([label, a, b]) => h("span", { class: "bs-chg" },
               h("span", { class: "bs-chg-l", text: `${label}:` }), h("span", { class: "bs-pill old", plain: a }), "→", h("span", { class: "bs-pill new", plain: b })))),
           r.amt != null ? h("span", { class: "bs-amt", text: fmt(r.amt) }) : null));
