@@ -85,3 +85,4 @@ body.hide-amounts .topbar { padding-top: 10px; }
 /* js/theme.js adds .theme-fade for 0.5 s after a theme switch so colors fade together, like iOS's status bar. */
 .theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after { transition: background-color .35s ease, color .35s ease, border-color .35s ease, fill .35s ease, stroke .35s ease !important; }
 @media (prefers-reduced-motion: reduce) { .theme-fade, .theme-fade * { transition: none !important; } }
+.theme-fade .topbar, .theme-fade .topbar * { transition-delay: .15s !important; }

@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.6",
+    slides: [{ title: "Header and status bar fade closer together", body: "On a theme switch the header now fades a moment later, so it lines up better with the iPhone status bar." }],
+  },
+  {
     version: "1.56.5",
     slides: [{ title: "Themes fade in", body: "When you switch themes the whole page now fades to the new colors together, so the header and the iPhone status bar change at about the same time." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.55.3",
     slides: [{ title: "Tidier Activity", body: "An auto-assign entry now shows its total once, says \"From Ready to Assign\" once, and its amounts no longer wrap. Switching people in Activity no longer blanks the whole screen." }],
-  },
-  {
-    version: "1.55.2",
-    slides: [{ title: "Swipe buttons fit in Not cleared yet", body: "Swiping a row in the Not cleared yet section now keeps its buttons inside the section instead of being cut off at the edge." }],
   },
 ];
 
