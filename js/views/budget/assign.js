@@ -1,10 +1,11 @@
 // Budget screen: Auto-Assign, its preview, savings, cascade and month recap sheets.
-import { h, btn, openSheet, toast, moneyButton, btnRow, secHead } from "../../ui.js";
+import { h, btn, openSheet, toast } from "../../ui.js";
 import { fmt, monthKey, monthLabel, nextMonth, round2 } from "../../util.js";
 import { goalFor, withGoalFrom } from "../../goalhistory.js";
 import { getGoalMetrics, available, globalFree, inflowsOf } from "../../calc.js";
 import { computeMonthAssignments, applyAssignments, expiredDateGoals } from "../../mutate.js";
 import { opAutoAssign } from "../../op.js";
+import { openAllocate } from "./allocate.js";
 
 /** Auto-Assign. Date goals whose month has passed are skipped (named in the preview), not a reason to stop. */
 export function openAuto(ctx) {
@@ -38,6 +39,8 @@ function runAuto(ctx, month, carried) {
   result.skipped = skipped;
   const all = carried ? carried.map((b) => ({ ...b, assignments: [...(b.assignments || [])] })) : [];
   if (!result.assignments.length) {
+    const left = globalFree(seen, month);
+    if (!all.length && left > 0.005 && !stillUnderfunded(seen, month)) { proceedAfter(ctx, month, all); return; }
     if (!all.length) { toast(skipped.length ? `Nothing to assign. ${skipped.length} goal${skipped.length === 1 ? "'s" : "s'"} target month has passed.` : "Nothing to assign. Goals are funded, or Ready to Assign is empty."); return; }
     proceedAfter(ctx, month, all);
     return;
@@ -45,50 +48,33 @@ function runAuto(ctx, month, carried) {
   openAssignPreview(ctx, month, result, all);
 }
 
+/** Same sheet as Fund goals (tick, slide, drag), but Ready to Assign is the only source. */
+function openAutoAllocate(ctx, { title, targets, applyLabel, cancelLabel, targetHead, targetInfo, lead, onDone, onSkip }) {
+  const rta = round2(Math.max(0, globalFree(ctx.budget(), ctx.month)));
+  openAllocate({
+    title, targets, lead, applyLabel, cancelLabel, targetHead, targetInfo,
+    sources: [{ id: null, name: "Ready to Assign", amount: rta }],
+    sourceInfo: "Auto-Assign only uses Ready to Assign. Slide to keep some of it unassigned.",
+    empty: "Ready to Assign is empty.",
+    onCancel: onSkip,
+    onApply: (moves) => {
+      const amounts = {};
+      for (const m of moves) amounts[m.to] = round2((amounts[m.to] || 0) + m.amount);
+      const total = Object.values(amounts).reduce((n, v) => n + v, 0);
+      ctx.updateBudget((b) => applyAssignments(b, ctx.month, amounts), { op: opAutoAssign(total) });
+      onDone(Object.entries(amounts).map(([categoryId, amount]) => ({ categoryId, amount })));
+    },
+  });
+}
+
 function openAssignPreview(ctx, month, result, all) {
   const budget = ctx.budget();
-  const amounts = {};
-  result.assignments.forEach((a) => { amounts[a.categoryId] = a.amount; });
-  const sheet = openSheet({
-    title: `Auto-Assign · ${monthLabel(month)}`,
-    body: (host) => {
-      const paint = () => {
-        const total = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
-        const remaining = globalFree(ctx.budget(), month) - total;
-        const kids = [secHead("Suggested amounts", { info: "Tap any amount to change it before you assign." })];
-        if (result.skipped?.length) {
-          kids.push(h("p", { class: "hint", text: `Skipped ${result.skipped.map((c) => c.name).join(", ")}: the goal's target month has passed. Open the category to give it a new month.` }));
-        }
-        for (const a of result.assignments) {
-          const cat = budget.categories.find((c) => c.id === a.categoryId);
-          kids.push(h("div", { class: "line" }, h("span", { text: cat?.name || "Category" }), moneyButton(amounts[a.categoryId] || 0, (n) => {
-            amounts[a.categoryId] = round2(Math.max(0, n));
-            paint();
-          })));
-        }
-        kids.push(h("div", { class: "line" },
-          h("span", { text: "Left in Ready to Assign afterward" }),
-          h("span", { class: remaining < -0.001 ? "money neg" : "money pos", text: fmt(remaining) }),
-        ));
-        if (remaining < -0.001) kids.push(h("p", { class: "error", text: "That's more than Ready to Assign has. Lower one or more amounts." }));
-        const ok = remaining >= -0.001 && total > 0.005;
-        kids.push(h("div", { class: "row gap" },
-          btn("Cancel", { kind: "ghost", onClick: () => sheet.close() }),
-          btn("Assign", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
-            if (!ok) return;
-            const autoAmt = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
-            ctx.updateBudget((b) => applyAssignments(b, month, amounts), { op: opAutoAssign(autoAmt) });
-            sheet.close();
-            const applied = result.assignments.map((a) => ({ categoryId: a.categoryId, amount: amounts[a.categoryId] || 0 })).filter((a) => a.amount > 0.005);
-            const next = [...all];
-            if (applied.length) next.push({ month, assignments: applied });
-            proceedAfter(ctx, month, next);
-          }}),
-        ));
-        host.replaceChildren(...kids);
-      };
-      paint();
-    },
+  const targets = result.assignments.map((a) => ({ id: a.categoryId, name: budget.categories.find((c) => c.id === a.categoryId)?.name || "Category", need: a.amount }));
+  const lead = result.skipped?.length ? `Skipped ${result.skipped.map((c) => c.name).join(", ")}: the goal's target month has passed. Open the category to give it a new month.` : undefined;
+  openAutoAllocate(ctx, {
+    title: `Auto-Assign · ${monthLabel(month)}`, targets, lead, applyLabel: "Assign", targetHead: "Goals to fund",
+    targetInfo: "Each ticked goal gets what it needs this month, filling from the top. Slide a goal down to give it less.",
+    onDone: (applied) => proceedAfter(ctx, month, applied.length ? [...all, { month, assignments: applied }] : all),
   });
 }
 
@@ -111,50 +97,19 @@ function proceedAfter(ctx, month, all) {
 }
 
 function openSavings(ctx, month, all, goals, left) {
-  const amounts = {};
-  const sheet = openSheet({
+  openAutoAllocate(ctx, {
     title: "Fund savings goals too?",
-    body: (host) => {
-      const paint = () => {
-        const allocated = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
-        const after = left - allocated;
-        const kids = [h("p", { class: "lede", text: `You have ${fmt(left)} left over after funding this month's other goals. Enter how much to put toward any savings goals below — these aren't filled automatically.` })];
-        for (const g of goals) {
-          kids.push(h("div", { class: "pair" },
-            h("div", { class: "line" },
-              h("strong", { text: g.name }),
-              h("span", { class: "muted", text: `${fmt(g.current)} of ${fmt(g.target)} · needs ${fmt(g.need)}` }),
-            ),
-            moneyButton(amounts[g.id] || 0, (n) => {
-              amounts[g.id] = round2(Math.max(0, Math.min(n, g.need)));
-              paint();
-            }),
-          ));
-        }
-        kids.push(h("div", { class: "line" },
-          h("span", { text: "Left in Ready to Assign afterward" }),
-          h("span", { class: after < -0.001 ? "money neg" : "money pos", text: fmt(after) }),
-        ));
-        if (after < -0.001) kids.push(h("p", { class: "error", text: "That's more than Ready to Assign has. Lower one or more amounts." }));
-        const ok = after >= -0.001 && allocated > 0.005;
-        kids.push(h("div", { class: "row gap" },
-          btn("Skip", { kind: "ghost", onClick: () => { sheet.close(); afterSavings(ctx, month, all, left); } }),
-          btn("Assign and continue", { kind: "primary good", block: true, disabled: !ok, onClick: () => {
-            if (!ok) return;
-            const autoAmt = Object.values(amounts).reduce((s, v) => s + (Number(v) || 0), 0);
-            ctx.updateBudget((b) => applyAssignments(b, month, amounts), { op: opAutoAssign(autoAmt) });
-            sheet.close();
-            const applied = Object.entries(amounts).filter(([, n]) => n > 0.005).map(([categoryId, amount]) => ({ categoryId, amount }));
-            const next = all.map((b) => ({ ...b, assignments: [...(b.assignments || [])] }));
-            const bucket = next.find((a) => a.month === month);
-            if (applied.length && bucket) bucket.assignments.push(...applied);
-            else if (applied.length) next.push({ month, assignments: applied });
-            afterSavings(ctx, month, next, globalFree(ctx.budget(), month));
-          }}),
-        ));
-        host.replaceChildren(...kids);
-      };
-      paint();
+    targets: goals.map((g) => ({ id: g.id, name: g.name, need: g.need })),
+    lead: `You have ${fmt(left)} left over after funding this month's other goals. Savings goals aren't filled automatically.`,
+    applyLabel: "Assign and continue", cancelLabel: "Skip", targetHead: "Savings goals",
+    targetInfo: "Tick the savings goals to fund. Each gets what it still needs, filling from the top. Slide a goal down to give it less.",
+    onSkip: () => afterSavings(ctx, month, all, left),
+    onDone: (applied) => {
+      const next = all.map((b) => ({ ...b, assignments: [...(b.assignments || [])] }));
+      const bucket = next.find((a) => a.month === month);
+      if (applied.length && bucket) bucket.assignments.push(...applied);
+      else if (applied.length) next.push({ month, assignments: applied });
+      afterSavings(ctx, month, next, globalFree(ctx.budget(), month));
     },
   });
 }
@@ -210,7 +165,7 @@ function openRecap(ctx, all) {
       amount: a.amount,
     })),
   })).filter((b) => b.items.length);
-  if (!blocks.length) { toast("Assigned"); return; }
+  if (!blocks.length) { toast("Nothing was assigned"); return; }
   const grand = blocks.reduce((s, b) => s + b.items.reduce((t, i) => t + i.amount, 0), 0);
   const sheet = openSheet({
     title: "Auto-Assign: what was assigned",

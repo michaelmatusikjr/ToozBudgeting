@@ -16,7 +16,7 @@ export function allocationPlan(targets, sources, { pickT, pickS, cap = new Map()
 }
 
 /** targets: [{ id, name, need }] in fill order; sources: [{ id (null = Ready to Assign), name, amount }]. */
-export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", reorder = false, pickTargets, pickSources, keepStart, lead, empty, onApply, onReorder }) {
+export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", cancelLabel = "Cancel", onCancel, reorder = false, pickTargets, pickSources, keepStart, lead, empty, onApply, onReorder }) {
   const order = [...targets];
   const pickT = new Set(pickTargets || targets.map((t) => t.id));
   // Ready to Assign starts ticked; with nothing there, the first category that has money does, so the sheet does something.
@@ -76,7 +76,7 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
           h("div", { class: "fg-sum" },
             h("span", { text: want < 0.005 ? "Tick at least one" : round2(want - total) > 0.005 ? `${fmt(want - total)} still short` : "Covers everything ticked" }),
             h("strong", { text: fmt(total) })),
-          btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
+          btnRow({ label: cancelLabel, kind: "ghost", onClick: () => { sheet.close(); onCancel?.(); } },
             { label: total > 0.005 ? `${applyLabel} ${fmt(total)}` : applyLabel, kind: "primary", disabled: total < 0.005, onClick: () => {
               const moves = plan().moves.filter((m) => m.amount > 0.005);
               sheet.close();
