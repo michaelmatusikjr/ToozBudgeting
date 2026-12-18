@@ -13,7 +13,6 @@ import { bankRowsOf } from "./banksyncdetail.js";
 
 const BANK_FIELD = { payee: "payee", amount: "amount", date: "date", categoryId: "category", accountId: "account", note: "memo", cleared: "cleared status", pending: "pending status", bankPending: "pending status" };
 
-/** What a bank sync did to this transaction, from the row the sync saved: "Added from your bank", "Updated: amount, date". */
 function bankWhat(ev, ids, first, linked) {
   const row = bankRowsOf(ev)?.bankRows.find((r) => ids.includes(r.id));
   // Syncs logged before rows were kept have no detail: say the likeliest result rather than just "Bank sync".
