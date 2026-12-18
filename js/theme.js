@@ -238,11 +238,20 @@ function enforceContrast(root) {
   for (const p of PROPS) if (fixed[p] && fixed[p] !== vars[p].toLowerCase()) root.style.setProperty(p, fixed[p]);
 }
 
+let fadeTimer = 0; // fades colors after the first paint, matching iOS's status bar
+function fadeIn(root) {
+  if (!root.dataset.theme) return;
+  root.classList.add("theme-fade");
+  clearTimeout(fadeTimer);
+  fadeTimer = setTimeout(() => root.classList.remove("theme-fade"), 500);
+}
+
 /** Paint one concrete theme (standard, paper, ink, dusk or custom). */
 export function paintTheme(name, custom) {
   const root = document.documentElement;
   let key = resolveTheme(name);
   if (key === "system") key = prefersDark() ? "ink" : "standard";
+  fadeIn(root);
   clearProps(root);
   if (key === "custom") {
     const d = deriveCustom(custom || {});

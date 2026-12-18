@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.5",
+    slides: [{ title: "Themes fade in", body: "When you switch themes the whole page now fades to the new colors together, so the header and the iPhone status bar change at about the same time." }],
+  },
+  {
     version: "1.56.4",
     slides: [{ title: "Scrolling fixes", body: "Settings tabs no longer scroll past their last item, and the page no longer gets stuck unable to scroll after a sheet closes." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.55.2",
     slides: [{ title: "Swipe buttons fit in Not cleared yet", body: "Swiping a row in the Not cleared yet section now keeps its buttons inside the section instead of being cut off at the edge." }],
-  },
-  {
-    version: "1.55.0",
-    slides: [{ title: "Balances round to the cent", body: "Account balances, category available and Ready to Assign are now rounded to the cent, so tiny leftover fractions can no longer show up." }],
   },
 ];
 
