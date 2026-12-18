@@ -16,6 +16,7 @@ import { peekInvite } from "./auth.js";
 import { authSession, signInGoogle, signInRedirect, redeemCode, signOut, meView, updateMe, listMembers, listHouseholdLog, createInvite, revokeInvite, updateMember, removeMember, renameHousehold, signInStart, inviteInfo, listBudgetAccess, setBudgetAccess, isDbLimit, dbLimitError } from "./auth.js";
 import { push, pull } from "./sync.js";
 import { listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
+import { pushPrefs } from "./pushprefs.js";
 import { pushKey, pushStatus, pushSubscribe, pushUnsubscribe, pushTest } from "./notify.js";
 import { authConfig, health } from "./routes/config.js";
 import { exchange, linkEvent, linkStatus, linkToken, listItems, pendingLink, removeItem, repaired } from "./routes/link.js";
@@ -87,6 +88,7 @@ export function makeHandler({ fetchImpl } = {}) {
       else if (path === "/push/status" && m === "POST") out = await pushStatus(env, req, s);
       else if (path === "/push/subscribe" && m === "POST") out = await pushSubscribe(env, req, s);
       else if (path === "/push/unsubscribe" && m === "POST") out = await pushUnsubscribe(env, req, s);
+      else if (path === "/push/prefs" && m === "POST") out = await pushPrefs(env, req, s);
       else if (path === "/push/test" && m === "POST") out = await pushTest(env, s, env.PUSH_FETCH);
       else throw new HttpError(404, "Not found");
       return json(out, 200, cors);

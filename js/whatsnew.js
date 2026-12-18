@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.0",
+    slides: [{ title: "Choose which budgets send bank alerts", body: "In Settings › Notifications, tap Pause or choose budgets. You can pause bank alerts for a while, or turn them off for a budget. Those transactions still show in the bell under Transactions; they just don't buzz your phone." }],
+  },
+  {
     version: "1.55.3",
     slides: [{ title: "Even gaps on swipe buttons", body: "When you swipe a transaction, the gap at the edge, between the buttons and next to the row is now the same, in both directions and in the Not cleared yet section." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.6",
     slides: [{ title: "Hidden-amounts banner scrolls away", body: "The hide-amounts banner is now part of the page, so the header and sidebar no longer slide under it when you scroll." }],
-  },
-  {
-    version: "1.54.5",
-    slides: [{ title: "Hidden amounts line up", body: "In hide-amounts mode the blurred Assigned amounts now sit right where the real numbers were." }],
   },
 ];
 

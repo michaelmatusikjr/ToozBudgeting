@@ -6,6 +6,7 @@ import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from ".
 import { canManageBudgetAccess, downloadActivityCsv } from "../../account.js";
 import { openManageAccess } from "../access.js";
 import { openActivity } from "../activity.js";
+import { openPushPrefs } from "./pushprefs.js";
 import { formatTime } from "../../time.js";
 
 export function line(label, action, onClick, kind = "quiet") {
@@ -259,6 +260,7 @@ export async function bankPushControl(ctx) {
     ),
   );
   if (st.kind === "on") {
+    wrap.append(btn("Pause or choose budgets", { block: true, kind: "ghost", onClick: () => openPushPrefs(ctx) }));
     wrap.append(btn("Send a test notification", { block: true, kind: "ghost", onClick: async () => {
       const r = await testBankPush();
       toast(r.ok ? "Sent. It should arrive in a few seconds." : (r.message || "No devices got it. Turn notifications off and on again."));

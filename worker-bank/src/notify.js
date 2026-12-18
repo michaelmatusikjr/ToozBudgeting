@@ -9,6 +9,7 @@
 import { HttpError, now, readJson } from "./http.js";
 import { b64urlDecode } from "./b64.js";
 import { importVapidKeys, sendPush } from "./webpush.js";
+import { householdPrefs, wantsPush } from "./pushprefs.js";
 
 const PUSH_HOSTS = ["fcm.googleapis.com", "updates.push.services.mozilla.com"];
 const PUSH_SUFFIXES = [".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com"];
@@ -195,10 +196,11 @@ export async function notifyNewTransactions(env, itemRow, payload, { accountInde
           AND EXISTS (SELECT 1 FROM sessions x WHERE x.user_id = p.user_id AND x.household_id = p.household_id AND x.expires_at > ?)`)
       .bind(hid, now()).all()).results || [];
     if (!subs.length) return { sent: 0 };
+    const prefs = await householdPrefs(env, hid);
     const needsAccess = subs.some((s) => s.role !== "owner");
     const access = new Map();
     let index = { mapped: new Map() };
-    if (needsAccess) {
+    if (needsAccess || prefs.size) {
       for (const r of (await env.DB.prepare("SELECT user_id, budget_id, role FROM budget_access WHERE household_id = ?").bind(hid).all()).results || []) {
         if (!access.has(r.user_id)) access.set(r.user_id, {});
         access.get(r.user_id)[r.budget_id] = r.role;
@@ -209,7 +211,10 @@ export async function notifyNewTransactions(env, itemRow, payload, { accountInde
     txs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
     const pairs = [];
     for (const sub of subs) {
-      const mine = txs.filter((t) => maySee(sub, access.get(sub.user_id), [...(index.mapped.get(t.account_id) || [])]));
+      const mine = txs.filter((t) => {
+        const budgets = [...(index.mapped.get(t.account_id) || [])];
+        return maySee(sub, access.get(sub.user_id), budgets) && wantsPush(prefs.get(sub.user_id), budgets, now());
+      });
       if (!mine.length) continue;
       const shown = mine.length > PER_SYNC ? mine.slice(0, PER_SYNC - 1) : mine;
       for (const t of shown) pairs.push([sub, txMessage(t, payload.accounts, env)]);
