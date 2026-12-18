@@ -4,6 +4,7 @@ const KEEP = 100; // newest kept
 const KEEP_READ_MS = 30 * 864e5;
 
 let items = [];
+let loaded = false; // the bell waits for this so its count never flashes the alerts alone
 let onChange = () => {};
 
 function openDb() {
@@ -36,6 +37,7 @@ async function update(fn) {
 
 export const inboxItems = () => items;
 export const unreadItems = () => items.filter((i) => !i.read);
+export const inboxLoaded = () => loaded;
 export const unreadCount = () => unreadItems().length;
 export const setInboxListener = (fn) => { onChange = fn; };
 
@@ -57,8 +59,10 @@ export async function addImported(entries) {
 /** Load from storage; calls the listener when something changed. */
 export async function refreshInbox() {
   const before = JSON.stringify(items);
-  try { await update((l) => pruneInbox(l)); } catch { return; }
-  if (JSON.stringify(items) !== before) onChange();
+  const first = !loaded;
+  try { await update((l) => pruneInbox(l)); } catch { /* count without the inbox */ }
+  loaded = true;
+  if (first || JSON.stringify(items) !== before) onChange();
 }
 
 /** ids: array of inbox ids, or "all". */

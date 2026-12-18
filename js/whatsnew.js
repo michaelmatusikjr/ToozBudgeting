@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.24",
+    slides: [{ title: "Bell count", body: "The bell waits until everything is counted before showing its number, so it no longer flashes a smaller count first." }],
+  },
+  {
     version: "1.56.23",
     slides: [{ title: "Bell payee names", body: "Bell transactions show the payee name you use in the app (after merges), not the name the bank sent." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.14",
     slides: [{ title: "Bell transactions", body: "New bank transactions the app imports now always show in the bell's Transactions tab, even when a phone notice never arrived." }],
-  },
-  {
-    version: "1.56.15",
-    slides: [{ title: "Bank sync history", body: "A transaction's history now says what the bank sync did (added it, or which fields it updated) without repeating the device and source." }],
   },
 ];
 

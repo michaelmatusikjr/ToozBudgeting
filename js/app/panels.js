@@ -8,7 +8,7 @@ import { openOverrun } from "../views/budget/overrun.js";
 import { openWrongAccount } from "../views/transactions/wrongacct.js";
 import { ctx } from "../app.js";
 import { renderInboxTab, openBankTx } from "./inboxpanel.js";
-import { unreadCount } from "../inbox.js";
+import { unreadCount, inboxLoaded } from "../inbox.js";
 
 export function flushPendingTxApprove() {
   const id = ctx.ui.pendingTxApprove;
@@ -28,7 +28,7 @@ export function flushPendingOverrun() {
 }
 
 export function makeBell(ctx, notes) {
-  const n = notes.length + unreadCount();
+  const n = inboxLoaded() ? notes.length + unreadCount() : 0; // no count until the inbox has loaded
   return h("button", {
     class: n ? "hdr-bell has" : "hdr-bell",
     type: "button",
