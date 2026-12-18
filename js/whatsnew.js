@@ -10,6 +10,10 @@ import { deviceGet, deviceSet } from "./store.js";
 const RELEASES = [
   {
     version: "1.56.1",
+    slides: [{ title: "Bank alert choices always visible", body: "Settings › Notifications now always shows Pause or choose budgets, even before bank notifications are turned on for this device." }],
+  },
+  {
+    version: "1.56.1",
     slides: [{ title: "Simpler roles", body: "People are now Account owner, Budget owner or Spender. The old Member and View only roles are gone; anyone who had Member is a Budget owner." }],
   },
   {
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.8",
     slides: [{ title: "No extra header space when amounts are hidden", body: "On a phone, the hide-amounts banner now covers the top edge, so the header no longer adds its own extra space." }],
-  },
-  {
-    version: "1.54.7",
-    slides: [{ title: "Hidden-amounts banner stays on top", body: "The hide-amounts banner now stays at the top while you scroll, and the header and sidebar sit just below it." }],
   },
 ];
 
