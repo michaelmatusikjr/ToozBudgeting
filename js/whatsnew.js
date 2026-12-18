@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.7",
+    slides: [{ title: "Quicker theme fade", body: "The theme fade is now as short as the iPhone's own status bar fade (about a tenth of a second), so the header and status bar change together." }],
+  },
+  {
     version: "1.56.6",
     slides: [{ title: "Header and status bar fade closer together", body: "On a theme switch the header now fades a moment later, so it lines up better with the iPhone status bar." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.55.3",
     slides: [{ title: "Even gaps on swipe buttons", body: "When you swipe a transaction, the gap at the edge, between the buttons and next to the row is now the same, in both directions and in the Not cleared yet section." }],
-  },
-  {
-    version: "1.55.3",
-    slides: [{ title: "Tidier Activity", body: "An auto-assign entry now shows its total once, says \"From Ready to Assign\" once, and its amounts no longer wrap. Switching people in Activity no longer blanks the whole screen." }],
   },
 ];
 
