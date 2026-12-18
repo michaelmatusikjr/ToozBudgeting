@@ -24,20 +24,20 @@ export function openBankSync(ctx, ev, line) {
   openSheet({
     title: "🏦 Bank sync",
     body: (host) => {
-      host.append(h("p", { class: "lede", text: line }));
+      host.append(h("p", { class: "lede bs-lede", text: line }));
       host.append(h("p", { class: "hint", text: Object.entries(KIND).filter(([k]) => counts[k]).map(([k, [, w]]) => `${counts[k]} ${w.toLowerCase()}`).join(" · ") }));
-      const list = h("div", { class: "act-list" });
+      const list = h("div", { class: "bs-list" });
       for (const r of bankRows) {
         const [emoji, word] = KIND[r.k] || KIND.updated;
         const what = r.t === "transaction" ? "" : ` ${r.t}`;
         const sub = [word + what, r.d ? friendlyDate(r.d) : "", r.acc ? n.account(r.acc) : "", r.cat ? n.category(r.cat) : "",
           r.k === "updated" && r.f?.length ? `changed ${r.f.map((f) => FIELD[f] || f).join(", ")}` : ""].filter(Boolean).join(" · ");
-        list.append(h("div", { class: "act-row line" },
-          h("span", { class: "act-emoji", text: emoji }),
-          h("span", { class: "act-text" },
-            h("span", { class: "act-line", plain: r.p || "Transaction" }),
-            h("span", { class: "act-budget", plain: sub })),
-          r.amt != null ? h("span", { class: "money", text: fmt(r.amt) }) : null));
+        list.append(h("div", { class: "bs-row" },
+          h("span", { class: "bs-ico", text: emoji }),
+          h("span", { class: "bs-text" },
+            h("span", { class: "bs-payee", plain: r.p || "Transaction" }),
+            h("span", { class: "bs-sub", plain: sub })),
+          r.amt != null ? h("span", { class: "bs-amt", text: fmt(r.amt) }) : null));
       }
       host.append(list);
       if (bankMore) host.append(h("p", { class: "hint", text: `…and ${bankMore} more not listed.` }));

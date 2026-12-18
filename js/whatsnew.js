@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.13",
+    slides: [{ title: "Bank sync details", body: "The bank sync details sheet now has evenly sized text and rows that wrap cleanly instead of getting cut off." }],
+  },
+  {
     version: "1.56.12",
     slides: [{ title: "Theme fade timing", body: "The screen waits a hundredth of a second before fading when you switch themes." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.4",
     slides: [{ title: "Scrolling fixes", body: "Settings tabs no longer scroll past their last item, and the page no longer gets stuck unable to scroll after a sheet closes." }],
-  },
-  {
-    version: "1.56.3",
-    slides: [{ title: "No more fade at the top", body: "On newer iPhones the top of the app no longer blurs behind the clock. The status bar now takes the color of your theme's header. Remove the app from the Home Screen and add it again once to see it." }],
   },
 ];
 

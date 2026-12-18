@@ -450,3 +450,13 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .act-busy { opacity: .45; pointer-events: none; transition: opacity .15s; }
 .act-list { animation: act-in .18s ease-out; }
 @keyframes act-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- bank sync details sheet ---------- */
+.bs-list { display: flex; flex-direction: column; margin-top: 10px; }
+.bs-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bs-ico { flex: none; width: 1.4em; text-align: center; font-size: 15px; line-height: 20px; }
+.bs-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bs-payee { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.bs-sub { font-size: 12px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.bs-amt { flex: none; font-size: 15px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 20px; }
+.bs-lede { font-size: 14px; color: var(--muted); }
