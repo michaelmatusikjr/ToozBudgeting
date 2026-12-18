@@ -238,7 +238,7 @@ function enforceContrast(root) {
   for (const p of PROPS) if (fixed[p] && fixed[p] !== vars[p].toLowerCase()) root.style.setProperty(p, fixed[p]);
 }
 
-let fadeTimer = 0; // fades colors after the first paint, matching iOS's status bar
+let fadeTimer = 0;
 function fadeIn(root) {
   if (!root.dataset.theme) return;
   root.classList.add("theme-fade");
