@@ -53,7 +53,7 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
           }
           if (pickT.has(t.id)) left = round2(left - got);
         }
-        // Sources: keeping less than what the targets leave untouched changes nothing, so the slider starts there.
+        // Sources: the track spans the whole balance; keeping less than the targets leave untouched changes nothing, so the thumb stops there.
         const need = order.filter((t) => pickT.has(t.id)).reduce((n, t) => n + Math.min(t.need, cap.has(t.id) ? cap.get(t.id) : t.need), 0);
         let above = 0;
         for (const s of sources) {
@@ -65,7 +65,7 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
           const min = round2(Math.max(0, s.amount - Math.max(0, need - above)));
           if (L.slider) {
             const kept = Math.max(keep.get(k) || 0, min);
-            if (active !== L.slider) { L.slider.min = String(Math.floor(min)); L.slider.value = String(kept); L.slider.disabled = min >= s.amount - 0.005; }
+            if (active !== L.slider) { L.slider.min = "0"; L.slider.value = String(kept); L.slider.disabled = min >= s.amount - 0.005; }
             L.slider.setAttribute("aria-valuetext", `${fmt(kept)} of ${fmt(s.amount)}`);
             L.val.textContent = fmt(kept);
           }
