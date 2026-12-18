@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.17",
+    slides: [{ title: "Bank sync history", body: "Older bank sync entries in a transaction's history now say whether the sync added it or linked it to your entry." }],
+  },
+  {
     version: "1.56.16",
     slides: [{ title: "Settings scrolls from budget rows", body: "You can now start a scroll on a budget row in Settings, not just on the background." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.8",
     slides: [{ title: "Theme fade that shows", body: "Switching themes now crossfades the whole screen, so the fade is visible and lines up with the iPhone status bar. It stays off if Reduce Motion is on." }],
-  },
-  {
-    version: "1.56.7",
-    slides: [{ title: "Quicker theme fade", body: "The theme fade is now as short as the iPhone's own status bar fade (about a tenth of a second), so the header and status bar change together." }],
   },
 ];
 
