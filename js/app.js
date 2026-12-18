@@ -1,4 +1,5 @@
 // App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
+import { installUnlock } from "./app/unlock.js";
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, monthLabel, monthLabelShort } from "./util.js";
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
 import { h, art, clear, toast, closeAllModals, btn } from "./ui.js";
@@ -217,9 +218,7 @@ function renderWhenFree() {
 
 let lastPaintedNav = null;
 let lastTap = null;
-// A sheet removed by anything other than its own close would leave the page locked (no scrolling); unlock when none is open.
-const unlockIfNoSheet = () => { if (document.body.classList.contains("modal-open") && !document.querySelector(".scrim")) document.body.classList.remove("modal-open"); };
-document.addEventListener("pointerdown", unlockIfNoSheet, true);
+installUnlock();
 document.addEventListener("pointerdown", (e) => { lastTap = e.target instanceof Element ? e.target : null; }, true);
 async function paint() {
   try {
