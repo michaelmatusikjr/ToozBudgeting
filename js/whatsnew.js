@@ -9,7 +9,7 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
-    version: "1.56.22",
+    version: "1.57.1",
     slides: [{ title: "Keep slider spans the balance", body: "In Fund goals and Auto-Assign, the Ready to Assign (or category) keep slider now spans the whole balance, so its thumb moves when you slide the goals above it." }],
   },
   {
