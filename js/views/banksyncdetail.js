@@ -16,6 +16,25 @@ export function bankRowsOf(ev) {
   return Array.isArray(a?.bankRows) && a.bankRows.length ? a : null;
 }
 
+/** [label, old, new] per changed field; pending/cleared collapse into one Status line (Pending → Cleared). */
+export function changeLines(r, n) {
+  const c = new Map((r.c || []).map(([f, a, b]) => [f, [a, b]]));
+  const out = [];
+  const show = (f, v) => v == null || v === "" ? "—" : f === "amount" ? fmt(v) : f === "date" ? friendlyDate(v) : f === "categoryId" ? n.category(v) : f === "accountId" ? n.account(v) : String(v);
+  for (const [f, [a, b]] of c) {
+    if (["cleared", "pending", "bankPending"].includes(f)) continue;
+    out.push([`${FIELD[f] || f} updated`, show(f, a), show(f, b)]);
+  }
+  const st = ["pending", "bankPending", "cleared"].filter((f) => c.has(f));
+  if (st.length) {
+    const pend = c.get("pending") || c.get("bankPending"), clr = c.get("cleared");
+    const from = pend ? (pend[0] ? "Pending" : "Posted") : clr?.[0] ? "Cleared" : "Uncleared";
+    const to = clr ? (clr[1] ? "Cleared" : "Uncleared") : pend[1] ? "Pending" : "Posted";
+    if (from !== to) out.push(["status updated", from, to]);
+  }
+  return out;
+}
+
 export function openBankSync(ctx, ev) {
   const { bankRows, bankMore } = bankRowsOf(ev);
   const budget = (ctx.state?.budgets || []).find((b) => b.id === ev.budgetId) || ctx.budget();
@@ -32,12 +51,14 @@ export function openBankSync(ctx, ev) {
         const [emoji, word] = KIND[r.k] || KIND.updated;
         const what = r.t === "transaction" ? "" : ` ${r.t}`;
         const sub = [word + what, r.d ? friendlyDate(r.d) : "", r.acc ? n.account(r.acc) : "", r.cat ? n.category(r.cat) : "",
-          r.k === "updated" && r.f?.length ? `changed ${r.f.map((f) => FIELD[f] || f).join(", ")}` : ""].filter(Boolean).join(" · ");
+          r.k === "updated" && r.f?.length && !r.c?.length ? `changed ${r.f.map((f) => FIELD[f] || f).join(", ")}` : ""].filter(Boolean).join(" · ");
         list.append(h("div", { class: "bs-row" },
           h("span", { class: "bs-ico", text: emoji }),
           h("span", { class: "bs-text" },
             h("span", { class: "bs-payee", plain: r.p || "Transaction" }),
-            h("span", { class: "bs-sub", plain: sub })),
+            h("span", { class: "bs-sub", plain: sub }),
+            ...changeLines(r, n).map(([label, a, b]) => h("span", { class: "bs-chg" },
+              h("span", { class: "bs-chg-l", text: `${label}:` }), h("span", { class: "bs-pill old", plain: a }), "→", h("span", { class: "bs-pill new", plain: b })))),
           r.amt != null ? h("span", { class: "bs-amt", text: fmt(r.amt) }) : null));
       }
       host.append(list);

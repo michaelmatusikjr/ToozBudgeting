@@ -288,3 +288,9 @@ test("editing several payees reads Edited N payees: original names, old shown na
   assert.deepEqual(out[0].before, { names: ["A1", "B1"], shownAs: ["Reformed"] });
   assert.deepEqual(out[0].after, { shownAs: ["RBCM"] });
 });
+
+test("bank rows keep each changed field's old and new value", async () => {
+  const { bankRows } = await import("../src/activity-bank.js");
+  const p = { targetKind: "transaction", targetId: "t1", action: "transaction-edited", before: { date: "2026-12-10", pending: true }, after: { date: "2026-12-11", pending: false } };
+  assert.deepEqual(bankRows([p]).bankRows[0].c, [["date", "2026-12-10", "2026-12-11"], ["pending", true, false]]);
+});

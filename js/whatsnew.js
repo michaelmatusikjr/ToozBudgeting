@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.18",
+    slides: [{ title: "Bank sync changes", body: "The bank sync details sheet now shows each change on its own line with the old and new value in pills, like Pending → Cleared or a date change." }],
+  },
+  {
     version: "1.56.17",
     slides: [{ title: "Bank sync history", body: "Older bank sync entries in a transaction's history now say whether the sync added it or linked it to your entry." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.9",
     slides: [{ title: "Theme follows the status bar", body: "On a theme switch the screen now waits a moment before fading, so the iPhone status bar changes first and the page follows." }],
-  },
-  {
-    version: "1.56.8",
-    slides: [{ title: "Theme fade that shows", body: "Switching themes now crossfades the whole screen, so the fade is visible and lines up with the iPhone status bar. It stays off if Reduce Motion is on." }],
   },
 ];
 
