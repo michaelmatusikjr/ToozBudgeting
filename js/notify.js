@@ -192,6 +192,17 @@ export function collectReminders(budget, month) {
       url: "./#transactions",
     });
   }
+  for (const tx of budget.transactions || []) {
+    if (!tx.placeholder || !tx.placeholderAt || daysSince(tx.placeholderAt) < 3) continue;
+    const cardSide = (budget.creditCards || []).some((c) => c.id === tx.accountId);
+    push({
+      id: `payment:${tx.id}`, kind: "payment", icon: "⛓️‍💥", tag: "Credit Cards",
+      title: `${fmt(Math.abs(tx.amount))} payment on ${dateLabel(tx.date)} — the bank hasn't confirmed it`,
+      body: `The ${cardSide ? "card" : "bank"} side is a placeholder from ${daysSince(tx.placeholderAt)} days ago. Check that the payment went through, or delete the placeholder.`,
+      action: { label: "Review it", color: "primary" },
+      url: "./#transactions",
+    });
+  }
   const mk = month || monthKey();
   for (const m of mk < monthKey() ? [] : ccMismatches(budget, mk)) {
     push({

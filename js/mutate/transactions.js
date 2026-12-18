@@ -20,8 +20,8 @@ function paymentSide(budget, tx) {
   return null;
 }
 
-/** Create the missing side of a payment when its other account is known. Leaves unknown ones broken. */
-function ensurePaymentPartner(budget, txs, txId, reuse) {
+/** Create the missing side of a payment (a placeholder if it came from the bank). Unknown accounts stay broken. */
+export function ensurePaymentPartner(budget, txs, txId, reuse) {
   txs = scan(budget, txs);
   const tx = txs.find((t) => t.id === txId);
   if (!tx || tx.type !== "payment" || tx.paymentLinkStatus === "linked") return txs;
@@ -41,6 +41,7 @@ function ensurePaymentPartner(budget, txs, txId, reuse) {
     id: uid(), date: tx.date, payee: tx.payee, originalPayee: tx.originalPayee, note: tx.note || "",
     type: "payment", amount, reconciled: false, cleared: !!tx.cleared,
     paymentLinkStatus: "linked", paymentLinkId: tx.id,
+    ...(String(tx.id).startsWith("plaid-") ? { placeholder: true, placeholderAt: todayKey(), cleared: false } : {}),
     ...(info.side === "bank"
       ? { accountId: info.cardId, paymentFromAccountId: info.bankId }
       : { accountId: info.bankId, categoryId: pay.id }),
@@ -159,7 +160,7 @@ export function deleteTransactions(budget, ids, { withPaymentPartner = true } = 
       const partner = (budget.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id);
       if (partner && !isLocked(budget, partner)) remove.add(partner.id);
     }
-    if (withPaymentPartner && tx.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) {
+    if (withPaymentPartner && !tx.placeholder && tx.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) {
       const partner = (budget.transactions || []).find((t) => t.id === tx.paymentLinkId && t.type === "payment");
       if (partner && !isLocked(budget, partner)) remove.add(partner.id);
     }

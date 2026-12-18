@@ -154,7 +154,7 @@ function findManualMatch(budget, accountId, t, claimed) {
     if (Math.abs(Math.abs(Number(tx.amount)) - amt) > 0.005) continue;
     if (plaidSign(budget, tx) !== dir) continue;
     const gap = dateDiffDays(tx.date, t.date);
-    if (gap > 3) continue;
+    if (gap > (tx.placeholder ? 5 : 3)) continue;
     if (!best || gap < best.gap) best = { tx, gap };
   }
   return best?.tx || null;
@@ -247,7 +247,7 @@ const bankFields = (t) => () => ({
 });
 const mergeFields = (b, tx, t) => {
   const note = mergeNote(b, tx, { name: payeeFromPlaid(t), amount: t.amount, date: t.date, pending: t.pending, plaidAccountId: t.account_id });
-  return () => ({ ...bankFields(t)(), ...note });
+  return () => ({ ...bankFields(t)(), ...note, placeholder: undefined, placeholderAt: undefined });
 };
 
 /** Build the addTransaction form for one Plaid transaction. */

@@ -5,10 +5,13 @@ import { displayName, isAccountPayee } from "../../payees.js";
 import { needsApproval } from "../../notify.js";
 import { budgetSnapshot } from "../../calc.js";
 import { openTx } from "./edit.js";
+import { openAskAccount } from "./askaccount.js";
 
 export function openMissingSide(ctx, tx) {
   const budget = ctx.budget();
   const card = isCard(budget, tx.accountId);
+  if (tx.placeholder) { ctx.go("transactions"); return; }
+  if (card && !tx.paymentFromAccountId && String(tx.id).startsWith("plaid-")) { openAskAccount(ctx, tx); return; }
   if (card) {
     const from = tx.paymentFromAccountId || budget.accounts.find((a) => !a.archived)?.id;
     const pay = ccPayCat(budget, tx.accountId);

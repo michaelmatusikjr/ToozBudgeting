@@ -369,7 +369,7 @@ function txRow(ctx, tx, selected) {
   const hasPayee = !!(payee && payee !== "—");
   const title = hasPayee ? payee : (acct?.name || payee);
   const marks = [];
-  if (tx.bankPending && !locked) marks.push(h("span", { class: "tx-pend", title: "Pending at the bank" }, art("pending", { label: "Pending at the bank" })));
+  if ((tx.bankPending || tx.placeholder) && !locked) marks.push(h("span", { class: "tx-pend", title: "Pending at the bank" }, art("pending", { label: "Pending at the bank" })));
   else if (!cleared) marks.push(h("span", { class: "tx-unclr-dot", title: "Uncleared", "aria-label": "Uncleared" }));
   if (hasNote) marks.push(h("span", { class: "tx-mark", title: "Has a note", "aria-label": "Has a note", text: "📝" }));
   if (isSplit) marks.push(h("span", { class: "tx-mark", title: "Split", "aria-label": "Split", text: "🔀" }));
@@ -446,7 +446,8 @@ function txPill(ctx, tx, flags) {
     } else {
       label = cat?.name || "Payment";
     }
-    return h("span", { class: "tx-pill payment" },
+    if (tx.placeholder) label = `${label} · waiting for bank`;
+    return h("span", { class: "tx-pill payment" + (tx.placeholder ? " placeholder" : "") },
       linkIcon ? h("span", { class: "tx-link-ico", title: tx.paymentLinkStatus === "linked" ? "Matched" : "Waiting for match", text: linkIcon }) : null,
       h("span", { text: label }),
     );

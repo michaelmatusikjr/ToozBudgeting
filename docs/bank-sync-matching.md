@@ -31,3 +31,6 @@ Mickey: pending and uncleared are one idea; no phone notices for pending.
 
 ## Dec 17: bank sync rows in Activity (app 1.53.0, Worker 2.5.6)
 A bank-source activity event now stores `after = {bankRows, bankMore}` (worker-bank/src/activity-bank.js, max 200 rows, one per record: added / updated(linked) / removed). Tapping it opens js/views/banksyncdetail.js. Older syncs have no rows and open the old detail. No migration.
+
+## Dec 18: placeholder for a missing card-payment side (app 1.57.0)
+A card payment that arrives from the bank (`plaid-` id) gets the other side made at once (`ensurePaymentPartner`) with `placeholder: true`, `placeholderAt`, uncleared. The bank's own record merges into it as a typed-in exact match (5 days for placeholders; exact amount only, Mickey) and `mergeFields` drops the flag. Unknown bank account on a card payment: the bell's unmatched alert opens `askaccount.js`. Deleting a placeholder leaves the real side unmatched. A placeholder older than 3 days raises the alert again.
