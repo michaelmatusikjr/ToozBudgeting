@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.2",
+    slides: [{ title: "Cards in lists", body: "Transactions, Activity history and bank sync details now show each item in its own card, and day headers are solid pills so they stand apart from the rows." }],
+  },
+  {
     version: "1.57.1",
     slides: [{ title: "Keep slider spans the balance", body: "In Fund goals and Auto-Assign, the Ready to Assign (or category) keep slider now spans the whole balance, so its thumb moves when you slide the goals above it." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.19",
     slides: [{ title: "Bank sync new payees", body: "A bank-added transaction that also created a payee now shows a New payee tag instead of a separate Added payee row." }],
-  },
-  {
-    version: "1.56.18",
-    slides: [{ title: "Bank sync changes", body: "The bank sync details sheet now shows each change on its own line with the old and new value in pills, like Pending → Cleared or a date change." }],
   },
 ];
 

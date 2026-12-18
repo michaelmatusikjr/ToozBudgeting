@@ -19,7 +19,10 @@
 .tx-list.by-day > .tx { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "payee amt" "bot bot" "det det"; }
 .tx-list.by-day > .tx > .tx-date { display: none; }
 .tx-list.by-day > .tx.selecting { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "chk payee amt" "chk bot bot" "chk det det"; }
-.tx-day { position: sticky; top: var(--top-h, 56px); z-index: 4; display: flex; justify-content: space-between; padding: 6px 10px; background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--line); }
+.tx-day { position: sticky; top: var(--top-h, 56px); z-index: 4; display: flex; justify-content: space-between; align-items: center; margin: 12px 0 6px; padding: 5px 12px; background: var(--accent); color: var(--accent-ink, #fff); border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.tx-list.by-day > .tx, .act-list > .act-row, .bs-list > .bs-row { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--card-shadow); margin-bottom: 6px; padding: 10px 12px; }
+.tx-list.by-day > .tx.sel { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-color: var(--accent); }
+.act-list { gap: 6px; }
 .tx-day-net { font-variant-numeric: tabular-nums; font-weight: 600; }
 .tx-list > .tx.tx-tie { box-shadow: inset 3px 0 0 var(--navy-ink, var(--accent)); padding-left: 12px; }
 .tx-list > .tx.tx-tie-top { border-bottom-style: dashed; margin-bottom: 0; }
