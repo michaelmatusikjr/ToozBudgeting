@@ -1,7 +1,7 @@
 // Household accounts: me, members, invites, the household log and per-budget access.
 import { randomToken } from "../crypto.js";
 import { HttpError, now, readJson } from "../http.js";
-import { BUDGET_ROLES, can, budgetRole, householdRole } from "../roles.js";
+import { normalizeBudgetRole, can, budgetRole, householdRole } from "../roles.js";
 import { INVITE_DAYS, lc } from "./google.js";
 import { requireAction } from "./signin.js";
 import { createLinkInvite } from "./links.js";
@@ -81,7 +81,7 @@ export async function listMembers(env, session) {
   // Budget roles only for owners: a member mustn't learn which budgets exist beyond their own.
   const manage = can(session.member, "household.manage");
   const access = manage ? (await env.DB.prepare("SELECT user_id, budget_id, role FROM budget_access WHERE household_id = ?").bind(session.householdId).all()).results || [] : [];
-  const rolesOf = (userId) => Object.fromEntries(access.filter((a) => a.user_id === userId).map((a) => [a.budget_id, a.role]));
+  const rolesOf = (userId) => Object.fromEntries(access.filter((a) => a.user_id === userId && normalizeBudgetRole(a.role)).map((a) => [a.budget_id, normalizeBudgetRole(a.role)]));
   const out = { members: members.map((m) => memberView(m, manage ? rolesOf(m.user_id) : undefined)), invites: [] };
   if (manage) {
     const inv = (await env.DB.prepare("SELECT * FROM invites WHERE household_id = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ? AND (kind IS NULL OR kind = 'link') ORDER BY created_at")
@@ -140,8 +140,8 @@ export function parseBudgetRoles(raw, { loose = false } = {}) {
   const out = {};
   for (const [id, role] of Object.entries(s)) {
     if (role == null || role === "" || role === "none") continue;
-    const r = String(role) === "view only" ? "viewer" : String(role);
-    if (!BUDGET_ROLES.includes(r)) throw new HttpError(400, "Budget role must be owner, member, spender, or view only");
+    const r = normalizeBudgetRole(String(role));
+    if (!r) throw new HttpError(400, "Budget role must be owner or spender");
     out[String(id)] = r;
   }
   return out;
@@ -266,7 +266,7 @@ export async function listBudgetAccess(env, session, budgetId) {
     .bind(session.householdId).all()).results || [];
   const rows = (await env.DB.prepare("SELECT user_id, role FROM budget_access WHERE household_id = ? AND budget_id = ?")
     .bind(session.householdId, budget.id).all()).results || [];
-  const map = Object.fromEntries(rows.map((r) => [r.user_id, r.role]));
+  const map = Object.fromEntries(rows.map((r) => [r.user_id, normalizeBudgetRole(r.role)]));
   return {
     budget: { id: budget.id, name: budget.name },
     members: members.map((m) => {
@@ -301,9 +301,8 @@ export async function setBudgetAccess(env, req, session, budgetId) {
     const person = byId[userId];
     if (!person) throw new HttpError(404, "That person isn’t in the household");
     if (person.locked) continue;
-    const next = (raw == null || raw === "" || raw === "none") ? null
-      : (String(raw) === "view only" ? "viewer" : String(raw));
-    if (next != null && !BUDGET_ROLES.includes(next)) throw new HttpError(400, "Budget role must be owner, member, spender, view only, or no access");
+    const next = (raw == null || raw === "" || raw === "none") ? null : normalizeBudgetRole(String(raw));
+    if (raw != null && raw !== "" && raw !== "none" && !next) throw new HttpError(400, "Budget role must be owner, spender, or no access");
     if ((person.role || null) === next) continue;
     changed.push({ userId, before: person.role, after: next });
     if (next == null) {

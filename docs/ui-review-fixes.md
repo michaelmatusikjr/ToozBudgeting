@@ -52,3 +52,5 @@ Dec 14, 1.24.6: picked transactions get an accent tint and outline on every row 
 
 ## Dec 15: First steps after setup (1.34.1)
 The First steps card never showed: `finishWizard` set `firstSteps: true`, but the store's budget header (`js/store.js` `explode`) and `normalizeBudget` both list their fields and dropped it on save. Both now keep it only while it is `true`, so hiding the card (false) or an older budget (unset) writes nothing new. Tests in `tests/firststeps.test.mjs`. Found in the Dec 15 aesthetic review; the rest of that review is being worked through item by item with Mickey.
+
+2026-12-18 (1.56.1, Worker 2.6.1): Member and View only budget roles removed (Mick). Budget roles are Budget owner and Spender; old stored member rows read as owner and viewer rows as no access (`normalizeBudgetRole`), so no migration.

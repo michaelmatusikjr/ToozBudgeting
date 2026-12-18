@@ -58,10 +58,10 @@ test("a Spender's change leaves existing payees and the duplicate check as they 
   assert.equal(r.pendingDuplicates, s.budgets[0].pendingDuplicates);
 });
 
-test("View only refuses every budget change; guests and other budgets are not limited", () => {
+test("A Spender can't remove a budget; guests and other budgets are not limited", () => {
   const s = state();
   const next = withB(s, { transactions: [] });
-  assert.match(checkCommit(acct({ B: "viewer" }), s, next).refused, /view-only access to Family/);
+  assert.match(checkCommit(acct({ B: "spender" }), s, next).refused, /Spender/);
   assert.equal(checkCommit(null, s, next).next, next);
   const two = { activeBudgetId: "B", budgets: [budget(), budget({ id: "C", name: "Mine" })] };
   const changeC = { ...two, budgets: [two.budgets[0], { ...two.budgets[1], categories: [] }] };
@@ -77,7 +77,7 @@ test("new transactions are stamped for everyone signed in, and nothing changes f
 });
 
 test("spenderOwns and the read-only checks", () => {
-  const a = acct({ B: "spender", F: "member" });
+  const a = acct({ B: "spender", F: "owner" });
   assert.equal(spenderOwns(a, "B", null), true);
   assert.equal(spenderOwns(a, "B", { id: "1", addedBy: "u-me" }), true);
   assert.equal(spenderOwns(a, "B", { id: "1", addedBy: "u-other" }), false);

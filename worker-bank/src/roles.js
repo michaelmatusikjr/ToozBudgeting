@@ -1,18 +1,13 @@
-/**
- * Two-layer permissions.
- *
- * Household roles: owner or member.
- *   household.read  — everyone in the household
- *   household.manage, bank.manage — household Owners
- *
- * Budget roles (per person, per budget): owner, member, spender, viewer (View only), or no row (No access).
- *   A spender adds transactions and new payees, and changes only transactions they created (records.created_by).
- * Household Owners are Owner of every budget, even without a budget_access row (D2).
- */
-// Household roles in use are owner and member. "viewer" remains assignable on
-// invites and memberships until WU-43, and session loading treats it as a household member.
+/** Two layers: household owner or member, then per-budget owner or spender (no row = no access). Household owners own every budget. */
+// Non-owner household people are stored as "member" (never shown); old "viewer" rows read as member.
 export const ROLES = ["owner", "member", "viewer"];
-export const BUDGET_ROLES = ["owner", "member", "spender", "viewer"];
+export const BUDGET_ROLES = ["owner", "spender"];
+/** Old stored rows: "member" was an owner under another name; "viewer" is retired and means no access. */
+export function normalizeBudgetRole(r) {
+  if (r === "owner" || r === "member") return "owner";
+  if (r === "spender") return "spender";
+  return null;
+}
 
 const HOUSEHOLD_ACTIONS = {
   owner: new Set(["household.read", "household.manage", "budget.read", "budget.write", "bank.view", "bank.apply", "bank.manage"]),
@@ -50,7 +45,7 @@ export function budgetRole(sessionOrMember, budgetId) {
   if (householdRole(session) === "owner") return "owner";
   if (budgetId == null || budgetId === "") return null;
   const access = session.access || session.member.access || {};
-  return access[budgetId] || null;
+  return normalizeBudgetRole(access[budgetId]);
 }
 
 function bodyOf(rec) {
@@ -87,8 +82,7 @@ export function canWriteRecord(sessionOrMember, rec, stored = null) {
     if (rec.kind === "payee") return !stored;
     return false;
   }
-  if (role !== "owner" && role !== "member") return false;
-  if (rec.kind === "budget" && rec.deleted) return role === "owner";
+  if (role !== "owner") return false;
   return true;
 }
 
@@ -97,10 +91,9 @@ export function canCreateBudget(sessionOrMember) {
   return householdRole(sessionOrMember) != null;
 }
 
-/** Edit = budget Owner or Member, not View only. */
 export function canEditBudget(sessionOrMember, budgetId) {
   const role = budgetRole(sessionOrMember, budgetId);
-  return role === "owner" || role === "member";
+  return role === "owner";
 }
 
 /**
@@ -119,7 +112,5 @@ export function canTakeBankBatch(sessionOrMember, budgetIds, unmapped) {
 export function legacyRole(sessionOrMember) {
   const session = asSession(sessionOrMember);
   if (householdRole(session) === "owner") return "owner";
-  const roles = Object.values(session.access || session.member.access || {});
-  if (roles.length && roles.every((r) => r === "viewer")) return "viewer";
   return "member";
 }

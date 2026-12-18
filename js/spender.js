@@ -1,4 +1,4 @@
-// View only and Spender limits on local changes, so a change the server would refuse never shows here.
+// Spender limits on local changes, so a change the server would refuse never shows here.
 
 const roleOf = (account, budgetId) => {
   if (!account?.token) return null;
@@ -61,7 +61,7 @@ export function checkCommit(account, prevState, nextState) {
   const nextIds = new Set(nextState.budgets.map((b) => b.id));
   for (const p of prevById.values()) {
     const role = nextIds.has(p.id) ? null : roleOf(account, p.id);
-    if (role === "viewer" || role === "spender") return { refused: role === "viewer" ? viewOnly(p.name) : NOT_SPENDER(p.name) };
+    if (role === "spender") return { refused: NOT_SPENDER(p.name) };
   }
   let budgets = nextState.budgets;
   const put = (i, b) => { if (budgets === nextState.budgets) budgets = [...budgets]; budgets[i] = b; };
@@ -70,7 +70,6 @@ export function checkCommit(account, prevState, nextState) {
     const p = prevById.get(b.id);
     if (p === b) continue;
     const role = p ? roleOf(account, b.id) : null;
-    if (role === "viewer") return { refused: viewOnly(b.name) };
     if (role === "spender") {
       const why = spenderProblem(p, b, me);
       if (why === "budget") return { refused: NOT_SPENDER(b.name) };
@@ -86,4 +85,3 @@ export function checkCommit(account, prevState, nextState) {
   return { next: budgets === nextState.budgets ? nextState : { ...nextState, budgets } };
 }
 
-const viewOnly = (name) => `You have view-only access to ${name || "this budget"}. Ask a budget owner if you need to make changes.`;

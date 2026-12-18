@@ -1,7 +1,7 @@
 // Household accounts: households and membership, signing in, the redirect flow and sessions.
 import { randomToken, sha256Hex, safeEqual, sealToken, openToken } from "../crypto.js";
 import { HttpError, now, readJson } from "../http.js";
-import { can, legacyRole } from "../roles.js";
+import { can, legacyRole, normalizeBudgetRole } from "../roles.js";
 import { CODE_MS, MAX_SESSIONS_PER_USER, SESSION_DAYS, SIGNIN_FAILS_PER_HOUR, checkInviteEmail, cleanInviteId, clientIds, dbLimitError, fail, isDbLimit, noteSignInFailure, ownerEmails, verifyGoogleIdToken } from "./google.js";
 import { householdRoleFromInvite, meView, parseBudgetRoles } from "./household.js";
 import { joinLinkAsUser, linkInvite, parseJoinCode } from "./links.js";
@@ -246,7 +246,7 @@ export async function sessionFromToken(env, token) {
   const accessRows = (await env.DB.prepare(
     "SELECT budget_id, role FROM budget_access WHERE household_id = ? AND user_id = ?"
   ).bind(row.household_id, row.user_id).all()).results || [];
-  const access = Object.fromEntries(accessRows.map((r) => [r.budget_id, r.role]));
+  const access = Object.fromEntries(accessRows.map((r) => [r.budget_id, normalizeBudgetRole(r.role)]).filter(([, r]) => r));
   const household = row.role === "owner" ? "owner" : "member";
   const session = {
     sessionId: row.session_id,

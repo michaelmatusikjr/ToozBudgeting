@@ -80,7 +80,7 @@ test("viewers are read-only on the server", async () => {
   const t = setup();
   const { owner, kid } = await household(t);
   await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { amount: 1 }, 1000)] }, owner.auth);
-  grantAccess(t, { userId: kid.me.user.id, budgetId: "b1", role: "viewer" });
+  grantAccess(t, { userId: kid.me.user.id, budgetId: "b1", role: "spender" });
   const w = await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { amount: 999 }, 9000)] }, kid.auth);
   assert.equal(w.status, 200);
   assert.deepEqual(w.data.denied, ["tx:1"]);
@@ -89,7 +89,7 @@ test("viewers are read-only on the server", async () => {
   assert.equal(JSON.parse(pl.data.records[0].body).amount, 1, "unchanged, and viewers can still read");
 });
 
-test("category scopes are retired: a budget member sees and edits every category (D11)", async () => {
+test("category scopes are retired: a budget owner sees and edits every category (D11)", async () => {
   const t = setup();
   const { owner, teen } = await household(t);
   await t.call("POST", "/sync/push", { records: [
@@ -100,7 +100,7 @@ test("category scopes are retired: a budget member sees and edits every category
     rec("tx:c", "transaction", { id: "c", splits: [{ categoryId: "rent", amount: 1 }, { categoryId: "fun", amount: 2 }] }, 1000),
     rec("account:chk", "account", { id: "chk" }, 1000),
   ] }, owner.auth);
-  grantAccess(t, { userId: teen.me.user.id, budgetId: "b1", role: "member" });
+  grantAccess(t, { userId: teen.me.user.id, budgetId: "b1", role: "owner" });
   const ids = (await t.call("GET", "/sync/pull?since=0", undefined, teen.auth)).data.records.map((r) => r.id).sort();
   assert.deepEqual(ids, ["account:chk", "category:fun", "category:rent", "tx:a", "tx:b", "tx:c"]);
   const w = await t.call("POST", "/sync/push", { records: [rec("tx:b", "transaction", { id: "b", categoryId: "rent", amount: 1 }, 5000), rec("tx:a", "transaction", { id: "a", categoryId: "fun", amount: 11 }, 5000)] }, teen.auth);
@@ -115,26 +115,24 @@ test("budget-limited viewers don't see other budgets", async () => {
   await t.call("POST", "/household/invites", { email: "kid@example.com", role: "member" }, owner.auth);
   const kid = await t.signIn("kid@example.com");
   await t.call("POST", "/sync/push", { records: [rec("budget:b1", "budget", { id: "b1" }, 1), rec("budget:kids", "budget", { id: "kids" }, 1, { budgetId: "kids" })] }, owner.auth);
-  grantAccess(t, { userId: kid.me.user.id, budgetId: "kids", role: "viewer" });
+  grantAccess(t, { userId: kid.me.user.id, budgetId: "kids", role: "spender" });
   const ids = (await t.call("GET", "/sync/pull?since=0", undefined, kid.auth)).data.records.map((r) => r.id);
   assert.deepEqual(ids, ["budget:kids"]);
 });
 
-test("members can't change bank links or delete a budget; owners can", async () => {
+test("budget owners who aren't account owners can't change bank links; they can delete the budget", async () => {
   const t = setup();
   const owner = await t.signIn();
   await t.call("POST", "/household/invites", { email: "helper@example.com", role: "member" }, owner.auth);
   const helper = await t.signIn("helper@example.com");
   await t.call("POST", "/sync/push", { records: [rec("budget:b1", "budget", { id: "b1", name: "B", bankLinks: { accounts: { x: { target: "chk" } } } }, 1000)] }, owner.auth);
-  grantAccess(t, { userId: helper.me.user.id, budgetId: "b1", role: "member" });
+  grantAccess(t, { userId: helper.me.user.id, budgetId: "b1", role: "owner" });
   await t.call("POST", "/sync/push", { records: [rec("budget:b1", "budget", { id: "b1", name: "Renamed", bankLinks: {} }, 2000, { dev: "devH" })] }, helper.auth);
   const body = JSON.parse((await t.call("GET", "/sync/pull?since=0", undefined, owner.auth)).data.records[0].body);
   assert.equal(body.name, "Renamed");
   assert.deepEqual(body.bankLinks, { accounts: { x: { target: "chk" } } }, "bank links kept");
   const del = await t.call("POST", "/sync/push", { records: [rec("budget:b1", "budget", null, 3000, { deleted: true })] }, helper.auth);
-  assert.deepEqual(del.data.denied, ["budget:b1"]);
-  const odel = await t.call("POST", "/sync/push", { records: [rec("budget:b1", "budget", null, 3000, { deleted: true })] }, owner.auth);
-  assert.equal(odel.data.applied, 1);
+  assert.equal(del.data.applied, 1);
 });
 
 test("push validation: unknown kinds, device-only records, and future clocks", async () => {

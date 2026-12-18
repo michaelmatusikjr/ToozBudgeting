@@ -29,8 +29,8 @@ test("/me returns access and the legacy role", async () => {
   const t = setup();
   const { olivia, mo, val } = await people(t);
   await t.call("POST", "/sync/push", { records: [rec("budget:Family", "budget", { id: "Family", name: "Family" }, 1)] }, olivia.auth);
-  grantAccess(t, { userId: mo.me.user.id, budgetId: "Family", role: "member" });
-  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "viewer" });
+  grantAccess(t, { userId: mo.me.user.id, budgetId: "Family", role: "owner" });
+  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "spender" });
   const o = await t.call("GET", "/me", undefined, olivia.auth);
   assert.equal(o.data.role, "owner");
   assert.equal(o.data.householdRole, "owner");
@@ -38,11 +38,11 @@ test("/me returns access and the legacy role", async () => {
   const m = await t.call("GET", "/me", undefined, mo.auth);
   assert.equal(m.data.role, "member");
   assert.equal(m.data.householdRole, "member");
-  assert.equal(m.data.access.Family, "member");
+  assert.equal(m.data.access.Family, "owner");
   const v = await t.call("GET", "/me", undefined, val.auth);
-  assert.equal(v.data.role, "viewer", "legacy role is viewer when every visible budget is View only");
+  assert.equal(v.data.role, "member");
   assert.equal(v.data.householdRole, "member");
-  assert.equal(v.data.access.Family, "viewer");
+  assert.equal(v.data.access.Family, "spender");
 });
 
 test("a budget created by Mo gives Mo owner and no row for Nia or Val; Olivia can read it", async () => {
@@ -91,7 +91,7 @@ test("Nia's pull, push, bank inbox and bank items contain nothing from Private",
     rec("tx:prv", "transaction", { amount: 99, secret: "nope" }, 1, { budgetId: "Private" }),
   ] }, olivia.auth);
   grantAccess(t, { userId: mo.me.user.id, budgetId: "Private", role: "owner" });
-  grantAccess(t, { userId: nia.me.user.id, budgetId: "Family", role: "member" });
+  grantAccess(t, { userId: nia.me.user.id, budgetId: "Family", role: "spender" });
 
   const pull = await t.call("GET", "/sync/pull?since=0", undefined, nia.auth);
   const ids = pull.data.records.map((r) => r.id);
@@ -135,7 +135,7 @@ test("Val's pushes to Family are denied and nothing is stored", async () => {
   const t = setup();
   const { olivia, val } = await people(t);
   await t.call("POST", "/sync/push", { records: [rec("budget:Family", "budget", { id: "Family" }, 1), rec("tx:1", "transaction", { amount: 4 }, 1)] }, olivia.auth);
-  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "viewer" });
+  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "spender" });
   const w = await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { amount: 999 }, 9000)] }, val.auth);
   assert.equal(w.status, 200);
   assert.deepEqual(w.data.denied, ["tx:1"]);
@@ -144,14 +144,13 @@ test("Val's pushes to Family are denied and nothing is stored", async () => {
   assert.equal(body.amount, 4);
 });
 
-test("old apps that only read role still can't write to a View only budget", async () => {
+test("a Spender can't change a transaction they didn't add", async () => {
   const t = setup();
   const { olivia, val } = await people(t);
   await t.call("POST", "/sync/push", { records: [rec("budget:Family", "budget", { id: "Family" }, 1)] }, olivia.auth);
-  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "viewer" });
-  const me = await t.call("GET", "/me", undefined, val.auth);
-  assert.equal(me.data.role, "viewer");
-  const w = await t.call("POST", "/sync/push", { records: [rec("tx:x", "transaction", { amount: 1 }, 1)] }, val.auth);
+  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "spender" });
+  await t.call("POST", "/sync/push", { records: [rec("tx:x", "transaction", { amount: 1 }, 1, { budgetId: "Family" })] }, olivia.auth);
+  const w = await t.call("POST", "/sync/push", { records: [rec("tx:x", "transaction", { amount: 2 }, 2, { budgetId: "Family" })] }, val.auth);
   assert.deepEqual(w.data.denied, ["tx:x"]);
   assert.equal(w.data.applied, 0);
 });
@@ -181,9 +180,9 @@ test("bank inbox: unmapped batches and two-budget batches wait for a household O
     rec("budget:Private", "budget", { id: "Private", name: "Private", bankLinks: { accounts: { "acc-sav": { target: "prv-chk" } } } }, 1, { budgetId: "Private", dev: "devP" }),
   ] }, olivia.auth);
   grantAccess(t, { userId: mo.me.user.id, budgetId: "Private", role: "owner" });
-  grantAccess(t, { userId: mo.me.user.id, budgetId: "Family", role: "member" });
-  grantAccess(t, { userId: nia.me.user.id, budgetId: "Family", role: "member" });
-  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "viewer" });
+  grantAccess(t, { userId: mo.me.user.id, budgetId: "Family", role: "owner" });
+  grantAccess(t, { userId: nia.me.user.id, budgetId: "Family", role: "owner" });
+  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "spender" });
 
   const ex = await t.call("POST", "/bank/exchange", { publicToken: "public-1", institution: { institution_id: "ins_usaa", name: "USAA" } }, olivia.auth);
   await Promise.all(t.waits.splice(0));

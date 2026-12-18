@@ -64,21 +64,21 @@ async function fixture(t) {
     rec("budget:test-mo", "budget", { id: "test-mo", name: "🧪 Test Budget" }, 3, { budgetId: "test-mo" }),
     rec("tx:tst", "transaction", { id: "tst", payee: SECRETS["test-mo"].payee, amount: SECRETS["test-mo"].amount }, 3, { budgetId: "test-mo" }),
   ] }, mo.auth);
-  grantAccess(t, { userId: mo.me.user.id, budgetId: "Family", role: "member" });
-  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "viewer" });
-  grantAccess(t, { userId: nia.me.user.id, budgetId: "Family", role: "member" });
+  grantAccess(t, { userId: mo.me.user.id, budgetId: "Family", role: "owner" });
+  grantAccess(t, { userId: val.me.user.id, budgetId: "Family", role: "spender" });
+  grantAccess(t, { userId: nia.me.user.id, budgetId: "Family", role: "owner" });
 
   return { olivia, mo, val, nia };
 }
 
 const can = {
   Olivia: { Family: "owner", Private: "owner", "test-mo": "owner", household: "owner" },
-  Mo: { Family: "member", Private: "owner", "test-mo": "owner", household: "member" },
-  Val: { Family: "viewer", Private: null, "test-mo": null, household: "member" },
-  Nia: { Family: "member", Private: null, "test-mo": null, household: "member" },
+  Mo: { Family: "owner", Private: "owner", "test-mo": "owner", household: "member" },
+  Val: { Family: "spender", Private: null, "test-mo": null, household: "member" },
+  Nia: { Family: "owner", Private: null, "test-mo": null, household: "member" },
 };
 const unread = (name) => Object.entries(can[name]).filter(([k, v]) => k !== "household" && !v).map(([k]) => k);
-const canEdit = (name, b) => can[name][b] === "owner" || can[name][b] === "member";
+const canEdit = (name, b) => can[name][b] === "owner" || can[name][b] === "spender"; // a Spender can add new transactions
 const canOwn = (name, b) => can[name][b] === "owner";
 
 test("access matrix: Olivia, Mo, Val, Nia × Family, Private, test budget × every endpoint, with no leaks", async () => {

@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.1",
+    slides: [{ title: "Simpler roles", body: "People are now Account owner, Budget owner or Spender. The old Member and View only roles are gone; anyone who had Member is a Budget owner." }],
+  },
+  {
     version: "1.56.0",
     slides: [{ title: "Choose which budgets send bank alerts", body: "In Settings › Notifications, tap Pause or choose budgets. You can pause bank alerts for a while, or turn them off for a budget. Those transactions still show in the bell under Transactions; they just don't buzz your phone." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.54.7",
     slides: [{ title: "Hidden-amounts banner stays on top", body: "The hide-amounts banner now stays at the top while you scroll, and the header and sidebar sit just below it." }],
-  },
-  {
-    version: "1.54.6",
-    slides: [{ title: "Hidden-amounts banner scrolls away", body: "The hide-amounts banner is now part of the page, so the header and sidebar no longer slide under it when you scroll." }],
   },
 ];
 

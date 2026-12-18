@@ -79,14 +79,12 @@ function ownerSelect(isOwner) {
   return sel;
 }
 
-// View only and Member are no longer offered; a person who has one keeps it until it's changed here.
 function budgetRoleSelect(value, name) {
   const sel = h("select", { class: "input", "aria-label": name });
   for (const [v, label] of [["none", "Can’t open"], ["owner", "Budget owner"], ["spender", "Spender (adds transactions)"]]) {
     sel.append(h("option", { value: v, text: label }));
   }
-  if (value === "viewer" || value === "member") sel.append(h("option", { value, text: value === "viewer" ? "View only (old)" : "Budget owner" }));
-  sel.value = value || "none";
+  sel.value = value === "member" ? "owner" : (value || "none");
   return sel;
 }
 

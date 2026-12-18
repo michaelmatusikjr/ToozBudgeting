@@ -218,14 +218,13 @@ export async function downloadActivityCsv(budgetId, filters = {}) {
 
 
 /** Household roles. */
-export const ROLE_LABEL = { owner: "Account owner", member: "Member", viewer: "Member" };
+export const ROLE_LABEL = { owner: "Account owner", member: "Member" };
 export const ROLE_HINT = {
   owner: "Every budget in the household, plus people and banks.",
   member: "Only the budgets you give them, with the role you pick for each.",
-  viewer: "Only the budgets you give them, with the role you pick for each.",
 };
-/** Budget roles. Member works like Budget owner in a budget, so the app offers only Budget owner. */
-export const BUDGET_ROLE_LABEL = { owner: "Budget owner", member: "Budget owner", spender: "Spender", viewer: "View only" };
+/** Budget roles: Budget owner or Spender. A leftover stored "member" reads as Budget owner. */
+export const BUDGET_ROLE_LABEL = { owner: "Budget owner", member: "Budget owner", spender: "Spender" };
 export const BUDGET_ROLE_HINT = {
   owner: "Edits everything in the budget and chooses who else can use it.",
   spender: "Sees the budget and adds transactions. Changes only the ones they added.",
@@ -241,11 +240,11 @@ export function hasBudgetAccess(account, budgetId) {
   return Object.prototype.hasOwnProperty.call(access, budgetId);
 }
 
-/** Signed in and the budget's role is View only. Guests are never view-only. */
+/** Signed in and the budget's role can't edit freely (Spender). Guests never are. */
 export function isViewOnlyBudget(account, budgetId) {
   if (!account?.token) return false;
   const role = account.me?.access?.[budgetId];
-  return role === "viewer" || role === "spender";
+  return role === "spender";
 }
 
 /** Signed in as a Spender on this budget: read-only except for adding transactions (see spender.js). */
@@ -281,7 +280,7 @@ export function budgetAccessControl(member, members, draft = {}) {
     return { disabled: true, reason: "Household Owners are always Owner of every budget." };
   }
   const current = Object.prototype.hasOwnProperty.call(draft, member.userId) ? draft[member.userId] : member.role;
-  if (current === "owner" && !budgetAccessHasOwner(members, { ...draft, [member.userId]: "member" })) {
+  if (current === "owner" && !budgetAccessHasOwner(members, { ...draft, [member.userId]: "none" })) {
     return { disabled: true, reason: "This budget needs at least one owner" };
   }
   return { disabled: false, reason: "" };
@@ -295,7 +294,7 @@ export function roleLine(person, budgets) {
   return parts.length ? parts.join(" · ") : "No budgets yet";
 }
 
-/** Household roles are only Owner or Member (a leftover "viewer" is shown as Member). */
+/** Household roles are only Owner or Member (anyone who isn't an owner). */
 export function householdRoleOf(person) {
   const r = person?.householdRole || person?.role;
   return r === "owner" ? "owner" : "member";

@@ -14,7 +14,7 @@ test("choices leave out archived budgets and ones without access", () => {
 
 test("waits for the household before choosing", () => {
   const state = { budgets: [b("a"), b("c")] };
-  assert.equal(pickerStep(state, acct({ a: "owner", c: "viewer" }, { linked: false }), {}), "wait");
+  assert.equal(pickerStep(state, acct({ a: "owner", c: "spender" }, { linked: false }), {}), "wait");
   assert.equal(pickerStep({ budgets: [] }, acct({}), { busy: true }), "wait");
 });
 

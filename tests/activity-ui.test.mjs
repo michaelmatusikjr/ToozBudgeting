@@ -11,7 +11,7 @@ test("activity filters use the API query names", () => {
 
 test("Members and View only do not get the Activity menu item", () => {
   const member = { token: "t", me: { householdRole: "member", access: { Family: "member" } } };
-  const viewer = { token: "t", me: { householdRole: "member", access: { Family: "viewer" } } };
+  const viewer = { token: "t", me: { householdRole: "member", access: { Family: "spender" } } };
   const owner = { token: "t", me: { householdRole: "owner", access: { Family: "owner" } } };
   assert.equal(canManageBudgetAccess(member, "Family"), false);
   assert.equal(canManageBudgetAccess(viewer, "Family"), false);

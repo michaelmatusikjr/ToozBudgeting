@@ -5,15 +5,15 @@ import { recordsToDropForAccess, explode } from "../js/store.js";
 
 test("guest mode is never view-only and can see every local budget", () => {
   assert.equal(isViewOnlyBudget(null, "Family"), false);
-  assert.equal(isViewOnlyBudget({ token: null, me: { access: { Family: "viewer" } } }, "Family"), false);
+  assert.equal(isViewOnlyBudget({ token: null, me: { access: { Family: "spender" } } }, "Family"), false);
   assert.equal(hasBudgetAccess(null, "Private"), true);
   assert.equal(hasBudgetAccess({ me: { access: {} } }, "Private"), true);
 });
 
-test("switching between a Member budget and a View only budget flips read-only", () => {
+test("switching between an owner budget and a Spender budget flips read-only", () => {
   const account = {
     token: "t",
-    me: { access: { Family: "member", Private: "viewer" }, householdRole: "member", role: "member" },
+    me: { access: { Family: "owner", Private: "spender" }, householdRole: "member", role: "member" },
   };
   assert.equal(isViewOnlyBudget(account, "Family"), false);
   assert.equal(isViewOnlyBudget(account, "Private"), true);

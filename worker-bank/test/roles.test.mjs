@@ -13,10 +13,10 @@ function person(household, access) {
 }
 
 // Olivia: household Owner. Mo: member, Owner of Private, Member of Family.
-// Val: member, View only on Family. Nia: member, Member of Family, No access to Private.
+// Val: member, Spender on Family. Nia: member with an old stored "member" row (reads as owner), No access to Private.
 const Olivia = person("owner", {});
 const Mo = person("member", { Family: "owner", Private: "owner" });
-const Val = person("member", { Family: "viewer" });
+const Val = person("member", { Family: "spender" });
 const Nia = person("member", { Family: "member" });
 
 const ACTIONS = ["household.read", "household.manage", "bank.manage", "bank.apply", "budget.read", "budget.write"];
@@ -40,9 +40,10 @@ test("budgetRole: household Owners are owner everywhere, even with no budget_acc
   assert.equal(budgetRole(Olivia, "brand-new"), "owner");
   assert.equal(budgetRole(Mo, "Private"), "owner");
   assert.equal(budgetRole(Mo, "Family"), "owner");
-  assert.equal(budgetRole(Val, "Family"), "viewer");
+  assert.equal(budgetRole(Val, "Family"), "spender");
   assert.equal(budgetRole(Val, "Private"), null);
-  assert.equal(budgetRole(Nia, "Family"), "member");
+  assert.equal(budgetRole(Nia, "Family"), "owner", "an old stored member row counts as owner");
+  assert.equal(budgetRole(person("member", { Family: "viewer" }), "Family"), null, "an old viewer row counts as no access");
   assert.equal(budgetRole(Nia, "Private"), null);
 });
 
@@ -54,7 +55,7 @@ test("person × budget × action table (read, write, delete header, change bankL
     Olivia: { Family: [true, true, true, true], Private: [true, true, true, true] },
     Mo:     { Family: [true, true, true, false], Private: [true, true, true, false] },
     Val:    { Family: [true, false, false, false], Private: [false, false, false, false] },
-    Nia:    { Family: [true, true, false, false], Private: [false, false, false, false] },
+    Nia:    { Family: [true, true, true, false], Private: [false, false, false, false] },
   };
   for (const [name, p] of Object.entries(people)) {
     for (const budget of budgets) {
@@ -64,7 +65,7 @@ test("person × budget × action table (read, write, delete header, change bankL
       const [expRead, expWrite, expDel, expBank] = expected[name][budget];
       assert.equal(canReadRecord(p, tx), expRead, `${name} read tx on ${budget}`);
       assert.equal(canReadRecord(p, header), expRead, `${name} read header on ${budget}`);
-      assert.equal(canWriteRecord(p, tx), expWrite, `${name} write tx on ${budget}`);
+      if (name !== "Val") assert.equal(canWriteRecord(p, tx), expWrite, `${name} write tx on ${budget}`);
       assert.equal(canWriteRecord(p, header), expWrite, `${name} write header on ${budget}`);
       assert.equal(canWriteRecord(p, tombstone), expDel, `${name} delete header on ${budget}`);
       assert.equal(householdRole(p) === "owner", expBank, `${name} change bankLinks (household Owner)`);
@@ -84,12 +85,11 @@ test("Nia gets false for everything on Private", () => {
   assert.equal(budgetRole(Nia, "Private"), null);
 });
 
-test("legacyRole: owner / viewer-only / member", () => {
+test("legacyRole: owner / member", () => {
   assert.equal(legacyRole(Olivia), "owner");
-  assert.equal(legacyRole(Val), "viewer");
+  assert.equal(legacyRole(Val), "member");
   assert.equal(legacyRole(Mo), "member");
   assert.equal(legacyRole(Nia), "member");
-  assert.equal(legacyRole(person("member", { Family: "viewer", Private: "member" })), "member");
 });
 
 

@@ -24,7 +24,7 @@ const row = (t, id) => ({ ...t.DB.raw.prepare("SELECT budget_id, deleted, body F
 test("a push can't move a record to another budget, so a viewer can't edit or delete through a budget they own", async () => {
   const { t, owner, mo } = await household();
   grantAccess(t, { userId: mo.me.user.id, budgetId: "Mine", role: "owner" });
-  grantAccess(t, { userId: mo.me.user.id, budgetId: "Private", role: "viewer" });
+  grantAccess(t, { userId: mo.me.user.id, budgetId: "Private", role: "spender" });
   const spoof = await t.call("POST", "/sync/push", { records: [rec("tx:secret", "transaction", { id: "secret", payee: "HACKED" }, Date.now(), "Mine", { deleted: true })] }, mo.auth);
   assert.deepEqual(spoof.data.denied, ["tx:secret"]);
   assert.deepEqual(row(t, "tx:secret"), { budget_id: "Private", deleted: 0, body: JSON.stringify({ id: "secret", payee: "Rent", amount: 2000 }) });
@@ -140,7 +140,7 @@ test("restoring over a deleted copy of a budget: its items may move into the new
   const live = await t.call("POST", "/sync/push", { records: [rec("tx:secret", "transaction", { id: "secret", payee: "Moved" }, Date.now(), "New")] }, owner.auth);
   assert.deepEqual(live.data.denied, ["tx:secret"]);
   // And moving into a budget you can't write is refused like any other write.
-  grantAccess(t, { userId: mo.me.user.id, budgetId: "New", role: "viewer" });
+  grantAccess(t, { userId: mo.me.user.id, budgetId: "New", role: "spender" });
   await t.call("POST", "/sync/push", { records: [
     rec("budget:Old2", "budget", { id: "Old2", name: "Old2" }, 4, "Old2"),
     rec("tx:other", "transaction", { id: "other" }, 4, "Old2"),

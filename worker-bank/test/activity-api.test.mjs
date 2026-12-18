@@ -22,8 +22,8 @@ async function people(t) {
     rec("tx:p1", "transaction", { id: "p1", payee: "Coffee", amount: 5, categoryId: "dining", accountId: "chk" }, 2, { budgetId: "Private" }),
     rec("tx:p2", "transaction", { id: "p2", payee: 'Shop, "Inc"', amount: 9, categoryId: "groceries", accountId: "sav", note: "=1+1" }, 3, { budgetId: "Private" }),
   ] }, mo.auth);
-  grantAccess(t, { userId: val.me.user.id, budgetId: "Private", role: "viewer" });
-  grantAccess(t, { userId: nia.me.user.id, budgetId: "Private", role: "member" });
+  grantAccess(t, { userId: val.me.user.id, budgetId: "Private", role: "spender" });
+  grantAccess(t, { userId: nia.me.user.id, budgetId: "Private", role: "spender" });
   return { olivia, mo, val, nia };
 }
 

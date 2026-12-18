@@ -168,7 +168,7 @@ test("roles: owners get every account; a member only accounts linked to their bu
   const header = (id, acct) => JSON.stringify({ id, bankLinks: { accounts: { [acct]: { target: "a-" + id } } } });
   t.DB.raw.prepare("INSERT INTO records (household_id, id, kind, budget_id, body, deleted, t, seq) VALUES (?, ?, 'budget', ?, ?, 0, 1, 1)").run(hid, "budget:Family", "Family", header("Family", "acc-chk"));
   t.DB.raw.prepare("INSERT INTO records (household_id, id, kind, budget_id, body, deleted, t, seq) VALUES (?, ?, 'budget', ?, ?, 0, 1, 2)").run(hid, "budget:Private", "Private", header("Private", "acc-sav"));
-  grantAccess(t, { userId: niaId, budgetId: "Family", role: "viewer", householdId: hid });
+  grantAccess(t, { userId: niaId, budgetId: "Family", role: "spender", householdId: hid });
   await t.call("POST", "/push/subscribe", { subscription: devs[0].sub }, owner.auth);
   await t.call("POST", "/push/subscribe", { subscription: devs[1].sub }, nia.auth);
   await sync([

@@ -89,7 +89,7 @@ async function firstLink(ctx, a) {
   const me = fresh?.me || a.me;
   const local = (ctx.state?.budgets || []).length > 0;
   if (!me.household.records) {
-    if (local && me.role !== "viewer") await markAllDirty();
+    if (local) await markAllDirty();
     await patchAccount({ linked: true, cursor: 0, accessRev: me.accessRev, firstLink: local ? "uploaded" : "empty" });
     return;
   }
@@ -111,7 +111,7 @@ async function syncInner(ctx) {
     let pushed = 0;
     let refused = 0;
     let cursor = a.cursor || 0;
-    if (role && role !== "viewer") {
+    if (role) {
       const pend = await pendingRecords();
       status.total = pend.length; status.uploaded = 0; emit();
       for (const part of chunks(pend)) {
