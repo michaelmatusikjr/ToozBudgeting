@@ -9,15 +9,27 @@ import { listActivity, canManageBudgetAccess, listMembers } from "../account.js"
 import { myUserId } from "../spender.js";
 import { activityEmoji } from "../activityfmt.js";
 import { formatTime } from "../time.js";
+import { bankRowsOf } from "./banksyncdetail.js";
 
-function historyItem(budget, ev) {
-  const via = ev.source === "bank" ? " · bank sync" : "";
+const BANK_FIELD = { payee: "payee", amount: "amount", date: "date", categoryId: "category", accountId: "account", note: "memo", cleared: "cleared status", pending: "pending status", bankPending: "pending status" };
+
+/** What a bank sync did to this transaction, from the row the sync saved: "Added from your bank", "Updated: amount, date". */
+function bankWhat(ev, ids) {
+  const row = bankRowsOf(ev)?.bankRows.find((r) => ids.includes(r.id));
+  if (!row) return "Bank sync";
+  if (row.k === "added") return "Bank sync added it";
+  if (row.k === "removed") return "Bank sync removed it";
+  return row.f?.length ? `Bank sync updated ${row.f.map((f) => BANK_FIELD[f] || f).join(", ")}` : "Bank sync matched it to your bank's copy";
+}
+
+function historyItem(budget, ev, ids) {
+  const bank = ev.source === "bank";
   return h("li", { class: "txd-ev" },
     h("span", { class: "txd-ev-ico", "aria-hidden": "true", text: activityEmoji(ev.action, ev.source) }),
     h("div", { class: "txd-ev-main" },
-      h("div", { class: "txd-ev-what", text: `${ev.person || "Someone"} · ${String(ev.label || ev.action || "changed it").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}` }),
+      h("div", { class: "txd-ev-what", text: bank ? bankWhat(ev, ids) : `${ev.person || "Someone"} · ${String(ev.label || ev.action || "changed it").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}` }),
       ...changeLines(budget, ev).map((l) => h("div", { class: "txd-ev-change", text: l })),
-      h("div", { class: "txd-ev-when muted", text: `${formatTime(ev.at)}${ev.device ? " · " + ev.device : ""}${via}` }),
+      h("div", { class: "txd-ev-when muted", text: `${formatTime(ev.at)}${ev.device && !bank ? " · " + ev.device : ""}` }),
     ),
   );
 }
@@ -34,7 +46,7 @@ async function loadHistory(ctx, budget, tx, host) {
       host.replaceChildren(h("p", { class: "muted", text: "No changes recorded for it. The log starts when budgets moved to the shared server, and only changes from signed-in devices are recorded." }));
       return;
     }
-    host.replaceChildren(h("ol", { class: "txd-history" }, ...events.map((ev) => historyItem(budget, ev))));
+    host.replaceChildren(h("ol", { class: "txd-history" }, ...events.map((ev) => historyItem(budget, ev, ids.map(String)))));
     if (pages.some((p) => p.more)) host.append(h("p", { class: "muted", text: `Showing the latest ${HISTORY_LIMIT} changes; older ones are in Settings › Budgets › Activity.` }));
   } catch (e) {
     host.replaceChildren(h("p", { class: "muted", text: `Couldn’t load the history: ${String(e?.message || e).replace(/\s*\([A-Z_0-9]+\)$/, "")}` }));

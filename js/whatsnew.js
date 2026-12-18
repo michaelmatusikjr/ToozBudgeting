@@ -13,6 +13,10 @@ const RELEASES = [
     slides: [{ title: "Bell transactions", body: "New bank transactions the app imports now always show in the bell's Transactions tab, even when a phone notice never arrived." }],
   },
   {
+    version: "1.56.15",
+    slides: [{ title: "Bank sync history", body: "A transaction's history now says what the bank sync did (added it, or which fields it updated) without repeating the device and source." }],
+  },
+  {
     version: "1.56.13",
     slides: [{ title: "Bank sync details", body: "The bank sync details sheet now has evenly sized text and rows that wrap cleanly instead of getting cut off." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.6",
     slides: [{ title: "Header and status bar fade closer together", body: "On a theme switch the header now fades a moment later, so it lines up better with the iPhone status bar." }],
-  },
-  {
-    version: "1.56.5",
-    slides: [{ title: "Themes fade in", body: "When you switch themes the whole page now fades to the new colors together, so the header and the iPhone status bar change at about the same time." }],
   },
 ];
 

@@ -4,6 +4,7 @@ import { fmt } from "../util.js";
 import { namer } from "../txInfo.js";
 import { parse } from "../activitydiff.js";
 import { friendlyDate } from "../friendly.js";
+import { formatTime } from "../time.js";
 
 const KIND = { added: ["➕", "Added"], updated: ["🔗", "Linked / updated"], removed: ["🗑", "Removed"] };
 const FIELD = { payee: "payee", amount: "amount", date: "date", categoryId: "category", accountId: "account", note: "memo", cleared: "cleared", pending: "pending", bankPending: "pending" };
@@ -15,7 +16,7 @@ export function bankRowsOf(ev) {
   return Array.isArray(a?.bankRows) && a.bankRows.length ? a : null;
 }
 
-export function openBankSync(ctx, ev, line) {
+export function openBankSync(ctx, ev) {
   const { bankRows, bankMore } = bankRowsOf(ev);
   const budget = (ctx.state?.budgets || []).find((b) => b.id === ev.budgetId) || ctx.budget();
   const n = namer(budget || {});
@@ -24,7 +25,7 @@ export function openBankSync(ctx, ev, line) {
   openSheet({
     title: "🏦 Bank sync",
     body: (host) => {
-      host.append(h("p", { class: "lede bs-lede", text: line }));
+      host.append(h("p", { class: "lede bs-lede", text: formatTime(ev.at) }));
       host.append(h("p", { class: "hint", text: Object.entries(KIND).filter(([k]) => counts[k]).map(([k, [, w]]) => `${counts[k]} ${w.toLowerCase()}`).join(" · ") }));
       const list = h("div", { class: "bs-list" });
       for (const r of bankRows) {

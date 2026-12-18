@@ -220,7 +220,7 @@ export function openActivity(ctx, scope) {
             });
             list.append(row, sub);
           } else {
-            row.addEventListener("click", () => (bankRowsOf(ev) ? openBankSync(ctx, ev, activityLine(ev)) : openEventDetail(ctx, ev, activityLine(ev))));
+            row.addEventListener("click", () => (bankRowsOf(ev) ? openBankSync(ctx, ev) : openEventDetail(ctx, ev, activityLine(ev))));
             list.append(row);
           }
         }
