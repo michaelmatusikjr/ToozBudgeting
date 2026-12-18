@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.12",
+    slides: [{ title: "Theme fade timing", body: "The screen waits a hundredth of a second before fading when you switch themes." }],
+  },
+  {
     version: "1.56.11",
     slides: [{ title: "Theme fade timing", body: "The screen no longer waits before fading when you switch themes." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.3",
     slides: [{ title: "No more fade at the top", body: "On newer iPhones the top of the app no longer blurs behind the clock. The status bar now takes the color of your theme's header. Remove the app from the Home Screen and add it again once to see it." }],
-  },
-  {
-    version: "1.56.2",
-    slides: [{ title: "Bank alert choices only when alerts are on", body: "Pause or choose budgets now shows in Settings › Notifications only while bank notifications are turned on for this device." }],
   },
 ];
 
