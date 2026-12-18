@@ -13,3 +13,6 @@ The app opens and works with no connection and syncs what was done offline once 
 
 ## Status bar (Dec 17, 1.56.3)
 iOS 26.1+ draws a blur/fade over `black-translucent` status bars in Home Screen apps (hidden by Reduce Transparency, which is why it was missed). Fix: `apple-mobile-web-app-status-bar-style` is `default`; the opaque sticky `.topbar` (theme navy, no backdrop-filter) is what iOS samples for the bar color. The status-bar style is read only when the icon is added, so each phone must remove and re-add the app.
+
+## Scrolling (Dec 17, 1.56.4)
+Settings repaint held `#app` min-height at the old tab's height and never released it, so a shorter tab scrolled past its last item; it is released after the swap. `body.modal-open` (overflow hidden) could stay set if a sheet was removed without `dismiss`; a pointerdown now clears it when no `.scrim` exists.

@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.4",
+    slides: [{ title: "Scrolling fixes", body: "Settings tabs no longer scroll past their last item, and the page no longer gets stuck unable to scroll after a sheet closes." }],
+  },
+  {
     version: "1.56.3",
     slides: [{ title: "No more fade at the top", body: "On newer iPhones the top of the app no longer blurs behind the clock. The status bar now takes the color of your theme's header. Remove the app from the Home Screen and add it again once to see it." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "1.55.2",
     slides: [{ title: "Swipe buttons fit in Not cleared yet", body: "Swiping a row in the Not cleared yet section now keeps its buttons inside the section instead of being cut off at the edge." }],
-  },
-  {
-    version: "1.55.1",
-    slides: [{ title: "Smarter suggested categories", body: "A payee's suggested category now follows the category you use most for it, so one odd purchase no longer sticks." }],
   },
   {
     version: "1.55.0",

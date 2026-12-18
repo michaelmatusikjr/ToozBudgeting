@@ -217,6 +217,9 @@ function renderWhenFree() {
 
 let lastPaintedNav = null;
 let lastTap = null;
+// A sheet removed by anything other than its own close would leave the page locked (no scrolling); unlock when none is open.
+const unlockIfNoSheet = () => { if (document.body.classList.contains("modal-open") && !document.querySelector(".scrim")) document.body.classList.remove("modal-open"); };
+document.addEventListener("pointerdown", unlockIfNoSheet, true);
 document.addEventListener("pointerdown", (e) => { lastTap = e.target instanceof Element ? e.target : null; }, true);
 async function paint() {
   try {
@@ -239,6 +242,8 @@ async function paint() {
     window.scrollTo(0, y);
     const again = key && [...appRoot.querySelectorAll(".set-sec")].find((el) => el.querySelector(".set-sec-h")?.textContent === key);
     if (again) window.scrollBy(0, again.getBoundingClientRect().top - top);
+    // The hold only protects the scroll during the swap; left on, a shorter tab scrolls past its last item.
+    appRoot.style.minHeight = "";
   } catch (err) {
     console.error(err);
     showRescue(err);
