@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.3",
+    slides: [{ title: "One card color", body: "Every transaction card is now the same color, no more shaded rows that blend into the background." }],
+  },
+  {
     version: "1.57.2",
     slides: [{ title: "Cards in lists", body: "Transactions, Activity history and bank sync details now show each item in its own card, and day headers are solid pills so they stand apart from the rows." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.20",
     slides: [{ title: "Auto-Assign matches Fund goals", body: "Auto-Assign now offers savings goals even when every monthly goal is already funded, then offers the next month. Its sheet works like Fund goals (tick, slide, drag) and only takes from Ready to Assign." }],
-  },
-  {
-    version: "1.56.19",
-    slides: [{ title: "Bank sync new payees", body: "A bank-added transaction that also created a payee now shows a New payee tag instead of a separate Added payee row." }],
   },
 ];
 
