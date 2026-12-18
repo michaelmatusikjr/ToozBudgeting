@@ -4,7 +4,8 @@ import { art } from "../art.js";
 import { findBankTx } from "../bankmap.js";
 import { openTxDetails } from "../views/txDetails.js";
 import { inboxItems, unreadItems, markRead } from "../inbox.js";
-import { namer } from "../txInfo.js";
+import { namer, payeeNames } from "../txInfo.js";
+import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { amtPill, updateEls } from "../bankpills.js";
 
@@ -56,7 +57,7 @@ export function renderInboxTab(ctx, modal, close) {
       h("button", { class: "notif-row", type: "button", onclick: open },
         n.read ? null : h("span", { class: "inb-dot", "aria-label": "Unread" }),
         h("div", { class: "notif-main" },
-          h("div", { class: "notif-subject", text: n.title }),
+          h("div", { class: "notif-subject", text: tx ? payeeNames(ctx.budget(), tx).shown || n.title : (ctx.budget() && displayName(ctx.budget(), n.title)) || n.title }),
           ...detailLines(ctx, n)),
         tx ? amtPill(tx.amount) : null),
       n.read ? null : h("button", { class: "inb-check", type: "button", "aria-label": "Mark read", title: "Mark read", onclick: () => markRead([n.id]) }, "✓"),

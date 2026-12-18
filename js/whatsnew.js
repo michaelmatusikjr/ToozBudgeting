@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.23",
+    slides: [{ title: "Bell payee names", body: "Bell transactions show the payee name you use in the app (after merges), not the name the bank sent." }],
+  },
+  {
     version: "1.56.22",
     slides: [{ title: "Bank sync notices", body: "The bell now shows the amount as a green or red pill, your own account name and the transaction date on separate lines, and a pill when a sync updated or confirmed a transaction. The same pills appear in the Bank sync sheet and a transaction's history." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.15",
     slides: [{ title: "Bank sync history", body: "A transaction's history now says what the bank sync did (added it, or which fields it updated) without repeating the device and source." }],
-  },
-  {
-    version: "1.56.13",
-    slides: [{ title: "Bank sync details", body: "The bank sync details sheet now has evenly sized text and rows that wrap cleanly instead of getting cut off." }],
   },
 ];
 
