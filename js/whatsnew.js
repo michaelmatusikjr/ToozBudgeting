@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.16",
+    slides: [{ title: "Settings scrolls from budget rows", body: "You can now start a scroll on a budget row in Settings, not just on the background." }],
+  },
+  {
     version: "1.56.14",
     slides: [{ title: "Bell transactions", body: "New bank transactions the app imports now always show in the bell's Transactions tab, even when a phone notice never arrived." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.7",
     slides: [{ title: "Quicker theme fade", body: "The theme fade is now as short as the iPhone's own status bar fade (about a tenth of a second), so the header and status bar change together." }],
-  },
-  {
-    version: "1.56.6",
-    slides: [{ title: "Header and status bar fade closer together", body: "On a theme switch the header now fades a moment later, so it lines up better with the iPhone status bar." }],
   },
 ];
 

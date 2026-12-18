@@ -154,7 +154,7 @@
 .set-card .line:first-child { padding-top: 0; }
 
 .set-sec-h-gap { margin-top: 20px; }
-.set-budget-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--line); border-left: 4px solid var(--line); -webkit-user-select: none; user-select: none; touch-action: none; }
+.set-budget-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--line); border-left: 4px solid var(--line); -webkit-user-select: none; user-select: none; touch-action: pan-y; }
 .set-budget-card.on { border-left-color: var(--good); }
 .set-budget-card.archived { opacity: 0.65; }
 .set-budget-info { flex: 1; min-width: 0; margin-right: 10px; }
