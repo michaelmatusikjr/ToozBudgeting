@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.4",
+    slides: [{ title: "Activity and bank sync cards", body: "Activity history and bank sync details now use the same cards as transactions, sitting on the page background so each one stands out." }],
+  },
+  {
     version: "1.57.3",
     slides: [{ title: "One card color", body: "Every transaction card is now the same color, no more shaded rows that blend into the background." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.21",
     slides: [{ title: "Goal sliders show the full need", body: "In Fund goals and Auto-Assign, a goal's slider now spans everything it needs, so the thumb moves when the money you keep in Ready to Assign changes." }],
-  },
-  {
-    version: "1.56.20",
-    slides: [{ title: "Auto-Assign matches Fund goals", body: "Auto-Assign now offers savings goals even when every monthly goal is already funded, then offers the next month. Its sheet works like Fund goals (tick, slide, drag) and only takes from Ready to Assign." }],
   },
 ];
 
