@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.25",
+    slides: [{ title: "Edit the payee from details", body: "A transaction's details (including from a bell notice) have a pencil by the payee name that opens the payee name editor, so the merge name updates everywhere." }],
+  },
+  {
     version: "1.56.24",
     slides: [{ title: "Bell count", body: "The bell waits until everything is counted before showing its number, so it no longer flashes a smaller count first." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.16",
     slides: [{ title: "Settings scrolls from budget rows", body: "You can now start a scroll on a budget row in Settings, not just on the background." }],
-  },
-  {
-    version: "1.56.14",
-    slides: [{ title: "Bell transactions", body: "New bank transactions the app imports now always show in the bell's Transactions tab, even when a phone notice never arrived." }],
   },
 ];
 

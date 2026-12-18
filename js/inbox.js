@@ -1,10 +1,10 @@
-// Bank-transaction push inbox: sw.js stores each push in IndexedDB (toozbudgeting-push › kv › inbox); the app reads and marks them read.
+// Bank-transaction push inbox: sw.js stores pushes in IndexedDB (toozbudgeting-push › kv › inbox); the app reads them.
 const DB = "toozbudgeting-push";
-const KEEP = 100; // newest kept
+const KEEP = 100;
 const KEEP_READ_MS = 30 * 864e5;
 
 let items = [];
-let loaded = false; // the bell waits for this so its count never flashes the alerts alone
+let loaded = false;
 let onChange = () => {};
 
 function openDb() {
@@ -45,7 +45,7 @@ export function pruneInbox(list, now = Date.now()) {
   return list.filter((i) => !i.read || now - i.ts < KEEP_READ_MS).slice(0, KEEP);
 }
 
-/** Transactions the app itself imported, so the bell lists them even when no push arrived (paused, offline, pending-then-posted). Same id as a push ("tx:<bank id>") so nothing doubles. */
+/** Imported transactions, listed even when no push arrived. Same id as a push so nothing doubles. */
 export async function addImported(entries) {
   if (!entries.length) return;
   await update((l) => {
@@ -56,11 +56,11 @@ export async function addImported(entries) {
   onChange();
 }
 
-/** Load from storage; calls the listener when something changed. */
+/** Load from storage; the bell waits for the first run. */
 export async function refreshInbox() {
   const before = JSON.stringify(items);
   const first = !loaded;
-  try { await update((l) => pruneInbox(l)); } catch { /* count without the inbox */ }
+  try { await update((l) => pruneInbox(l)); } catch { /* inbox is optional */ }
   loaded = true;
   if (first || JSON.stringify(items) !== before) onChange();
 }

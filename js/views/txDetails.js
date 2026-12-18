@@ -11,6 +11,8 @@ import { activityEmoji } from "../activityfmt.js";
 import { formatTime } from "../time.js";
 import { bankRowsOf } from "./banksyncdetail.js";
 import { updateEls } from "../bankpills.js";
+import { openDisplayName } from "./payees/sheets.js";
+import { art } from "../art.js";
 
 const bankRowFor = (ev, ids) => bankRowsOf(ev)?.bankRows.find((r) => ids.includes(r.id));
 
@@ -95,6 +97,12 @@ export function openTxDetails(ctx, tx, { onEdit } = {}) {
   const sheet = openSheet({
     title,
     body: (host) => {
+      if (!sb && names.shown && !ctx.readOnly()) {
+        // Renaming here is the same sheet as in Payees, so the merge name changes everywhere; the details reopen on the saved transaction.
+        const reopen = () => { const fresh = (ctx.budget()?.transactions || []).find((t) => t.id === tx.id); if (fresh) openTxDetails(ctx, fresh, { onEdit }); };
+        append(host, h("button", { class: "txd-payee", type: "button", "aria-label": "Edit payee name", onclick: () => { sheet.close(); openDisplayName(ctx, names.shown, reopen); } },
+          h("span", { text: names.shown }), art("edit")));
+      }
       const rows = detailRows(budget, tx);
       const dl = h("dl", { class: "txd-list" });
       for (const [k, v] of rows) dl.append(h("dt", { text: k }), h("dd", { text: v }));

@@ -476,3 +476,5 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .bp-amt.pos { color: var(--good); background: var(--good-soft); }
 .bp-amt.neg { color: var(--danger); background: var(--danger-soft); }
 .notif-row .bs-chg { margin-top: 3px; }
+.txd-payee { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0 0 8px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+.txd-payee .art { width: 16px; height: 16px; }
