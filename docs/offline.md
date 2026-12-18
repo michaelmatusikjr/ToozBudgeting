@@ -10,3 +10,6 @@ The app opens and works with no connection and syncs what was done offline once 
 - **Needs internet**: sign-in screen says so offline; Activity keeps the last 8 filters × 100 events in device storage (`activityCache`, cleared on sign-out) and shows them offline with their time; sign-out warns when changes haven't been sent.
 - **Browser check**: `tests/browser/offline.mjs` (GitHub Actions, after the smoke check) uses a stand-in server: cold start offline, every main screen, offline edits (confirm a category, reconcile edit and delete, fund a goal), reopen offline at desktop size, reopen on a connection that never answers, then back online: every offline change sent exactly once, the delete as a delete, header line gone.
 - Not checked by the test: a real iPhone Home Screen install, bank screens offline, budget picker, Move money.
+
+## Status bar (Dec 17, 1.56.3)
+iOS 26.1+ draws a blur/fade over `black-translucent` status bars in Home Screen apps (hidden by Reduce Transparency, which is why it was missed). Fix: `apple-mobile-web-app-status-bar-style` is `default`; the opaque sticky `.topbar` (theme navy, no backdrop-filter) is what iOS samples for the bar color. The status-bar style is read only when the icon is added, so each phone must remove and re-add the app.

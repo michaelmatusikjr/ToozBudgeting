@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.3",
+    slides: [{ title: "No more fade at the top", body: "On newer iPhones the top of the app no longer blurs behind the clock. The status bar now takes the color of your theme's header. Remove the app from the Home Screen and add it again once to see it." }],
+  },
+  {
     version: "1.56.2",
     slides: [{ title: "Bank alert choices only when alerts are on", body: "Pause or choose budgets now shows in Settings › Notifications only while bank notifications are turned on for this device." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.55.0",
     slides: [{ title: "Balances round to the cent", body: "Account balances, category available and Ready to Assign are now rounded to the cent, so tiny leftover fractions can no longer show up." }],
-  },
-  {
-    version: "1.54.9",
-    slides: [{ title: "Paid-off cards no longer show red", body: "A card with a leftover fraction of a cent now shows gray \"Paid off\" like the others instead of red." }],
   },
 ];
 
