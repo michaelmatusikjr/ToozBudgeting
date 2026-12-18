@@ -246,6 +246,12 @@ function fadeIn(root) {
   fadeTimer = setTimeout(() => root.classList.remove("theme-fade"), 500);
 }
 
+export function withFade(change) {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!document.startViewTransition || reduce) return change();
+  return document.startViewTransition(change).updateCallbackDone;
+}
+
 /** Paint one concrete theme (standard, paper, ink, dusk or custom). */
 export function paintTheme(name, custom) {
   const root = document.documentElement;

@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.8",
+    slides: [{ title: "Theme fade that shows", body: "Switching themes now crossfades the whole screen, so the fade is visible and lines up with the iPhone status bar. It stays off if Reduce Motion is on." }],
+  },
+  {
     version: "1.56.7",
     slides: [{ title: "Quicker theme fade", body: "The theme fade is now as short as the iPhone's own status bar fade (about a tenth of a second), so the header and status bar change together." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.0",
     slides: [{ title: "Choose which budgets send bank alerts", body: "In Settings › Notifications, tap Pause or choose budgets. You can pause bank alerts for a while, or turn them off for a budget. Those transactions still show in the bell under Transactions; they just don't buzz your phone." }],
-  },
-  {
-    version: "1.55.3",
-    slides: [{ title: "Even gaps on swipe buttons", body: "When you swipe a transaction, the gap at the edge, between the buttons and next to the row is now the same, in both directions and in the Not cleared yet section." }],
   },
 ];
 

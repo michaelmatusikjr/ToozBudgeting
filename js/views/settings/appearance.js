@@ -1,7 +1,7 @@
 // Settings › Appearance: themes, night schedule, custom colors and how the Budget shows Available.
 import { h, btn, openSheet, field } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
-import { THEMES, ensureContrast, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE } from "../../theme.js";
+import { THEMES, ensureContrast, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE, withFade } from "../../theme.js";
 import { setSec } from "./page.js";
 import { LOOKS, lookSettings, setBudgetLook } from "../../budgetlook.js";
 
@@ -30,7 +30,7 @@ export async function appearanceSection(ctx, theme) {
   });
   const stored = settings.theme;
   const customSaved = await deviceGet("customTheme");
-  const apply = async () => { await ctx.refreshTheme(); ctx.render(); };
+  const apply = () => withFade(async () => { await ctx.refreshTheme(); await ctx.render(); });
   const grid = h("div", { class: "theme-grid" });
   const paintPick = async (id) => {
     await deviceSet("theme", id);
@@ -194,8 +194,7 @@ function openCustomTheme(ctx, saved) {
           // Picking colors for the first time (or while on another named theme) switches to them.
           if (cur !== "system") await deviceSet("theme", "custom");
           sheet.close();
-          await ctx.refreshTheme();
-          ctx.render();
+          await withFade(async () => { await ctx.refreshTheme(); await ctx.render(); });
         }}),
       );
       paint();

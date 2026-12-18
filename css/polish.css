@@ -82,7 +82,8 @@ body.hide-amounts .amount-input:not(:focus) {
 /* The banner already covers the phone's top inset, so the header must not add it again. */
 body.hide-amounts .topbar { padding-top: 10px; }
 
-/* js/theme.js adds .theme-fade for 0.5 s after a theme switch so colors fade together, like iOS's status bar. */
 .theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after { transition: background-color .12s linear, color .12s linear, border-color .12s linear, fill .12s linear, stroke .12s linear !important; }
 @media (prefers-reduced-motion: reduce) { .theme-fade, .theme-fade * { transition: none !important; } }
 .theme-fade .topbar, .theme-fade .topbar * { transition-delay: .02s !important; }
+/* withFade (js/theme.js): a theme switch crossfades a screenshot of the page, which works even though the screen is rebuilt. */
+::view-transition-group(root) { animation-duration: .12s; }

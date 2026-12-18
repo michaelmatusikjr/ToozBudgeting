@@ -181,7 +181,7 @@ export const ctx = {
   },
   /** Repaint the theme from the saved settings (theme, light/dark picks, night window). */
   refreshTheme() { return themeClock?.refresh(); },
-  render() { paint(); },
+  render() { return paint(); },
   toast,
 };
 
