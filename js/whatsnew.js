@@ -48,10 +48,6 @@ const RELEASES = [
     version: "1.56.11",
     slides: [{ title: "Theme fade timing", body: "The screen no longer waits before fading when you switch themes." }],
   },
-  {
-    version: "1.56.10",
-    slides: [{ title: "Theme fade timing", body: "The page now follows the iPhone status bar more closely when you switch themes." }],
-  },
 ];
 
 function versionCmp(a, b) {
