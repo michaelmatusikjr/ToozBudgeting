@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.56.21",
+    slides: [{ title: "Goal sliders show the full need", body: "In Fund goals and Auto-Assign, a goal's slider now spans everything it needs, so the thumb moves when the money you keep in Ready to Assign changes." }],
+  },
+  {
     version: "1.56.20",
     slides: [{ title: "Auto-Assign matches Fund goals", body: "Auto-Assign now offers savings goals even when every monthly goal is already funded, then offers the next month. Its sheet works like Fund goals (tick, slide, drag) and only takes from Ready to Assign." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.12",
     slides: [{ title: "Theme fade timing", body: "The screen waits a hundredth of a second before fading when you switch themes." }],
-  },
-  {
-    version: "1.56.11",
-    slides: [{ title: "Theme fade timing", body: "The screen no longer waits before fading when you switch themes." }],
   },
 ];
 

@@ -45,8 +45,9 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
           const got = p.funded[t.id] || 0;
           L.sub.textContent = pickT.has(t.id) ? `will get ${fmt(got)}` : "";
           if (L.slider) {
-            const max = round2(Math.min(t.need, left));
-            if (active !== L.slider) { L.slider.max = String(max); L.slider.value = String(got); L.slider.disabled = max < 0.005; }
+            // The track always spans the full need, so the thumb shows how much of it the money covers.
+            const reach = round2(Math.min(t.need, left));
+            if (active !== L.slider) { L.slider.max = String(t.need); L.slider.value = String(got); L.slider.disabled = reach < 0.005; }
             L.slider.setAttribute("aria-valuetext", `${fmt(got)} of ${fmt(t.need)}`);
             L.val.textContent = fmt(got);
           }
