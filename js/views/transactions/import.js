@@ -246,6 +246,7 @@ export function openImport(ctx) {
             );
             if (!p.skip) {
               row.append(searchableSel({
+                noKeyboard: true,
                 value: p.categoryId || "",
                 placeholder: "Search categories...",
                 options: catOptsFor(p.date),

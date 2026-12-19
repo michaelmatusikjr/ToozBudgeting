@@ -213,6 +213,7 @@ export function openTx(ctx, existing, opts = {}) {
         form.splits.forEach((sp, i) => {
           const row = h("div", { class: "tx-split-ed-row" },
             h("div", { class: "tx-split-ed-cat" }, searchableSel({
+              noKeyboard: true,
               value: sp.categoryId,
               placeholder: "Search...",
               options: withAvailable(splitCatOptions(budget), available()),
@@ -361,6 +362,7 @@ export function openTx(ctx, existing, opts = {}) {
           const openCat = focusCategory;
           focusCategory = false;
           kids.push(searchableSel({
+            noKeyboard: true,
             label: "Category",
             value: form.categoryId,
             placeholder: "Search categories...",

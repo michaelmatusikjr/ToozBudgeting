@@ -70,6 +70,7 @@ export function openPayeeSheet(ctx, name) {
     if (shown !== "none") {
       const available = budgetSnapshot(budget, monthKey()).available;
       host.append(h("div", { class: "pay-sheet-cat" }, searchableSel({
+        noKeyboard: true,
         label: "Category",
         value: pending ? "" : catId,
         placeholder: "Pick a category",

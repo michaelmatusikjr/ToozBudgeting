@@ -176,6 +176,7 @@ export function openFixTransactions(ctx) {
           if (needCategory) {
             const available = availableIn(budget, (tx.date || todayKey()).slice(0, 7));
             const pick = searchableSel({
+              noKeyboard: true,
               value: tx.categoryId || "",
               placeholder: "Pick a category",
               disabled: !!ctx.readOnly(),

@@ -8,7 +8,7 @@ const onComputer = () => !!window.matchMedia?.("(hover: hover) and (pointer: fin
 
 // ---------- picker ----------
 /** options: [{ value, label, note?, noteClass?, group?, disabled? }]; onPick runs only for a different value. */
-export function openPicker({ title, options = [], value, onPick, heading, placeholder = "Search", returnFocus } = {}) {
+export function openPicker({ title, options = [], value, onPick, heading, placeholder = "Search", returnFocus, noKeyboard } = {}) {
   if (openNow) return openNow;
   options = options.filter((o) => o.value !== "" || !/(\.\.\.|…)$/.test(o.label)); // a "Select..." prompt isn't a choice
   const searchable = options.length >= SEARCH_FROM;
@@ -85,7 +85,7 @@ export function openPicker({ title, options = [], value, onPick, heading, placeh
   const current = list.querySelector(".pick-opt.on");
   current?.scrollIntoView({ block: "center" });
   const computer = onComputer();
-  if (input && (computer || options.length >= AUTOFOCUS_ON_PHONE_FROM)) queueMicrotask(() => input.focus());
+  if (input && (computer || (!noKeyboard && options.length >= AUTOFOCUS_ON_PHONE_FROM))) queueMicrotask(() => input.focus());
   else if (computer) (current || list.querySelector(".pick-opt:not(:disabled)"))?.focus({ preventScroll: true });
   return sheet;
 }

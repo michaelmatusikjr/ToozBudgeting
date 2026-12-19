@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.5",
+    slides: [{ title: "No keyboard in pickers", body: "Choosing a category no longer pops up the keyboard on a phone. Tap the search bar when you want it." }],
+  },
+  {
     version: "1.57.4",
     slides: [{ title: "Activity and bank sync cards", body: "Activity history and bank sync details now use the same cards as transactions, sitting on the page background so each one stands out." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.22",
     slides: [{ title: "Bank sync notices", body: "The bell now shows the amount as a green or red pill, your own account name and the transaction date on separate lines, and a pill when a sync updated or confirmed a transaction. The same pills appear in the Bank sync sheet and a transaction's history." }],
-  },
-  {
-    version: "1.56.21",
-    slides: [{ title: "Goal sliders show the full need", body: "In Fund goals and Auto-Assign, a goal's slider now spans everything it needs, so the thumb moves when the money you keep in Ready to Assign changes." }],
   },
 ];
 

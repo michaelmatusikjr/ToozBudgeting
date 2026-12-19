@@ -2,7 +2,7 @@
 import { h, append, clear, field } from "../ui.js";
 import { openPicker } from "./picker.js";
 
-export function searchableSel({ label, value, onChange, options = [], placeholder = "Search...", disabled, autoOpen, noteOnTrigger, heading } = {}) {
+export function searchableSel({ label, value, onChange, options = [], placeholder = "Search...", disabled, autoOpen, noKeyboard, noteOnTrigger, heading } = {}) {
   const selected = () => options.find((o) => o.value === value);
   const trigger = h("button", {
     type: "button",
@@ -26,6 +26,7 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
     value,
     heading,
     placeholder,
+    noKeyboard,
     returnFocus: trigger,
     onPick: (v) => { value = v; paintTrigger(); onChange?.(v); },
   });
