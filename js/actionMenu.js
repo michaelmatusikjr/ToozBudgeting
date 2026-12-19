@@ -14,7 +14,6 @@ export function openActionMenu({ side = DEFAULT_SIDE, items, from }) {
   current?.close(true);
   if (!items?.length || !from?.isConnected) return null;
   const b = from.getBoundingClientRect();
-  // A toast may have slid the + sideways: the menu and its × belong at the + button's home spot.
   const dx = new DOMMatrix(getComputedStyle(from).transform).m41;
   const r = { left: b.left - dx, right: b.right - dx, top: b.top };
   hideToast();
