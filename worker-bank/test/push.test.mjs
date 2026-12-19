@@ -1,4 +1,4 @@
-/** v2.3.0: notifications for new bank transactions (Web Push): subscribe, who gets what, dead devices, payloads. */
+/** Bank sync notifications (Web Push): subscribe, one notice per budget per sync, who gets what, dead devices. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import nodeCrypto from "node:crypto";
@@ -6,7 +6,7 @@ import { setup, tx, grantAccess, OWNER } from "./helpers.mjs";
 import { syncItem } from "../src/index.js";
 import { plaidClient } from "../src/plaid.js";
 import { b64urlEncode } from "../src/b64.js";
-import { notifiable, txMessage, isPushServiceUrl, RECENT_DAYS, PER_SYNC } from "../src/notify.js";
+import { syncChanges, syncMessage, isPushServiceUrl } from "../src/notify.js";
 
 /** A VAPID key pair (raw public point, private scalar), base64url. */
 function vapidKeys() {
@@ -77,8 +77,8 @@ async function household() {
   await Promise.all(t.waits.splice(0));
   const itemId = ex.data.item.itemId;
   t.DB.raw.prepare("UPDATE items SET cursor = 'c0'").run();
-  const sync = async (added, cursor) => {
-    t.plaid.state.syncPages = [{ cursor, res: { added, modified: [], removed: [], next_cursor: cursor + "x", has_more: false } }];
+  const sync = async (added, cursor, modified = []) => {
+    t.plaid.state.syncPages = [{ cursor, res: { added, modified, removed: [], next_cursor: cursor + "x", has_more: false } }];
     return syncItem(t.env, plaidClient(t.env, t.plaid.fetchImpl), itemId);
   };
   return { t, owner, devs, svc, itemId, sync };
@@ -115,26 +115,24 @@ test("subscribe validates the endpoint and keys; status and unsubscribe are per 
   assert.ok(!isPushServiceUrl("http://web.push.apple.com/x"));
 });
 
-test("one notification per new transaction, with payee, amount and account; badge count 1 each", async () => {
+test("one notification per sync with the new and updated counts; it opens that sync's details", async () => {
   const { t, owner, devs, svc, sync } = await household();
   await t.call("POST", "/push/subscribe", { subscription: devs[0].sub }, owner.auth);
   const r = await sync([
-    tx("n1", 12.5, { date: today(), merchant_name: "Kroger" }),
-    tx("n2", -100, { date: today(), name: "PAYROLL" }),
+    tx("n1", 12.5, { date: today() }),
+    tx("n2", -100, { date: today() }),
     tx("p1", 4, { date: today(), pending: true }),
-    tx("old", 9, { date: daysAgo(RECENT_DAYS + 3) }),
-  ], "c0");
-  assert.equal(r.notified, 2);
-  const payloads = svc.sent.map((s) => s.payload);
-  const kroger = payloads.find((p) => p.title === "Kroger");
-  assert.ok(kroger);
-  assert.equal(kroger.type, "bank-tx");
-  assert.equal(kroger.count, 1);
-  assert.equal(kroger.tag, "tx:n1");
-  assert.match(kroger.body, /^−\$12\.50 · Checking ···3769$/);
-  assert.match(kroger.url, /#transactions$/);
-  assert.match(payloads.find((p) => p.title === "PAYROLL").body, /^\+\$100\.00/);
-  assert.ok(!payloads.some((p) => p.tag === "tx:p1" || p.tag === "tx:old"), "pending and old transactions stay quiet");
+    tx("posted", 6, { date: today(), pending_transaction_id: "p0" }),
+  ], "c0", [tx("m1", 3, { date: today() })]);
+  assert.equal(r.notified, 1);
+  assert.equal(svc.sent.length, 1);
+  const p = svc.sent[0].payload;
+  assert.equal(p.type, "bank-sync");
+  assert.equal(p.count, 5);
+  assert.match(p.tag, /^sync:/);
+  assert.equal(p.title, "Bank sync");
+  assert.equal(p.body, "3 new transactions added · 2 updated");
+  assert.match(p.url, /#banksync\//);
 });
 
 test("a first sync (account history) sends nothing; nothing is sent without subscribers or VAPID keys", async () => {
@@ -147,15 +145,11 @@ test("a first sync (account history) sends nothing; nothing is sent without subs
   assert.equal(svc.sent.length, 0);
 });
 
-test("many at once: a few one by one, then one summary carrying the rest of the count", async () => {
+test("only changes to existing transactions still notify", async () => {
   const { t, owner, devs, svc, sync } = await household();
   await t.call("POST", "/push/subscribe", { subscription: devs[0].sub }, owner.auth);
-  const many = Array.from({ length: 15 }, (_, i) => tx("m" + i, i + 1, { date: today() }));
-  await sync(many, "c0");
-  assert.equal(svc.sent.length, PER_SYNC);
-  const total = svc.sent.reduce((n, s) => n + s.payload.count, 0);
-  assert.equal(total, 15, "the badge counts every transaction");
-  assert.ok(svc.sent.some((s) => /^10 more new transactions$/.test(s.payload.title)));
+  await sync([], "c0", [tx("m1", 3, { date: today() })]);
+  assert.equal(svc.sent[0].payload.body, "0 new transactions added · 1 updated");
 });
 
 test("roles: owners get every account; a member only accounts linked to their budgets; signed-out and removed people get nothing", async () => {
@@ -176,9 +170,9 @@ test("roles: owners get every account; a member only accounts linked to their bu
     tx("prv", 7, { date: today(), account_id: "acc-sav" }),
     tx("unl", 9, { date: today(), account_id: "acc-new" }),
   ], "c0");
-  const to = (d) => svc.sent.filter((s) => s.dev === d).map((s) => s.payload.tag).sort();
-  assert.deepEqual(to(devs[0]), ["tx:fam", "tx:prv", "tx:unl"]);
-  assert.deepEqual(to(devs[1]), ["tx:fam"], "Nia sees only Family's account");
+  const to = (d) => svc.sent.filter((s) => s.dev === d).map((s) => s.payload.tag.split(":")[1]).sort();
+  assert.deepEqual(to(devs[0]), ["", "Family", "Private"], "the owner gets one per budget, and one for the unlinked account");
+  assert.deepEqual(to(devs[1]), ["Family"], "Nia sees only Family");
 
   svc.sent.length = 0;
   t.DB.raw.prepare("DELETE FROM sessions WHERE user_id = ?").run(niaId);
@@ -219,9 +213,9 @@ test("test notification goes to this person's devices", async () => {
 });
 
 test("pure helpers", () => {
-  const at = Date.parse("2026-12-05T12:00:00Z");
-  assert.deepEqual(notifiable([{ transaction_id: "a", date: "2026-12-01" }, { transaction_id: "b", date: "2026-11-30" }, { transaction_id: "c", date: "2026-12-05", pending: true }], at).map((x) => x.transaction_id), ["a"]);
-  const m = txMessage({ transaction_id: "x", account_id: "q", amount: 3, name: "<b>Shop</b>" }, [], {});
-  assert.equal(m.title, "<b>Shop</b>", "plain text; the service worker shows it as text");
-  assert.equal(m.body, "−$3.00");
+  assert.deepEqual(syncChanges({ added: [{ transaction_id: "a", account_id: "x" }, { transaction_id: "b", account_id: "x", pending_transaction_id: "p" }], modified: [{ transaction_id: "c", account_id: "y" }], removed: [{ transaction_id: "d" }] }).map((c) => c.kind), ["new", "updated", "updated"]);
+  const m = syncMessage({ budgetId: "b 1", name: "<b>Home</b>", nNew: 1, nUpdated: 0 }, {});
+  assert.equal(m.title, "<b>Home</b> · Bank sync", "plain text; the service worker shows it as text");
+  assert.equal(m.body, "1 new transaction added · 0 updated");
+  assert.match(m.url, /#banksync\/b%201$/);
 });

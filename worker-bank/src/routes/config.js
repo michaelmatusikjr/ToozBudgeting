@@ -4,7 +4,7 @@ import { HttpError, now, meta } from "../http.js";
 import { authSession, signInReady, ownerEmailCount, lastSignInError } from "../auth.js";
 import { householdRole } from "../roles.js";
 
-const VERSION = "2.6.2";
+const VERSION = "2.7.0";
 export const DEFAULT_CAP = 10;
 export const CHUNK = 400;
 export const SYNC_LOCK_MS = 5 * 60000;
@@ -61,10 +61,12 @@ export async function plaidAccountIndex(env, householdId) {
   ).bind(householdId).all()).results || [];
   const mapped = new Map(); // plaidId -> budgetIds with a real target
   const mentioned = new Map(); // plaidId -> budgetIds listing it at all
+  const names = new Map();
   for (const row of rows) {
     let body = {};
     try { body = JSON.parse(row.body || "{}") || {}; } catch { body = {}; }
     const bid = row.budget_id || body.id || (String(row.id).startsWith("budget:") ? row.id.slice(7) : row.id);
+    if (typeof body.name === "string") names.set(bid, body.name.slice(0, 60));
     const accounts = body.bankLinks?.accounts || {};
     for (const [plaidId, link] of Object.entries(accounts)) {
       if (!plaidId) continue;
@@ -77,7 +79,7 @@ export async function plaidAccountIndex(env, householdId) {
       }
     }
   }
-  return { mapped, mentioned };
+  return { mapped, mentioned, names };
 }
 
 function plaidIdsInBatch(batch) {

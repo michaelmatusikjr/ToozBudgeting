@@ -10,7 +10,6 @@ import { deviceGet, deviceSet } from "./store.js";
 import { applyBankBatch, rememberBankAccounts, sumStats, statsLine, heldByAccount } from "./bankmap.js";
 import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js";
 import { opBankImport } from "./op.js";
-import { addImported } from "./inbox.js";
 import { syncNow } from "./sync.js";
 import { friendlyError } from "./friendly.js";
 
@@ -104,30 +103,6 @@ export function pullBank(ctx) {
   return pulling;
 }
 
-const WATCH = ["date", "amount", "payee", "cleared", "bankPending"];
-
-/**
- * Bell entries for what a pull did to transactions dated in the last 4 days: new posted ones, and ones the bank
- * updated or linked to an entry (kind "updated" with the changed fields in `c`, or "confirmed" when nothing differed).
- */
-export function newBankTxEntries(before, after, at = Date.now()) {
-  const hadBank = new Map((before.transactions || []).filter((t) => t.bankId).map((t) => [t.bankId, t]));
-  const hadId = new Map((before.transactions || []).map((t) => [t.id, t]));
-  const since = new Date(at - 4 * 864e5).toISOString().slice(0, 10);
-  const out = [];
-  for (const t of after.transactions || []) {
-    if (!t.bankId || (t.date || "") < since) continue;
-    const prev = hadBank.get(t.bankId) || (t.id ? hadId.get(t.id) : null);
-    const base = { title: t.payee || "New transaction", ts: at, plaidId: t.bankId, read: false };
-    if (!prev) { if (!t.bankPending) out.push({ ...base, id: "tx:" + t.bankId, kind: "new" }); continue; }
-    if (prev === t) continue;
-    const c = WATCH.filter((f) => JSON.stringify(prev[f] ?? null) !== JSON.stringify(t[f] ?? null)).map((f) => [f, prev[f] ?? null, t[f] ?? null]);
-    if (!c.length && hadBank.has(t.bankId)) continue; // already known to the bank and unchanged
-    out.push({ ...base, id: `up:${t.bankId}:${at}`, kind: c.length ? "updated" : "confirmed", c });
-  }
-  return out;
-}
-
 async function pullInner(ctx) {
   const access = await bankAccess();
   if (!access.canApply || !ctx.budget()) return { stats: null };
@@ -170,7 +145,6 @@ async function pullInner(ctx) {
     await ctx.commit({ ...ctx.state, budgets }, { op: opBankImport(deviceName()) });
     // The bank transactions must reach the server before the inbox lets go of them.
     await syncNow(ctx);
-    try { await addImported(newBankTxEntries(start, b)); } catch { /* inbox is optional */ }
   }
   await api("POST", "/bank/ack", { ids: done, release, held });
   if (legacy.length) await deviceSet("bankHeld", legacyLeft);

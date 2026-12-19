@@ -48,7 +48,7 @@ export async function syncItem(env, plaid, itemId) {
           error = CASE WHEN status IN ('login_required', 'error') THEN NULL ELSE error END, sync_lock = NULL WHERE item_id = ?`)
         .bind(nextCursor || "", now(), accounts ? JSON.stringify(accounts) : null, itemId).run();
       // A first sync (no cursor yet) is the account's history: no notifications for it.
-      const notified = delivered && added.length && start ? (await notifyNewTransactions(env, row, payload, { accountIndex: plaidAccountIndex })).sent : 0;
+      const notified = delivered && (added.length || modified.length) && start ? (await notifyNewTransactions(env, row, payload, { accountIndex: plaidAccountIndex })).sent : 0;
       return { itemId, added: added.length, modified: modified.length, removed: removed.length, delivered: !!delivered, notified };
     }
   } catch (e) {

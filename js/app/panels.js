@@ -7,8 +7,9 @@ import { openSuggestions } from "../views/payees.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { openWrongAccount } from "../views/transactions/wrongacct.js";
 import { ctx } from "../app.js";
-import { renderInboxTab, openBankTx } from "./inboxpanel.js";
-import { unreadCount, inboxLoaded } from "../inbox.js";
+import { openBankSync, bankRowsOf } from "../views/banksyncdetail.js";
+import { listActivity } from "../account.js";
+import { bankOnOpen } from "../banksync.js";
 
 export function flushPendingTxApprove() {
   const id = ctx.ui.pendingTxApprove;
@@ -28,7 +29,7 @@ export function flushPendingOverrun() {
 }
 
 export function makeBell(ctx, notes) {
-  const n = inboxLoaded() ? notes.length + unreadCount() : 0; // no count until the inbox has loaded
+  const n = notes.length;
   return h("button", {
     class: n ? "hdr-bell has" : "hdr-bell",
     type: "button",
@@ -36,19 +37,27 @@ export function makeBell(ctx, notes) {
     onclick: () => {
       ctx.ui.notifOpen = !ctx.ui.notifOpen;
       ctx.ui.expandedNotifId = ctx.ui.notifOpen ? ctx.ui.expandedNotifId : null;
-      ctx.ui.notifTab = null; ctx.ui.notifRead = false;
       ctx.render();
     },
   }, art("bell"), n ? h("span", { class: "hdr-bell-n", text: String(n) }) : null);
 }
 
-/** A tapped phone notice for a bank transaction lands on #tx/<bank id>/open. */
-export function flushPendingBankTx() {
-  const id = ctx.ui.pendingBankTx;
-  if (!id || !ctx.budget() || !ctx.state?.setupComplete) return;
-  ctx.ui.pendingBankTx = null;
-  history.replaceState(null, "", "#transactions");
-  queueMicrotask(() => openBankTx(ctx, id));
+/** A tapped bank sync notice lands on #banksync/<budget id>: the Budget tab with that sync's details in front. */
+export function flushPendingBankSync() {
+  const id = ctx.ui.pendingBankSync;
+  if (id == null || !ctx.budget() || !ctx.state?.setupComplete) return;
+  ctx.ui.pendingBankSync = null;
+  history.replaceState(null, "", `#budget/${ctx.month}`);
+  queueMicrotask(async () => {
+    try {
+      if (id && ctx.state.budgets.some((b) => b.id === id) && ctx.state.activeBudgetId !== id) ctx.commit({ ...ctx.state, activeBudgetId: id }, { undo: false });
+      await bankOnOpen(ctx, { force: true }); // the details exist once this device has applied the sync
+      const budgetId = ctx.budget().id;
+      const ev = ((await listActivity(budgetId)).events || []).find((e) => bankRowsOf(e));
+      if (!ev) { toast("That bank sync’s details aren’t available."); return; }
+      openBankSync(ctx, { ...ev, budgetId });
+    } catch { toast("Couldn’t load that bank sync. Try again in a moment."); }
+  });
 }
 
 function runAlertAction(ctx, n) {
@@ -121,23 +130,15 @@ function alertGroups(notes) {
 }
 
 export function renderNotifPanel(ctx, notes) {
-  const close = () => { ctx.ui.notifOpen = false; ctx.ui.expandedNotifId = null; ctx.ui.notifTab = null; ctx.ui.notifRead = false; ctx.render(); };
+  const close = () => { ctx.ui.notifOpen = false; ctx.ui.expandedNotifId = null; ctx.render(); };
   const overlay = h("div", { class: "notif-overlay", onclick: (e) => { if (e.target === overlay) close(); } });
-  const modal = h("div", { class: "notif-modal", role: "dialog", "aria-modal": "true", "aria-label": "Notifications" });
-  const unread = unreadCount();
-  const total = notes.length + unread;
-  const title = `🔔 Notifications${total ? ` (${total})` : ""}`;
-  const tab = ctx.ui.notifTab || (!notes.length && unread ? "tx" : "alerts");
+  const modal = h("div", { class: "notif-modal", role: "dialog", "aria-modal": "true", "aria-label": "Alerts" });
+  const title = `🔔 Alerts${notes.length ? ` (${notes.length})` : ""}`;
   modal.append(h("div", { class: "notif-head" },
     h("div", { class: "notif-title", text: title }),
     h("button", { class: "notif-close sheet-close", type: "button", "aria-label": "Close", onclick: close }, art("close")),
   ));
-  const tabBtn = (id, label, n) => h("button", { class: "inb-tab" + (tab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(tab === id),
-    onclick: () => { ctx.ui.notifTab = id; ctx.ui.notifRead = false; ctx.render(); } }, label, n ? h("span", { class: "inb-n", text: String(n) }) : null);
-  modal.append(h("div", { class: "inb-tabs", role: "tablist" }, tabBtn("alerts", "Alerts", notes.length), tabBtn("tx", "Transactions", unread)));
-  if (tab === "tx") {
-    renderInboxTab(ctx, modal, close);
-  } else if (!notes.length) {
+  if (!notes.length) {
     modal.append(h("div", { class: "notif-empty" },
       h("div", { class: "notif-empty-ico", text: "✅" }),
       h("div", { text: "No active notifications" }),

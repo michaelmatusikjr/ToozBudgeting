@@ -1,10 +1,10 @@
 /**
- * Closed-app notifications for new bank transactions (Web Push, VAPID + aes128gcm, see webpush.js).
+ * Closed-app notifications for bank syncs (Web Push, VAPID + aes128gcm, see webpush.js).
  *
- * Each person turns it on per device (Settings › Notifications). After a bank sync puts new transactions in the
- * household's inbox, everyone subscribed who may see them gets one notification per transaction (a few at most, then
- * one summary), and the app icon's badge counts them. Who may see a transaction follows the budget roles: household
- * Owners see every account; other people only accounts linked to a budget they have access to.
+ * Each person turns it on per device (Settings › Notifications). After a bank sync puts changes in the household's
+ * inbox, everyone subscribed gets ONE notification per budget they may see: how many transactions it added and how
+ * many it updated. Who may see a budget follows the roles: household Owners see every budget; other people only
+ * budgets they have access to.
  */
 import { HttpError, now, readJson } from "./http.js";
 import { b64urlDecode } from "./b64.js";
@@ -13,10 +13,6 @@ import { householdPrefs, wantsPush } from "./pushprefs.js";
 
 const PUSH_HOSTS = ["fcm.googleapis.com", "updates.push.services.mozilla.com"];
 const PUSH_SUFFIXES = [".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com"];
-/** Only transactions dated this many days back (or later) notify, so a first sync's history stays quiet. */
-export const RECENT_DAYS = 4;
-/** Per person and sync: this many notifications one by one, then one summary for the rest. */
-export const PER_SYNC = 6;
 /** A device that failed this many times in a row (not "gone") is dropped. */
 const MAX_FAILS = 20;
 
@@ -91,8 +87,8 @@ export async function pushTest(env, s, fetchImpl) {
   if (!pushReady(env)) throw new HttpError(503, "Notifications aren’t set up on the server yet");
   const subs = (await env.DB.prepare("SELECT * FROM push_subs WHERE user_id = ? AND household_id = ?").bind(s.user.id, s.householdId).all()).results || [];
   const sent = await sendAll(env, subs.map((sub) => [sub, {
-    type: "bank-tx", count: 0, tag: "tz-test",
-    title: "Notifications are on", body: "You’ll get one for each new bank transaction.", url: appUrl(env) + "#transactions",
+    type: "bank-sync", count: 0, tag: "tz-test",
+    title: "Notifications are on", body: "You’ll get one after each bank sync.", url: appUrl(env) + "#transactions",
   }]), fetchImpl);
   return { ok: true, sent };
 }
@@ -101,51 +97,31 @@ function appUrl(env) {
   return String(env.APP_URL || "https://michaelmatusikjr.github.io/ToozBudgeting/").replace(/#.*$/, "");
 }
 
-/** YYYY-MM-DD for `days` days before `at` (UTC; Plaid dates are bank-local, a day either way doesn't matter here). */
-function dayKey(at, days) {
-  return new Date(at - days * 86400000).toISOString().slice(0, 10);
-}
-
 /**
- * The transactions in a sync worth a notification: new, posted, and recent. Pending ones are skipped so each charge
- * notifies once, when it posts (a posted one that replaces a pending one included).
+ * What a sync did, per Plaid account: transactions new to the budget, and updated ones (changed by the bank, or a
+ * posted charge that replaces a pending one). Removals aren't counted.
  */
-export function notifiable(added, at = now()) {
-  const since = dayKey(at, RECENT_DAYS);
-  return (added || []).filter((t) => t && !t.pending && t.transaction_id && String(t.date || "") >= since);
+export function syncChanges(payload) {
+  const out = [];
+  for (const t of payload.added || []) if (t?.transaction_id) out.push({ account: t.account_id, kind: t.pending_transaction_id ? "updated" : "new" });
+  for (const t of payload.modified || []) if (t?.transaction_id) out.push({ account: t.account_id, kind: "updated" });
+  return out;
 }
 
-function money(amount, currency) {
-  const v = Number(amount) || 0;
-  let s;
-  try { s = new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "USD" }).format(Math.abs(v)); }
-  catch { s = "$" + Math.abs(v).toFixed(2); }
-  // Plaid: positive = money out.
-  return v > 0 ? "−" + s : "+" + s;
-}
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-/** The notification for one transaction. */
-export function txMessage(t, accounts, env) {
-  const acct = (accounts || []).find((a) => a.account_id === t.account_id);
-  const where = acct ? [acct.name, acct.mask ? "···" + acct.mask : ""].filter(Boolean).join(" ") : "";
+/** The one notification for a budget's share of a sync. Tapping it opens that sync's details over the Budget tab. */
+export function syncMessage({ budgetId, name, nNew, nUpdated }, env) {
   return {
-    type: "bank-tx", count: 1, tag: "tx:" + String(t.transaction_id).slice(0, 80),
-    title: String(t.merchant_name || t.name || "New transaction").slice(0, 80),
-    body: [money(t.amount, t.iso_currency_code), where].filter(Boolean).join(" · ").slice(0, 160),
-    url: appUrl(env) + "#transactions",
-  };
-}
-
-function summaryMessage(n, env) {
-  return {
-    type: "bank-tx", count: n, tag: "tx-more:" + now(),
-    title: `${n} more new transaction${n === 1 ? "" : "s"}`, body: "Open Transactions to review them.",
-    url: appUrl(env) + "#transactions",
+    type: "bank-sync", count: nNew + nUpdated, tag: `sync:${budgetId}:${now()}`,
+    title: name ? `${name} · Bank sync` : "Bank sync",
+    body: `${plural(nNew, "new transaction")} added · ${nUpdated} updated`,
+    url: appUrl(env) + "#banksync/" + encodeURIComponent(budgetId),
   };
 }
 
 /**
- * Who may see a transaction on this Plaid account: household Owners always; anyone with access to a budget the
+ * Who may see a budget (or an unlinked account, budgetIds empty): household Owners always; anyone with access to a budget the
  * account is linked to. Accounts not linked to a budget reach Owners only.
  */
 export function maySee(member, access, budgetIds) {
@@ -180,15 +156,15 @@ async function sendAll(env, pairs, fetchImpl) {
 }
 
 /**
- * After a sync delivered new transactions: notify the household's subscribed devices. Never throws (a notification
- * problem must not undo or repeat a sync). `accountIndex(householdId)` → { mapped: Map(plaidId → Set(budgetId)) }.
+ * After a sync delivered changes: notify the household's subscribed devices. Never throws (a notification problem
+ * must not undo or repeat a sync). `accountIndex(env, householdId)` → { mapped: Map(plaidId → Set(budgetId)), names }.
  * Reads nothing more than the push_subs rows unless there is something to send.
  */
 export async function notifyNewTransactions(env, itemRow, payload, { accountIndex, fetchImpl } = {}) {
   try {
     if (!pushReady(env) || !itemRow?.household_id) return { sent: 0 };
-    const txs = notifiable(payload.added);
-    if (!txs.length) return { sent: 0 };
+    const changes = syncChanges(payload);
+    if (!changes.length) return { sent: 0 };
     const hid = itemRow.household_id;
     const subs = (await env.DB.prepare(`SELECT p.*, m.role FROM push_subs p
         JOIN memberships m ON m.household_id = p.household_id AND m.user_id = p.user_id
@@ -197,28 +173,29 @@ export async function notifyNewTransactions(env, itemRow, payload, { accountInde
       .bind(hid, now()).all()).results || [];
     if (!subs.length) return { sent: 0 };
     const prefs = await householdPrefs(env, hid);
-    const needsAccess = subs.some((s) => s.role !== "owner");
     const access = new Map();
-    let index = { mapped: new Map() };
-    if (needsAccess || prefs.size) {
-      for (const r of (await env.DB.prepare("SELECT user_id, budget_id, role FROM budget_access WHERE household_id = ?").bind(hid).all()).results || []) {
-        if (!access.has(r.user_id)) access.set(r.user_id, {});
-        access.get(r.user_id)[r.budget_id] = r.role;
-      }
-      if (accountIndex) index = await accountIndex(env, hid);
+    let index = { mapped: new Map(), names: new Map() };
+    for (const r of (await env.DB.prepare("SELECT user_id, budget_id, role FROM budget_access WHERE household_id = ?").bind(hid).all()).results || []) {
+      if (!access.has(r.user_id)) access.set(r.user_id, {});
+      access.get(r.user_id)[r.budget_id] = r.role;
     }
-    // Newest first, so the few shown one by one are the latest.
-    txs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    if (accountIndex) index = await accountIndex(env, hid);
+    // Per budget: what the sync did there. An account no budget uses counts under "" (owners only).
+    const perBudget = new Map();
+    for (const c of changes) {
+      for (const b of [...(index.mapped.get(c.account) || [""])]) {
+        const e = perBudget.get(b) || { nNew: 0, nUpdated: 0 };
+        if (c.kind === "new") e.nNew++; else e.nUpdated++;
+        perBudget.set(b, e);
+      }
+    }
     const pairs = [];
     for (const sub of subs) {
-      const mine = txs.filter((t) => {
-        const budgets = [...(index.mapped.get(t.account_id) || [])];
-        return maySee(sub, access.get(sub.user_id), budgets) && wantsPush(prefs.get(sub.user_id), budgets, now());
-      });
-      if (!mine.length) continue;
-      const shown = mine.length > PER_SYNC ? mine.slice(0, PER_SYNC - 1) : mine;
-      for (const t of shown) pairs.push([sub, txMessage(t, payload.accounts, env)]);
-      if (mine.length > shown.length) pairs.push([sub, summaryMessage(mine.length - shown.length, env)]);
+      for (const [budgetId, n] of perBudget) {
+        const ids = budgetId ? [budgetId] : [];
+        if (!maySee(sub, access.get(sub.user_id), ids) || !wantsPush(prefs.get(sub.user_id), ids, now())) continue;
+        pairs.push([sub, syncMessage({ budgetId, name: index.names?.get(budgetId) || "", ...n }, env)]);
+      }
     }
     return { sent: await sendAll(env, pairs, fetchImpl) };
   } catch (e) {

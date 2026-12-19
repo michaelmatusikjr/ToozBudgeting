@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v1617";
+const CACHE = "tooz-shell-v1618";
 const SHELL = [
   "./",
   "./index.html",
@@ -50,8 +50,6 @@ const SHELL = [
   "./js/payees.js",
   "./js/pickbudget.js",
   "./js/push.js",
-  "./js/inbox.js",
-  "./js/app/inboxpanel.js",
   "./js/pullsync.js",
   "./js/demo.js",
   "./js/demo/data.js",
@@ -316,62 +314,24 @@ async function kvSet(key, value) {
   } finally { db.close(); }
 }
 
-/** Keeps the app's notification inbox (js/inbox.js): newest first, read ones are pruned by the app. */
-async function inboxAdd(entry) {
-  const db = await openKeyDb();
-  try {
-    await new Promise((resolve) => {
-      const tx = db.transaction("kv", "readwrite");
-      const store = tx.objectStore("kv");
-      const req = store.get("inbox");
-      req.onsuccess = () => {
-        const list = (Array.isArray(req.result) ? req.result : []).filter((i) => i.id !== entry.id);
-        store.put([entry, ...list].slice(0, 100), "inbox");
-      };
-      tx.oncomplete = resolve; tx.onerror = resolve; tx.onabort = resolve;
-    });
-  } finally { db.close(); }
-}
-async function inboxRead(id) {
-  const db = await openKeyDb();
-  try {
-    await new Promise((resolve) => {
-      const tx = db.transaction("kv", "readwrite");
-      const store = tx.objectStore("kv");
-      const req = store.get("inbox");
-      req.onsuccess = () => {
-        if (Array.isArray(req.result)) store.put(req.result.map((i) => (i.id === id ? { ...i, read: true } : i)), "inbox");
-      };
-      tx.oncomplete = resolve; tx.onerror = resolve; tx.onabort = resolve;
-    });
-  } finally { db.close(); }
-}
-
-/** A new bank transaction (from the bank server): one notification each, counted on the app icon's badge. */
-async function showBankTx(data) {
+/** A bank sync notice (from the bank server): the count goes on the app icon's badge. It stays in the notification list until tapped or cleared; the app never closes it. */
+async function showBankSync(data) {
   const count = Math.max(0, Math.min(500, Number(data.count) || 0));
   const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   const visible = clients.some((c) => c.visibilityState === "visible");
   if (count && !visible) {
     try {
-      const n = (Number(await kvGet("badge")) || 0) + count;
+      const n = (Number(await kvGet("badge")) || 0) + 1;
       await kvSet("badge", n);
       await self.navigator.setAppBadge?.(n);
     } catch { /* badges not supported */ }
   }
-  const tag = String(data.tag || "bank-tx").slice(0, 128);
-  const plaidId = tag.startsWith("tx:") ? tag.slice(3) : "";
-  const title = String(data.title || "New transaction").slice(0, 120);
-  const body = String(data.body || "").slice(0, 240);
-  if (count) {
-    try { await inboxAdd({ id: tag, title, body, ts: Date.now(), plaidId, read: false }); } catch { /* inbox is optional */ }
-  }
-  // An open app fetches the new transactions right away.
+  // An open app pulls the sync right away.
   for (const c of clients) { try { c.postMessage({ type: "bank-tx" }); } catch { /* ignore */ } }
-  await self.registration.showNotification(title, {
-    body,
-    tag,
-    data: { url: safeUrl(plaidId ? "./#tx/" + encodeURIComponent(plaidId) + "/open" : data.url || "./#transactions"), kind: "bank-tx", inboxId: count ? tag : "" },
+  await self.registration.showNotification(String(data.title || "Bank sync").slice(0, 120), {
+    body: String(data.body || "").slice(0, 240),
+    tag: String(data.tag || "bank-sync").slice(0, 128),
+    data: { url: safeUrl(data.url || "./#transactions"), kind: "bank-tx" },
     icon: "./icons/icon-192.png",
     badge: "./icons/icon-192.png",
   });
@@ -382,7 +342,7 @@ self.addEventListener("push", (event) => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; }
     catch { try { data = { body: event.data?.text() || "" }; } catch { data = {}; } }
-    if (data.type === "bank-tx") { await showBankTx(data); return; }
+    if (data.type === "bank-sync" || data.type === "bank-tx") { await showBankSync(data); return; }
     let title = "ToozBudgeting";
     let body = "Open your budget.";
     if (data.enc && data.id) {
@@ -405,9 +365,7 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = event.notification.data?.url || self.registration.scope;
-  const inboxId = event.notification.data?.inboxId;
   event.waitUntil((async () => {
-    if (inboxId) { try { await inboxRead(inboxId); } catch { /* ignore */ } }
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of all) {
       if (!client.url.startsWith(self.registration.scope)) continue;

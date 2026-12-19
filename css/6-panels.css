@@ -61,9 +61,7 @@
   font-size: 13px;
   font-weight: 700;
   color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .notif-tag { font-size: 11px; color: var(--muted); margin-top: 1px; }
 .notif-chev { font-size: 12px; color: var(--muted); flex-shrink: 0; }
@@ -452,17 +450,7 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 @keyframes act-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- bank sync details sheet ---------- */
-.bs-list { display: flex; flex-direction: column; margin-top: 10px; }
-.bs-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.bs-ico { flex: none; width: 1.4em; text-align: center; font-size: 15px; line-height: 20px; }
-.bs-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.bs-payee { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.bs-sub { font-size: 12px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
-.bs-amt { flex: none; font-size: 15px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 20px; }
 .bs-lede { font-size: 14px; color: var(--muted); }
-.bs-chg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 2px; }
-.bs-pill { font-size: 12px; font-weight: 700; color: var(--ink); padding: 1px 8px; border-radius: 999px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); overflow-wrap: anywhere; }
-.bs-pill.new { background: var(--good-soft); border-color: transparent; color: var(--good); }
 /* ---------- bank sync pills: a triad of hues from the theme's accent ---------- */
 .bp { --pc: hsl(40 70% 60%); display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 9px; color: var(--pc); background: color-mix(in srgb, var(--pc) 18%, var(--surface)); border: 1px solid color-mix(in srgb, var(--pc) 45%, var(--surface)); }
 .bp-u { --pc: hsl(40 70% 60%); }
@@ -472,9 +460,17 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
   .bp-u { --pc: hsl(from var(--accent) calc(h - 120) s l); }
   .bp-n { --pc: hsl(from var(--accent) calc(h + 120) s l); }
 }
-.bp-amt { flex: none; align-self: center; font-size: 12px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; border-radius: 999px; padding: 3px 10px; }
-.bp-amt.pos { color: var(--good); background: var(--good-soft); }
-.bp-amt.neg { color: var(--danger); background: var(--danger-soft); }
-.notif-row .bs-chg { margin-top: 3px; }
 .txd-payee { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0 0 8px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
 .txd-payee .art { width: 16px; height: 16px; }
+
+.bs-box { background: var(--soft); border-radius: 14px; padding: 8px; margin-top: 12px; }
+.bs-h { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 6px 8px; }
+.bs-card { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; }
+.bs-card:last-child { margin-bottom: 0; }
+.bs-payee { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.bs-amt, .bs-line { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.bs-amt { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bs-chg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.bs-pill { font-size: 12px; font-weight: 700; color: var(--ink); padding: 1px 8px; border-radius: 999px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.bs-pill.new { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.bs-card:disabled { opacity: 1; }

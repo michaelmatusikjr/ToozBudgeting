@@ -1,12 +1,11 @@
 // Shared bank sync pills: what a sync did to a transaction (updated / confirmed), the fields it changed, and amount pills.
 import { h } from "./ui.js";
-import { fmt, fmtSigned } from "./util.js";
+import { fmt } from "./util.js";
 import { friendlyDate } from "./friendly.js";
 
 const FIELD = { payee: "payee", amount: "amount", date: "date", categoryId: "category", accountId: "account", note: "memo", cleared: "cleared", pending: "pending", bankPending: "pending" };
 
 export const bankPill = (kind, text) => h("span", { class: `bp bp-${kind}`, text });
-export const amtPill = (amount) => h("span", { class: "bp-amt " + (Number(amount) >= 0 ? "pos" : "neg"), text: fmtSigned(amount) });
 
 /** [label, old, new] per changed field; pending/cleared collapse into one Status line (Pending → Cleared). */
 export function changeLines(r, n) {

@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.0",
+    slides: [{ title: "One notice per bank sync", body: "Each bank sync now sends one notice with the new and updated counts. It stays until you tap or clear it, and tapping opens the sync details over Budget. The bell is just Alerts, long alert titles wrap, and each sync row opens its transaction to edit." }],
+  },
+  {
     version: "1.57.12",
     slides: [{ title: "Messages back at the bottom", body: "Messages like Up to date show at the bottom as on every other screen. The + button no longer moves aside." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.4",
     slides: [{ title: "Activity and bank sync cards", body: "Activity history and bank sync details now use the same cards as transactions, sitting on the page background so each one stands out." }],
-  },
-  {
-    version: "1.57.3",
-    slides: [{ title: "One card color", body: "Every transaction card is now the same color, no more shaded rows that blend into the background." }],
   },
 ];
 

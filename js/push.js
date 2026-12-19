@@ -106,7 +106,6 @@ function badgeDb() {
   });
 }
 
-/** The app is open: the new transactions are seen, so the icon badge goes back to zero. */
 export async function clearBadge() {
   try { await navigator.clearAppBadge?.(); } catch { /* not supported */ }
   try {
@@ -118,10 +117,6 @@ export async function clearBadge() {
       tx.oncomplete = resolve; tx.onerror = resolve;
     });
     db.close();
-  } catch { /* ignore */ }
-  try {
-    const reg = await swRegistration();
-    for (const n of (await reg?.getNotifications?.()) || []) if (n.data?.kind === "bank-tx") n.close();
   } catch { /* ignore */ }
 }
 
