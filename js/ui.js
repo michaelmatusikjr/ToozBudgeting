@@ -98,25 +98,33 @@ function placeOverFab(host, el) {
   const left = on && fab.classList.contains("side-left");
   host.classList.toggle("fab-left", left);
   host.dataset.fab = on ? "1" : "";
-  return { on, left, w: r?.width || 0 };
+  return { on, left, w: r?.width || 0, fab };
 }
+// One pair of Web Animations with the same time and easing, so the + and the pill's reveal edge move as one.
+let fabRun = null;
+const stopFab = () => { fabRun?.forEach((x) => x.cancel()); fabRun = null; };
 function shiftFab(host, el, info) {
-  // The pill spans the + button's home plus the room the + slides into, so the + is its end cap.
   const w = Math.min(el.offsetWidth, innerWidth - 32);
   el.style.maxWidth = `${w}px`;
-  document.body.style.setProperty("--fab-shift", `${info.on ? (w - info.w) * (info.left ? 1 : -1) : 0}px`);
+  const o = { duration: 550, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" };
+  const from = info.left ? `inset(0 calc(100% - ${info.w}px) 0 0 round 29px)` : `inset(0 0 0 calc(100% - ${info.w}px) round 29px)`;
+  stopFab();
+  fabRun = [
+    info.fab.animate([{ transform: "translateX(0)" }, { transform: `translateX(${(w - info.w) * (info.left ? 1 : -1)}px)` }], o),
+    el.animate([{ clipPath: from }, { clipPath: "inset(0 0 0 0 round 29px)" }], o),
+  ];
 }
 function endToast(host, el) {
   if (!host.contains(el)) return;
-  if (host.dataset.fab !== "1") return el.remove();
-  el.classList.add("leaving");
-  document.body.style.setProperty("--fab-shift", "0px");
-  el.addEventListener("animationend", () => el.remove(), { once: true });
-  setTimeout(() => el.remove(), 600);
+  if (!fabRun) return el.remove();
+  const run = fabRun;
+  run.forEach((x) => x.reverse());
+  run[0].onfinish = () => { if (fabRun === run) stopFab(); el.remove(); };
 }
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;
+  stopFab();
   clear(host);
   const [mArt, mText] = artLabel(message);
   const el = h("div", { class: "toast", role: "status" }, h("span", null, mText === undefined ? mArt : [mArt, mText]));

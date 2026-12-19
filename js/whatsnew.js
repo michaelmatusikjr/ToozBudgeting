@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.9",
+    slides: [{ title: "Toast and + move together", body: "The + button now stays in front of the message and moves in step with it as the message slides out." }],
+  },
+  {
     version: "1.57.8",
     slides: [{ title: "Toast grows out of the + button", body: "The message now slides out from behind the + button as one connected shape, with a slow, smooth ease in and out. The + still works while it shows." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.0",
     slides: [{ title: "Card payment placeholders", body: "When a card payment syncs before the bank's side, the app adds a placeholder on the bank account, marked as waiting for the bank, so your money still adds up. The bank's own payment replaces it when it syncs. If the card side has no known account, the bell asks which account paid. Nothing confirmed within 3 days brings the alert back." }],
-  },
-  {
-    version: "1.56.25",
-    slides: [{ title: "Edit the payee from details", body: "A transaction's details (including from a bell notice) have a pencil by the payee name that opens the payee name editor, so the merge name updates everywhere." }],
   },
 ];
 
