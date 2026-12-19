@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.7",
+    slides: [{ title: "Smoother toast beside +", body: "The + now slides aside only as far as the message needs, and the message eases in and out next to it." }],
+  },
+  {
     version: "1.57.6",
     slides: [{ title: "Toast beside the + button", body: "Messages like Up to date no longer cover the + button. It slides aside and the message fills the row next to it, then the + slides back." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.24",
     slides: [{ title: "Bell count", body: "The bell waits until everything is counted before showing its number, so it no longer flashes a smaller count first." }],
-  },
-  {
-    version: "1.56.23",
-    slides: [{ title: "Bell payee names", body: "Bell transactions show the payee name you use in the app (after merges), not the name the bank sent." }],
   },
 ];
 

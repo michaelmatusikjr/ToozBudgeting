@@ -49,11 +49,16 @@
 .am-fab.open { opacity: 0; }
 .am-plus { font-size: 30px; line-height: 1; font-weight: 400; display: block; transition: transform .32s var(--pop-ease); }
 .bud-totals > .am-fab { position: absolute; bottom: calc(100% + 10px); }
-/* The + slides to the far edge while a toast shows; the toast fills the row beside it at the button's height. */
-#toasts.over-fab { left: 84px; right: 16px; justify-content: stretch; }
-#toasts.over-fab.fab-left { left: 16px; right: 84px; }
-#toasts.over-fab .toast { flex: 1; min-width: 0; height: 58px; box-sizing: border-box; flex-wrap: nowrap; max-width: none; justify-content: space-between; }
-body:has(#toasts .toast) .am-fab:not(.open) { transform: translateX(var(--fab-shift, 0)); pointer-events: none; }
+/* The + slides aside by the toast's width (js/ui.js sets --fab-shift) and the toast unfolds from the edge where the + was. */
+#toasts.over-fab { left: 16px; right: 16px; justify-content: flex-end; }
+#toasts.over-fab.fab-left { justify-content: flex-start; }
+#toasts.over-fab .toast { height: 58px; box-sizing: border-box; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; width: max-content; animation: toast-in .34s cubic-bezier(.22,.8,.3,1) both; }
+#toasts.over-fab .toast.leaving { animation: toast-out .28s cubic-bezier(.4,0,.8,.4) both; }
+#toasts.over-fab.fab-left .toast { --from: inset(0 100% 0 0 round 29px); }
+#toasts.over-fab:not(.fab-left) .toast { --from: inset(0 0 0 100% round 29px); }
+@keyframes toast-in { from { clip-path: var(--from); opacity: .4; } to { clip-path: inset(0 0 0 0 round 29px); opacity: 1; } }
+@keyframes toast-out { to { clip-path: var(--from); opacity: 0; } }
+body:has(#toasts .toast) .am-fab:not(.open) { transform: translateX(var(--fab-shift, 0)); pointer-events: none; transition: transform .34s cubic-bezier(.22,.8,.3,1), opacity .12s; }
 .am-fab-room { height: 78px; } /* the + button's own space at the end of the list, so it covers no row */
 /* The view's bottom padding equals the tab bar, so the sticky totals rests on it at the end with no gap. */
 .view:has(> .bud-view) { padding-bottom: var(--tabs-h, calc(var(--tabh) + env(safe-area-inset-bottom))); }

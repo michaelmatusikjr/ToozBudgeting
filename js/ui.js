@@ -88,18 +88,31 @@ export function icon(name) {
 
 const toastHost = () => document.getElementById("toasts");
 let toastTimer = null;
-// With the Budget + button on screen it slides aside (CSS, --fab-shift) and the toast fills the row at its height.
+// With the Budget + button on screen it slides aside just far enough (CSS, --fab-shift) for the toast to sit beside it at its height.
 function placeOverFab(host, el) {
   const fab = document.querySelector(".am-fab:not(.open)");
   const r = fab?.getBoundingClientRect();
   const on = !!r && r.width > 0 && r.bottom > 0 && r.bottom <= innerHeight;
   host.style.bottom = on ? `${Math.round(innerHeight - r.bottom)}px` : "";
   host.classList.toggle("over-fab", on);
-  host.classList.toggle("fab-left", on && fab.classList.contains("side-left"));
   const left = on && fab.classList.contains("side-left");
-  el.style.transformOrigin = on ? (left ? "left center" : "right center") : "";
-  // The + slides to the opposite edge and the toast fills the row where it was.
-  document.body.style.setProperty("--fab-shift", on ? `${(innerWidth - 32 - r.width) * (left ? 1 : -1)}px` : "0px");
+  host.classList.toggle("fab-left", left);
+  host.dataset.fab = on ? "1" : "";
+  return { on, left, w: r?.width || 0 };
+}
+function shiftFab(host, el, info) {
+  const room = innerWidth - 32 - info.w - 10;
+  const shift = Math.min(el.offsetWidth, room) + 10;
+  document.body.style.setProperty("--fab-shift", `${info.on ? shift * (info.left ? 1 : -1) : 0}px`);
+  el.style.maxWidth = `${Math.min(el.offsetWidth, room)}px`;
+}
+function endToast(host, el) {
+  if (!host.contains(el)) return;
+  if (host.dataset.fab !== "1") return el.remove();
+  el.classList.add("leaving");
+  document.body.style.setProperty("--fab-shift", "0px");
+  el.addEventListener("animationend", () => el.remove(), { once: true });
+  setTimeout(() => el.remove(), 400);
 }
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
@@ -108,11 +121,11 @@ export function toast(message, { action, label, ms = 4200 } = {}) {
   const [mArt, mText] = artLabel(message);
   const el = h("div", { class: "toast", role: "status" }, h("span", null, mText === undefined ? mArt : [mArt, mText]));
   if (action) el.append(h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }));
-  placeOverFab(host, el);
+  const info = placeOverFab(host, el);
   host.append(el);
-  popIn([el], { small: true });
+  if (info.on) shiftFab(host, el, info); else popIn([el], { small: true });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { if (host.contains(el)) el.remove(); }, ms);
+  toastTimer = setTimeout(() => endToast(host, el), ms);
 }
 
 const stack = [];
