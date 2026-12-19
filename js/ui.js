@@ -88,42 +88,6 @@ export function icon(name) {
 
 const toastHost = () => document.getElementById("toasts");
 let toastTimer = null;
-// With the Budget + button on screen it slides aside just far enough (CSS, --fab-shift) for the toast to sit beside it at its height.
-function placeOverFab(host, el) {
-  const fab = document.querySelector(".am-fab:not(.open)");
-  const r = fab?.getBoundingClientRect();
-  const on = !!r && r.width > 0 && r.bottom > 0 && r.bottom <= innerHeight;
-  host.style.bottom = on ? `${Math.round(innerHeight - r.bottom)}px` : "";
-  host.classList.toggle("over-fab", on);
-  const left = on && fab.classList.contains("side-left");
-  host.classList.toggle("fab-left", left);
-  host.dataset.fab = on ? "1" : "";
-  return { on, left, w: r?.width || 0, fab };
-}
-// The + (CSS transform via --fab-shift) and the pill's reveal (clip-path) are CSS transitions of the same time and easing started in one frame, so they move as one; a re-rendered + picks the shift up too.
-const setShift = (px) => document.body.style.setProperty("--fab-shift", `${px}px`);
-function shiftFab(host, el, info) {
-  const w = Math.min(el.offsetWidth, innerWidth - 32);
-  el.style.maxWidth = `${w}px`;
-  el.style.clipPath = info.left ? `inset(0 calc(100% - ${info.w}px) 0 0 round 29px)` : `inset(0 0 0 calc(100% - ${info.w}px) round 29px)`;
-  el.getBoundingClientRect();
-  el.classList.add("reveal");
-  el.style.clipPath = "";
-  setShift((w - info.w) * (info.left ? 1 : -1));
-}
-function endToast(host, el) {
-  if (!host.contains(el)) return;
-  if (host.dataset.fab !== "1") return el.remove();
-  el.classList.remove("reveal");
-  el.style.clipPath = host.classList.contains("fab-left") ? "inset(0 calc(100% - 58px) 0 0 round 29px)" : "inset(0 0 0 calc(100% - 58px) round 29px)";
-  setShift(0);
-  setTimeout(() => el.remove(), 600);
-}
-export function hideToast() {
-  const host = toastHost();
-  const el = host?.querySelector(".toast");
-  if (el) endToast(host, el);
-}
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;
@@ -131,11 +95,10 @@ export function toast(message, { action, label, ms = 4200 } = {}) {
   const [mArt, mText] = artLabel(message);
   const el = h("div", { class: "toast", role: "status" }, h("span", null, mText === undefined ? mArt : [mArt, mText]));
   if (action) el.append(h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }));
-  const info = placeOverFab(host, el);
   host.append(el);
-  if (info.on) shiftFab(host, el, info); else popIn([el], { small: true });
+  popIn([el], { small: true });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => endToast(host, el), ms);
+  toastTimer = setTimeout(() => { if (host.contains(el)) el.remove(); }, ms);
 }
 
 const stack = [];

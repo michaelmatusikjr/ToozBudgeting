@@ -49,15 +49,6 @@
 .am-fab.open { opacity: 0; }
 .am-plus { font-size: 30px; line-height: 1; font-weight: 400; display: block; transition: transform .32s var(--pop-ease); }
 .bud-totals > .am-fab { position: absolute; bottom: calc(100% + 10px); }
-/* The toast is a pill with the + as its end cap; js/ui.js slides the + out and reveals the pill from behind it. */
-#toasts.over-fab { left: 16px; right: 16px; justify-content: flex-end; }
-#toasts.over-fab.fab-left { justify-content: flex-start; }
-#toasts.over-fab .toast { height: 58px; box-sizing: border-box; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; width: max-content; padding: 0 12px 0 70px; transition: clip-path .55s cubic-bezier(.45,0,.2,1); }
-#toasts.over-fab .toast.reveal { clip-path: inset(0 0 0 0 round 29px); }
-body:has(#toasts .toast) .am-fab:not(.open) { transform: translateX(var(--fab-shift, 0)); transition: transform .55s cubic-bezier(.45,0,.2,1), opacity .12s; }
-#toasts.over-fab.fab-left .toast { padding: 0 70px 0 20px; }
-/* 24: under the + whether it is fixed (28) or inside .bud-totals (25), above the list. */
-#toasts.over-fab { z-index: 24; }
 .am-fab-room { height: 78px; } /* the + button's own space at the end of the list, so it covers no row */
 /* The view's bottom padding equals the tab bar, so the sticky totals rests on it at the end with no gap. */
 .view:has(> .bud-view) { padding-bottom: var(--tabs-h, calc(var(--tabh) + env(safe-area-inset-bottom))); }
