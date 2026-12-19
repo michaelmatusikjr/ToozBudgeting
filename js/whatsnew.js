@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.10",
+    slides: [{ title: "The + slides with the message", body: "Fixed the + button staying put while the message slid out. It now moves out with the message and slides back." }],
+  },
+  {
     version: "1.57.9",
     slides: [{ title: "Toast and + move together", body: "The + button now stays in front of the message and moves in step with it as the message slides out." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.1",
     slides: [{ title: "Keep slider spans the balance", body: "In Fund goals and Auto-Assign, the Ready to Assign (or category) keep slider now spans the whole balance, so its thumb moves when you slide the goals above it." }],
-  },
-  {
-    version: "1.57.0",
-    slides: [{ title: "Card payment placeholders", body: "When a card payment syncs before the bank's side, the app adds a placeholder on the bank account, marked as waiting for the bank, so your money still adds up. The bank's own payment replaces it when it syncs. If the card side has no known account, the bell asks which account paid. Nothing confirmed within 3 days brings the alert back." }],
   },
 ];
 

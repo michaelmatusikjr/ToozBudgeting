@@ -100,31 +100,28 @@ function placeOverFab(host, el) {
   host.dataset.fab = on ? "1" : "";
   return { on, left, w: r?.width || 0, fab };
 }
-// One pair of Web Animations with the same time and easing, so the + and the pill's reveal edge move as one.
-let fabRun = null;
-const stopFab = () => { fabRun?.forEach((x) => x.cancel()); fabRun = null; };
+// The + (CSS transform via --fab-shift) and the pill's reveal (clip-path) are CSS transitions of the same time and easing started in one frame, so they move as one; a re-rendered + picks the shift up too.
+const setShift = (px) => document.body.style.setProperty("--fab-shift", `${px}px`);
 function shiftFab(host, el, info) {
   const w = Math.min(el.offsetWidth, innerWidth - 32);
   el.style.maxWidth = `${w}px`;
-  const o = { duration: 550, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" };
-  const from = info.left ? `inset(0 calc(100% - ${info.w}px) 0 0 round 29px)` : `inset(0 0 0 calc(100% - ${info.w}px) round 29px)`;
-  stopFab();
-  fabRun = [
-    info.fab.animate([{ transform: "translateX(0)" }, { transform: `translateX(${(w - info.w) * (info.left ? 1 : -1)}px)` }], o),
-    el.animate([{ clipPath: from }, { clipPath: "inset(0 0 0 0 round 29px)" }], o),
-  ];
+  el.style.clipPath = info.left ? `inset(0 calc(100% - ${info.w}px) 0 0 round 29px)` : `inset(0 0 0 calc(100% - ${info.w}px) round 29px)`;
+  el.getBoundingClientRect();
+  el.classList.add("reveal");
+  el.style.clipPath = "";
+  setShift((w - info.w) * (info.left ? 1 : -1));
 }
 function endToast(host, el) {
   if (!host.contains(el)) return;
-  if (!fabRun) return el.remove();
-  const run = fabRun;
-  run.forEach((x) => x.reverse());
-  run[0].onfinish = () => { if (fabRun === run) stopFab(); el.remove(); };
+  if (host.dataset.fab !== "1") return el.remove();
+  el.classList.remove("reveal");
+  el.style.clipPath = host.classList.contains("fab-left") ? "inset(0 calc(100% - 58px) 0 0 round 29px)" : "inset(0 0 0 calc(100% - 58px) round 29px)";
+  setShift(0);
+  setTimeout(() => el.remove(), 600);
 }
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;
-  stopFab();
   clear(host);
   const [mArt, mText] = artLabel(message);
   const el = h("div", { class: "toast", role: "status" }, h("span", null, mText === undefined ? mArt : [mArt, mText]));
