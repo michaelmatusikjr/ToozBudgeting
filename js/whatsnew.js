@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.6",
+    slides: [{ title: "Toast beside the + button", body: "Messages like Up to date no longer cover the + button. It slides aside and the message fills the row next to it, then the + slides back." }],
+  },
+  {
     version: "1.57.5",
     slides: [{ title: "No keyboard in pickers", body: "Choosing a category no longer pops up the keyboard on a phone. Tap the search bar when you want it." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.23",
     slides: [{ title: "Bell payee names", body: "Bell transactions show the payee name you use in the app (after merges), not the name the bank sent." }],
-  },
-  {
-    version: "1.56.22",
-    slides: [{ title: "Bank sync notices", body: "The bell now shows the amount as a green or red pill, your own account name and the transaction date on separate lines, and a pill when a sync updated or confirmed a transaction. The same pills appear in the Bank sync sheet and a transaction's history." }],
   },
 ];
 

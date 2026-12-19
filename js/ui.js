@@ -88,7 +88,7 @@ export function icon(name) {
 
 const toastHost = () => document.getElementById("toasts");
 let toastTimer = null;
-// With the Budget + button on screen the toast takes its spot (the CSS hides the button while a toast shows), so it never covers the button.
+// With the Budget + button on screen it slides aside (CSS, --fab-shift) and the toast fills the row at its height.
 function placeOverFab(host, el) {
   const fab = document.querySelector(".am-fab:not(.open)");
   const r = fab?.getBoundingClientRect();
@@ -96,7 +96,10 @@ function placeOverFab(host, el) {
   host.style.bottom = on ? `${Math.round(innerHeight - r.bottom)}px` : "";
   host.classList.toggle("over-fab", on);
   host.classList.toggle("fab-left", on && fab.classList.contains("side-left"));
-  el.style.transformOrigin = on ? (fab.classList.contains("side-left") ? "left bottom" : "right bottom") : "";
+  const left = on && fab.classList.contains("side-left");
+  el.style.transformOrigin = on ? (left ? "left center" : "right center") : "";
+  // The + slides to the opposite edge and the toast fills the row where it was.
+  document.body.style.setProperty("--fab-shift", on ? `${(innerWidth - 32 - r.width) * (left ? 1 : -1)}px` : "0px");
 }
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
