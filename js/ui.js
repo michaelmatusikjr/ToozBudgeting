@@ -119,6 +119,11 @@ function endToast(host, el) {
   setShift(0);
   setTimeout(() => el.remove(), 600);
 }
+export function hideToast() {
+  const host = toastHost();
+  const el = host?.querySelector(".toast");
+  if (el) endToast(host, el);
+}
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;

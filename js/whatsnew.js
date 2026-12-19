@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.11",
+    slides: [{ title: "+ menu while a message shows", body: "Tapping the + while a message is out now opens the menu in its usual place, and the message tucks away." }],
+  },
+  {
     version: "1.57.10",
     slides: [{ title: "The + slides with the message", body: "Fixed the + button staying put while the message slid out. It now moves out with the message and slides back." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.2",
     slides: [{ title: "Cards in lists", body: "Transactions, Activity history and bank sync details now show each item in its own card, and day headers are solid pills so they stand apart from the rows." }],
-  },
-  {
-    version: "1.57.1",
-    slides: [{ title: "Keep slider spans the balance", body: "In Fund goals and Auto-Assign, the Ready to Assign (or category) keep slider now spans the whole balance, so its thumb moves when you slide the goals above it." }],
   },
 ];
 

@@ -1,5 +1,5 @@
 /** The Budget page's + button and its menu: tap it and the actions pop out above it; or press, slide onto one and let go. */
-import { h, artLabel } from "./ui.js";
+import { h, artLabel, hideToast } from "./ui.js";
 
 export const DEFAULT_SIDE = "right";
 const SLIDE = 12; // px before a press counts as press-and-slide
@@ -13,7 +13,11 @@ export const actionMenuOpen = () => !!current;
 export function openActionMenu({ side = DEFAULT_SIDE, items, from }) {
   current?.close(true);
   if (!items?.length || !from?.isConnected) return null;
-  const r = from.getBoundingClientRect();
+  const b = from.getBoundingClientRect();
+  // A toast may have slid the + sideways: the menu and its × belong at the + button's home spot.
+  const dx = new DOMMatrix(getComputedStyle(from).transform).m41;
+  const r = { left: b.left - dx, right: b.right - dx, top: b.top };
+  hideToast();
   let hot = null;
   const cells = items.map((it, i) => h("button", {
     type: "button", role: "menuitem",
