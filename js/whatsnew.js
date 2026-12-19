@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.1",
+    slides: [{ title: "Bank sync page and dates", body: "On the Bank sync page, amounts, Cleared and Pending now sit in colored pills, and a new payee gets a New payee tag. Bank transactions keep the date the purchase happened, not the later date the bank posted it." }],
+  },
+  {
     version: "1.58.0",
     slides: [{ title: "One notice per bank sync", body: "Each bank sync now sends one notice with the new and updated counts. It stays until you tap or clear it, and tapping opens the sync details over Budget. The bell is just Alerts, long alert titles wrap, and each sync row opens its transaction to edit." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.5",
     slides: [{ title: "No keyboard in pickers", body: "Choosing a category no longer pops up the keyboard on a phone. Tap the search bar when you want it." }],
-  },
-  {
-    version: "1.57.4",
-    slides: [{ title: "Activity and bank sync cards", body: "Activity history and bank sync details now use the same cards as transactions, sitting on the page background so each one stands out." }],
   },
 ];
 

@@ -474,3 +474,8 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .bs-pill { font-size: 12px; font-weight: 700; color: var(--ink); padding: 1px 8px; border-radius: 999px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); overflow-wrap: anywhere; }
 .bs-pill.new { background: var(--good-soft); border-color: transparent; color: var(--good); }
 .bs-card:disabled { opacity: 1; }
+.bs-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bs-payee { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bs-pill.pos { background: var(--good-soft); border-color: transparent; color: var(--good); }
+.bs-pill.neg { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+.bs-pill.wait { background: color-mix(in srgb, hsl(40 70% 60%) 20%, var(--surface)); border-color: transparent; color: hsl(36 70% 38%); }

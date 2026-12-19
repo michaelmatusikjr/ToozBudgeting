@@ -6,7 +6,7 @@ import { displayName } from "../payees.js";
 import { parse } from "../activitydiff.js";
 import { friendlyDate } from "../friendly.js";
 import { formatTime } from "../time.js";
-import { changeLines } from "../bankpills.js";
+import { changeLines, bankPill } from "../bankpills.js";
 import { openTx } from "./transactions.js";
 
 export function bankRowsOf(ev) {
@@ -22,10 +22,15 @@ export function openBankSync(ctx, ev) {
   const budget = (ctx.state?.budgets || []).find((b) => b.id === ev.budgetId) || ctx.budget() || {};
   const n = namer(budget);
   const txNames = new Set(all.filter((r) => r.t === "transaction").map((r) => r.p));
-  const rows = all.filter((r) => !(r.t === "payee" && r.k === "added" && txNames.has(r.p)));
+  const newPayee = new Set(all.filter((r) => r.t === "payee" && r.k === "added" && txNames.has(r.p)).map((r) => r.p));
+  const rows = all.filter((r) => !(r.t === "payee" && r.k === "added" && newPayee.has(r.p)));
   const editable = !!budget.id && budget.id === ctx.budget()?.id;
   const counts = {};
   for (const r of rows) counts[r.k] = (counts[r.k] || 0) + 1;
+  const pills = (vals, cls) => h("div", { class: "bs-line" }, ...vals.flatMap((v, i) => [i ? "→" : null, h("span", { class: `bs-pill ${cls(v)}`, plain: v })]).filter(Boolean));
+  const amtCls = (v) => (/^[−-]/.test(v) ? "neg" : "pos");
+  const statusCls = (v) => (v === "Cleared" ? "pos" : "wait");
+
   const sheet = openSheet({
     title: "🏦 Bank sync",
     body: (host) => {
@@ -45,14 +50,15 @@ export function openBankSync(ctx, ev) {
     const ch = new Map(changeLines(r, n).map(([l, a, b]) => [l.split(" ")[0], [a, b]]));
     // A changed value reads "original → new"; no per-line labels, the arrow says it changed.
     const line = (text) => h("div", { class: "bs-line", plain: text.join(" → ") });
-    const status = ch.get("status") || (tx ? [tx.bankPending ? "Pending" : tx.cleared ? "Cleared" : "Posted"] : []);
-    const amt = r.amt != null ? [fmt(r.amt)] : [];
+    const status = ch.get("status") || (tx ? [tx.bankPending ? "Pending" : tx.cleared ? "Cleared" : "Uncleared"] : []);
+    const amt = ch.get("amount") || (r.amt != null ? [fmt(r.amt)] : []);
+    const name = tx ? payeeNames(budget, tx).shown : displayName(budget, r.p) || r.p || "Transaction";
     const kids = [
-      h("div", { class: "bs-payee", plain: tx ? payeeNames(budget, tx).shown : displayName(budget, r.p) || r.p || "Transaction" }),
-      ch.has("amount") ? line(ch.get("amount")) : amt.length ? line(amt) : null,
+      h("div", { class: "bs-payee" }, h("span", { plain: name }), r.k === "added" && newPayee.has(r.p) ? bankPill("n", "New payee") : null),
+      amt.length ? pills(amt, amtCls) : null,
       r.d || ch.has("date") ? line(ch.has("date") ? ch.get("date") : [friendlyDate(r.d)]) : null,
       r.acc ? line(ch.has("account") ? ch.get("account") : [n.account(r.acc)]) : null,
-      status.length ? line(status) : null,
+      status.length ? pills(status, statusCls) : null,
     ];
     const el = h("button", { class: "bs-card", type: "button", disabled: !tx }, ...kids.filter(Boolean));
     if (tx) el.addEventListener("click", () => openTx(ctx, tx));

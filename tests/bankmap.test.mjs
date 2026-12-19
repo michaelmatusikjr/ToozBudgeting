@@ -271,3 +271,12 @@ test("bankLinks survive normalize (store round trip)", () => {
   const n = normalizeBudget(JSON.parse(JSON.stringify(b)));
   assert.deepEqual(n.bankLinks, b.bankLinks);
 });
+
+test("the transaction keeps the date it happened (authorized), not the later posted date", () => {
+  const { b } = fixture();
+  const r = applyBankBatch(b, batch({ added: [T("d1", "p-chk", 9, { date: "2026-11-30", authorized_date: "2026-11-28" }), T("d2", "p-chk", 8, { date: "2026-11-30", authorized_date: null })] }));
+  assert.equal(tx(r.budget, "d1").date, "2026-11-28");
+  assert.equal(tx(r.budget, "d2").date, "2026-11-30", "no authorized date: the posted date");
+  const m = applyBankBatch(r.budget, batch({ modified: [T("d1", "p-chk", 9, { date: "2026-12-01", authorized_date: "2026-11-28" })] }));
+  assert.equal(tx(m.budget, "d1").date, "2026-11-28", "a later update doesn't move it");
+});

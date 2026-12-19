@@ -303,9 +303,11 @@ export function applyBankBatch(budget, batch, opts = {}) {
   let b = rememberBankAccounts(budget, batch.itemId, batch.institution, batch.accounts);
   const claimed = new Set();
 
-  const added = [...(batch.added || [])];
+  // The date a purchase happened (authorized), not the later date the bank posted it.
+  const occurred = (t) => (t.authorized_date && t.authorized_date < t.date ? { ...t, date: t.authorized_date } : t);
+  const added = (batch.added || []).map(occurred);
   const modified = [];
-  for (const t of batch.modified || []) {
+  for (const t of (batch.modified || []).map(occurred)) {
     if (findBankTx(b, t.transaction_id)) modified.push(t);
     else added.push(t);
   }
