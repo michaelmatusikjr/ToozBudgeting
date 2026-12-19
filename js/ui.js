@@ -101,10 +101,10 @@ function placeOverFab(host, el) {
   return { on, left, w: r?.width || 0 };
 }
 function shiftFab(host, el, info) {
-  const room = innerWidth - 32 - info.w - 10;
-  const shift = Math.min(el.offsetWidth, room) + 10;
-  document.body.style.setProperty("--fab-shift", `${info.on ? shift * (info.left ? 1 : -1) : 0}px`);
-  el.style.maxWidth = `${Math.min(el.offsetWidth, room)}px`;
+  // The pill spans the + button's home plus the room the + slides into, so the + is its end cap.
+  const w = Math.min(el.offsetWidth, innerWidth - 32);
+  el.style.maxWidth = `${w}px`;
+  document.body.style.setProperty("--fab-shift", `${info.on ? (w - info.w) * (info.left ? 1 : -1) : 0}px`);
 }
 function endToast(host, el) {
   if (!host.contains(el)) return;
@@ -112,7 +112,7 @@ function endToast(host, el) {
   el.classList.add("leaving");
   document.body.style.setProperty("--fab-shift", "0px");
   el.addEventListener("animationend", () => el.remove(), { once: true });
-  setTimeout(() => el.remove(), 400);
+  setTimeout(() => el.remove(), 600);
 }
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();

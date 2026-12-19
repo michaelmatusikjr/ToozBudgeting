@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.57.8",
+    slides: [{ title: "Toast grows out of the + button", body: "The message now slides out from behind the + button as one connected shape, with a slow, smooth ease in and out. The + still works while it shows." }],
+  },
+  {
     version: "1.57.7",
     slides: [{ title: "Smoother toast beside +", body: "The + now slides aside only as far as the message needs, and the message eases in and out next to it." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.56.25",
     slides: [{ title: "Edit the payee from details", body: "A transaction's details (including from a bell notice) have a pencil by the payee name that opens the payee name editor, so the merge name updates everywhere." }],
-  },
-  {
-    version: "1.56.24",
-    slides: [{ title: "Bell count", body: "The bell waits until everything is counted before showing its number, so it no longer flashes a smaller count first." }],
   },
 ];
 
