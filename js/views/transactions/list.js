@@ -16,6 +16,7 @@ import { openImport } from "./import.js";
 import { openTxFilters } from "./filtersheet.js";
 import { openDupes, openFixTransactions } from "./fix.js";
 import { selectionBar } from "./selbar.js";
+import { waitingSection } from "./waitmatch.js";
 import { art } from "../../art.js";
 
 export function renderTransactions(root, ctx) {
@@ -211,6 +212,8 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
   // Not cleared yet: typed-in entries the bank hasn't confirmed and pending bank charges, in their own section on top.
   const waiting = rows.filter((tx) => !tx.cleared && tx.subtype !== "starting_balance" && !isLocked(budget, tx));
   const settled = waiting.length ? rows.filter((tx) => !waiting.includes(tx)) : rows;
+  const waitSec = waitingSection(ctx);
+  if (waitSec) root.append(waitSec);
   if (waiting.length) root.append(notClearedSection(ctx, waiting, selected));
   const list = h("div", { class: "tx-list" });
   if (!rows.length) list.append(h("p", { class: "empty", text: (budget.transactions || []).length === 0 ? "No transactions yet. Tap + Add Transaction to get started." : "No transactions match your search/filters" }));

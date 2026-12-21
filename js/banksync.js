@@ -117,7 +117,8 @@ async function pullInner(ctx) {
   }
   const legacy = await heldBatches();
   if (!claimed.length && !legacy.length) {
-    await saveBankState({ lastPull: Date.now(), waiting: 0, waitingAccounts: {}, error: null });
+    if (ctx.ui) ctx.ui.holdPay = [];
+    await saveBankState({ lastPull: Date.now(), waiting: 0, waitingAccounts: {}, holdPay: [], error: null });
     return { stats: sumStats([]) };
   }
   let b = ctx.budget();
@@ -151,7 +152,8 @@ async function pullInner(ctx) {
   await api("POST", "/bank/ack", { ids: done, release, held });
   if (legacy.length) await deviceSet("bankHeld", legacyLeft);
   const stats = sumStats(results);
-  await saveBankState({ lastPull: Date.now(), lastStats: stats, waiting: held.length + release.length + legacyLeft.length, waitingAccounts: heldByAccount(stats), error: null });
+  if (ctx.ui) ctx.ui.holdPay = stats.holdList;
+  await saveBankState({ lastPull: Date.now(), lastStats: stats, waiting: held.length + release.length + legacyLeft.length, waitingAccounts: heldByAccount(stats), holdPay: stats.holdList, error: null });
   return { stats, text: statsLine(stats) };
 }
 

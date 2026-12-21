@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.9",
+    slides: [{ title: "Waiting for match", body: "A card payment half from the bank now waits until the other half arrives, then both link up, with no placeholder. Waiting halves show in a Waiting for match section on Transactions, where you can tap one and pick the other account yourself. After a week a half comes in on its own." }],
+  },
+  {
     version: "1.58.8",
     slides: [{ title: "Back button", body: "The back button is now a white pill in the top left corner of the header." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.0",
     slides: [{ title: "One notice per bank sync", body: "Each bank sync now sends one notice with the new and updated counts. It stays until you tap or clear it, and tapping opens the sync details over Budget. The bell is just Alerts, long alert titles wrap, and each sync row opens its transaction to edit." }],
-  },
-  {
-    version: "1.57.12",
-    slides: [{ title: "Messages back at the bottom", body: "Messages like Up to date show at the bottom as on every other screen. The + button no longer moves aside." }],
   },
 ];
 

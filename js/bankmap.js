@@ -200,6 +200,15 @@ function findTypedMatch(budget, accountId, t, claimed) {
   return best?.tx || null;
 }
 
+/** True when the card side of this bank-side payment is already known: in this pull, or typed in and not linked yet. */
+function hasCardSide(budget, t, batchCardSide) {
+  const amt = Math.abs(t.amount);
+  const near = (d) => dateDiffDays(d, t.date) <= 5;
+  if (batchCardSide.some((x) => Math.abs(Math.abs(x.t.amount) - amt) < 0.005 && near(x.t.date))) return true;
+  return (budget.transactions || []).some((x) => x.type === "payment" && !x.categoryId && isCard(budget, x.accountId)
+    && x.paymentLinkStatus !== "linked" && Math.abs(Math.abs(x.amount) - amt) < 0.005 && near(x.date));
+}
+
 /** Find which card a bank-side payment went to. */
 function resolveCard(budget, t, batchCardSide) {
   const amt = Math.abs(t.amount);
@@ -253,7 +262,7 @@ const mergeFields = (b, tx, t) => {
 };
 
 /** Build the addTransaction form for one Plaid transaction. */
-export function formFor(budget, target, t, batchCardSide = [], batchBankSide = []) {
+export function formFor(budget, target, t, batchCardSide = [], batchBankSide = [], pairWith = "") {
   const named = payeeFromPlaid(t);
   const amount = round2(Math.abs(t.amount));
   const base = { id: bankTxId(t.transaction_id, budget.id), date: t.date, payee: named, amount, accountId: target.id, cleared: !t.pending };
@@ -263,14 +272,14 @@ export function formFor(budget, target, t, batchCardSide = [], batchBankSide = [
       return { ...base, type: "expense", categoryId: s.categoryId, categoryConfirmed: s.confirmed };
     }
     if (looksLikeCardPayment(t) || t.pfc?.primary === "TRANSFER_IN") {
-      return { ...base, categoryId: makePayFrom(resolvePayFrom(budget, target.id, t, batchBankSide)) };
+      return { ...base, categoryId: makePayFrom(pairWith || resolvePayFrom(budget, target.id, t, batchBankSide)) };
     }
     const s = suggestCategory(budget, named, t);
     return { ...base, type: "expense", isRefund: true, categoryId: s.categoryId, categoryConfirmed: false };
   }
   if (t.amount > 0) {
     if (looksLikeCardPayment(t)) {
-      const cardId = resolveCard(budget, t, batchCardSide);
+      const cardId = pairWith || resolveCard(budget, t, batchCardSide);
       const cat = cardId ? ccPayCat(budget, cardId) : null;
       if (cat) return { ...base, categoryId: cat.id };
     }
@@ -292,18 +301,18 @@ function amountFor(tx, t) {
 
 /** A card-payment half whose other account is unknown and whose equal and opposite half hasn't shown up: wait for it (Mickey, Dec 20). */
 const HOLD_DAYS = 7;
-function mustHold(budget, r, sides, today) {
+function mustHold(budget, r, sides, today, force) {
   const { t, target } = r;
-  if (t.pending || dateDiffDays(t.date, today) > HOLD_DAYS) return false;
+  if (t.pending || force?.[t.transaction_id] || dateDiffDays(t.date, today) > HOLD_DAYS) return false;
   if (target.card) {
     if (!(t.amount < 0 && (looksLikeCardPayment(t) || t.pfc?.primary === "TRANSFER_IN"))) return false;
     return !resolvePayFrom(budget, target.id, t, sides.bankSide);
   }
   if (!(t.amount > 0 && looksLikeCardPayment(t))) return false;
-  return !resolveCard(budget, t, sides.cardSide);
+  return !hasCardSide(budget, t, sides.cardSide);
 }
 
-const emptyStats = () => ({ holdPay: 0, added: 0, held: 0, matched: 0, updated: 0, removed: 0, locked: 0, old: 0, pending: 0, skipped: 0, held: 0, heldAccounts: [], transfers: 0, replaced: 0, changes: [] });
+const emptyStats = () => ({ holdPay: 0, holdList: [], added: 0, held: 0, matched: 0, updated: 0, removed: 0, locked: 0, old: 0, pending: 0, skipped: 0, heldAccounts: [], transfers: 0, replaced: 0, changes: [] });
 
 /**
  * Apply one decrypted batch from the bank Worker.
@@ -353,7 +362,11 @@ export function applyBankBatch(budget, batch, opts = {}) {
   const sides = sidesOf(ready);
   const readyKept = [];
   for (const r of ready) {
-    if (mustHold(b, r, sides, today)) { held.added.push(r.t); stats.holdPay++; continue; }
+    if (mustHold(b, r, sides, today, opts.pairWith)) {
+      held.added.push(r.t); stats.holdPay++;
+      stats.holdList.push({ raw: r.t, id: r.t.transaction_id, itemId: batch.itemId, card: !!r.target.card, accountId: r.target.id, amount: Math.abs(r.t.amount), date: r.t.date, name: payeeFromPlaid(r.t) });
+      continue;
+    }
     readyKept.push(r);
   }
   ready.length = 0; ready.push(...readyKept);
@@ -441,7 +454,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
         }
       }
     }
-    const res = addTransaction(b, formFor(b, target, t, sides.cardSide, sides.bankSide));
+    const res = addTransaction(b, formFor(b, target, t, sides.cardSide, sides.bankSide, opts.pairWith?.[t.transaction_id] || ""));
     if (res.error) { stats.skipped++; continue; }
     b = annotate(res.budget, [bankTxId(t.transaction_id, b.id)], bankFields(t));
     stats.added++;

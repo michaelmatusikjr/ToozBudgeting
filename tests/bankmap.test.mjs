@@ -312,3 +312,15 @@ test("a held card payment half is let through after a week so it never waits for
   assert.equal(r.stats.holdPay, 0);
   assert.ok(findBankTx(r.budget, "cp8"));
 });
+
+test("a bank-side payment waits even when the card is known, and a hand-picked card releases it", () => {
+  const { b, chk, card } = fixture();
+  const bankHalf = T("bp7", "p-chk", 60, { date: "2026-11-29", name: "CHASE CREDIT CRD AUTOPAY", pfc: PAY });
+  let r = applyBankBatch(b, batch({ added: [bankHalf] }), { today: "2026-11-30" });
+  assert.equal(findBankTx(r.budget, "bp7"), undefined);
+  assert.equal(r.stats.holdList.length, 1);
+  assert.equal(r.stats.holdList[0].card, false);
+  r = applyBankBatch(b, batch({ added: [bankHalf] }), { today: "2026-11-30", pairWith: { bp7: card } });
+  assert.equal(findBankTx(r.budget, "bp7").accountId, chk);
+  assert.equal(findBankTx(r.budget, "bp7").type, "payment");
+});

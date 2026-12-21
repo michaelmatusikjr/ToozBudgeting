@@ -37,3 +37,6 @@ A card payment that arrives from the bank (`plaid-` id) gets the other side made
 
 ## Dec 21: hold a card-payment half until its match arrives (app 1.58.4)
 When a card-payment half's other account can't be resolved (bank side: no card found; card side: no paying account) and no equal-and-opposite half is in this pull (`opts.peers` carries the other batches' transactions), `mustHold` puts it back in the server inbox as a held batch (`stats.holdPay`, not `held`, which means waiting for an account choice). Each pull retries it; after 7 days (`HOLD_DAYS`) it comes in as before (ask-account alert). Pending halves never wait. Known-account halves still get a placeholder partner. No migration.
+
+## Dec 21 (later): Waiting for match (app 1.58.9)
+`mustHold` now holds every unmatched bank card-payment half, even when both accounts are known, so bank sync no longer creates placeholders. Counterpart = an equal and opposite half in this pull (`opts.peers`) or an unlinked typed-in side. `stats.holdList` feeds `ctx.ui.holdPay` (also saved in device `bankState.holdPay`); `js/views/transactions/waitmatch.js` shows it above Not cleared yet, and picking the other account re-runs the half through `applyBankBatch` with `opts.pairWith`. Placeholders still exist for hand-picked ones and old data.
