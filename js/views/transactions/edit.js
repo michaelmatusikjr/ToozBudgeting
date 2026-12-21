@@ -27,6 +27,7 @@ export function openTx(ctx, existing, opts = {}) {
   // A new purchase leads with amount, payee and category; the rest waits under "More".
   const quick = !editing && !existing?.draft && !opts.approval;
   let more = false;
+  let filled = "", shownCat = ""; // the category the payee filled in, and the one on screen
   const form = {
     date: existing?.date || todayKey(),
     payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : "",
@@ -69,8 +70,11 @@ export function openTx(ctx, existing, opts = {}) {
         const def = payeeDefaultCategory(budget, displayed);
         const sug = payeeSuggestedCategory(budget, displayed);
         const autoCat = def || sug || "";
+        // A fill goes with its name: typing on past a match takes it back.
+        if (filled && form.categoryId === filled) form.categoryId = "";
+        filled = "";
         if (!form.splits && !form.categoryId && autoCat) {
-          form.categoryId = autoCat;
+          form.categoryId = filled = autoCat;
           if (autoCat === RTA && !editing) form.isRefund = true;
           // Typing it yourself: a suggestion you can see when you save counts as confirmed.
           form.categoryConfirmed = !!def || !editing;
@@ -192,9 +196,8 @@ export function openTx(ctx, existing, opts = {}) {
         input.addEventListener("blur", () => setTimeout(() => {
           window.visualViewport?.removeEventListener("resize", fitDrop);
           closeDrop();
-          const before = form.categoryId;
           applyPayeeCategory(form.payee || "");
-          if (form.categoryId !== before) paint();
+          if (form.categoryId !== shownCat) paint();
         }, 150));
         wrap.append(input, drop);
         const ml = mergeLink(ctx, () => form.payee, () => { form.payee = displayName(ctx.budget(), String(form.payee || "").trim()); paint(); });
@@ -284,6 +287,7 @@ export function openTx(ctx, existing, opts = {}) {
         const isPayment = isPaymentCategory(budget, form.categoryId);
         const isTransfer = !!form.isTransfer;
         const isSpecial = isPayment || isTransfer;
+        shownCat = form.categoryId;
         const kids = [];
         const tuck = quick ? [] : kids;
         if (opts.approval) kids.push(approvalBox());
@@ -379,7 +383,7 @@ export function openTx(ctx, existing, opts = {}) {
             onChange: (v) => {
               // New money sent to Ready to Assign is usually income; the − button records money taken out.
               if (v === RTA && form.categoryId !== RTA && !editing) form.isRefund = true;
-              form.categoryId = v; form.categoryConfirmed = true; focusCategory = false; paint();
+              form.categoryId = v; form.categoryConfirmed = true; filled = ""; focusCategory = false; paint();
             },
           }));
         }
