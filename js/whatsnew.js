@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.8",
+    slides: [{ title: "Back button", body: "The back button is now a white pill in the top left corner of the header." }],
+  },
+  {
     version: "1.58.7",
     slides: [{ title: "Back button", body: "The back arrow in the header now looks like a button." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.12",
     slides: [{ title: "Messages back at the bottom", body: "Messages like Up to date show at the bottom as on every other screen. The + button no longer moves aside." }],
-  },
-  {
-    version: "1.57.11",
-    slides: [{ title: "+ menu while a message shows", body: "Tapping the + while a message is out now opens the menu in its usual place, and the message tucks away." }],
   },
 ];
 

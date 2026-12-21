@@ -342,6 +342,7 @@ button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 
 
 /* bell: Alerts / Transactions tabs and the pushed-transaction list */
 
-.hdr-back { display: inline-flex; align-items: center; gap: 3px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 11px 4px 6px; margin-bottom: 4px; color: var(--on-navy); font: inherit; font-size: 12px; font-weight: 700; }
-.hdr-back:active { background: rgba(255,255,255,.32); }
-.hdr-back svg { width: 14px; height: 14px; }
+.hdr-back { display: flex; align-items: center; gap: 3px; width: max-content; max-width: 60%; overflow: hidden; margin: 6px 0 0 10px; background: #fff; border: 0; border-radius: 999px; padding: 6px 14px 6px 8px; color: #1b2a4a; font: inherit; font-size: 14px; font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.hdr-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hdr-back:active { opacity: .7; }
+.hdr-back svg { width: 16px; height: 16px; flex: none; }

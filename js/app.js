@@ -404,7 +404,6 @@ async function paintInner() {
   } else {
     const titles = { accounts: "Accounts", transactions: "Transactions", settings: "Settings" };
     center = h("div", { class: "hdr-title" },
-      backButton(ctx),
       h("div", { class: "hdr-page", text: titles[ctx.nav] || "" }),
       h("div", { class: "hdr-budget-name", text: budget.name }),
     );
@@ -414,6 +413,7 @@ async function paintInner() {
     h("div", { class: "hdr-rta-amt", style: `color:${rtaColor}`, text: fmt(free) }),
   );
   const top = h("header", { class: "topbar" },
+    backButton(ctx),
     h("div", { class: "hdr-row" }, bell, refreshButton(ctx), center, rtaBox),
     netLine(ctx),
     ctx.demo ? demoBar(ctx) : null,
