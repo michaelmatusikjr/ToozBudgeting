@@ -240,7 +240,7 @@ await step("26-fix-transactions", async () => {
 });
 await step("27-fix-picker", async () => {
   await page.locator(".sheet .ssel-trigger").first().click();
-  await page.locator(".sheet.pick .pick-note").first().waitFor({ timeout: 3000 });
+  await page.locator(".sheet.pick .pick-opt").first().waitFor({ timeout: 3000 });
   const head = await page.locator(".ssel-head").innerText();
   if (!/\$\d/.test(head)) throw new Error(`the picker heading "${head}" doesn't show the amount`);
 });
@@ -268,7 +268,7 @@ await step("29b-payee-sheet", async () => {
 await step("29c-payee-picker", async () => {
   await page.locator(".pay-seg-btn", { hasText: "Suggested" }).click();
   if (!(await page.locator(".sheet.pick").count())) await page.locator(".sheet .ssel-trigger").click();
-  await page.locator(".sheet.pick .pick-note").first().waitFor({ timeout: 3000 });
+  await page.locator(".sheet.pick .pick-opt").first().waitFor({ timeout: 3000 });
 });
 await step("29d-payee-set", async () => {
   await page.locator(".sheet.pick .pick-opt").first().click();
@@ -277,11 +277,16 @@ await step("29d-payee-set", async () => {
   await page.locator(".pay-status.suggested").first().waitFor({ timeout: 3000 });
 });
 await step("29e-payees-select", async () => {
-  await page.getByRole("button", { name: "Select", exact: true }).click();
+  const box = await page.locator(".pay-row").first().boundingBox();
+  await page.mouse.move(box.x + 20, box.y + 20);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
   const boxes = page.locator(".pay-row.selecting input[type=checkbox]");
   await boxes.nth(0).check();
   await boxes.nth(1).check();
   await page.getByRole("button", { name: "Merge 2 payees" }).waitFor({ timeout: 3000 });
+  await page.keyboard.press("Escape");
 });
 
 // The next steps are touch gestures (swipe, long-press); a mouse gets right-click menus instead, so pretend to be a finger.
