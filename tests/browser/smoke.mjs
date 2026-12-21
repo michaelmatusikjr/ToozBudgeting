@@ -536,6 +536,7 @@ await step("33p-settings-payees-card", async () => {
   await page.getByRole("tab", { name: "Budgets" }).click();
   await page.waitForTimeout(400);
   if (await page.getByText("Accounts and cards").count()) throw new Error("Accounts and cards is still in This budget");
+  await page.locator(".set-advanced").click();
   await page.locator(".set-count").first().scrollIntoViewIfNeeded();
 });
 await step("33q-payee-reset-list", async () => {
