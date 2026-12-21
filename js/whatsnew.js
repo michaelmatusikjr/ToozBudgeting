@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.64.0",
+    slides: [{ title: "Quieter bell", body: "The bell turns red only for things to fix now; a grey dot means when you have time. Bank-linked accounts speak up only if they don't match the bank." }],
+  },
+  {
     version: "1.63.0",
     slides: [{ title: "Payee by location", body: "Type a purchase at a store once and next time you're there the payee fills in. Locations stay on this phone; a payee's sheet can forget them." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.59.2",
     slides: [{ title: "Search by full digits", body: "A whole number in search also finds the amount with those digits and no decimal point: 12640 finds 126.40, while 64 and 1264 do not." }],
-  },
-  {
-    version: "1.59.1",
-    slides: [{ title: "Amount search by range", body: "Typing a whole number in search finds every amount that rounds down to it, by where the zeros are: 2000 finds 2000 to 2999.99, 2100 finds 2100 to 2199.99 and 38 finds 38 to 38.99. A decimal point still means that exact amount." }],
   },
 ];
 

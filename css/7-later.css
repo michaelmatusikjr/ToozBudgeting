@@ -186,6 +186,7 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 .hdr-bell { display: inline-flex; align-items: center; gap: 3px; }
 .hdr-bell .art { width: 22px; height: 22px; }
 .hdr-bell-n { font-weight: 700; font-size: 13px; }
+.hdr-bell-dot { width: 9px; height: 9px; border-radius: 50%; background: #9aa0ab; align-self: flex-start; }
 .hdr-ahead .art { width: 1.15em; height: 1.15em; }
 .am-ico .art { width: 18px; height: 18px; }
 

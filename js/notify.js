@@ -4,6 +4,7 @@ import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util
 import { overspentMonths, staleReconcile, ccMismatches, moneyCheck, available } from "./calc.js";
 import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js";
 import { overrunCategories } from "./overrun.js";
+import { bankCheck } from "./bankcheck.js";
 import { wrongAccountPairs } from "./bankmerge.js";
 import { friendlyDate } from "./friendly.js";
 
@@ -74,6 +75,9 @@ export function needsApproval(tx) {
   if (tx.subtype === "starting_balance") return false;
   return tx.type === "expense" && !tx.splits && (!tx.categoryId || tx.categoryConfirmed === false);
 }
+
+/** Alerts that can wait: a grey dot on the bell. Every other kind is "fix now" and turns it red. */
+export const canWait = (n) => n.kind === "reconcile" || n.kind === "merge" || n.kind === "overrun";
 
 /** Alerts for the bell panel. Custom reminders, bills, and low Ready to Assign are not included. */
 export function collectReminders(budget, month) {
@@ -213,7 +217,18 @@ export function collectReminders(budget, month) {
       url: `./#budget/${mk}`,
     });
   }
-  for (const s of staleReconcile(budget)) {
+  const bank = bankCheck(budget);
+  for (const m of bank.off) {
+    push({
+      id: `bankcheck:${m.id}:${Math.round((m.bank - m.app) * 100)}`, kind: "bankcheck", icon: "🏦", tag: m.card ? "Credit Card" : "Account",
+      title: `${m.name} doesn't match your bank`,
+      body: `The bank says ${fmt(m.bank)} and the app has ${fmt(m.app)}. Reconcile to find the difference.`,
+      action: { label: `Open ${m.name}`, color: "primary" },
+      url: `./#accounts/${m.id}`,
+    });
+  }
+  // A linked account is checked against its bank above, so it needs no calendar reminder.
+  for (const s of staleReconcile(budget).filter((x) => !bank.linked.has(x.id))) {
     const days = s.when ? daysSince(s.when) : null;
     push({
       id: `recon:${s.id}`, kind: "reconcile", icon: "📋", tag: s.isCard ? "Credit Card" : "Account",

@@ -10,6 +10,7 @@ import { ctx } from "../app.js";
 import { openBankSync, bankRowsOf } from "../views/banksyncdetail.js";
 import { listActivity } from "../account.js";
 import { bankOnOpen } from "../banksync.js";
+import { canWait } from "../notify.js";
 
 export function flushPendingTxApprove() {
   const id = ctx.ui.pendingTxApprove;
@@ -29,17 +30,18 @@ export function flushPendingOverrun() {
 }
 
 export function makeBell(ctx, notes) {
-  const n = notes.length;
+  const n = notes.filter((x) => !canWait(x)).length;
+  const later = notes.length - n;
   return h("button", {
     class: n ? "hdr-bell has" : "hdr-bell",
     type: "button",
-    "aria-label": n ? `${n} notification${n === 1 ? "" : "s"}` : "Notifications",
+    "aria-label": n ? `${n} to fix now` : later ? "Notifications, some when you have time" : "Notifications",
     onclick: () => {
       ctx.ui.notifOpen = !ctx.ui.notifOpen;
       ctx.ui.expandedNotifId = ctx.ui.notifOpen ? ctx.ui.expandedNotifId : null;
       ctx.render();
     },
-  }, art("bell"), n ? h("span", { class: "hdr-bell-n", text: String(n) }) : null);
+  }, art("bell"), n ? h("span", { class: "hdr-bell-n", text: String(n) }) : later ? h("span", { class: "hdr-bell-dot" }) : null);
 }
 
 /** A tapped bank sync notice lands on #banksync/<budget id>: the Budget tab with that sync's details in front. */
@@ -105,8 +107,8 @@ function runAlertAction(ctx, n) {
     ctx.go("budget");
     return;
   }
-  if (n.kind === "reconcile") {
-    const id = String(n.id || "").replace(/^recon:/, "");
+  if (n.kind === "reconcile" || n.kind === "bankcheck") {
+    const id = String(n.id || "").split(":")[1];
     ctx.ui.focusAccount = id;
     ctx.go("accounts");
     return;
@@ -117,15 +119,17 @@ function runAlertAction(ctx, n) {
   }
 }
 
-const ALERT_GROUP = { merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", reconcile: "Accounts" };
+const ALERT_GROUP = { merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", reconcile: "Accounts", bankcheck: "Accounts" };
+const LATER = "When you have time";
+const groupOf = (n) => (canWait(n) ? LATER : ALERT_GROUP[n.kind] || "Other");
 /** Alerts in the panel are grouped by what they are about, in the order the first of each appears. */
 function alertGroups(notes) {
   const out = [];
   for (const n of notes) {
-    const label = ALERT_GROUP[n.kind] || "Other";
+    const label = groupOf(n);
     (out.find((g) => g.label === label) || out[out.push({ label, notes: [] }) - 1]).notes.push(n);
   }
-  return out;
+  return out.sort((a, b) => (a.label === LATER) - (b.label === LATER));
 }
 
 export function renderNotifPanel(ctx, notes) {
@@ -148,8 +152,8 @@ export function renderNotifPanel(ctx, notes) {
     const groups = alertGroups(notes);
     const sections = new Map();
     const hostFor = (n) => {
-      if (groups.length < 2) return list;
-      const label = ALERT_GROUP[n.kind] || "Other";
+      if (groups.length < 2 && groups[0].label !== LATER) return list;
+      const label = groupOf(n);
       if (!sections.has(label)) {
         const count = groups.find((g) => g.label === label).notes.length;
         const open = !closed.has(label);
@@ -161,7 +165,7 @@ export function renderNotifPanel(ctx, notes) {
       }
       return closed.has(label) ? null : sections.get(label);
     };
-    notes.forEach((n, i) => {
+    [...notes].sort((a, b) => canWait(a) - canWait(b)).forEach((n, i) => {
       const expanded = ctx.ui.expandedNotifId === n.id;
       const host = hostFor(n);
       if (!host) return;
