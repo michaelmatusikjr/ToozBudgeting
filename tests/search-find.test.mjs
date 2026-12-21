@@ -115,3 +115,12 @@ test("an original name finds the payee it was merged into, and its transactions"
   assert.equal(p.sub, "Also: Reformed Baptist Church of McKinney");
   assert.equal(r.rows.find((x) => x.kind === "count").sub, "1 transaction");
 });
+
+test("transaction results show money out as negative and income as positive", () => {
+  const b = { ...budget, transactions: [
+    { id: "x1", date: "2026-12-15", type: "expense", amount: 20, payee: "Zed Shop", accountId: "a1" },
+    { id: "x2", date: "2026-12-14", type: "income", amount: 5, payee: "Zed Shop", accountId: "a1" },
+  ] };
+  const rows = searchAll(b, "zed", { today }).rows.flatMap((r) => [r, ...(r.children || [])]).filter((r) => r.kind === "tx");
+  assert.deepEqual(rows.map((r) => r.detail).sort(), ["+$5.00", "−$20.00"]);
+});

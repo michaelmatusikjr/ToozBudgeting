@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.3",
+    slides: [{ title: "Search amounts", body: "Search results now show money out as negative and money in as positive, like the transaction list." }],
+  },
+  {
     version: "1.58.2",
     slides: [{ title: "Bank sync page", body: "The Bank sync page no longer lists an empty Updated card for a payee the sync only touched behind the scenes." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.7",
     slides: [{ title: "Smoother toast beside +", body: "The + now slides aside only as far as the message needs, and the message eases in and out next to it." }],
-  },
-  {
-    version: "1.57.6",
-    slides: [{ title: "Toast beside the + button", body: "Messages like Up to date no longer cover the + button. It slides aside and the message fills the row next to it, then the + slides back." }],
   },
 ];
 

@@ -83,15 +83,23 @@ export function readings(raw, today) {
 
 const txName = (budget, tx) => displayName(budget, tx.originalPayee || tx.payee) || "";
 const byNewest = (list) => list.map((tx, i) => [tx, i]).sort(([a, i], [b, j]) => b.date.localeCompare(a.date) || j - i).map(([tx]) => tx);
-const sum = (list) => list.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+// Money out is stored positive; the type sets the sign.
+const signed = (budget, tx) => {
+  const a = Number(tx.amount) || 0;
+  if (tx.type === "income") return Math.abs(a);
+  if (tx.type === "adjustment") return a;
+  if (tx.type === "payment") return (budget.creditCards || []).some((c) => c.id === tx.accountId) ? Math.abs(a) : -Math.abs(a);
+  return -a;
+};
+const sum = (budget, list) => list.reduce((s, t) => s + signed(budget, t), 0);
 
 function txRow(budget, tx, today) {
-  return { kind: "tx", tag: "Transaction", label: `${dayLabel(tx.date, today)} · ${txName(budget, tx) || "(no payee)"}`, detail: fmtSigned(tx.amount), go: { act: "tx", id: tx.id } };
+  return { kind: "tx", tag: "Transaction", label: `${dayLabel(tx.date, today)} · ${txName(budget, tx) || "(no payee)"}`, detail: fmtSigned(signed(budget, tx)), go: { act: "tx", id: tx.id } };
 }
 function countRow({ budget, rows, label, tag, score: sc, go, today }) {
   const n = rows.length;
   return {
-    kind: "count", tag, label, sub: `${n} transaction${n === 1 ? "" : "s"}`, detail: fmtSigned(sum(rows)), score: sc, go,
+    kind: "count", tag, label, sub: `${n} transaction${n === 1 ? "" : "s"}`, detail: fmtSigned(sum(budget, rows)), score: sc, go,
     children: byNewest(rows).slice(0, 3).map((tx) => txRow(budget, tx, today)),
   };
 }
