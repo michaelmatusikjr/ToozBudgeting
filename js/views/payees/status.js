@@ -1,6 +1,7 @@
 // Payees: each payee's category line, the list filter and the mode change. Pure, so Node tests load it.
 import { payeeCategoryState } from "../../payees.js";
 import { setPayeeCategory } from "../../mutate.js";
+import { RTA } from "../../util.js";
 
 export const PAYEE_FILTERS = [["all", "All"], ["none", "None"], ["suggested", "Suggested"], ["default", "Default"]];
 const MODE_WORD = { default: "Default", suggested: "Suggested" };
@@ -9,7 +10,7 @@ const MODE_WORD = { default: "Default", suggested: "Suggested" };
 export function payeeStatus(budget, name) {
   const { mode, catId } = payeeCategoryState(budget, name);
   if (mode === "none") return { mode, catId: "", text: "No category" };
-  const cat = (budget.categories || []).find((c) => c.id === catId);
+  const cat = catId === RTA ? { name: "Ready to Assign" } : (budget.categories || []).find((c) => c.id === catId);
   return { mode, catId, text: `${MODE_WORD[mode]} · ${cat ? cat.name : "Deleted category"}` };
 }
 
@@ -29,13 +30,13 @@ export function setPayeeMode(budget, name, mode, catId) {
 
 /** Categories a payee can fill in: open, not a card payment, plus the one it has now even if archived. */
 export function payeeCategoryOptions(budget, currentId) {
-  const opts = [];
+  const opts = [{ value: RTA, label: "Ready to Assign" }];
   for (const g of budget.categoryGroups || []) {
     for (const c of (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived && !c.creditCardId)) {
       opts.push({ value: c.id, label: c.name, group: g.name });
     }
   }
-  const cur = currentId && !opts.some((o) => o.value === currentId) && (budget.categories || []).find((c) => c.id === currentId);
+  const cur = currentId && currentId !== RTA && !opts.some((o) => o.value === currentId) && (budget.categories || []).find((c) => c.id === currentId);
   if (cur) opts.unshift({ value: cur.id, label: cur.name });
   return opts;
 }

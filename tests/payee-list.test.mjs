@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { payeeCategoryState } from "../js/payees.js";
+import { RTA } from "../js/util.js";
 import { payeeStatus, countByMode, setPayeeMode, payeeCategoryOptions } from "../js/views/payees/status.js";
 
 function budget(def = "", sug = "") {
@@ -42,6 +43,7 @@ test("None clears both kinds", () => {
 });
 
 test("the picker leaves out archived and card payment categories, but keeps the payee's own", () => {
-  assert.deepEqual(payeeCategoryOptions(budget(), "").map((o) => o.value), ["gift", "groc"]);
-  assert.deepEqual(payeeCategoryOptions(budget("old"), "old").map((o) => o.value), ["old", "gift", "groc"]);
+  assert.deepEqual(payeeCategoryOptions(budget(), "").map((o) => o.value), [RTA, "gift", "groc"]);
+  assert.deepEqual(payeeCategoryOptions(budget("old"), "old").map((o) => o.value), ["old", RTA, "gift", "groc"]);
+  assert.equal(payeeStatus({ categories: [], payees: [{ name: "Pay", canonicalName: "Pay", defaultCategoryId: RTA }] }, "Pay").text, "Default · Ready to Assign");
 });

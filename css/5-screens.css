@@ -35,8 +35,8 @@
 .acc-rec-tx-amt.in { color: var(--good); }
 
 /* Payees screen */
-.pay-view { padding: 8px 0 0; }
-.pay-view .input[type="search"] { margin-bottom: 10px; }
+.pay-dyn { padding-top: 2px; }
+.sheet-body > .input[type="search"] { margin-bottom: 10px; }
 .pay-merge-banner { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: color-mix(in srgb, var(--purple) 12%, var(--surface)); border: 1px solid var(--purple); border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--purple); cursor: pointer; font-family: inherit; margin-bottom: 12px; font-weight: 600; }
 .pay-empty { text-align: center; padding: 40px 20px; color: var(--muted); }
 .pay-empty-ico { font-size: 36px; margin-bottom: 8px; }
@@ -74,11 +74,9 @@
 .pay-chip { display: inline-flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--purple) 12%, var(--surface)); border: 1px solid var(--purple); border-radius: 20px; padding: 3px 10px 3px 12px; font-size: 12px; font-weight: 600; color: var(--purple); }
 .pay-chip-x { background: none; border: none; cursor: pointer; color: var(--purple); font-size: 14px; line-height: 1; padding: 0 0 0 2px; font-family: inherit; }
 /* Merge floats above the tab bar while two or more payees are ticked; the list gets room to scroll past it. */
-.pay-view.has-float { padding-bottom: 96px; }
-.pay-float { position: fixed; left: 0; right: 0; bottom: calc(var(--tabs-h, 64px) + 10px); z-index: 30; display: grid; grid-template-columns: auto 1fr; gap: 10px; max-width: 560px; margin: 0 auto; padding: 0 16px; pointer-events: none; animation: payFloatIn .18s ease-out; }
-.pay-float .btn { pointer-events: auto; margin: 0; box-shadow: 0 6px 18px rgba(0,0,0,.22); }
+.pay-float { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 12px 0 4px; margin-top: 8px; background: linear-gradient(transparent, var(--surface) 30%); }
+.pay-float .btn { margin: 0; }
 .pay-float .btn.ghost { background: var(--surface); }
-@keyframes payFloatIn { from { transform: translateY(16px); opacity: 0; } }
 .set-row.set-row-stack { display: block; padding: 10px 0; }
 .set-row-stack .pay-chips { margin: 8px 0 0; }
 .set-row.set-row-kicker { min-height: 0; padding: 14px 0 2px; }
@@ -260,7 +258,6 @@
 }
 .gate-signin { text-align: center; }
 .gate-h { font-size: 18px; font-weight: 800; color: var(--navy-ink); margin: 0 0 2px; }
-.pay-back { display: inline-block; margin: 0 0 6px; }
 .gate-more { margin-top: 10px; text-align: center; }
 .gate-more summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 12px; min-height: 44px; }
 .gate-more .btn { margin-top: 6px; }

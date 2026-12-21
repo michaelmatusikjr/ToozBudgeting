@@ -68,8 +68,7 @@ function runAlertAction(ctx, n) {
     return;
   }
   if (n.kind === "merge") {
-    ctx.go("payees");
-    queueMicrotask(() => openSuggestions(ctx));
+    openSuggestions(ctx);
     return;
   }
   if (n.kind === "overspend") {

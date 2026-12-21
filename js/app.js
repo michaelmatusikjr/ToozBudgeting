@@ -8,7 +8,7 @@ import { pickerStep, skipPicker, pickerKey } from "./pickbudget.js";
 import { renderBudget, openHistory } from "./views/budget.js";
 import { renderTransactions, openTx, applyTxNav } from "./views/transactions.js";
 import { renderAccounts } from "./views/accounts.js";
-import { renderPayees } from "./views/payees.js";
+import { openPayeesSheet } from "./views/payees.js";
 import { renderInsights } from "./views/insights.js";
 import { renderSettings } from "./views/settings.js";
 import { registerSW, setBusyCheck } from "./pwa.js";
@@ -346,6 +346,7 @@ function bindUndoSwipe(bar) {
 }
 
 async function paintInner() {
+  if (ctx.nav === "payees") { ctx.nav = "settings"; ctx.ui.settingsTab = "budgets"; queueMicrotask(() => openPayeesSheet(ctx)); }
   // Rebuilding an unchanged picker on every sync tick swallowed taps, so the cards on screen stay.
   const shownPick = ctx.state.pickBudget ? root.querySelector(".gate-pick")?.dataset.key : null;
   if (shownPick && ctx.account?.token && shownPick === pickerKey(ctx.state, ctx.account) && pickerStep(ctx.state, ctx.account, syncStatus(), true) === "pick") return;
@@ -400,7 +401,7 @@ async function paintInner() {
       } }),
     );
   } else {
-    const titles = { accounts: "Accounts", transactions: "Transactions", payees: "Payees", settings: "Settings" };
+    const titles = { accounts: "Accounts", transactions: "Transactions", settings: "Settings" };
     center = h("div", { class: "hdr-title" },
       h("div", { class: "hdr-page", text: titles[ctx.nav] || "" }),
       h("div", { class: "hdr-budget-name", text: budget.name }),
@@ -462,7 +463,6 @@ async function paintInner() {
   if (ctx.nav === "budget") renderBudget(view, ctx);
   else if (ctx.nav === "transactions") renderTransactions(view, ctx);
   else if (ctx.nav === "accounts") renderAccounts(view, ctx);
-  else if (ctx.nav === "payees") renderPayees(view, ctx);
   else if (ctx.nav === "insights") renderInsights(view, ctx);
   else await renderSettings(view, ctx);
   flushPendingTxApprove();

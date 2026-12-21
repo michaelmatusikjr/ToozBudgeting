@@ -110,7 +110,7 @@ export function openDisplayName(ctx, name, onClose) {
   });
 }
 
-export function openMerge(ctx, preset) {
+export function openMerge(ctx, preset, onDone) {
   const names = [...(preset || [])];
   let canonical = names[0] || "";
   const input = textInput({ placeholder: "Type a new payee name..." });
@@ -134,9 +134,8 @@ export function openMerge(ctx, preset) {
         if (!finalCanonical) return;
         const originals = names.flatMap((n) => originalsForCanonical(ctx.budget(), n));
         ctx.updateBudget((b) => setCanonical(b, [...new Set(originals)], finalCanonical));
-        ctx.ui.selectedPayees = new Set();
-        ctx.ui.payeeSelecting = false;
         sheet.close();
+        onDone?.();
       }});
       const sync = () => {
         const custom = input.value.trim();

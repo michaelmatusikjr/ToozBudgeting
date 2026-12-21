@@ -1,6 +1,7 @@
 // Payees: the Payees card at the bottom of Settings › Budgets, and the lists its counts open.
 import { h, btn, toast, confirmDialog, infoBtn, openSheet } from "../../ui.js";
 import { unmergeAll, clearPayeeCategories } from "../../mutate.js";
+import { openPayeesSheet } from "./list.js";
 import { openAddExclude, openDisplayName } from "./sheets.js";
 import { notCombinedList, combinedList, categoryList, wordList, allowCombine, undoCombined, clearPayeeCategory, removeWord } from "./resets.js";
 
@@ -61,7 +62,7 @@ export function payeeSettingsCard(ctx) {
   return h("div", { class: "set-card set-rows" },
     h("div", { class: "set-row" },
       h("span", { class: "set-row-l" }, h("span", { text: "Payees and their default categories" })),
-      btn("Open", { kind: "quiet small", onClick: () => ctx.go("payees") }),
+      btn("Open", { kind: "quiet small", onClick: () => openPayeesSheet(ctx) }),
     ),
     h("div", { class: "set-row set-row-kicker" }, h("span", { class: "kicker", text: "Remove or reset" })),
     ...rows,

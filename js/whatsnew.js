@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.5",
+    slides: [{ title: "Payees sheet", body: "Payees and their default categories now opens as a sheet over Settings. Press and hold a payee to select it, then tick more to combine. Ready to Assign can be a payee's default or suggested category, and category pickers there no longer show amounts." }],
+  },
+  {
     version: "1.58.4",
     slides: [{ title: "Card payments wait for their match", body: "When one side of a card payment comes in and the app can't tell which account the other side belongs to, it now holds that half until the equal and opposite one arrives, then links both. After a week it stops waiting and is added as usual." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.9",
     slides: [{ title: "Toast and + move together", body: "The + button now stays in front of the message and moves in step with it as the message slides out." }],
-  },
-  {
-    version: "1.57.8",
-    slides: [{ title: "Toast grows out of the + button", body: "The message now slides out from behind the + button as one connected shape, with a slow, smooth ease in and out. The + still works while it shows." }],
   },
 ];
 

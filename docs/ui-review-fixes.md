@@ -54,3 +54,6 @@ Dec 14, 1.24.6: picked transactions get an accent tint and outline on every row 
 The First steps card never showed: `finishWizard` set `firstSteps: true`, but the store's budget header (`js/store.js` `explode`) and `normalizeBudget` both list their fields and dropped it on save. Both now keep it only while it is `true`, so hiding the card (false) or an older budget (unset) writes nothing new. Tests in `tests/firststeps.test.mjs`. Found in the Dec 15 aesthetic review; the rest of that review is being worked through item by item with Mickey.
 
 2026-12-18 (1.56.1, Worker 2.6.1): Member and View only budget roles removed (Mick). Budget roles are Budget owner and Spender; old stored member rows read as owner and viewer rows as no access (`normalizeBudgetRole`), so no migration.
+
+## Payees sheet (2026-12-21, 1.58.3)
+Payees and their default categories is a sheet over Settings (openPayeesSheet in js/views/payees/list.js); nav "payees" redirects there. Press and hold a row selects it and starts multi-select for combining. A payee default/suggested category can be Ready to Assign (RTA); a new transaction from it is income (isRefund). Pickers there show no amounts.

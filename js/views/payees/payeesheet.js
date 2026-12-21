@@ -1,9 +1,6 @@
 // Payees: the sheet for one payee: its category for new transactions, its name, its transactions.
 import { h, openSheet, searchableSel } from "../../ui.js";
-import { monthKey } from "../../util.js";
-import { budgetSnapshot } from "../../calc.js";
 import { originalsForCanonical, payeeCategoryState, displayName } from "../../payees.js";
-import { withAvailable } from "../transactions/fields.js";
 import { setPayeeMode, payeeCategoryOptions, MODE_HELP } from "./status.js";
 import { openDisplayName } from "./sheets.js";
 
@@ -21,7 +18,7 @@ function linkRow(label, value, onClick) {
   );
 }
 
-export function openPayeeSheet(ctx, name) {
+export function openPayeeSheet(ctx, name, onClose) {
   // A mode tapped while the payee has no category waits here until a category is picked.
   let pending = null;
   let openPicker = false;
@@ -68,16 +65,14 @@ export function openPayeeSheet(ctx, name) {
     );
 
     if (shown !== "none") {
-      const available = budgetSnapshot(budget, monthKey()).available;
       host.append(h("div", { class: "pay-sheet-cat" }, searchableSel({
         noKeyboard: true,
         label: "Category",
         value: pending ? "" : catId,
         placeholder: "Pick a category",
         disabled: ro,
-        noteOnTrigger: true,
         autoOpen: openPicker,
-        options: withAvailable(payeeCategoryOptions(budget, catId), available),
+        options: payeeCategoryOptions(budget, catId),
         onChange: (v) => {
           if (!v || ro) return;
           const m = pending || mode;
@@ -96,6 +91,6 @@ export function openPayeeSheet(ctx, name) {
       linkRow(originals.length > 1 ? "Rename or undo combine" : "Rename", originals.length > 1 ? `${originals.length} names` : "", () => { sheet.close(); openDisplayName(ctx, name); }),
     ));
   };
-  sheet = openSheet({ title: name, closeLabel: "Done", body: () => {} });
+  sheet = openSheet({ title: name, closeLabel: "Done", body: () => {}, onClose });
   paint();
 }

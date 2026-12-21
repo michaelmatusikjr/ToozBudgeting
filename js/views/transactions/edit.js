@@ -67,6 +67,7 @@ export function openTx(ctx, existing, opts = {}) {
         const autoCat = def || sug || "";
         if (!form.splits && !form.categoryId && autoCat) {
           form.categoryId = autoCat;
+          if (autoCat === RTA && !editing) form.isRefund = true;
           form.categoryConfirmed = !!def;
         }
       };
