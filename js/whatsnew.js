@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.59.5",
+    slides: [{ title: "Reconcile skips pending", body: "Pending and uncleared transactions now start unchecked when you reconcile, so the total reflects only what has posted." }],
+  },
+  {
     version: "1.59.4",
     slides: [{ title: "Rotate prompt only on phones", body: "The turn-your-phone-upright cover no longer shows on desktop windows or iPads, so those can use landscape." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.7",
     slides: [{ title: "Back button", body: "The back arrow in the header now looks like a button." }],
-  },
-  {
-    version: "1.58.6",
-    slides: [{ title: "Back from See transactions", body: "When the payee or category sheet sends you to Transactions, a back arrow with its name now sits in the header. Tap it to reopen the sheet where you left it." }],
   },
 ];
 

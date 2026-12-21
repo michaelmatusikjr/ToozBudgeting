@@ -17,10 +17,13 @@ export function gapAmount(diff, card) {
 }
 
 /** Ticks after the list changes: ticks on rows still listed stay as they were; rows new to the list start ticked. */
-export function nextTicks(checked, prevIds, nextIds) {
+export function nextTicks(checked, prevIds, nextIds, startOn = () => true) {
   const prev = new Set(prevIds);
-  return new Set(nextIds.filter((id) => checked.has(id) || !prev.has(id)));
+  return new Set(nextIds.filter((id) => checked.has(id) || (!prev.has(id) && startOn(id))));
 }
+
+/** Pending and uncleared transactions haven't posted, so they start unticked and stay out of the reconciled total. */
+export const startsTicked = (tx) => !!tx.cleared && !tx.bankPending;
 
 /** Transactions on this account that block reconciling: no category, or a category not yet confirmed. */
 const uncategorized = (txs) => txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
@@ -49,7 +52,7 @@ export function openReconcile(ctx, a, card, computed, after) {
   }
   let unlocked = txs.filter((t) => !isLocked(budget, t));
   const effect = (tx) => txBalanceEffect(tx, card);
-  const checked = new Set(unlocked.map((t) => t.id));
+  const checked = new Set(unlocked.filter(startsTicked).map((t) => t.id));
   let date = todayKey();
   let real = Math.abs(computed);
   let userEdited = false;
@@ -63,7 +66,8 @@ export function openReconcile(ctx, a, card, computed, after) {
     const prevIds = unlocked.map((t) => t.id);
     computed = accountBalances(b)[a.id] || 0;
     unlocked = (b.transactions || []).filter((t) => t.accountId === a.id && !isLocked(b, t));
-    const ticks = nextTicks(checked, prevIds, unlocked.map((t) => t.id));
+    const byId = new Map(unlocked.map((t) => [t.id, t]));
+    const ticks = nextTicks(checked, prevIds, unlocked.map((t) => t.id), (id) => startsTicked(byId.get(id)));
     checked.clear();
     ticks.forEach((id) => checked.add(id));
     if (!userEdited) real = Math.abs(computed);
@@ -138,7 +142,7 @@ export function openReconcile(ctx, a, card, computed, after) {
       const applySuggestion = () => {
         suggestedIds = [];
         checked.clear();
-        unlocked.forEach((t) => checked.add(t.id));
+        unlocked.filter(startsTicked).forEach((t) => checked.add(t.id));
         const gap = real - computed;
         if (Math.abs(gap) >= 0.005) {
           const suggestion = findUnclearedSuggestion(unlocked.map((t) => ({ ...t, amount: effect(t) })), gap);

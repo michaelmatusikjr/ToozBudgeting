@@ -24,7 +24,7 @@ if (!globalThis.indexedDB) {
   globalThis.indexedDB = { open: () => ({ result: null, addEventListener() {}, set onerror(fn) {}, set onsuccess(fn) {}, set onupgradeneeded(fn) {} }) };
 }
 
-const { gapAmount, nextTicks } = await import("../js/views/accounts/reconcile.js");
+const { gapAmount, nextTicks, startsTicked } = await import("../js/views/accounts/reconcile.js");
 const { txBalanceEffect } = await import("../js/calc.js");
 
 test("the Add amount closes the gap on a bank account", () => {
@@ -52,4 +52,11 @@ test("no gap leaves the amount empty and rounds to the cent", () => {
 test("ticks survive an edit; new rows start ticked; deleted rows drop out", () => {
   const ticks = nextTicks(new Set(["a", "c"]), ["a", "b", "c"], ["a", "b", "d"]);
   assert.deepEqual([...ticks].sort(), ["a", "d"]);
+});
+
+test("pending and uncleared transactions start unticked", () => {
+  assert.equal(startsTicked({ cleared: true }), true);
+  assert.equal(startsTicked({ cleared: false }), false);
+  assert.equal(startsTicked({ cleared: true, bankPending: true }), false);
+  assert.deepEqual([...nextTicks(new Set(), ["a"], ["a", "p", "c"], (id) => id === "c")], ["c"]);
 });
