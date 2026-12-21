@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.2",
+    slides: [{ title: "Bank sync page", body: "The Bank sync page no longer lists an empty Updated card for a payee the sync only touched behind the scenes." }],
+  },
+  {
     version: "1.58.1",
     slides: [{ title: "Bank sync page and dates", body: "On the Bank sync page, amounts, Cleared and Pending now sit in colored pills, and a new payee gets a New payee tag. Bank transactions keep the date the purchase happened, not the later date the bank posted it." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.6",
     slides: [{ title: "Toast beside the + button", body: "Messages like Up to date no longer cover the + button. It slides aside and the message fills the row next to it, then the + slides back." }],
-  },
-  {
-    version: "1.57.5",
-    slides: [{ title: "No keyboard in pickers", body: "Choosing a category no longer pops up the keyboard on a phone. Tap the search bar when you want it." }],
   },
 ];
 
