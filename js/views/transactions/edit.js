@@ -1,6 +1,6 @@
 // Transactions: the add/edit transaction sheet.
 import { withUndo } from "../budget/move.js";
-import { h, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText } from "../../ui.js";
+import { h, art, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText, isTouchUi } from "../../ui.js";
 import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
@@ -24,6 +24,9 @@ export function openTx(ctx, existing, opts = {}) {
   }
   const editing = !!(existing?.id && !existing.draft);
   const locked = editing && isLocked(budget, existing);
+  // A new purchase leads with amount, payee and category; the rest waits under "More".
+  const quick = !editing && !existing?.draft && !opts.approval;
+  let more = false;
   const form = {
     date: existing?.date || todayKey(),
     payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : "",
@@ -69,7 +72,8 @@ export function openTx(ctx, existing, opts = {}) {
         if (!form.splits && !form.categoryId && autoCat) {
           form.categoryId = autoCat;
           if (autoCat === RTA && !editing) form.isRefund = true;
-          form.categoryConfirmed = !!def;
+          // Typing it yourself: a suggestion you can see when you save counts as confirmed.
+          form.categoryConfirmed = !!def || !editing;
         }
       };
 
@@ -281,6 +285,7 @@ export function openTx(ctx, existing, opts = {}) {
         const isTransfer = !!form.isTransfer;
         const isSpecial = isPayment || isTransfer;
         const kids = [];
+        const tuck = quick ? [] : kids;
         if (opts.approval) kids.push(approvalBox());
         if (locked) kids.push(h("div", { class: "tx-lock-banner", text: "🔒 This transaction is locked (reconciled). Category and note can still be edited." }));
         if (existing?.draft) {
@@ -313,8 +318,8 @@ export function openTx(ctx, existing, opts = {}) {
         }
         const date = h("input", { class: "input", type: "date", value: form.date, disabled: locked || null });
         date.addEventListener("change", () => { form.date = date.value; paint(); });
-        kids.push(field("Date", date));
-        kids.push(searchableSel({
+        tuck.push(field("Date", date));
+        tuck.push(searchableSel({
           label: "Account",
           value: form.accountId,
           placeholder: "Search accounts...",
@@ -343,14 +348,14 @@ export function openTx(ctx, existing, opts = {}) {
             }
             paint();
           });
-          kids.push(h("label", { class: `tx-xfer${isTransfer ? " on" : ""}` },
+          tuck.push(h("label", { class: `tx-xfer${isTransfer ? " on" : ""}` },
             h("span", { class: "tx-xfer-text", text: "Transfer between accounts" }),
             sw,
             h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
           ));
         }
         if (isTransfer && !isPayment) {
-          kids.push(searchableSel({
+          tuck.push(searchableSel({
             label: "Transfer to",
             value: form.transferAccountId || "",
             placeholder: "Search accounts...",
@@ -400,7 +405,15 @@ export function openTx(ctx, existing, opts = {}) {
         }
         const note = h("input", { class: "input", type: "text", placeholder: "Add a note...", value: form.note || "" });
         note.addEventListener("input", () => { form.note = note.value; });
-        kids.push(field("Note (optional)", note));
+        tuck.push(field("Note (optional)", note));
+        if (quick) {
+          const open = more || !form.accountId || isTransfer;
+          const acct = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === form.accountId);
+          const day = new Date(`${form.date || todayKey()}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+          kids.push(h("button", { type: "button", class: "tx-more", "aria-expanded": String(open), onclick: () => { more = !open; paint(); } },
+            h("span", { text: `${acct?.name || "Pick an account"} · ${day}` }), h("span", { class: "tx-more-t" }, "More", art(open ? "chevU" : "chevD"))));
+          if (open) kids.push(...tuck);
+        }
         if (locked) {
           if (!ctx.txReadOnly(existing)) {
             const actions = [h("div", { class: "btn-row tx-edit-actions" }, btn("Save & close", { kind: "primary", onClick: () => {
@@ -452,4 +465,6 @@ export function openTx(ctx, existing, opts = {}) {
     },
   });
   sheet.content.parentElement?.classList.add("tx-sheet");
+  // On a phone, focusing the amount opens the keypad.
+  if (!existing && isTouchUi()) setTimeout(() => sheet.content.querySelector("input.amount-input")?.focus(), 0);
 }

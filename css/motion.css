@@ -29,3 +29,7 @@
 .chg-neg { color: #ff9d8f; }
 .toast .chg-see { min-height: 28px; }
 .chg-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+
+/* New transaction: the folded account and date line. */
+.tx-more { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 0 2px; background: none; border: 0; color: var(--ink); text-align: left; }
+.tx-more-t { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }

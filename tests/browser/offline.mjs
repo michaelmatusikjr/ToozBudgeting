@@ -168,6 +168,7 @@ await step("13-reconcile-edit-and-delete-offline", async () => {
   await rows.first().waitFor({ timeout: 4000 });
   await swipe(rows.first(), 110);
   await page.locator(".sw-edit").click({ timeout: 3000 });
+  if (!(await page.locator('.sheet input[placeholder="Add a note..."]').count())) await page.locator(".sheet .tx-more").click();
   await page.locator('.sheet input[placeholder="Add a note..."]').fill("written offline");
   await page.getByRole("button", { name: "Save & close" }).click();
   await page.waitForTimeout(300);

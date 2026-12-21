@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.62.0",
+    slides: [{ title: "Faster entry", body: "A new transaction opens straight to the keypad. Account, date and note are under More, and a suggested category you save counts as confirmed." }],
+  },
+  {
     version: "1.61.0",
     slides: [{ title: "See what changed", body: "After a change, a pill shows the category and its Available counting to the new amount. New entries stay in date order; only bank pending charges sit apart." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.59.0",
     slides: [{ title: "Settings re-sorted", body: "Settings now has four tabs: You, Budgets, Banks and Device. Each budget has a ⋯ button for Rename, Manage access and Activity. Backup and Activity moved to Budgets, bank alerts moved next to Bank sync, and Install app sits with Allow notifications. The Time zone row is gone." }],
-  },
-  {
-    version: "1.58.10",
-    slides: [{ title: "Bank sync page", body: "The Bank sync page no longer shows an empty Updated card for your budget's name or other background records." }],
   },
 ];
 

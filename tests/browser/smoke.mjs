@@ -404,6 +404,7 @@ await step("33d-reconcile-edit", async () => {
   await swipe(recRows().first(), 110);
   await page.locator(".sw-edit").click({ timeout: 3000 });
   await page.locator(".sheet-title", { hasText: "Edit Transaction" }).waitFor({ timeout: 3000 });
+  if (!(await page.locator('.sheet input[placeholder="Add a note..."]').count())) await page.locator(".sheet .tx-more").click();
   await page.locator('.sheet input[placeholder="Add a note..."]').fill("smoke note");
   await page.getByRole("button", { name: "Save & close" }).click();
   await page.waitForTimeout(300);
