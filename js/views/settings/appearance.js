@@ -1,90 +1,20 @@
-// Settings › Appearance: themes, night schedule, custom colors and how the Budget shows Available.
+// Settings › Appearance: theme colors and how the Budget shows Available.
 import { h, btn, openSheet, field } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
-import { THEMES, ensureContrast, deriveCustom, resolveTheme, customFrom, normalizeThemeSettings, PICKABLE, withFade } from "../../theme.js";
+import { THEMES, ensureContrast, deriveCustom, resolveTheme, customFrom, withFade } from "../../theme.js";
 import { setSec } from "./page.js";
 import { LOOKS, lookSettings, setBudgetLook } from "../../budgetlook.js";
 
-const THEME_LABEL = { standard: "Standard", paper: "Paper", ink: "Ink", dusk: "Dusk", custom: "Custom" };
-
-function themeSelect(value, onChange) {
-  const sel = h("select", { class: "input" });
-  for (const id of PICKABLE) sel.append(h("option", { value: id, text: THEME_LABEL[id] }));
-  sel.value = value;
-  sel.addEventListener("change", () => onChange(sel.value));
-  return sel;
-}
-
-function timeInput(value, onChange) {
-  const input = h("input", { class: "input", type: "time", value });
-  input.addEventListener("change", () => { if (input.value) onChange(input.value); });
-  return input;
-}
+const PRESETS = ["standard", "paper", "ink", "dusk"];
 
 export async function appearanceSection(ctx, theme) {
-  const settings = normalizeThemeSettings({
-    theme,
-    light: await deviceGet("themeLight"),
-    dark: await deviceGet("themeDark"),
-    night: await deviceGet("themeNight"),
-  });
-  const stored = settings.theme;
+  const stored = resolveTheme(theme || "standard");
   const customSaved = await deviceGet("customTheme");
-  const apply = () => withFade(async () => { await ctx.refreshTheme(); await ctx.render(); });
-  const grid = h("div", { class: "theme-grid" });
-  const paintPick = async (id) => {
-    await deviceSet("theme", id);
-    apply();
-  };
-  for (const id of ["standard", "paper", "ink", "dusk"]) {
-    const t = THEMES[id];
-    grid.append(themeSwatch(t, stored === id, () => paintPick(id)));
-  }
-  const customFace = deriveCustom(customSaved || {});
-  grid.append(themeSwatch({
-    name: "Custom", hint: "Your colors",
-    bg: customFace.bg, surface: customFace.surface, ink: customFace.ink, accent: customFace.accent, band: customFace.band,
-  }, stored === "custom", async () => {
-    const saved = customSaved || (await deviceGet("customTheme"));
-    if (!saved) { openCustomTheme(ctx, null); return; }
-    paintPick("custom");
-  }));
-  const lightT = settings.light === "custom" ? customFace : THEMES[settings.light];
-  grid.append(themeSwatch({
-    name: "Match this phone", hint: "Light or dark, like the phone",
-    bg: lightT.bg, surface: lightT.surface, ink: lightT.ink, accent: lightT.accent, band: lightT.band,
-  }, stored === "system", () => paintPick("system")));
-  const kids = [grid];
-  if (stored === "system") {
-    kids.push(h("div", { class: "theme-pair" },
-      field("Theme when the phone is light", themeSelect(settings.light, async (v) => { await deviceSet("themeLight", v); apply(); })),
-      field("Theme when the phone is dark", themeSelect(settings.dark, async (v) => { await deviceSet("themeDark", v); apply(); })),
-    ));
-  }
-  if (stored === "custom" || settings.light === "custom" || settings.dark === "custom" || (settings.night.on && settings.night.theme === "custom")) {
-    kids.push(btn("Edit custom colors", { kind: "ghost", block: true, onClick: () => openCustomTheme(ctx, customSaved) }));
-  }
-  const night = settings.night;
-  const saveNight = async (patch) => { await deviceSet("themeNight", { ...night, ...patch }); apply(); };
-  const toggle = h("input", { type: "checkbox", class: "tx-xfer-input", checked: night.on, "aria-label": "Change the theme at night" });
-  toggle.addEventListener("change", () => saveNight({ on: toggle.checked }));
-  kids.push(h("label", { class: `tx-xfer theme-night-toggle${night.on ? " on" : ""}` },
-    h("span", { class: "theme-night-label" },
-      h("span", { text: "Change the theme at night" }),
-      h("span", { class: "muted", text: night.on ? `${THEME_LABEL[night.theme]} from ${fmtClock(night.start)} to ${fmtClock(night.end)}` : "A different theme during the hours you pick" }),
-    ),
-    toggle,
-    h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
-  ));
-  if (night.on) {
-    kids.push(h("div", { class: "theme-night" },
-      h("div", { class: "theme-night-times" },
-        field("Starts", timeInput(night.start, (v) => saveNight({ start: v }))),
-        field("Ends", timeInput(night.end, (v) => saveNight({ end: v }))),
-      ),
-      field("Night theme", themeSelect(night.theme, (v) => saveNight({ theme: v }))),
-    ));
-  }
+  const name = stored === "custom" ? "Your own" : (THEMES[stored] || THEMES.standard).name;
+  const kids = [
+    btn("Theme colors", { kind: "ghost", block: true, onClick: () => openCustomTheme(ctx, stored, customSaved) }),
+    h("p", { class: "hint", text: `Now: ${name}` }),
+  ];
   const looks = await lookSettings();
   for (const l of LOOKS) {
     const sw = h("input", { type: "checkbox", class: "tx-xfer-input", checked: looks[l.key], "aria-label": l.label });
@@ -97,12 +27,6 @@ export async function appearanceSection(ctx, theme) {
     kids.push(row);
   }
   return setSec("Appearance", h("div", { class: "set-card set-appearance" }, ...kids));
-}
-
-function fmtClock(hhmm) {
-  const [hh, mm] = String(hhmm).split(":").map(Number);
-  const d = new Date(2000, 0, 1, hh, mm);
-  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
 function themeSwatch(theme, on, onClick) {
@@ -134,10 +58,12 @@ function adjustForContrast(d, changed) {
   return [...moved];
 }
 
-function openCustomTheme(ctx, saved) {
-  const draft = customFrom(saved || {});
+function openCustomTheme(ctx, current, saved) {
+  // A built-in theme left unchanged is saved as itself, not as a copy of its colors.
+  let preset = PRESETS.includes(current) ? current : "";
+  const draft = customFrom((preset ? THEMES[preset] : saved) || {});
   const sheet = openSheet({
-    title: "Custom theme",
+    title: "Theme colors",
     body: (host) => {
       const preview = h("div", { class: "theme-preview" });
       const paint = () => {
@@ -158,6 +84,7 @@ function openCustomTheme(ctx, saved) {
         pickers[key] = input;
         input.addEventListener("input", () => {
           draft[key] = input.value;
+          preset = "";
           const moved = adjustForContrast(draft, key);
           for (const k of Object.keys(pickers)) pickers[k].value = draft[k];
           note.textContent = moved.length ? `The ${moved.join(" and ")} color was adjusted so the text stays readable against your ${NAMES[key]} color.` : "";
@@ -169,10 +96,11 @@ function openCustomTheme(ctx, saved) {
       const pickers = {};
       const startFrom = h("div", { class: "theme-grid" });
       const note = h("p", { class: "hint" });
-      for (const id of ["standard", "paper", "ink", "dusk"]) {
+      for (const id of PRESETS) {
         const t = THEMES[id];
         startFrom.append(btn(t.name, { kind: "ghost", onClick: () => {
           for (const k of ["bg", "surface", "ink", "accent"]) { draft[k] = t[k]; pickers[k].value = t[k]; }
+          preset = id;
           note.textContent = "";
           paint();
         } }));
@@ -188,11 +116,11 @@ function openCustomTheme(ctx, saved) {
         picker("Text", "ink"),
         picker("Accent", "accent"),
         btn("Use this theme", { block: true, onClick: async () => {
-          const next = customFrom(draft);
-          await deviceSet("customTheme", next);
-          const cur = resolveTheme((await deviceGet("theme")) || "system");
-          // Picking colors for the first time (or while on another named theme) switches to them.
-          if (cur !== "system") await deviceSet("theme", "custom");
+          if (preset) await deviceSet("theme", preset);
+          else {
+            await deviceSet("customTheme", customFrom(draft));
+            await deviceSet("theme", "custom");
+          }
           sheet.close();
           await withFade(async () => { await ctx.refreshTheme(); await ctx.render(); });
         }}),

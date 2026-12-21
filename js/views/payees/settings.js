@@ -1,5 +1,6 @@
 // Payees: the Payees card in Settings › Budgets, and the lists its counts open.
 import { h, btn, toast, confirmDialog, infoBtn, openSheet } from "../../ui.js";
+import { art } from "../../art.js";
 import { unmergeAll, clearPayeeCategories } from "../../mutate.js";
 import { openPayeesSheet } from "./list.js";
 import { openAddExclude, openDisplayName } from "./sheets.js";
@@ -59,13 +60,17 @@ export function payeeSettingsCard(ctx) {
       count,
     );
   });
+  const open = !!ctx.ui.payeeAdvanced;
   return h("div", { class: "set-card set-rows" },
     h("div", { class: "set-row" },
       h("span", { class: "set-row-l" }, h("span", { text: "Payees and their default categories" })),
       btn("Open", { kind: "quiet small", onClick: () => openPayeesSheet(ctx) }),
     ),
-    h("div", { class: "set-row set-row-kicker" }, h("span", { class: "kicker", text: "Reset lists" })),
-    ...rows,
+    h("div", { class: "set-row" },
+      h("button", { type: "button", class: "set-advanced", "aria-expanded": String(open), onclick: () => { ctx.ui.payeeAdvanced = !open; ctx.render(); } },
+        h("span", { text: "Advanced" }), art(open ? "chevU" : "chevD")),
+    ),
+    ...(open ? rows : []),
   );
 }
 

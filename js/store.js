@@ -318,11 +318,8 @@ export function recordsForPush(prevState, nextState, op) {
   return attachOp(changedRecords(next, prev), op);
 }
 
-let saveBlocked = false;
-export function setSaveBlocked(on) { saveBlocked = !!on; }
 
 export async function saveState(state, opts = {}) {
-  if (saveBlocked) return 0;
   const next = explode(state);
   const changed = attachOp(changedRecords(next, memoryRecords), opts.op);
   memoryRecords = next;

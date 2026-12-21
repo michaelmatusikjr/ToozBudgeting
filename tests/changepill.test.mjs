@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { availableChanges } from "../js/changes.js";
-import { buildDemoBudget } from "../js/demo/data.js";
+import { buildDemoBudget } from "./fixtures/sample-budget.js";
 import { normalizeBudget, addTransaction, setAssigned } from "../js/mutate.js";
 import { monthKey, todayKey } from "../js/util.js";
 

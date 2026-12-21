@@ -13,7 +13,6 @@ import { openTxDetails } from "../txDetails.js";
 import { dayHeaders, pairTransfers } from "./dayheads.js";
 import { blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
 import { openTx } from "./edit.js";
-import { openImport } from "./import.js";
 import { openTxFilters } from "./filtersheet.js";
 import { openDupes, openFixTransactions } from "./fix.js";
 import { selectionBar } from "./selbar.js";
@@ -41,7 +40,6 @@ export function renderTransactions(root, ctx) {
 
   root.append(h("div", { class: "tx-toolbar" },
     btn("+ Add transaction", { kind: "primary small", onClick: () => openTx(ctx, null) }),
-    btn("📥 Import", { kind: "ghost small", onClick: () => openImport(ctx) }),
   ));
 
   const search = h("input", {

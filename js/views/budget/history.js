@@ -1,4 +1,5 @@
 // Budget History: range tabs, month/year grouping and the chart.
+import { renderInsights } from "../insights.js";
 import { h, clear, btn, openSheet } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
 import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, round2, RTA } from "../../util.js";
@@ -267,15 +268,25 @@ export function historyPanel(ctx, host, series, spec = BUDGET_SPEC, { before = n
   paint();
 }
 
-export function openHistory(ctx) {
+export function openHistory(ctx, startTab = "history") {
   const today = monthKey();
-  const series = budgetHistoryData(ctx.budget(), today);
+  let tab = startTab;
+  const history = (pane) => historyPanel(ctx, pane, budgetHistoryData(ctx.budget(), today), BUDGET_SPEC, {
+    before: (el) => {
+      if (ctx.month !== today) el.append(btn(`📍 Jump to today (${monthLabelShort(today)})`, { kind: "primary", block: true, onClick: () => ctx.setMonth(today) }));
+    },
+  });
+  const insights = (pane) => { clear(pane); renderInsights(pane, ctx, () => insights(pane)); };
   openSheet({
     title: "📈 Budget history",
-    body: (host) => historyPanel(ctx, host, series, BUDGET_SPEC, {
-      before: (el) => {
-        if (ctx.month !== today) el.append(btn(`📍 Jump to today (${monthLabelShort(today)})`, { kind: "primary", block: true, onClick: () => ctx.setMonth(today) }));
-      },
-    }),
+    body: (host) => {
+      const paint = () => {
+        const pane = h("div");
+        host.replaceChildren(h("div", { class: "cat-tabs", role: "tablist" }, ...[["history", "History"], ["insights", "Insights"]].map(([id, label]) =>
+          h("button", { type: "button", role: "tab", "aria-selected": String(tab === id), class: tab === id ? "cat-tab on" : "cat-tab", text: label, onclick: () => { tab = id; paint(); } }))), pane);
+        (tab === "insights" ? insights : history)(pane);
+      };
+      paint();
+    },
   });
 }

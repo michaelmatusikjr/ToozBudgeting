@@ -1,5 +1,5 @@
-// The Demo budget: one fixed, believable household on about $100,000 a year, built fresh and re-dated so it always ends today.
-import { uid } from "../util.js";
+// Sample budget for tests: one fixed, believable household, built fresh and re-dated so it always ends today.
+import { uid } from "../../js/util.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const fmtLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

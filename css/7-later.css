@@ -192,20 +192,8 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 
 
 /* What’s new banner (js/whatsnew.js): not replaced by other toasts. */
-.wn-toast {
-  position: fixed; z-index: 60; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); max-width: calc(100vw - 24px);
-  transform: translate(-50%, -20px); opacity: 0; transition: opacity .25s, transform .3s ease;
-  display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 16px; border-radius: 999px; touch-action: none;
-  background: rgb(28, 36, 48); color: rgb(247, 244, 238); box-shadow: var(--shadow); font-size: 14px; font-weight: 600;
-}
-.wn-toast.show { opacity: 1; transform: translate(-50%, 0); }
-.wn-toast.dragging { transition: none; }
-.wn-toast-open { flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0; }
-.wn-toast-open b { color: rgb(231, 201, 138); margin-left: 6px; }
-.wn-toast-x { width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 15px; cursor: pointer; }
 .wn-notes { max-height: 62dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .wn-all { margin-top: 10px; width: 100%; }
-@media (prefers-reduced-motion: reduce) { .wn-toast { transition: opacity .2s; transform: translate(-50%, 0); } }
 .fg-keep { display: flex; flex-direction: column; gap: 4px; padding: 0 12px 10px 42px; }
 .fg-keep-t { font-size: 13px; color: var(--ink-2); }
 .fg-keep-t strong { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -359,3 +347,4 @@ button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 
 .hdr-back:active { opacity: .7; }
 .hdr-back svg { width: 16px; height: 16px; flex: none; }
 .set-budget-more { background: none; border: 1px solid var(--line); border-radius: 8px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--ink-2); cursor: pointer; }
+.set-advanced { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }

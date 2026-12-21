@@ -12,7 +12,6 @@ import { renderBudget, openHistory } from "./views/budget.js";
 import { renderTransactions, openTx, applyTxNav } from "./views/transactions.js";
 import { renderAccounts } from "./views/accounts.js";
 import { openPayeesSheet } from "./views/payees.js";
-import { renderInsights } from "./views/insights.js";
 import { renderSettings } from "./views/settings.js";
 import { registerSW, setBusyCheck } from "./pwa.js";
 import { scheduleLocal, collectReminders, needsApproval } from "./notify.js";
@@ -20,12 +19,12 @@ import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js";
 import { bankOnOpen, bankPulling } from "./banksync.js";
 import { normalizeBudget } from "./mutate.js";
 import { startThemeClock } from "./theme.js";
+import { migrateTheme } from "./thememigrate.js";
 import { describeStateChange } from "./changeLabel.js";
 import { monthAccessible, globalFree, assignedAhead } from "./calc.js";
 import { checkCommit, spenderOwns } from "./spender.js";
 import { account, redeemSignInCode, onAccountChange, signOut, withCode, isViewOnlyBudget } from "./account.js";
 import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
-import { demoBar } from "./demo.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, flushPendingBankSync, makeBell, renderNotifPanel, renderShortcuts } from "./app/panels.js";
@@ -57,13 +56,13 @@ export const ctx = {
   budget() {
     return ctx.state?.budgets?.find((b) => b.id === ctx.state.activeBudgetId) || ctx.state?.budgets?.[0] || null;
   },
-  readOnly() { return !ctx.demo && isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
+  readOnly() { return isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
   /** Read-only for this transaction: View only, or a Spender looking at one they didn't add. */
   txReadOnly(tx) { return ctx.readOnly() && !spenderOwns(ctx.account, ctx.state?.activeBudgetId, tx); },
   clearHistory() { undoStack.length = 0; redoStack.length = 0; },
   async commit(next, { undo = true, op } = {}) {
     if (!next) return;
-    const checked = ctx.demo ? { next } : checkCommit(ctx.account, ctx.state, next);
+    const checked = checkCommit(ctx.account, ctx.state, next);
     if (checked.refused) { toast(checked.refused); ctx.render(); return; }
     next = checked.next;
     const was = ctx.budget();
@@ -82,11 +81,10 @@ export const ctx = {
     }
     await saveState(ctx.state, { op });
     ctx.render();
-    if (!ctx.demo) { scheduleLocal(ctx.budget(), ctx.month); syncSoon(ctx); }
+    scheduleLocal(ctx.budget(), ctx.month); syncSoon(ctx);
   },
   /** Household changes arrived: undo history is cleared so Undo can't roll back someone else's edit. */
   applyRemoteState(state) {
-    if (ctx.demo) { ctx.realState = { ...state, activeBudgetId: ctx.realState?.activeBudgetId || state.activeBudgetId }; return; }
     const was = ctx.budget();
     const next = { ...state };
     if (!next.activeUserId && ctx.state?.activeUserId) next.activeUserId = ctx.state.activeUserId;
@@ -278,11 +276,13 @@ function showRescue(err) {
 
 let themeClock = null;
 async function loadThemeSettings() {
-  const [theme, light, dark, night, custom] = await Promise.all(["theme", "themeLight", "themeDark", "themeNight", "customTheme"].map((k) => deviceGet(k)));
-  return { theme: theme || "system", light, dark, night, custom };
+  await migrateTheme();
+  const [theme, custom] = await Promise.all(["theme", "customTheme"].map((k) => deviceGet(k)));
+  return { theme, custom };
 }
 
 async function paintInner() {
+  if (ctx.nav === "insights") { ctx.nav = "budget"; queueMicrotask(() => openHistory(ctx, "insights")); }
   if (ctx.nav === "payees") { ctx.nav = "settings"; ctx.ui.settingsTab = "budgets"; queueMicrotask(() => openPayeesSheet(ctx)); }
   // Rebuilding an unchanged picker on every sync tick swallowed taps, so the cards on screen stay.
   const shownPick = ctx.state.pickBudget ? root.querySelector(".gate-pick")?.dataset.key : null;
@@ -352,7 +352,6 @@ async function paintInner() {
     backButton(ctx),
     h("div", { class: "hdr-row" }, bell, refreshButton(ctx), center, rtaBox),
     netLine(ctx),
-    ctx.demo ? demoBar(ctx) : null,
     (ctx.nav === "budget" && ahead > 0.001)
       ? h("div", { class: "hdr-ahead" }, art("calendar"), ` ${fmt(ahead)} assigned in future months`)
       : null,
@@ -363,7 +362,6 @@ async function paintInner() {
     ["budget", "budget", "Budget"],
     ["accounts", "accounts", "Accounts"],
     ["transactions", "tx", "Transactions"],
-    ["insights", "insights", "Insights"],
     ["settings", "settings", "Settings"],
   ];
   const openCount = (budget.transactions || []).filter(needsApproval).length;
@@ -400,7 +398,6 @@ async function paintInner() {
   if (ctx.nav === "budget") renderBudget(view, ctx);
   else if (ctx.nav === "transactions") renderTransactions(view, ctx);
   else if (ctx.nav === "accounts") renderAccounts(view, ctx);
-  else if (ctx.nav === "insights") renderInsights(view, ctx);
   else await renderSettings(view, ctx);
   flushPendingTxApprove();
   flushPendingOverrun();

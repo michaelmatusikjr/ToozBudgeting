@@ -1,13 +1,12 @@
-/**
- * What's new, text only: after an update a banner shows once at the top (tap = the unseen releases' notes, swipe or ✕ =
- * dismiss); Settings › What's new lists every release. To add a release, append { version, slides: [{ title, body }] };
- * keep the last 10 (drop the oldest).
- */
+// What's new, text only, listed under Settings. To add a release, add it at the top of RELEASES; keep the last 10.
 import { h, openSheet } from "./ui.js";
 import { APP_VERSION } from "./util.js";
-import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
+  {
+    version: "1.67.0",
+    slides: [{ title: "A shorter app", body: "Insights is under the Budget month title, CSV import is in Settings, payee resets are under Advanced, and one Theme colors button replaces the theme cards." }],
+  },
   {
     version: "1.66.0",
     slides: [{ title: "Account pages", body: "Tap an account to see its balance, Reconcile and Transfer, with its transactions below." }],
@@ -44,10 +43,6 @@ const RELEASES = [
     version: "1.59.5",
     slides: [{ title: "Reconcile skips pending", body: "Pending and uncleared transactions now start unchecked when you reconcile, so the total reflects only what has posted." }],
   },
-  {
-    version: "1.59.4",
-    slides: [{ title: "Rotate prompt only on phones", body: "The turn-your-phone-upright cover no longer shows on desktop windows or iPads, so those can use landscape." }],
-  },
 ];
 
 function versionCmp(a, b) {
@@ -62,12 +57,6 @@ function versionCmp(a, b) {
 
 function taggedSlides() {
   return RELEASES.flatMap((r) => r.slides.map((s) => ({ ...s, version: r.version })));
-}
-
-/** Items of the releases after `seen` (all of them when nothing was seen yet). */
-export function slidesAfter(seen) {
-  if (!seen) return taggedSlides();
-  return taggedSlides().filter((s) => versionCmp(s.version, seen) > 0);
 }
 
 /** The notes as plain text, newest release first. With no slides given: every release. */
@@ -98,69 +87,4 @@ function notesList(slides) {
     h("p", { class: "kicker", text: `Version ${v}` }),
     h("ul", {}, ...items.map((it) => h("li", {}, h("strong", { text: it.title }), " ", h("span", { text: it.body })))),
   ));
-}
-
-/** The banner after an update. It stays until tapped (opens the notes), swiped away (any direction) or closed with ✕. */
-export function showUpdateBanner(slides) {
-  document.querySelector(".wn-toast")?.remove();
-  if (!slides.length) return null;
-  let gone = false;
-  let x0 = null, y0 = 0, moved = false;
-  const el = h("div", { class: "wn-toast", role: "status" });
-  const dismiss = (dx = 0, dy = -40) => {
-    if (gone) return;
-    gone = true;
-    el.classList.remove("show", "dragging");
-    el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
-    el.style.opacity = "0";
-    setTimeout(() => el.remove(), 300);
-  };
-  el.append(
-    h("button", { type: "button", class: "wn-toast-open", onclick: () => { if (moved) return; dismiss(); openWhatsNew(slides); } },
-      h("span", { text: `Updated to ${APP_VERSION}` }), h("b", { text: "What's new ›" })),
-    h("button", { type: "button", class: "wn-toast-x", "aria-label": "Dismiss", text: "✕", onclick: () => dismiss() }),
-  );
-  el.addEventListener("pointerdown", (e) => { if (e.target.closest(".wn-toast-x")) return; x0 = e.clientX; y0 = e.clientY; moved = false; el.classList.add("dragging"); });
-  el.addEventListener("pointermove", (e) => {
-    if (x0 === null) return;
-    const dx = e.clientX - x0, dy = Math.min(0, e.clientY - y0);
-    if (Math.abs(dx) > 6 || dy < -6) moved = true;
-    el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
-  });
-  const end = (e) => {
-    if (x0 === null) return;
-    const dx = e.clientX - x0, dy = e.clientY - y0;
-    x0 = null;
-    el.classList.remove("dragging");
-    if (Math.abs(dx) > 40) dismiss(dx > 0 ? 400 : -400, 0);
-    else if (dy < -24) dismiss();
-    else el.style.transform = "";
-    setTimeout(() => { moved = false; }, 0);
-  };
-  el.addEventListener("pointerup", end);
-  el.addEventListener("pointercancel", end);
-  document.body.append(el);
-  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("show")));
-  return el;
-}
-
-let announcing = false;
-export async function announceIfUpdated(ctx) {
-  if (announcing) return;
-  const signedIn = (ctx.state?.users || []).some((u) => u.userId === ctx.state?.activeUserId);
-  if (!ctx.state?.setupComplete || !signedIn) {
-    if (!ctx.state?.setupComplete) {
-      const seen = await deviceGet("seenVersion");
-      if (!seen) await deviceSet("seenVersion", APP_VERSION);
-    }
-    return;
-  }
-  const seen = await deviceGet("seenVersion");
-  if (seen === APP_VERSION) return;
-  const slides = slidesAfter(seen);
-  announcing = true;
-  await deviceSet("seenVersion", APP_VERSION);
-  announcing = false;
-  if (!slides.length) return;
-  showUpdateBanner(slides);
 }

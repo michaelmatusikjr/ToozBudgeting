@@ -60,3 +60,4 @@ Payees and their default categories is a sheet over Settings (openPayeesSheet in
 
 - 2026-12-21 (1.65.0): the category sheet (catsheet.js) shows Available, assigned/activity, goal and notes on top, then Activity / History / Settings tabs. Settings is `categoryForm` from category.js, also used by the standalone settings sheet.
 - 2026-12-21 (1.66.0): tapping an account row or its balance opens its page (js/views/accounts/page.js): balance, Reconcile and Transfer, then the latest 50 transactions with a link to all of them.
+- 2026-12-21 (1.67.0): cuts. Demo budget removed (its data is now tests/fixtures/sample-budget.js); unused update banner removed; CSV Import moved to Settings › Budgets; payee reset lists under Advanced; Insights is a tab in the sheet behind the Budget month title; themes are one "Theme colors" button, with "Match this phone" and the night theme removed (js/thememigrate.js keeps the colors that were showing).

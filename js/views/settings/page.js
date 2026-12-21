@@ -4,6 +4,7 @@ import { APP_VERSION } from "../../util.js";
 import { deviceGet, deviceSet } from "../../store.js";
 import { requestPermission, scheduleLocal } from "../../notify.js";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../../pwa.js";
+import { openImport } from "../transactions/import.js";
 import { openWhatsNew } from "../../whatsnew.js";
 import { DEFAULT_SIDE } from "../../actionMenu.js";
 import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../../account.js";
@@ -13,7 +14,6 @@ import { householdSection, avatar } from "../household.js";
 import { payeeSettingsCard } from "../payees.js";
 import { appearanceSection } from "./appearance.js";
 import { bankPushControl, budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
-import { demoCard } from "../../demo.js";
 import { syncStatus } from "../../sync.js";
 
 export async function renderSettings(root, ctx) {
@@ -128,6 +128,7 @@ async function budgetsTab(ctx, pane, budget, signedIn) {
   }
   if (budget) pane.append(setSec(`Payees in ${budget.name}`, payeeSettingsCard(ctx)));
   if (signedIn) pane.append(setSec("Activity", h("div", { class: "set-card" }, btn("📜 Open activity history", { kind: "ghost", block: true, onClick: () => openActivity(ctx, {}) }))));
+  if (budget && !ctx.readOnly()) pane.append(setSec("Import transactions", btn("📥 Import a bank CSV file", { kind: "ghost", block: true, onClick: () => openImport(ctx) })));
   pane.append(secHead("Backup and restore", { info: [
     "Export backup saves one file with everything in ToozBudgeting: every budget, account, transaction and setting. Keep it somewhere safe.",
     "Import backup loads a file you exported earlier. It replaces everything currently in ToozBudgeting, and asks before it does.",
@@ -137,7 +138,6 @@ async function budgetsTab(ctx, pane, budget, signedIn) {
     btn("Export backup", { kind: "primary", onClick: () => download(ctx) }),
     btn("Import backup", { kind: "navy-out", onClick: () => importFile(ctx, importErr) }),
   ), importErr);
-  if (!ctx.demo) pane.append(setSec("Demo", demoCard(ctx)));
 }
 
 function deletedCard(row) {

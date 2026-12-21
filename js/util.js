@@ -1,7 +1,7 @@
 /** Shared helpers. No DOM. Dates are local calendar dates (YYYY-MM-DD), never UTC slices. */
 
 export const APP_NAME = "ToozBudgeting";
-export const APP_VERSION = "1.66.0";
+export const APP_VERSION = "1.67.0";
 export const SCHEMA_VERSION = 1;
 
 export const uid = () => {

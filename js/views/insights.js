@@ -1,4 +1,4 @@
-// Insights tab: days of buffer and age of money as trend charts over 6 or 12 months.
+// Insights: days of buffer and age of money as trend charts over 6 or 12 months.
 import { h } from "../ui.js";
 import { insightSeries } from "../insights.js";
 import { monthLabelShort } from "../util.js";
@@ -57,13 +57,13 @@ function card(title, blurb, series, key, unit) {
   );
 }
 
-export function renderInsights(root, ctx) {
+export function renderInsights(root, ctx, repaint) {
   const range = ctx.ui.insRange || 12;
   const series = insightSeries(ctx.budget(), undefined, range);
   const seg = h("div", { class: "ins-seg", role: "group", "aria-label": "Range" },
-    ...[6, 12].map((n) => h("button", { type: "button", class: range === n ? "on" : "", "aria-pressed": String(range === n), text: `${n} months`, onclick: () => { ctx.ui.insRange = n; ctx.render(); } })));
+    ...[6, 12].map((n) => h("button", { type: "button", class: range === n ? "on" : "", "aria-pressed": String(range === n), text: `${n} months`, onclick: () => { ctx.ui.insRange = n; repaint(); } })));
   root.append(
-    h("div", { class: "ins-top" }, h("h1", { class: "ins-h1", text: "Insights" }), seg),
+    h("div", { class: "ins-top" }, seg),
     card("Days of buffer", "How many days your cash accounts would last at your spending over the last 90 days. Credit card balances are not subtracted.", series, "buffer", "days"),
     card("Age of money", "How old the money was when you spent it, averaged over your last 10 spends. Older is better: it means you spend last month's income, not this week's.", series, "age", "days"),
   );

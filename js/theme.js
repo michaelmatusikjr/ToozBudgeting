@@ -284,70 +284,18 @@ function prefersDark() {
   try { return matchMedia("(prefers-color-scheme: dark)").matches; } catch { return false; }
 }
 
-/** Themes a person can pick for a slot (light, dark, night). */
-export const PICKABLE = ["standard", "paper", "ink", "dusk", "custom"];
-const pickable = (v, fallback) => (PICKABLE.includes(resolveTheme(v)) ? resolveTheme(v) : fallback);
-
-/** "HH:MM" → minutes after midnight, or null. */
-export function minutesOf(hhmm) {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
-  if (!m) return null;
-  const hh = Number(m[1]), mm = Number(m[2]);
-  return hh < 24 && mm < 60 ? hh * 60 + mm : null;
-}
-
-/** Is `now` inside the night window? The window may cross midnight (21:00 → 07:00). */
-export function inNightWindow(now, start, end) {
-  const s = minutesOf(start), e = minutesOf(end);
-  if (s == null || e == null || s === e) return false;
-  const m = now.getHours() * 60 + now.getMinutes();
-  return s < e ? m >= s && m < e : m >= s || m < e;
-}
-
-export const NIGHT_DEFAULT = { on: false, start: "21:00", end: "07:00", theme: "ink" };
-
-/** Fill in defaults for the stored theme settings. */
-export function normalizeThemeSettings(raw = {}) {
-  const n = raw.night && typeof raw.night === "object" ? raw.night : {};
-  return {
-    theme: resolveTheme(raw.theme || "system"),
-    light: pickable(raw.light, "standard"),
-    dark: pickable(raw.dark, "ink"),
-    night: {
-      on: !!n.on,
-      start: minutesOf(n.start) == null ? NIGHT_DEFAULT.start : n.start,
-      end: minutesOf(n.end) == null ? NIGHT_DEFAULT.end : n.end,
-      theme: pickable(n.theme, NIGHT_DEFAULT.theme),
-    },
-  };
-}
-
-/** The concrete theme to show right now: the night theme inside its window, else the phone's light/dark pick, else the chosen theme. */
-export function effectiveTheme(settings, { now = new Date(), dark = false } = {}) {
-  const s = normalizeThemeSettings(settings);
-  if (s.night.on && inNightWindow(now, s.night.start, s.night.end)) return s.night.theme;
-  if (s.theme === "system") return dark ? s.dark : s.light;
-  return s.theme;
-}
-
-/**
- * Keep the screen on the right theme: call with a loader that returns { theme, light, dark, night, custom }.
- * Re-checks every 30 s (night window), when the app comes back, and when the phone switches light/dark.
- */
+/** Keep the screen on the chosen theme: `load` returns { theme, custom }. */
 export function startThemeClock(load) {
   let last = "";
   const tick = async () => {
     const raw = (await load()) || {};
-    const key = effectiveTheme(raw, { dark: prefersDark() });
+    const key = resolveTheme(raw.theme || "standard");
     const sig = `${key}|${key === "custom" ? JSON.stringify(raw.custom || {}) : ""}`;
     if (sig === last) return key;
     last = sig;
     paintTheme(key, raw.custom);
     return key;
   };
-  setInterval(tick, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
-  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", tick); } catch { /* old browsers */ }
-  const api = { refresh: () => { last = ""; return tick(); } };
-  return api;
+  return { refresh: () => { last = ""; return tick(); } };
 }
