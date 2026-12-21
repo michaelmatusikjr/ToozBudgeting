@@ -1,6 +1,7 @@
 // Transactions: filters, navigation from other pages and search suggestions.
 import { fmt, toTitleCase, uid, monthLabel } from "../../util.js";
 import { displayName } from "../../payees.js";
+import { wholeRange, inWholeRange } from "../../amountrange.js";
 import { isLocked } from "../../mutate.js";
 import { needsApproval } from "../../notify.js";
 import { payeeNames } from "./fields.js";
@@ -110,6 +111,7 @@ export function filterTxRows(budget, { query = "", chips = [], filters = {}, sho
         const txDigits = Math.abs(Number(tx.amount) || 0).toFixed(2).replace(/[^0-9]/g, "");
         if (!txDigits.includes(chip.value)) return false;
       }
+      if (chip.type === "amount_range" && !inWholeRange(tx.amount, chip.value)) return false;
       if (chip.type === "amount_exact" && Math.abs(Math.abs(Number(tx.amount) || 0) - Number(chip.value)) >= 0.005) return false;
       if (chip.type === "month" && !String(tx.date || "").startsWith(chip.value)) return false;
       if (chip.type === "txtype" && tx.type !== chip.value) return false;
@@ -161,7 +163,8 @@ export function searchSuggestions(budget, raw) {
     const n = Number(`${exact[1] || "0"}.${exact[2] || "0"}`);
     groups.push({ group: "Amount", icon: "💰", items: [{ type: "amount_exact", label: `Amount is exactly ${fmt(n)}`, value: n.toFixed(2), display: `= ${fmt(n)}` }] });
   } else if (digitsOnly.length > 0 && /^[\d$,. ]+$/.test(value)) {
-    groups.push({ group: "Amount", icon: "💰", items: [{ type: "amount_digits", label: `Amount containing "${digitsOnly}"`, value: digitsOnly, display: `amt: ${digitsOnly}` }] });
+    const { lo, hi } = wholeRange(digitsOnly);
+    groups.push({ group: "Amount", icon: "💰", items: [{ type: "amount_range", label: `Amount ${fmt(lo)} to ${fmt(hi - 0.01)}`, value: digitsOnly, display: `${fmt(lo)}–${fmt(hi - 0.01)}` }] });
   }
   const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
   const monthAbbr = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];

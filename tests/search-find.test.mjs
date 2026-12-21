@@ -60,12 +60,12 @@ test("archived categories and accounts go in their own list", () => {
   assert.equal(r.rows.some((x) => /^Old/.test(x.label)), false);
 });
 
-test("amounts: a decimal point means exactly, digits only means containing", () => {
+test("amounts: a decimal point means exactly, a whole number means its range", () => {
   const exact = find("12.50").rows.find((x) => x.tag === "Amount");
   assert.equal(exact.sub, "2 transactions");
   assert.equal(find("$12.5").rows.find((x) => x.tag === "Amount").label, "Amount is exactly $12.50");
-  const part = find("125").rows.find((x) => x.tag === "Amount");
-  assert.equal(part.go.chips[0].type, "amount_digits");
+  const part = find("12").rows.find((x) => x.tag === "Amount");
+  assert.equal(part.go.chips[0].type, "amount_range");
   assert.equal(find("999.99").rows.some((x) => x.tag === "Amount"), false);
 });
 

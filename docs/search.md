@@ -8,3 +8,5 @@ Opens with two fingers swiping down anywhere (a Search bar follows the fingers; 
 - Payees get one row with a Names button (1.51.8: transactions first, solid panel, type above the name; a payee also matches by its original names). Transactions show a count row and the latest three. Archived categories and accounts sit in a collapsed Archived header at the bottom.
 - Not tested on a real iPhone yet: the two-finger swipe was checked with synthetic touches only.
 - 1.49.2: the + menu's Search item runs inside the tap (`sync: true` in js/actionMenu.js) so iOS raises the keyboard.
+
+- 2026-12-21 (1.59.1): a whole number in either search box matches its range by trailing zeros (2000 → 2000–2999.99, 38 → 38–38.99; `js/amountrange.js`, chip `amount_range`). A decimal still means exact.
