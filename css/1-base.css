@@ -280,7 +280,7 @@ button.pill { padding: 0px 12px; }
 
 .wn-sheet { max-height: min(96dvh, 760px); }
 
-/* iOS ignores the manifest orientation lock, so a phone held sideways gets a cover asking to turn it back. */
-@media (orientation: landscape) and (max-height: 500px) {
+/* iOS ignores the manifest orientation lock, so a phone held sideways gets a cover asking to turn it back. Touch-only and short, so desktop windows and iPads (taller than 500px) never get it. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) and (hover: none) {
   body::before { content: "ToozBudgeting\A Turn your phone upright"; white-space: pre; text-align: center; line-height: 1.5; position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; padding-top: 84px; box-sizing: border-box; background: url(../icons/icon-192.png) no-repeat center calc(50% - 40px) / 64px, var(--navy); color: var(--on-navy); font: 600 18px var(--font); }
 }

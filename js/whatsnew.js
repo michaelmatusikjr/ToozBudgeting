@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.59.4",
+    slides: [{ title: "Rotate prompt only on phones", body: "The turn-your-phone-upright cover no longer shows on desktop windows or iPads, so those can use landscape." }],
+  },
+  {
     version: "1.59.3",
     slides: [{ title: "Simpler amount search label", body: "Typing a number in search now shows the amount as $64.xx, $2,1xx.xx or $2,xxx.xx instead of a range." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.6",
     slides: [{ title: "Back from See transactions", body: "When the payee or category sheet sends you to Transactions, a back arrow with its name now sits in the header. Tap it to reopen the sheet where you left it." }],
-  },
-  {
-    version: "1.58.5",
-    slides: [{ title: "Payees sheet", body: "Payees and their default categories now opens as a sheet over Settings. Press and hold a payee to select it, then tick more to combine. Ready to Assign can be a payee's default or suggested category, and category pickers there no longer show amounts." }],
   },
 ];
 
