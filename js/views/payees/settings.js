@@ -125,7 +125,7 @@ function undoToast(ctx, message, after) {
   setTimeout(() => {
     const label = ctx.undoLabel?.();
     toast(message, { label: "Undo", action: () => {
-      if (ctx.undoLabel?.() !== label) { toast("Something else changed since, so use the Undo button at the top"); return; }
+      if (ctx.undoLabel?.() !== label) { toast("Something changed since, so this can't be undone from here"); return; }
       ctx.undo();
       after?.();
     } });

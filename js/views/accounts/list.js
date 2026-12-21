@@ -1,4 +1,5 @@
 // Accounts screen: the list, its rows and menus, rename and account actions.
+import { withUndo } from "../budget/move.js";
 import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, btnRow } from "../../ui.js";
 import { fmt, isCard, monthKey, ccPayCat } from "../../util.js";
 import { accountBalances, available, lastReconciledDate, daysSince } from "../../calc.js";
@@ -207,12 +208,11 @@ function requestAccountAction(ctx, account, card, action, skipReconcile) {
   if (!txs.length && action === "delete") {
     confirmDialog({
       title: `Delete ${a.name}?`,
-      message: "This cannot be undone. You can still undo it from the top bar until you leave.",
+      message: "You can undo this right after.",
       confirm: "Delete",
       danger: true,
       onConfirm: () => {
-        ctx.updateBudget((b) => deleteAccount(b, a.id, card));
-
+        withUndo(ctx, `Deleted ${a.name}`, () => ctx.updateBudget((b) => deleteAccount(b, a.id, card)));
       },
     });
     return;
@@ -267,8 +267,7 @@ function requestAccountAction(ctx, account, card, action, skipReconcile) {
     return;
   }
   if (Math.abs(balance) < 0.005) {
-    ctx.updateBudget((b) => action === "delete" ? deleteAccount(b, a.id, false) : archiveAccount(b, a.id, false));
-
+    withUndo(ctx, `${action === "delete" ? "Deleted" : "Archived"} ${a.name}`, () => ctx.updateBudget((b) => action === "delete" ? deleteAccount(b, a.id, false) : archiveAccount(b, a.id, false)));
     return;
   }
   if (balance < -0.005) {

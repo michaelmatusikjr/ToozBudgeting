@@ -1,4 +1,5 @@
 // Transactions: the add/edit transaction sheet.
+import { withUndo } from "../budget/move.js";
 import { h, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText } from "../../ui.js";
 import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
@@ -431,7 +432,7 @@ export function openTx(ctx, existing, opts = {}) {
           if (editing) {
             actions.push(h("div", { class: "btn-row tx-edit-actions" },
               btn("Delete", { kind: "danger", onClick: () => {
-                ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) });
+                withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) }));
                 sheet.close();
               } }),
               btn("Save & close", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),

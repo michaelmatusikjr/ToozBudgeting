@@ -1,6 +1,6 @@
 /**
  * Bank sync client. Talks to the toozbudgeting-bank Worker with the household session (Sign in with Google),
- * opens Plaid Link, and applies what the Worker delivers through ctx.commit so it can be undone.
+ * opens Plaid Link, and applies what the Worker delivers through ctx.commit (not undoable).
  *
  * New bank transactions wait in the household's bank inbox on the server. One signed-in device at a time
  * claims them, applies them to the shared budget, pushes the result, and acks. Transaction ids come from
@@ -93,7 +93,7 @@ let pulling = null;
 /** Is a bank pull (claim → apply → push → ack) running? Updates wait for it. */
 export const bankPulling = () => !!pulling;
 
-/** Claim the household's waiting bank batches, apply them in one undoable commit, push, then ack. */
+/** Claim the household's waiting bank batches, apply them in one commit, push, then ack. */
 export function pullBank(ctx) {
   if (pulling) return pulling;
   pulling = (async () => {
@@ -145,7 +145,9 @@ async function pullInner(ctx) {
   }
   if (b !== start) {
     const budgets = ctx.state.budgets.map((x) => x.id === b.id ? b : x);
-    await ctx.commit({ ...ctx.state, budgets }, { op: opBankImport(deviceName()) });
+    // No undo may remove these rows (the server drops them), and older undo snapshots don't hold them.
+    ctx.clearHistory?.();
+    await ctx.commit({ ...ctx.state, budgets }, { op: opBankImport(deviceName()), undo: false });
     // The bank transactions must reach the server before the inbox lets go of them.
     await syncNow(ctx);
   }

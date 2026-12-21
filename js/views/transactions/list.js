@@ -1,4 +1,5 @@
 // Transactions screen: the list, its rows, swipes and delete confirm.
+import { withUndo } from "../budget/move.js";
 import { h, btn, confirmDialog, keepFocus, iconBtn, bindLongPress, clear, hoverUi } from "../../ui.js";
 import { fmt, RTA, uid } from "../../util.js";
 import { deviceSet } from "../../store.js";
@@ -468,7 +469,7 @@ function confirmDeleteTx(ctx, tx) {
   const payeeName = displayName(budget, tx.originalPayee || tx.payee) || tx.payee;
   const acctName = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === tx.accountId)?.name;
   const name = (payeeName && payeeName !== "—") ? payeeName : (acctName || "this transaction");
-  let message = `Delete ${name} (${fmt(Math.abs(tx.amount))} on ${tx.date})? This cannot be undone.`;
+  let message = `Delete ${name} (${fmt(Math.abs(tx.amount))} on ${tx.date})?`;
   if (tx.type === "transfer" && tx.transferLinkId) message += " Both sides of this transfer will be deleted.";
   if (tx.type === "payment" && tx.paymentLinkStatus === "linked") message += " The matching payment on the other account will be deleted too.";
   confirmDialog({
@@ -477,8 +478,7 @@ function confirmDeleteTx(ctx, tx) {
     confirm: "Yes, delete",
     danger: true,
     onConfirm: () => {
-      ctx.updateBudget((b) => deleteTransactions(b, [tx.id]), { op: opDeleteTx(tx) });
-
+      withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [tx.id]), { op: opDeleteTx(tx) }));
     },
   });
 }

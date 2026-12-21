@@ -153,6 +153,7 @@ export const ctx = {
     ctx.commit({ sv: 1, setupComplete: false, activeBudgetId: null, activeUserId: wasAccount ? null : ctx.state.activeUserId, users: ctx.state.users, budgets: [] }, { undo: false });
   },
   undoLabel(redo = false) { const st = redo ? redoStack : undoStack; return st[st.length - 1]?.label || ""; },
+  undoMark() { return undoStack.at(-1); },
   undo() {
     if (!undoStack.length || ctx.readOnly()) return;
     const prev = undoStack.pop();
@@ -179,7 +180,7 @@ export const ctx = {
     if (location.hash !== hash) history.replaceState(null, "", hash);
     ctx.render();
   },
-  /** Repaint the theme from the saved settings (theme, light/dark picks, night window). */
+  /** Repaint the theme from the saved settings. */
   refreshTheme() { return themeClock?.refresh(); },
   render() { return paint(); },
   toast,
@@ -270,8 +271,7 @@ const pullText = (undo) => {
   const what = ctx.undoLabel(!undo);
   return `${undo ? "Undo" : "Redo"}${what ? ` · ${what}` : ""}`;
 };
-const UNDO_ARM = 96;
- // px of sideways drag before the button is "armed"
+const UNDO_ARM = 96; // px of sideways drag before the button is "armed"
 
 /**
  * Swipe the bottom toolbar: left = undo, right = redo. A button grows in from the edge the finger moves away from;

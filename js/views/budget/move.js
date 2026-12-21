@@ -100,12 +100,19 @@ export function openMove(ctx, fromId, toId) {
   });
 }
 
-/** A toast with Undo for a money move; Undo only reverses it while it is still the last change. */
+/** A toast with Undo for the change just made; Undo only reverses it while it is still the last change. */
 export function undoToast(ctx, message) {
+  const mark = ctx.undoMark();
   setTimeout(() => {
-    const label = ctx.undoLabel?.();
-    toast(message, { label: "Undo", action: () => { if (ctx.undoLabel?.() === label) ctx.undo(); else toast("Something else changed since, so use the Undo button at the top"); } });
+    toast(message, { label: "Undo", ms: 8000, action: () => { if (mark && ctx.undoMark() === mark) ctx.undo(); else toast("Something changed since, so this can't be undone from here"); } });
   }, 0);
+}
+
+/** Run a delete and offer Undo, unless nothing was changed (a refused change says why itself). */
+export function withUndo(ctx, message, run) {
+  const before = ctx.state;
+  run();
+  if (ctx.state !== before) undoToast(ctx, message);
 }
 
 export function catName(budget, id) {

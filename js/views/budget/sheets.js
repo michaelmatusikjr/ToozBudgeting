@@ -9,7 +9,7 @@ import { collectReminders } from "../../notify.js";
 import { openMissingSide } from "../transactions.js";
 import { errLine, underfundedGoalCats } from "./shared.js";
 import { goalNeedOf } from "../../fundone.js";
-import { catName, openCover, undoToast } from "./move.js";
+import { catName, openCover, undoToast, withUndo } from "./move.js";
 import { openAllocate } from "./allocate.js";
 
 export function openInbox(ctx) {
@@ -129,10 +129,10 @@ export function openGroup(ctx, group) {
           const box = h("div", { class: "cat-foot" });
           if (deleteConfirm) {
             const extra = catCount > 0 ? ` Its ${catCount} categor${catCount !== 1 ? "ies" : "y"} will move to "Uncategorized".` : "";
-            box.append(h("div", { class: "danger-note", text: `Delete "${group.name}"?${extra} This cannot be undone.` }));
+            box.append(h("div", { class: "danger-note", text: `Delete "${group.name}"?${extra}` }));
             box.append(h("div", { class: "row gap" },
               btn("No, cancel", { kind: "ghost", onClick: () => { deleteConfirm = false; paint(); } }),
-              btn("Yes, delete", { kind: "danger", onClick: () => { ctx.updateBudget((b) => deleteGroup(b, group.id)); sheet.close(); } }),
+              btn("Yes, delete", { kind: "danger", onClick: () => { withUndo(ctx, `Deleted ${group.name}`, () => ctx.updateBudget((b) => deleteGroup(b, group.id))); sheet.close(); } }),
             ));
           } else {
             box.append(btn("Delete group", { kind: "ghost danger", onClick: () => { deleteConfirm = true; paint(); } }));

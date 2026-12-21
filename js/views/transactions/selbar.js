@@ -1,4 +1,5 @@
 // Transactions: the selection toolbar, docked over the tab bar so it never covers a row.
+import { withUndo } from "../budget/move.js";
 import { h, toast, confirmDialog } from "../../ui.js";
 import { deleteTransactions, isLocked, confirmCategories, setTransactionsCleared } from "../../mutate.js";
 import { opApprove, opDeleteTx } from "../../op.js";
@@ -63,11 +64,11 @@ export function selectionBar(ctx, { budget, rows, selected, endSelection }) {
     unclear: () => toolBtn("unclear", "Unclear", () => setCleared(false)),
     delete: () => toolBtn("trash", "Delete", () => confirmDialog({
       title: "Delete Transactions?",
-      message: `Delete ${selected.size} transaction${selected.size !== 1 ? "s" : ""}? This cannot be undone. Locked (reconciled) transactions will be skipped.`,
+      message: `Delete ${selected.size} transaction${selected.size !== 1 ? "s" : ""}? Locked (reconciled) transactions will be skipped.`,
       confirm: "Yes, delete",
       danger: true,
       onConfirm: () => {
-        ctx.updateBudget((b) => deleteTransactions(b, [...selected]), { op: opDeleteTx(first(), selected.size) });
+        withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [...selected]), { op: opDeleteTx(first(), selected.size) }));
         selected.clear();
       },
     }), true),

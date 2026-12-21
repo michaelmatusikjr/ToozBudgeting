@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.60.0",
+    slides: [{ title: "Safer deletes", body: "Every delete now offers Undo, and a bank import can no longer be swiped away with Undo." }],
+  },
+  {
     version: "1.59.6",
     slides: [{ title: "Reconcile balance starts posted-only", body: "The actual balance field now starts at the posted total, without pending transactions, so the difference begins at zero." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.9",
     slides: [{ title: "Waiting for match", body: "A card payment half from the bank now waits until the other half arrives, then both link up, with no placeholder. Waiting halves show in a Waiting for match section on Transactions, where you can tap one and pick the other account yourself. After a week a half comes in on its own." }],
-  },
-  {
-    version: "1.58.8",
-    slides: [{ title: "Back button", body: "The back button is now a white pill in the top left corner of the header." }],
   },
 ];
 

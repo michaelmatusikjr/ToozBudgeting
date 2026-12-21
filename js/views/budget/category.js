@@ -1,4 +1,5 @@
 // Budget screen: the category sheet, its note and Add Category.
+import { withUndo } from "./move.js";
 import { h, btn, openSheet, field, textInput, amountInput, btnRow } from "../../ui.js";
 import { fmt, monthLabel, monthKey, toTitleCase } from "../../util.js";
 import { setCategory, addCategory, archiveCategory, deleteCategory, setMonthNote } from "../../mutate.js";
@@ -168,7 +169,7 @@ export function openCategory(ctx, cat) {
           foot.append(h("div", { class: "danger-note", text: `Delete "${cat.name}"? You'll lose this category, its goal and its notes. Money assigned to it in any month goes back to Ready to Assign.` }));
           foot.append(h("div", { class: "row gap" },
             btn("Keep it", { kind: "ghost", onClick: () => { deleteConfirm = false; paint(); } }),
-            btn("Delete", { kind: "danger", onClick: () => { ctx.updateBudget((b) => deleteCategory(b, cat.id)); sheet.close(); } }),
+            btn("Delete", { kind: "danger", onClick: () => { withUndo(ctx, `Deleted ${cat.name}`, () => ctx.updateBudget((b) => deleteCategory(b, cat.id))); sheet.close(); } }),
           ));
         } else {
           foot.append(btn("🗑 Delete category", { kind: "ghost danger", block: true, disabled: used, onClick: () => { if (used) return; deleteConfirm = true; paint(); } }));
