@@ -170,7 +170,6 @@ export const ctx = {
   setMonth(m) { ctx.month = m; closeAllModals(); if (location.hash.startsWith("#budget")) history.replaceState(null, "", `#budget/${m}`); ctx.render(); },
   go(nav, filter, back) {
     ctx.ui.backTo = back || null;
-    // Arriving on Transactions from another page: every transaction, reconciled ones too.
     if (nav === "transactions" && ctx.nav !== "transactions") ctx.ui.showReconciled = true;
     ctx.nav = nav;
     closeAllModals();
@@ -433,7 +432,6 @@ async function paintInner() {
   ];
   const openCount = (budget.transactions || []).filter(needsApproval).length;
   const navBtn = (id, emoji, label) => {
-    // Payees opens from Settings, so Settings stays lit there.
     const current = ctx.nav === id || (id === "settings" && ctx.nav === "payees");
     const badge = (id === "transactions" && openCount > 0)
       ? h("span", { class: "nav-gold-badge", text: String(openCount) })
