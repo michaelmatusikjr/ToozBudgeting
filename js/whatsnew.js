@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.59.0",
+    slides: [{ title: "Settings re-sorted", body: "Settings now has four tabs: You, Budgets, Banks and Device. Each budget has a ⋯ button for Rename, Manage access and Activity. Backup and Activity moved to Budgets, bank alerts moved next to Bank sync, and Install app sits with Allow notifications. The Time zone row is gone." }],
+  },
+  {
     version: "1.58.10",
     slides: [{ title: "Bank sync page", body: "The Bank sync page no longer shows an empty Updated card for your budget's name or other background records." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.2",
     slides: [{ title: "Bank sync page", body: "The Bank sync page no longer lists an empty Updated card for a payee the sync only touched behind the scenes." }],
-  },
-  {
-    version: "1.58.1",
-    slides: [{ title: "Bank sync page and dates", body: "On the Bank sync page, amounts, Cleared and Pending now sit in colored pills, and a new payee gets a New payee tag. Bank transactions keep the date the purchase happened, not the later date the bank posted it." }],
   },
 ];
 

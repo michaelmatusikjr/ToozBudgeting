@@ -541,7 +541,7 @@ await step("33q-payee-reset-list", async () => {
 await step("33r-back-to-account-tab", async () => {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
-  await page.getByRole("tab", { name: "Account" }).click();
+  await page.getByRole("tab", { name: "You" }).click();
 });
 await step("34-sign-out-from-settings", async () => {
   await page.evaluate(() => { location.hash = "#settings"; });

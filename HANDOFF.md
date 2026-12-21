@@ -50,3 +50,4 @@ A separate delight review of ToozBudgeting is queued for later. Do not start it 
 2026-12-16: v1.48.1 portrait lock: manifest orientation (Android) + CSS cover in landscape on phones (iOS ignores manifest).
 
 - Dec 16 (1.50.0): Undo removes the action's activity entry (op id + `undo` flag, server deletes by op_id); Redo re-records it. Bank syncs have no person (user_id null, shown as "Bank sync"). Activity opens from Settings › Data.
+- Settings tabs (You, Budgets, Banks, Device): docs/settings.md.

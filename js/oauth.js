@@ -52,7 +52,7 @@ async function signInHere() {
 async function main() {
   const href = location.href;
   if (!/[?&]oauth_state_id=/.test(location.search)) {
-    show("Nothing to finish here", "This page is only for coming back from your bank’s sign-in. Go back to ToozBudgeting and connect the bank from Settings › Bank sync.", { code: "OAUTH_NO_STATE" });
+    show("Nothing to finish here", "This page is only for coming back from your bank’s sign-in. Go back to ToozBudgeting and connect the bank from Settings › Banks.", { code: "OAUTH_NO_STATE" });
     return;
   }
   // Opened as Plaid's pop-up (computer browsers): the Link that opened it finishes on its own.
@@ -108,7 +108,7 @@ async function main() {
       linkSessionEvent(link.id, "exited", err?.error_code || "USER_EXIT");
       try { handler.destroy(); } catch { /* ignore */ }
       if (err) show("The bank connection didn’t finish", err.display_message || err.error_message || "Plaid stopped before the bank was connected.", { error: true, code: err.error_code || "LINK_EXIT", extra: retryButton() });
-      else show("Bank connection canceled", "Nothing was connected. You can connect the bank again from Settings › Bank sync.", { code: metadata?.status ? `LINK_${String(metadata.status).toUpperCase()}` : "LINK_CANCELED" });
+      else show("Bank connection canceled", "Nothing was connected. You can connect the bank again from Settings › Banks.", { code: metadata?.status ? `LINK_${String(metadata.status).toUpperCase()}` : "LINK_CANCELED" });
     },
   });
   handler.open();

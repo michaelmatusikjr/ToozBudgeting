@@ -346,3 +346,4 @@ button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 
 .hdr-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hdr-back:active { opacity: .7; }
 .hdr-back svg { width: 16px; height: 16px; flex: none; }
+.set-budget-more { background: none; border: 1px solid var(--line); border-radius: 8px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--ink-2); cursor: pointer; }

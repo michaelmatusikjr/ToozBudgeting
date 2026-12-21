@@ -1,4 +1,4 @@
-// Settings › Notifications › Choose budgets / pause: which budgets send bank push alerts (the bell lists them all).
+// Settings › Banks › Bank alerts › Choose budgets / pause: which budgets send bank push alerts (the bell lists them all).
 import { h, openSheet, toast } from "../../ui.js";
 import { api } from "../../account.js";
 

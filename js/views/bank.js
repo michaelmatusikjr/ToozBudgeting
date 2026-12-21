@@ -1,4 +1,4 @@
-/** Settings > Bank sync: connect banks through Plaid (owners), map accounts, and sync. Uses the household sign-in. */
+/** Settings › Banks › Bank sync: connect banks through Plaid (owners), map accounts, and sync. Uses the household sign-in. */
 import { h, btn, openSheet, field, textInput, toast, confirmDialog, secHead } from "../ui.js";
 import { formatTime } from "../time.js";
 import { bankSettings, setBankLink, setBankSettings } from "../bankmap.js";
@@ -19,7 +19,7 @@ const STATUS = {
 export async function bankSection(ctx) {
   const s = await bankState();
   const access = await bankAccess();
-  let text = "Sign in with Google above to bring in new bank transactions automatically.";
+  let text = "Sign in with Google in Settings › You to bring in new bank transactions automatically.";
   if (access.signedIn) {
     const items = s.items?.items || [];
     const trouble = items.find((i) => i.status !== "ok");
@@ -103,7 +103,7 @@ async function paint(ctx, host, repaint, sheet) {
     )),
   );
   kids.push(h("p", { class: "hint", text: s.lastPull ? `Last checked ${formatTime(s.lastPull)}. Bank sync also checks when the app opens and when you pull down from the top of a page (the sync button at the top on a computer). The server checks twice a day.` : "Bank sync checks when the app opens and when you pull down from the top of a page (the sync button at the top on a computer). The server checks twice a day." }));
-  kids.push(btn("Server", { kind: "quiet", block: true, onClick: () => editServer(repaint) }));
+  kids.push(btn("Advanced: server address", { kind: "quiet", block: true, onClick: () => editServer(repaint) }));
   host.replaceChildren(...kids);
   void sheet;
 }
@@ -111,8 +111,8 @@ async function paint(ctx, host, repaint, sheet) {
 function paintSignedOut(host, message) {
   host.replaceChildren(
     h("p", { class: "lede", text: "Bring new transactions in from your bank automatically, through Plaid." }),
-    h("p", { class: "hint", text: message || "First, sign in with Google in Settings › Household. Bank sync uses your household sign-in, so there’s nothing to pair." }),
-    btn("Server", { kind: "quiet", block: true, onClick: () => editServer(() => {}) }),
+    h("p", { class: "hint", text: message || "First, sign in with Google in Settings › You. Bank sync uses your household sign-in, so there’s nothing to pair." }),
+    btn("Advanced: server address", { kind: "quiet", block: true, onClick: () => editServer(() => {}) }),
   );
 }
 

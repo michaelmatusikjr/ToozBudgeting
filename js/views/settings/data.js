@@ -1,5 +1,5 @@
-// Settings › Budgets, Data and Notifications: budget list, new/rename/delete, backup, restore, factory reset and the bank notifications switch.
-import { h, btn, openSheet, field, textInput, toast, bindContextMenu, btnRow } from "../../ui.js";
+// Settings › Budgets, Banks and Device: budget list, new/rename/delete, backup, restore, erase device and the bank alerts switch.
+import { h, btn, openSheet, field, textInput, toast, bindContextMenu, openContextMenu, btnRow } from "../../ui.js";
 import { exportData, importData } from "../../store.js";
 import { freshBudgetShell, copyCategories } from "../../mutate.js";
 import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../../push.js";
@@ -40,15 +40,22 @@ export function budgetCard(ctx, b, archived) {
       btn("Archive", { kind: "ghost small", onClick: () => ctx.commit({ ...ctx.state, budgets: ctx.state.budgets.map((x) => x.id === b.id ? { ...x, archived: true } : x) }) }),
     );
   }
-  card.append(info, actions);
-  bindContextMenu(card, () => {
+  const menu = () => {
     const items = [{ label: "✏️ Rename", edit: true, onClick: () => renameBudget(ctx, b.id) }];
     if (canManageBudgetAccess(ctx.account, b.id)) {
       items.push({ label: "👥 Manage access", onClick: () => openManageAccess(ctx, b) });
       items.push({ label: "📜 Activity", onClick: () => openActivity(ctx, { budget: b }) });
     }
     return items;
-  }, { readOnly: ro, moreIn: nameEl });
+  };
+  // A visible button: these actions used to be reachable only by pressing and holding the card.
+  const more = h("button", { type: "button", class: "set-budget-more", "aria-label": `Actions for ${b.name}`, text: "⋯", onclick: (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    openContextMenu(menu(), { readOnly: ro, at: { x: r.left, y: r.bottom + 4 } });
+  } });
+  actions.append(more);
+  card.append(info, actions);
+  bindContextMenu(card, menu, { readOnly: ro });
   return card;
 }
 
@@ -59,7 +66,7 @@ function deleteBudget(ctx, b) {
     body: (host) => {
       host.append(
         h("div", { class: "set-factory-warn", text: `Permanently delete "${b.name}"? All of its accounts, categories, and transaction history will be gone for good.` }),
-        h("div", { class: "set-factory-note", text: "Its activity log is kept for 30 days, then removed. Consider exporting a backup first (Data tab) if you might want this later." }),
+        h("div", { class: "set-factory-note", text: "Its activity log is kept for 30 days, then removed. Consider exporting a backup first (Budgets tab) if you might want this later." }),
         btn("📤 Export activity first", { kind: "ghost", block: true, onClick: async () => {
           try {
             const { blob, filename } = await downloadActivityCsv(b.id);
@@ -207,7 +214,7 @@ function confirmRestore(ctx, parsed) {
     body: (host) => {
       host.append(
         h("div", { class: "set-factory-warn", text: `This will replace everything currently in ToozBudgeting with this backup (${n} budget${n !== 1 ? "s" : ""}).` }),
-        h("div", { class: "set-factory-note", text: "This can’t be undone. Export a backup first (above) if you want to keep what’s here now." }),
+        h("div", { class: "set-factory-note", text: "This can’t be undone. Export a backup first (Settings › Budgets) if you want to keep what’s here now." }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Restore backup", kind: "danger", onClick: () => { ctx.restore(data); sheet.close(); toast("Backup restored"); } },
@@ -226,7 +233,7 @@ export function factoryReset(ctx) {
         h("div", { class: "set-factory-warn", text: signedIn
           ? "This signs this device out and erases the budgets on this device, then reopens the setup wizard. Your household’s budget stays safe on the server."
           : "This permanently erases everything in this copy of ToozBudgeting — all budgets, accounts, transactions, and settings — and reopens the setup wizard." }),
-        h("div", { class: "set-factory-note", text: "This cannot be undone. Export a backup first (above) if you want to keep a copy." }),
+        h("div", { class: "set-factory-note", text: "This cannot be undone. Export a backup first (Settings › Budgets) if you want to keep a copy." }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Erase everything", kind: "danger", onClick: () => { sheet.close(); ctx.reset(); } },
@@ -236,7 +243,7 @@ export function factoryReset(ctx) {
   });
 }
 
-/** Settings › Notifications: "New bank transactions" (closed-app Web Push from the bank server, per device). */
+/** Settings › Banks › Bank alerts: "New bank transactions" (closed-app Web Push from the bank server, per device). */
 export async function bankPushControl(ctx) {
   const st = await bankPushStatus();
   const on = st.kind === "on" || st.kind === "error";
