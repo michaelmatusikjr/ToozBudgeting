@@ -54,7 +54,9 @@ export function openReconcile(ctx, a, card, computed, after) {
   const effect = (tx) => txBalanceEffect(tx, card);
   const checked = new Set(unlocked.filter(startsTicked).map((t) => t.id));
   let date = todayKey();
-  let real = Math.abs(computed);
+  // The statement figure only counts what has posted, so the prefill leaves out the unticked pending rows.
+  const postedTotal = () => Math.abs(computed - unlocked.filter((t) => !startsTicked(t)).reduce((n, t) => n + effect(t), 0));
+  let real = postedTotal();
   let userEdited = false;
   let suggestedIds = [];
   let paint = () => {};
@@ -70,7 +72,7 @@ export function openReconcile(ctx, a, card, computed, after) {
     const ticks = nextTicks(checked, prevIds, unlocked.map((t) => t.id), (id) => startsTicked(byId.get(id)));
     checked.clear();
     ticks.forEach((id) => checked.add(id));
-    if (!userEdited) real = Math.abs(computed);
+    if (!userEdited) real = postedTotal();
     suggestedIds = [];
     paint();
   };

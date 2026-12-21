@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.59.6",
+    slides: [{ title: "Reconcile balance starts posted-only", body: "The actual balance field now starts at the posted total, without pending transactions, so the difference begins at zero." }],
+  },
+  {
     version: "1.59.5",
     slides: [{ title: "Reconcile skips pending", body: "Pending and uncleared transactions now start unchecked when you reconcile, so the total reflects only what has posted." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.8",
     slides: [{ title: "Back button", body: "The back button is now a white pill in the top left corner of the header." }],
-  },
-  {
-    version: "1.58.7",
-    slides: [{ title: "Back button", body: "The back arrow in the header now looks like a button." }],
   },
 ];
 
