@@ -5,6 +5,7 @@ import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
+import { learnPlace, loadPlaces, nearbyPayee, savePlaces, whereAmI } from "../../places.js";
 import { mergeLink } from "./mergelink.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
@@ -52,6 +53,9 @@ export function openTx(ctx, existing, opts = {}) {
     preSplitCategoryId: "",
     preSplitAmount: 0,
   };
+  // Only a new purchase typed on a phone asks where it is.
+  const spot = quick && !existing && isTouchUi() ? whereAmI() : null;
+  let nearby = "", late = false;
   const sheet = openSheet({
     title: existing?.draft ? "Enter the other side" : (editing ? "Edit Transaction" : "New Transaction"),
     closeLabel: "Discard",
@@ -104,6 +108,9 @@ export function openTx(ctx, existing, opts = {}) {
         }));
         const saveOp = renameAll ? { action: "transaction-edited", label: `Renamed payee ${oldPayee} to ${newPayee} on ${others + 1} transaction${others ? "s" : ""}` }
           : payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
+        if (spot && !payload.transferAccountId && newPayee && form.date === todayKey() && !ctx.readOnly()) {
+          spot.then((pos) => savePlaces(cur.id, learnPlace(loadPlaces(cur.id), newPayee, pos)));
+        }
         withUndo(ctx, "Saved", () => ctx.updateBudget((b) => {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
           if (res.error) { toast(res.error); return null; }
@@ -200,6 +207,7 @@ export function openTx(ctx, existing, opts = {}) {
           if (form.categoryId !== shownCat) paint();
         }, 150));
         wrap.append(input, drop);
+        if (nearby && form.payee === nearby) wrap.append(h("p", { class: "tx-near", text: "Filled in because you're nearby" }));
         const ml = mergeLink(ctx, () => form.payee, () => { form.payee = displayName(ctx.budget(), String(form.payee || "").trim()); paint(); });
         if (ml && !ctx.readOnly()) wrap.append(ml);
         return field("Payee", wrap);
@@ -314,7 +322,7 @@ export function openTx(ctx, existing, opts = {}) {
                   placeholder: "0.00",
                   disabled: locked,
                   onChange: (v) => { form.amount = Math.abs(v); refreshActions(); },
-                  onCommit: (v) => { form.amount = Math.abs(v); refreshActions(); },
+                  onCommit: (v) => { form.amount = Math.abs(v); if (late) { late = false; paint(); } else refreshActions(); },
                 }),
               ),
             )));
@@ -466,6 +474,15 @@ export function openTx(ctx, existing, opts = {}) {
         append(host, ...kids);
       };
       paint();
+      spot?.then((pos) => {
+        const name = nearbyPayee(budget, loadPlaces(budget.id), pos);
+        // Never over something typed, or while someone is in the field.
+        if (!name || form.payee || form.isTransfer || !host.isConnected || document.activeElement?.closest(".tx-payee-wrap")) return;
+        form.payee = nearby = name;
+        applyPayeeCategory(name);
+        // Repainting under the open keypad would leave it typing into a removed field.
+        if (document.querySelector(".dock-pad")) late = true; else paint();
+      });
     },
   });
   sheet.content.parentElement?.classList.add("tx-sheet");

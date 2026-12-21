@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.63.0",
+    slides: [{ title: "Payee by location", body: "Type a purchase at a store once and next time you're there the payee fills in. Locations stay on this phone; a payee's sheet can forget them." }],
+  },
+  {
     version: "1.62.0",
     slides: [{ title: "Faster entry", body: "A new transaction opens straight to the keypad. Account, date and note are under More, and a suggested category you save counts as confirmed." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.59.1",
     slides: [{ title: "Amount search by range", body: "Typing a whole number in search finds every amount that rounds down to it, by where the zeros are: 2000 finds 2000 to 2999.99, 2100 finds 2100 to 2199.99 and 38 finds 38 to 38.99. A decimal point still means that exact amount." }],
-  },
-  {
-    version: "1.59.0",
-    slides: [{ title: "Settings re-sorted", body: "Settings now has four tabs: You, Budgets, Banks and Device. Each budget has a ⋯ button for Rename, Manage access and Activity. Backup and Activity moved to Budgets, bank alerts moved next to Bank sync, and Install app sits with Allow notifications. The Time zone row is gone." }],
   },
 ];
 

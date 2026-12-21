@@ -251,6 +251,7 @@
 /* New Transaction modal */
 .tx-empty-acct { font-size: 14px; color: var(--ink-2); line-height: 1.7; margin: 0 0 16px; }
 .tx-payee-wrap { position: relative; }
+.tx-near { margin: 4px 2px 0; font-size: 12px; color: var(--muted); }
 .tx-payee-drop { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 500; background: var(--surface); border: 1.5px solid var(--navy); border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); margin-top: 2px; max-height: 200px; overflow-y: auto; }
 .tx-payee-drop.open { display: block; }
 .tx-payee-opt { display: block; width: 100%; text-align: left; padding: 10px 14px; background: none; border: none; border-bottom: 1px solid var(--row-divider); font-size: 14px; color: var(--ink); cursor: pointer; font-family: inherit; }

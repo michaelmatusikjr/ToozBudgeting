@@ -2,6 +2,7 @@
 import { h, openSheet, searchableSel } from "../../ui.js";
 import { originalsForCanonical, payeeCategoryState, displayName } from "../../payees.js";
 import { setPayeeMode, payeeCategoryOptions, MODE_HELP } from "./status.js";
+import { forgetPlaces, hasPlace } from "../../places.js";
 import { openDisplayName } from "./sheets.js";
 
 const MODES = [["none", "None"], ["default", "Default"], ["suggested", "Suggested"]];
@@ -89,6 +90,7 @@ export function openPayeeSheet(ctx, name, onClose) {
     host.append(h("div", { class: "pay-sheet-links" },
       linkRow("See transactions", String(count), () => { sheet.close(); ctx.go("transactions", { payee: name }, { label: name, nav: ctx.nav, reopen: () => openPayeeSheet(ctx, name) }); }),
       linkRow(originals.length > 1 ? "Rename or undo combine" : "Rename", originals.length > 1 ? `${originals.length} names` : "", () => { sheet.close(); openDisplayName(ctx, name); }),
+      hasPlace(budget, name) ? linkRow("Forget saved location", "", () => { forgetPlaces(budget, name); paint(); }) : null,
     ));
   };
   sheet = openSheet({ title: name, closeLabel: "Done", body: () => {}, onClose });
