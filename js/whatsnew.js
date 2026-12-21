@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.6",
+    slides: [{ title: "Back from See transactions", body: "When the payee or category sheet sends you to Transactions, a back arrow with its name now sits in the header. Tap it to reopen the sheet where you left it." }],
+  },
+  {
     version: "1.58.5",
     slides: [{ title: "Payees sheet", body: "Payees and their default categories now opens as a sheet over Settings. Press and hold a payee to select it, then tick more to combine. Ready to Assign can be a payee's default or suggested category, and category pickers there no longer show amounts." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.10",
     slides: [{ title: "The + slides with the message", body: "Fixed the + button staying put while the message slid out. It now moves out with the message and slides back." }],
-  },
-  {
-    version: "1.57.9",
-    slides: [{ title: "Toast and + move together", body: "The + button now stays in front of the message and moves in step with it as the message slides out." }],
   },
 ];
 

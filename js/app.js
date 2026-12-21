@@ -1,4 +1,5 @@
 // App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
+import { backButton } from "./app/backnav.js";
 import { installUnlock } from "./app/unlock.js";
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, monthLabel, monthLabelShort } from "./util.js";
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
@@ -167,7 +168,8 @@ export const ctx = {
     saveState(ctx.state, { op: next.op }).then(() => { ctx.render(); syncSoon(ctx); });
   },
   setMonth(m) { ctx.month = m; closeAllModals(); if (location.hash.startsWith("#budget")) history.replaceState(null, "", `#budget/${m}`); ctx.render(); },
-  go(nav, filter) {
+  go(nav, filter, back) {
+    ctx.ui.backTo = back || null;
     // Arriving on Transactions from another page: every transaction, reconciled ones too.
     if (nav === "transactions" && ctx.nav !== "transactions") ctx.ui.showReconciled = true;
     ctx.nav = nav;
@@ -403,6 +405,7 @@ async function paintInner() {
   } else {
     const titles = { accounts: "Accounts", transactions: "Transactions", settings: "Settings" };
     center = h("div", { class: "hdr-title" },
+      backButton(ctx),
       h("div", { class: "hdr-page", text: titles[ctx.nav] || "" }),
       h("div", { class: "hdr-budget-name", text: budget.name }),
     );

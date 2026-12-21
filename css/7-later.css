@@ -341,3 +341,6 @@ button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 
 @media (min-width: 960px) { .view:has(> .set-pane) { padding-bottom: 24px; } }
 
 /* bell: Alerts / Transactions tabs and the pushed-transaction list */
+
+.hdr-back { display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; padding: 0; margin-bottom: 2px; color: var(--on-navy); font: inherit; font-size: 12px; font-weight: 700; opacity: .85; }
+.hdr-back svg { width: 14px; height: 14px; }

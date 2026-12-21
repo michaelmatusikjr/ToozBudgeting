@@ -87,7 +87,7 @@ export function openPayeeSheet(ctx, name, onClose) {
     const originals = originalsForCanonical(budget, name);
     const count = txCount(budget, name);
     host.append(h("div", { class: "pay-sheet-links" },
-      linkRow("See transactions", String(count), () => { sheet.close(); ctx.go("transactions", { payee: name }); }),
+      linkRow("See transactions", String(count), () => { sheet.close(); ctx.go("transactions", { payee: name }, { label: name, nav: ctx.nav, reopen: () => openPayeeSheet(ctx, name) }); }),
       linkRow(originals.length > 1 ? "Rename or undo combine" : "Rename", originals.length > 1 ? `${originals.length} names` : "", () => { sheet.close(); openDisplayName(ctx, name); }),
     ));
   };
