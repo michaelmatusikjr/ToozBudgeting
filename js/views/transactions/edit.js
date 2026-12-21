@@ -55,7 +55,7 @@ export function openTx(ctx, existing, opts = {}) {
   };
   // Only a new purchase typed on a phone asks where it is.
   const spot = quick && !existing && isTouchUi() ? whereAmI() : null;
-  let nearby = "", late = false;
+  let nearby = "", late = false, located = false, noSpot = false;
   const sheet = openSheet({
     title: existing?.draft ? "Enter the other side" : (editing ? "Edit Transaction" : "New Transaction"),
     closeLabel: "Discard",
@@ -108,7 +108,7 @@ export function openTx(ctx, existing, opts = {}) {
         }));
         const saveOp = renameAll ? { action: "transaction-edited", label: `Renamed payee ${oldPayee} to ${newPayee} on ${others + 1} transaction${others ? "s" : ""}` }
           : payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
-        if (spot && !payload.transferAccountId && newPayee && form.date === todayKey() && !ctx.readOnly()) {
+        if (spot && !noSpot && !payload.transferAccountId && newPayee && form.date === todayKey() && !ctx.readOnly()) {
           spot.then((pos) => savePlaces(cur.id, learnPlace(loadPlaces(cur.id), newPayee, pos)));
         }
         withUndo(ctx, "Saved", () => ctx.updateBudget((b) => {
@@ -207,7 +207,18 @@ export function openTx(ctx, existing, opts = {}) {
           if (form.categoryId !== shownCat) paint();
         }, 150));
         wrap.append(input, drop);
-        if (nearby && form.payee === nearby) wrap.append(h("p", { class: "tx-near", text: "Filled in because you're nearby" }));
+        if (located) {
+          const filledHere = !!nearby && form.payee === nearby;
+          // For typing a store's purchase somewhere else: nothing is filled in or learned from this spot.
+          const toggle = () => {
+            noSpot = !noSpot;
+            if (noSpot && filledHere) { form.payee = nearby = ""; applyPayeeCategory(""); }
+            paint();
+          };
+          wrap.append(h("p", { class: "tx-near" },
+            noSpot ? "Not using location for this one. " : filledHere ? "Filled in because you're nearby. " : "",
+            h("button", { type: "button", text: noSpot ? "Use it" : "Don't use location", onclick: toggle })));
+        }
         const ml = mergeLink(ctx, () => form.payee, () => { form.payee = displayName(ctx.budget(), String(form.payee || "").trim()); paint(); });
         if (ml && !ctx.readOnly()) wrap.append(ml);
         return field("Payee", wrap);
@@ -475,11 +486,12 @@ export function openTx(ctx, existing, opts = {}) {
       };
       paint();
       spot?.then((pos) => {
-        const name = nearbyPayee(budget, loadPlaces(budget.id), pos);
+        if (!pos || noSpot || !host.isConnected) return;
+        located = true;
         // Never over something typed, or while someone is in the field.
-        if (!name || form.payee || form.isTransfer || !host.isConnected || document.activeElement?.closest(".tx-payee-wrap")) return;
-        form.payee = nearby = name;
-        applyPayeeCategory(name);
+        if (document.activeElement?.closest(".tx-payee-wrap")) return;
+        const name = form.payee || form.isTransfer ? "" : nearbyPayee(budget, loadPlaces(budget.id), pos);
+        if (name) { form.payee = nearby = name; applyPayeeCategory(name); }
         // Repainting under the open keypad would leave it typing into a removed field.
         if (document.querySelector(".dock-pad")) late = true; else paint();
       });

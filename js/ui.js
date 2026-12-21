@@ -473,6 +473,7 @@ let padKeys = null;
 export function closePad() {
   dockedPad?.remove();
   dockedPad = null;
+  document.documentElement.classList.remove("pad-open");
   if (padKeys) window.removeEventListener("keydown", padKeys, true);
   padKeys = null;
 }
@@ -602,6 +603,9 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
   const host = h("div", { class: "dock-host" }, backdrop, pad);
   document.body.append(host);
   dockedPad = host;
+  // Sheets move up to sit above the keypad instead of under it.
+  document.documentElement.style.setProperty("--pad", `${pad.offsetHeight}px`);
+  document.documentElement.classList.add("pad-open");
   // The computer's keyboard and number pad type on the pad too; nothing behind it hears those keys.
   padKeys = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

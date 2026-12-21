@@ -348,3 +348,6 @@ button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 
 .hdr-back svg { width: 16px; height: 16px; flex: none; }
 .set-budget-more { background: none; border: 1px solid var(--line); border-radius: 8px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--ink-2); cursor: pointer; }
 .set-advanced { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
+.pad-open .scrim { align-items: flex-end; padding-bottom: var(--pad); }
+.pad-open .scrim > .sheet, .pad-open .scrim > .sheet.tx-sheet { max-height: calc(100dvh - var(--pad) - env(safe-area-inset-top) - 8px); }
+.tx-near button { background: none; border: 0; padding: 6px 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }

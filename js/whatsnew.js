@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.67.1",
+    slides: [{ title: "Keypad and location", body: "A sheet now sits above the keypad. A new transaction has \"Don't use location\" for purchases you type away from the store." }],
+  },
+  {
     version: "1.67.0",
     slides: [{ title: "A shorter app", body: "Insights is under the Budget month title, CSV import is in Settings, payee resets are under Advanced, and one Theme colors button replaces the theme cards." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.59.6",
     slides: [{ title: "Reconcile balance starts posted-only", body: "The actual balance field now starts at the posted total, without pending transactions, so the difference begins at zero." }],
-  },
-  {
-    version: "1.59.5",
-    slides: [{ title: "Reconcile skips pending", body: "Pending and uncleared transactions now start unchecked when you reconcile, so the total reflects only what has posted." }],
   },
 ];
 
