@@ -13,7 +13,7 @@ import { trackHeight } from "../../app/layout.js";
 import { activityClass, availableClass, actionSide, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
-import { openAddCategory, openCategory, openNote } from "./category.js";
+import { openAddCategory, openCategory, categoryForm, openNote } from "./category.js";
 import { openFundGoals, openGroup, openLog } from "./sheets.js";
 import { openCategorySheet } from "./catsheet.js";
 import { openGroupHistory } from "./cathistory.js";
@@ -343,7 +343,7 @@ function categoryRow(ctx, cat, snap, month, today) {
     text: cat.name,
     onclick: () => {
       if (reorder) return;
-      const open = () => openCategorySheet(ctx, cat, { openCategory, openNote });
+      const open = () => openCategorySheet(ctx, cat, { categoryForm, openNote });
       if (!ro && isEmptyCat(budgeted, avail, activity)) askFund(ctx, cat, open); else open();
     },
   });

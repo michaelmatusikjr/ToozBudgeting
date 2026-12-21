@@ -184,9 +184,12 @@ await page.keyboard.press("Escape");
 await step("24-category-sheet", async () => {
   await page.waitForTimeout(300);
   await page.locator(".bud-cat-label").first().click();
-  await page.locator(".cat-figs").waitFor({ timeout: 3000 });
-  await page.locator(".sheet .hist-chart").waitFor({ timeout: 3000 });
+  await page.locator(".cat-left").waitFor({ timeout: 3000 });
   console.log(`24-category-sheet: ${(await page.locator(".sheet").last().innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
+  await page.getByRole("tab", { name: "History" }).click();
+  await page.locator(".sheet .hist-chart").waitFor({ timeout: 3000 });
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.locator(".sheet .cat-foot").waitFor({ timeout: 3000 });
 });
 await page.keyboard.press("Escape");
 

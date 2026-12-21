@@ -57,3 +57,5 @@ The First steps card never showed: `finishWizard` set `firstSteps: true`, but th
 
 ## Payees sheet (2026-12-21, 1.58.3)
 Payees and their default categories is a sheet over Settings (openPayeesSheet in js/views/payees/list.js); nav "payees" redirects there. Press and hold a row selects it and starts multi-select for combining. A payee default/suggested category can be Ready to Assign (RTA); a new transaction from it is income (isRefund). Pickers there show no amounts.
+
+- 2026-12-21 (1.65.0): the category sheet (catsheet.js) shows Available, assigned/activity, goal and notes on top, then Activity / History / Settings tabs. Settings is `categoryForm` from category.js, also used by the standalone settings sheet.

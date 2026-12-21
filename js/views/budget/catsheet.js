@@ -1,66 +1,107 @@
-// The sheet a tap on a category name opens: its history chart, then this month's figures, average spend, goal and notes.
+// The sheet a tap on a category name opens: what's left up top, then Activity, History and Settings tabs.
 import { h, btn, openSheet } from "../../ui.js";
-import { fmt, monthLabel } from "../../util.js";
+import { fmt, fmtSigned, monthLabel, round2 } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, trailingAvg } from "../../calc.js";
 import { goalStatusLine } from "../../goalbadge.js";
-import { describeGoal, goalChangeLines } from "../../goalnotes.js";
-import { goalFor, goalHistoryLines } from "../../goalhistory.js";
-import { goMonthActivity, noteOf, userNote } from "./shared.js";
+import { describeGoal } from "../../goalnotes.js";
+import { goalFor } from "../../goalhistory.js";
+import { displayName } from "../../payees.js";
+import { friendlyDate } from "../../friendly.js";
+import { openTx } from "../transactions.js";
+import { noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
 import { goalNeedOf } from "../../fundone.js";
 import { openFundGoal } from "./fundone.js";
 
-export function openCategorySheet(ctx, cat, fns) {
-  const { openCategory, openNote } = fns;
-  const budget = ctx.budget();
+/** This month's transactions in the category, newest first, each with the part that counts here. */
+export function monthRows(budget, catId, month) {
+  const rows = [];
+  for (const t of budget.transactions || []) {
+    if (String(t.date || "").slice(0, 7) !== month) continue;
+    const parts = t.splits ? t.splits.filter((s) => s.categoryId === catId) : (t.categoryId === catId ? [t] : []);
+    if (!parts.length) continue;
+    const sum = parts.reduce((n, p) => n + (t.splits ? Math.abs(Number(p.amount) || 0) * (Number(t.amount) < 0 ? -1 : 1) : Number(p.amount) || 0), 0);
+    rows.push({ tx: t, amount: round2(t.type === "income" ? sum : -sum) });
+  }
+  return rows.sort((a, b) => String(b.tx.date).localeCompare(String(a.tx.date)));
+}
+
+export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
+  const { categoryForm, openNote } = fns;
   const month = ctx.month;
-  const snap = budgetSnapshot(budget, month);
-  const budgeted = Number(budget.monthlyBudgets?.[month]?.[cat.id] || 0);
-  const activity = Number(snap.activity[cat.id] || 0);
-  const avail = Number(snap.available[cat.id] || 0);
-  const metrics = getGoalMetrics(cat, avail, budgeted, month);
-  const monthNote = noteOf(budget, month, cat);
-  const catNote = userNote(cat);
   const ro = ctx.readOnly();
-  const sheet = openSheet({
-    title: cat.name,
-    closeLabel: "Close",
-    body: (sheetHost) => categoryHistoryPanel(ctx, sheetHost, cat, (host) => {
-      const fig = (k, v, cls = "") => h("div", { class: "cat-fig" }, h("div", { class: "cat-fig-k", text: k }), h("div", { class: `cat-fig-v ${cls}`, text: v }));
-      host.append(h("div", { class: "cat-sheet-k", text: monthLabel(month) }),
-        h("div", { class: "cat-figs" },
-          fig("Assigned", fmt(budgeted)),
-          fig("Activity", fmt(activity)),
-          fig("Available", fmt(avail), avail < -0.005 ? "neg" : "")));
-      if (!cat.creditCardId) {
-        const ta = trailingAvg(budget, cat.id, month);
-        if (ta) {
-          const over = ta.avg > budgeted + 0.005;
-          host.append(h("p", { class: "cat-sheet-line" + (over ? " warn" : ""),
-            text: `Average spend over the last ${ta.monthsUsed} month${ta.monthsUsed === 1 ? "" : "s"}: ${fmt(ta.avg)}${over ? `, which is ${fmt(ta.avg - budgeted)} more than assigned` : ""}.` }));
-        }
-      }
-      if (Math.abs(activity) > 0.005) host.append(btn("View this month's activity", { kind: "ghost", onClick: () => { sheet.close(); goMonthActivity(ctx, { categoryId: cat.id }); } }));
-      host.append(btn("All transactions in this category", { kind: "ghost", onClick: () => { sheet.close(); ctx.go("transactions", { categoryId: cat.id }, { label: cat.name, nav: ctx.nav, reopen: () => openCategorySheet(ctx, cat, fns) }); } }));
-      host.append(h("div", { class: "cat-sheet-k", text: "Goal" }));
-      host.append(h("p", { class: "cat-sheet-line", text: goalFor(cat, month)?.type ? describeGoal(goalFor(cat, month)) : "No goal yet." }));
-      const status = goalStatusLine(metrics, budgeted);
-      if (status) host.append(h("p", { class: "cat-sheet-line muted", text: status }));
-      const need = ro ? 0 : goalNeedOf(cat, snap, month);
-      if (need > 0.005) host.append(btn(`Fund this goal (${fmt(need)})`, { kind: "primary", onClick: () => { sheet.close(); openFundGoal(ctx, cat); } }));
-      const logs = [["Target history", goalHistoryLines(cat)], ["Earlier changes", goalChangeLines(cat).slice().reverse()]];
-      for (const [title, lines] of logs) {
-        if (lines.length) host.append(h("div", { class: "goal-log" }, h("div", { class: "goal-log-h", text: title }), h("div", { class: "goal-log-b", text: lines.join("\n") })));
-      }
-      host.append(h("div", { class: "cat-sheet-k", text: "Notes" }));
-      if (!monthNote && !catNote) host.append(h("p", { class: "cat-sheet-line muted", text: "No notes." }));
-      if (monthNote) host.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "This month: " }), monthNote));
-      if (catNote) host.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "Category: " }), catNote));
-      if (!ro) {
-        host.append(h("div", { class: "btn-row" },
-          btn(monthNote ? "Edit this month's note" : "Add a note for this month", { kind: "ghost", onClick: () => { sheet.close(); openNote(ctx, cat); } }),
-          btn("Settings", { onClick: () => { sheet.close(); openCategory(ctx, cat); } })));
-      }
-    }),
-  });
+  let tab = startTab;
+  const panes = {};
+  const sheet = openSheet({ title: cat.name, closeLabel: "Close", body: () => {} });
+  const reopen = () => openCategorySheet(ctx, cat, fns, tab);
+
+  const summary = () => {
+    const budget = ctx.budget();
+    const snap = budgetSnapshot(budget, month);
+    const budgeted = Number(budget.monthlyBudgets?.[month]?.[cat.id] || 0);
+    const activity = Number(snap.activity[cat.id] || 0);
+    const avail = Number(snap.available[cat.id] || 0);
+    const box = h("div", { class: "cat-sum" },
+      h("div", { class: "cat-sheet-k", text: `Available in ${monthLabel(month)}` }),
+      h("div", { class: `cat-left${avail < -0.005 ? " neg" : ""}`, text: fmt(avail) }),
+      h("p", { class: "cat-sheet-line muted", text: `Assigned ${fmt(budgeted)} · Activity ${fmt(activity)}` }));
+    const goal = goalFor(cat, month);
+    if (goal?.type) {
+      const status = goalStatusLine(getGoalMetrics(cat, avail, budgeted, month), budgeted);
+      box.append(h("p", { class: "cat-sheet-line", text: [describeGoal(goal), status].filter(Boolean).join(". ") }));
+    }
+    const need = ro ? 0 : goalNeedOf(cat, snap, month);
+    if (need > 0.005) box.append(btn(`Fund this goal (${fmt(need)})`, { kind: "primary", onClick: () => { sheet.close(); openFundGoal(ctx, cat); } }));
+    const monthNote = noteOf(budget, month, cat);
+    const catNote = userNote(cat);
+    if (monthNote) box.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "This month: " }), monthNote));
+    if (catNote) box.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "Note: " }), catNote));
+    if (!ro) box.append(h("button", { type: "button", class: "cat-note-link", text: monthNote ? "Edit this month's note" : "Add a note for this month", onclick: () => { sheet.close(); openNote(ctx, cat); } }));
+    return box;
+  };
+
+  const activityPane = () => {
+    const budget = ctx.budget();
+    const rows = monthRows(budget, cat.id, month);
+    const box = h("div");
+    if (!rows.length) box.append(h("p", { class: "cat-sheet-line muted", text: `Nothing in ${monthLabel(month)} yet.` }));
+    for (const { tx, amount } of rows) {
+      box.append(h("button", { type: "button", class: "cat-tx", onclick: () => { sheet.close(); openTx(ctx, tx, { onClose: reopen }); } },
+        h("span", { class: "cat-tx-who" }, h("b", { text: displayName(budget, tx.originalPayee || tx.payee) || "No payee" }), h("small", { class: "muted", text: friendlyDate(tx.date) })),
+        h("span", { class: `cat-tx-amt${amount > 0 ? " in" : ""}`, text: fmtSigned(amount) })));
+    }
+    box.append(btn("All transactions in this category", { kind: "ghost", block: true, onClick: () => { sheet.close(); ctx.go("transactions", { categoryId: cat.id }, { label: cat.name, nav: ctx.nav, reopen }); } }));
+    return box;
+  };
+
+  const historyPane = () => {
+    const box = h("div");
+    categoryHistoryPanel(ctx, box, cat, (host) => {
+      if (cat.creditCardId) return;
+      const budget = ctx.budget();
+      const budgeted = Number(budget.monthlyBudgets?.[month]?.[cat.id] || 0);
+      const ta = trailingAvg(budget, cat.id, month);
+      if (!ta) return;
+      const over = ta.avg > budgeted + 0.005;
+      host.append(h("p", { class: "cat-sheet-line" + (over ? " warn" : ""),
+        text: `Average spend over the last ${ta.monthsUsed} month${ta.monthsUsed === 1 ? "" : "s"}: ${fmt(ta.avg)}${over ? `, which is ${fmt(ta.avg - budgeted)} more than assigned` : ""}.` }));
+    });
+    return box;
+  };
+
+  const settingsPane = () => {
+    const box = h("div");
+    categoryForm(ctx, cat, box, () => sheet.close());
+    return box;
+  };
+
+  const tabs = [["activity", "Activity", activityPane], ["history", "History", historyPane], ...(ro ? [] : [["settings", "Settings", settingsPane]])];
+  const paint = () => {
+    const [, , make] = tabs.find(([id]) => id === tab) || tabs[0];
+    // A pane is built once, so switching tabs keeps what was typed in Settings.
+    const pane = (panes[tab] ||= make());
+    sheet.content.replaceChildren(summary(), h("div", { class: "cat-tabs", role: "tablist" }, ...tabs.map(([id, label]) =>
+      h("button", { type: "button", role: "tab", "aria-selected": String(tab === id), class: tab === id ? "cat-tab on" : "cat-tab", text: label, onclick: () => { tab = id; paint(); } }))), pane);
+  };
+  paint();
 }

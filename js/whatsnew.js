@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.65.0",
+    slides: [{ title: "Category page with tabs", body: "Tap a category to see what's left first, then tabs for this month's activity, history and settings." }],
+  },
+  {
     version: "1.64.0",
     slides: [{ title: "Quieter bell", body: "The bell turns red only for things to fix now; a grey dot means when you have time. Bank-linked accounts speak up only if they don't match the bank." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.59.3",
     slides: [{ title: "Simpler amount search label", body: "Typing a number in search now shows the amount as $64.xx, $2,1xx.xx or $2,xxx.xx instead of a range." }],
-  },
-  {
-    version: "1.59.2",
-    slides: [{ title: "Search by full digits", body: "A whole number in search also finds the amount with those digits and no decimal point: 12640 finds 126.40, while 64 and 1264 do not." }],
   },
 ];
 

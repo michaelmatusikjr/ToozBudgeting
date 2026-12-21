@@ -4,7 +4,7 @@ import { uid, todayKey } from "../util.js";
 import { listMembers, isHouseholdOwner } from "../account.js";
 import { searchAll } from "./find.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
-import { openCategory, openNote } from "../views/budget/category.js";
+import { categoryForm, openNote } from "../views/budget/category.js";
 import { openGroup } from "../views/budget/sheets.js";
 import { openDisplayName } from "../views/payees/sheets.js";
 import { openActivity } from "../views/activity.js";
@@ -44,7 +44,7 @@ export function runResult(ctx, go) {
   switch (go.act) {
     case "category": {
       const cat = budget.categories.find((c) => c.id === go.id);
-      if (cat) { ctx.go("budget"); openCategorySheet(ctx, cat, { openCategory, openNote }); }
+      if (cat) { ctx.go("budget"); openCategorySheet(ctx, cat, { categoryForm, openNote }); }
       break;
     }
     case "group": {
