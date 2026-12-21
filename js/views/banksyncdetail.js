@@ -24,7 +24,7 @@ export function openBankSync(ctx, ev) {
   const txNames = new Set(all.filter((r) => r.t === "transaction").map((r) => r.p));
   const newPayee = new Set(all.filter((r) => r.t === "payee" && r.k === "added" && txNames.has(r.p)).map((r) => r.p));
   // A payee record the sync touched (its remembered category or usage) has no amount, date or account to show; listing it as an empty "Updated" card only confuses.
-  const rows = all.filter((r) => !(r.t === "payee" && r.k === "added" && newPayee.has(r.p)) && !(r.t === "payee" && r.k === "updated" && !r.c?.length));
+  const rows = all.filter((r) => !(r.t === "payee" && r.k === "added" && newPayee.has(r.p)) && !(r.t !== "transaction" && r.k === "updated" && !r.c?.length));
   const editable = !!budget.id && budget.id === ctx.budget()?.id;
   const counts = {};
   for (const r of rows) counts[r.k] = (counts[r.k] || 0) + 1;

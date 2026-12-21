@@ -29,3 +29,4 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 
 - 2026-12-19 (app 1.58.1): the bank sync page shows amounts and Cleared/Pending in colored pills and a "New payee" pill on rows whose payee the sync created. `applyBankBatch` (bankmap.js) now uses Plaid's `authorized_date` (when earlier than the posted date) as the transaction's date, so a purchase keeps the day it happened.
 - 2026-12-21 (1.58.2): Bank sync details hides payee 'updated' rows with no changes (they rendered as empty cards).
+- 2026-12-21 (1.58.10): Bank sync details hides all non-transaction 'updated' rows with no changes (payee, budget).

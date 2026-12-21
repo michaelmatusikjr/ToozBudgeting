@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.10",
+    slides: [{ title: "Bank sync page", body: "The Bank sync page no longer shows an empty Updated card for your budget's name or other background records." }],
+  },
+  {
     version: "1.58.9",
     slides: [{ title: "Waiting for match", body: "A card payment half from the bank now waits until the other half arrives, then both link up, with no placeholder. Waiting halves show in a Waiting for match section on Transactions, where you can tap one and pick the other account yourself. After a week a half comes in on its own." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.1",
     slides: [{ title: "Bank sync page and dates", body: "On the Bank sync page, amounts, Cleared and Pending now sit in colored pills, and a new payee gets a New payee tag. Bank transactions keep the date the purchase happened, not the later date the bank posted it." }],
-  },
-  {
-    version: "1.58.0",
-    slides: [{ title: "One notice per bank sync", body: "Each bank sync now sends one notice with the new and updated counts. It stays until you tap or clear it, and tapping opens the sync details over Budget. The bell is just Alerts, long alert titles wrap, and each sync row opens its transaction to edit." }],
   },
 ];
 
