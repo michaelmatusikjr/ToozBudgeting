@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.4",
+    slides: [{ title: "Card payments wait for their match", body: "When one side of a card payment comes in and the app can't tell which account the other side belongs to, it now holds that half until the equal and opposite one arrives, then links both. After a week it stops waiting and is added as usual." }],
+  },
+  {
     version: "1.58.3",
     slides: [{ title: "Search amounts", body: "Search results now show money out as negative and money in as positive, like the transaction list." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.8",
     slides: [{ title: "Toast grows out of the + button", body: "The message now slides out from behind the + button as one connected shape, with a slow, smooth ease in and out. The + still works while it shows." }],
-  },
-  {
-    version: "1.57.7",
-    slides: [{ title: "Smoother toast beside +", body: "The + now slides aside only as far as the message needs, and the message eases in and out next to it." }],
   },
 ];
 

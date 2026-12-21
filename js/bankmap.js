@@ -5,7 +5,7 @@
  * Plaid amounts are positive when money leaves the account (a purchase, or a charge on a card)
  * and negative when money comes in (a deposit, a refund, or a payment to a card).
  */
-import { toTitleCase, isCard, isBank, ccPayCat, makePayFrom, RTA, dateDiffDays, round2 } from "./util.js";
+import { toTitleCase, isCard, isBank, ccPayCat, makePayFrom, RTA, dateDiffDays, round2, todayKey } from "./util.js";
 import { addTransaction, updateTransaction, deleteTransactions, isLocked, touch } from "./mutate.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "./payees.js";
 import { mergeNote } from "./bankmerge.js";
@@ -224,9 +224,11 @@ function resolveCard(budget, t, batchCardSide) {
 }
 
 /** For a payment seen on the card, guess which bank account paid it. */
-function resolvePayFrom(budget, cardId, t) {
+function resolvePayFrom(budget, cardId, t, batchBankSide = []) {
   const amt = Math.abs(t.amount);
   const cat = ccPayCat(budget, cardId);
+  const inBatch = batchBankSide.filter((x) => Math.abs(x.t.amount - amt) < 0.005 && dateDiffDays(x.t.date, t.date) <= 5);
+  if (inBatch.length === 1) return inBatch[0].bankId;
   const hit = (budget.transactions || []).find((x) => x.type === "payment" && x.categoryId && x.categoryId === cat?.id
     && isBank(budget, x.accountId) && Math.abs(Math.abs(x.amount) - amt) < 0.005 && dateDiffDays(x.date, t.date) <= 5);
   return hit?.accountId || "";
@@ -251,7 +253,7 @@ const mergeFields = (b, tx, t) => {
 };
 
 /** Build the addTransaction form for one Plaid transaction. */
-export function formFor(budget, target, t, batchCardSide = []) {
+export function formFor(budget, target, t, batchCardSide = [], batchBankSide = []) {
   const named = payeeFromPlaid(t);
   const amount = round2(Math.abs(t.amount));
   const base = { id: bankTxId(t.transaction_id, budget.id), date: t.date, payee: named, amount, accountId: target.id, cleared: !t.pending };
@@ -261,7 +263,7 @@ export function formFor(budget, target, t, batchCardSide = []) {
       return { ...base, type: "expense", categoryId: s.categoryId, categoryConfirmed: s.confirmed };
     }
     if (looksLikeCardPayment(t) || t.pfc?.primary === "TRANSFER_IN") {
-      return { ...base, categoryId: makePayFrom(resolvePayFrom(budget, target.id, t)) };
+      return { ...base, categoryId: makePayFrom(resolvePayFrom(budget, target.id, t, batchBankSide)) };
     }
     const s = suggestCategory(budget, named, t);
     return { ...base, type: "expense", isRefund: true, categoryId: s.categoryId, categoryConfirmed: false };
@@ -288,7 +290,20 @@ function amountFor(tx, t) {
   return round2(Math.abs(t.amount));
 }
 
-const emptyStats = () => ({ added: 0, matched: 0, updated: 0, removed: 0, locked: 0, old: 0, pending: 0, skipped: 0, held: 0, heldAccounts: [], transfers: 0, replaced: 0, changes: [] });
+/** A card-payment half whose other account is unknown and whose equal and opposite half hasn't shown up: wait for it (Mickey, Dec 20). */
+const HOLD_DAYS = 7;
+function mustHold(budget, r, sides, today) {
+  const { t, target } = r;
+  if (t.pending || dateDiffDays(t.date, today) > HOLD_DAYS) return false;
+  if (target.card) {
+    if (!(t.amount < 0 && (looksLikeCardPayment(t) || t.pfc?.primary === "TRANSFER_IN"))) return false;
+    return !resolvePayFrom(budget, target.id, t, sides.bankSide);
+  }
+  if (!(t.amount > 0 && looksLikeCardPayment(t))) return false;
+  return !resolveCard(budget, t, sides.cardSide);
+}
+
+const emptyStats = () => ({ holdPay: 0, added: 0, held: 0, matched: 0, updated: 0, removed: 0, locked: 0, old: 0, pending: 0, skipped: 0, held: 0, heldAccounts: [], transfers: 0, replaced: 0, changes: [] });
 
 /**
  * Apply one decrypted batch from the bank Worker.
@@ -324,6 +339,24 @@ export function applyBankBatch(budget, batch, opts = {}) {
     if (findBankTx(b, t.transaction_id)) { stats.skipped++; continue; }
     ready.push({ t, target });
   }
+
+  // Halves of card payments in the other batches of this pull count as known counterparts.
+  const sidesOf = (list) => {
+    const mk = (x) => ({ t: x.t, target: x.target });
+    const all = [...list.map(mk), ...(opts.peers || []).filter((p) => !batch.added?.some((a) => a.transaction_id === p.transaction_id)).map((p) => ({ t: p, target: linkTarget(b, p.account_id) })).filter((x) => x.target.id)];
+    return {
+      cardSide: all.filter((x) => x.target.card && x.t.amount < 0).map((x) => ({ t: x.t, cardId: x.target.id })),
+      bankSide: all.filter((x) => !x.target.card && x.t.amount > 0).map((x) => ({ t: x.t, bankId: x.target.id })),
+    };
+  };
+  const today = opts.today || todayKey();
+  const sides = sidesOf(ready);
+  const readyKept = [];
+  for (const r of ready) {
+    if (mustHold(b, r, sides, today)) { held.added.push(r.t); stats.holdPay++; continue; }
+    readyKept.push(r);
+  }
+  ready.length = 0; ready.push(...readyKept);
 
   // Only a pending bank record is replaced, only by a posted one, in place so category, memo and split stay (Mickey, Dec 14).
   const rest = [];
@@ -366,7 +399,6 @@ export function applyBankBatch(budget, batch, opts = {}) {
     stats.added += 2; stats.transfers++;
   }
 
-  const cardSide = rest.filter((r) => r.target.card && r.t.amount < 0).map((r) => ({ t: r.t, cardId: r.target.id }));
   for (const r of rest) {
     if (used.has(r)) continue;
     const { t, target } = r;
@@ -409,7 +441,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
         }
       }
     }
-    const res = addTransaction(b, formFor(b, target, t, cardSide));
+    const res = addTransaction(b, formFor(b, target, t, sides.cardSide, sides.bankSide));
     if (res.error) { stats.skipped++; continue; }
     b = annotate(res.budget, [bankTxId(t.transaction_id, b.id)], bankFields(t));
     stats.added++;
@@ -496,6 +528,7 @@ export function statsLine(s) {
     const n = new Set(s.heldAccounts || []).size;
     parts.push(`${s.held} waiting until you choose where ${n > 1 ? `${n} bank accounts go` : "their bank account goes"} in Bank sync`);
   }
+  if (s.holdPay) parts.push(`${s.holdPay} card payment${s.holdPay > 1 ? "s" : ""} waiting for the other half`);
   if (ch.length === 1) parts.push(`${ch[0].payee} changed from ${money(ch[0].from)} to ${money(ch[0].to)}`);
   else if (ch.length > 1) parts.push(`${ch.length} with a new amount`);
   return parts.length ? parts.join(", ") : "Nothing new";

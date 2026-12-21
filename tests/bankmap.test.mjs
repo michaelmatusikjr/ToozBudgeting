@@ -280,3 +280,35 @@ test("the transaction keeps the date it happened (authorized), not the later pos
   const m = applyBankBatch(r.budget, batch({ modified: [T("d1", "p-chk", 9, { date: "2026-12-01", authorized_date: "2026-11-28" })] }));
   assert.equal(tx(m.budget, "d1").date, "2026-11-28", "a later update doesn't move it");
 });
+
+const PAY = { primary: "LOAN_PAYMENTS", detailed: "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT" };
+
+test("a card payment half with an unknown other account waits until the equal and opposite half arrives", () => {
+  const { b, chk, card } = fixture();
+  const two = { ...b, creditCards: [...b.creditCards] };
+  const today = "2026-11-30";
+  // A second card makes the bank side's card unguessable, and the card side has no bank side yet.
+  const cardHalf = T("cp9", "p-card", -88.5, { date: "2026-11-29", name: "Payment Thank You", pfc: PAY });
+  let r = applyBankBatch(two, batch({ itemId: "item-chase", added: [cardHalf] }), { today });
+  assert.equal(findBankTx(r.budget, "cp9"), undefined, "held, not added");
+  assert.equal(r.stats.holdPay, 1);
+  assert.equal(r.held.added.length, 1);
+  const bankHalf = T("bp9", "p-chk", 88.5, { date: "2026-11-29", name: "CHASE CREDIT CRD AUTOPAY", pfc: PAY });
+  r = applyBankBatch(r.budget, batch({ added: [bankHalf] }), { today, peers: [cardHalf] });
+  assert.equal(r.stats.holdPay, 0);
+  const bank = findBankTx(r.budget, "bp9");
+  assert.equal(bank.type, "payment");
+  assert.equal(bank.accountId, chk);
+  r = applyBankBatch(r.budget, batch({ itemId: "item-chase", added: [cardHalf] }), { today });
+  const cardTx = findBankTx(r.budget, "cp9");
+  assert.equal(cardTx.accountId, card);
+  assert.equal(cardTx.paymentFromAccountId, chk);
+  assert.equal(r.budget.transactions.filter((t) => t.type === "payment").length, 2);
+});
+
+test("a held card payment half is let through after a week so it never waits forever", () => {
+  const { b } = fixture();
+  const r = applyBankBatch(b, batch({ itemId: "item-chase", added: [T("cp8", "p-card", -10, { date: "2026-11-28", pfc: PAY, name: "Payment Thank You" })] }), { today: "2026-12-10" });
+  assert.equal(r.stats.holdPay, 0);
+  assert.ok(findBankTx(r.budget, "cp8"));
+});

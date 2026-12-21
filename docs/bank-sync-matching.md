@@ -34,3 +34,6 @@ A bank-source activity event now stores `after = {bankRows, bankMore}` (worker-b
 
 ## Dec 18: placeholder for a missing card-payment side (app 1.57.0)
 A card payment that arrives from the bank (`plaid-` id) gets the other side made at once (`ensurePaymentPartner`) with `placeholder: true`, `placeholderAt`, uncleared. The bank's own record merges into it as a typed-in exact match (5 days for placeholders; exact amount only, Mickey) and `mergeFields` drops the flag. Unknown bank account on a card payment: the bell's unmatched alert opens `askaccount.js`. Deleting a placeholder leaves the real side unmatched. A placeholder older than 3 days raises the alert again.
+
+## Dec 21: hold a card-payment half until its match arrives (app 1.58.4)
+When a card-payment half's other account can't be resolved (bank side: no card found; card side: no paying account) and no equal-and-opposite half is in this pull (`opts.peers` carries the other batches' transactions), `mustHold` puts it back in the server inbox as a held batch (`stats.holdPay`, not `held`, which means waiting for an account choice). Each pull retries it; after 7 days (`HOLD_DAYS`) it comes in as before (ask-account alert). Pending halves never wait. Known-account halves still get a placeholder partner. No migration.

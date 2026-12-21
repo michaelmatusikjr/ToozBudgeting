@@ -124,8 +124,10 @@ async function pullInner(ctx) {
   const start = b;
   const results = [];
   const done = []; const release = []; const held = [];
+  const allAdded = [...claimed.map((c) => c.batch), ...legacy].flatMap((x) => x.added || []);
+  const peersFor = (x) => allAdded.filter((t) => !(x.added || []).includes(t));
   for (const row of claimed) {
-    const r = applyBankBatch(b, row.batch);
+    const r = applyBankBatch(b, row.batch, { peers: peersFor(row.batch) });
     b = r.budget;
     results.push(r.stats);
     if (!r.held) done.push(row.id);
@@ -135,7 +137,7 @@ async function pullInner(ctx) {
   // Remainders an older version kept on this device stay here: the server only takes back what it handed out.
   const legacyLeft = [];
   for (const batch of legacy) {
-    const r = applyBankBatch(b, batch);
+    const r = applyBankBatch(b, batch, { peers: peersFor(batch) });
     b = r.budget;
     results.push(r.stats);
     if (r.held) legacyLeft.push(r.held);
