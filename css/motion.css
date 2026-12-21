@@ -22,3 +22,10 @@
 .ctx-scrim.at .ctx-menu.up { transform-origin: 0 100%; }
 .scrim, .ctx-scrim, .notif-overlay.pop-in { animation: pop-fade .18s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .scrim, .ctx-scrim, .notif-overlay.pop-in { animation: none; } }
+
+/* The "what changed" line inside a toast (js/changepill.js). */
+.toast-text { display: flex; flex-direction: column; gap: 2px; }
+.chg { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-variant-numeric: tabular-nums; }
+.chg-neg { color: #ff9d8f; }
+.toast .chg-see { min-height: 28px; }
+.chg-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }

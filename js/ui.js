@@ -88,12 +88,18 @@ export function icon(name) {
 
 const toastHost = () => document.getElementById("toasts");
 let toastTimer = null;
+let toastExtra = null;
+/** A second line for the next toast (js/changepill.js): returns a node or null. */
+export function setToastExtra(fn) { toastExtra = fn; }
 export function toast(message, { action, label, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;
   clear(host);
   const [mArt, mText] = artLabel(message);
-  const el = h("div", { class: "toast", role: "status" }, h("span", null, mText === undefined ? mArt : [mArt, mText]));
+  const extra = toastExtra?.();
+  if (!message && !extra) return;
+  const el = h("div", { class: "toast", role: "status" }, h("span", { class: "toast-text" },
+    message ? h("span", null, mText === undefined ? mArt : [mArt, mText]) : null, extra));
   if (action) el.append(h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }));
   host.append(el);
   popIn([el], { small: true });

@@ -96,9 +96,9 @@ export function openTx(ctx, existing, opts = {}) {
         }));
         const saveOp = renameAll ? { action: "transaction-edited", label: `Renamed payee ${oldPayee} to ${newPayee} on ${others + 1} transaction${others ? "s" : ""}` }
           : payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
-        ctx.updateBudget((b) => {
+        withUndo(ctx, "Saved", () => ctx.updateBudget((b) => {
           const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
-          if (res.error) { toast(res.error); return b; }
+          if (res.error) { toast(res.error); return null; }
           if (bankRename) res.budget = renameBankPayee(res.budget, existing.id, existing, newPayee);
           else if (renameAll) res.budget = renamePayee(res.budget, oldPayee, newPayee);
           if (!editing) {
@@ -108,7 +108,7 @@ export function openTx(ctx, existing, opts = {}) {
           sheet.close();
 
           return res.budget;
-        }, { op: saveOp });
+        }, { op: saveOp }));
       };
 
       const cancelSplit = () => {

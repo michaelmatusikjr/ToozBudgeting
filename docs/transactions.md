@@ -3,3 +3,4 @@
 - 2026-12-21 (1.59.5): reconcile sheet starts pending/uncleared rows unchecked (`startsTicked` in js/views/accounts/reconcile.js).
 - 2026-12-21 (1.59.6): reconcile "actual balance" prefills with the posted-only total.
 - 2026-12-21 (1.60.0): every delete shows an Undo toast (`withUndo` in js/views/budget/move.js). A bank import is not undoable and clears undo history (older snapshots would remove its rows, which the server no longer holds).
+- 2026-12-21 (1.61.0): the "what changed" pill (js/changepill.js, js/changes.js): a second line in whatever toast follows a change, or its own; one category counts old to new, several say "N categories updated · See"; card payment categories only when nothing else moved. Only bank-pending rows sit apart ("Pending at the bank"); typed uncleared rows stay in date order with their dot.

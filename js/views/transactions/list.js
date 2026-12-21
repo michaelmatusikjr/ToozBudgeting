@@ -210,8 +210,8 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
       h("span", { class: "notice-go", text: "Review" }),
     ));
   }
-  // Not cleared yet: typed-in entries the bank hasn't confirmed and pending bank charges, in their own section on top.
-  const waiting = rows.filter((tx) => !tx.cleared && tx.subtype !== "starting_balance" && !isLocked(budget, tx));
+  // Only charges still pending at the bank are set apart; typed entries stay in date order with their uncleared dot.
+  const waiting = rows.filter((tx) => !tx.cleared && tx.bankPending && tx.subtype !== "starting_balance" && !isLocked(budget, tx));
   const settled = waiting.length ? rows.filter((tx) => !waiting.includes(tx)) : rows;
   const waitSec = waitingSection(ctx);
   if (waitSec) root.append(waitSec);
@@ -256,11 +256,9 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
 /** Collapsed by default each time the app opens; the count shows on the header. */
 function notClearedSection(ctx, items, selected) {
   const open = !!ctx.ui.unclrOpen;
-  const pending = items.filter((tx) => tx.bankPending).length;
   const sec = h("section", { class: "tx-unclr-sec" + (open ? " open" : "") },
     h("button", { class: "tx-unclr-head", type: "button", "aria-expanded": String(open), onclick: () => { ctx.ui.unclrOpen = !open; ctx.render(); } },
-      h("span", { class: "tx-unclr-title" }, h("strong", { text: "Not cleared yet" }),
-        pending ? h("span", { class: "tx-unclr-sub", text: `${pending} pending at the bank` }) : null),
+      h("span", { class: "tx-unclr-title" }, h("strong", { text: "Pending at the bank" })),
       h("span", { class: "tx-unclr-count", "aria-label": `${items.length} transactions`, text: String(items.length) }),
       art(open ? "chevU" : "chevD"),
     ));

@@ -303,10 +303,10 @@ await pointer("touch");
 await step("30-tx-select", async () => {
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "#transactions"; });
-  // The sample's open rows all sit in Not cleared yet, which starts closed.
+  // The pending section starts closed.
   const head = page.locator(".tx-unclr-head");
   await head.waitFor({ timeout: 3000 });
-  if ((await head.getAttribute("aria-expanded")) !== "false") throw new Error("Not cleared yet starts open");
+  if ((await head.getAttribute("aria-expanded")) !== "false") throw new Error("Pending at the bank starts open");
   await head.click();
   await page.locator(".tx-list > .tx").nth(3).waitFor({ timeout: 3000 });
   const row = page.locator(".tx-list > .tx").nth(3);
@@ -488,15 +488,15 @@ await step("34a-not-cleared-collapsed", async () => {
   const sec = page.locator(".tx-unclr-sec");
   await sec.waitFor({ timeout: 3000 });
   if ((await page.locator(".tx-unclr-head").getAttribute("aria-expanded")) === "true") await page.locator(".tx-unclr-head").click();
-  if (await sec.locator(".tx").count()) throw new Error("Not cleared yet doesn't close");
+  if (await sec.locator(".tx").count()) throw new Error("Pending at the bank doesn't close");
   const n = Number(await sec.locator(".tx-unclr-count").innerText());
-  if (!(n >= 2)) throw new Error(`Not cleared yet counts ${n}`);
+  if (n !== 1) throw new Error(`Pending at the bank counts ${n}`);
   if (await page.locator('.tx-list > .tx[data-txid="smoke-merged"]').count()) throw new Error("an uncleared row also shows in the main list");
 });
 await step("34b-not-cleared-open", async () => {
   await page.locator(".tx-unclr-head").click();
   await page.locator('.tx-unclr-sec .tx[data-txid="smoke-merged"] .tx-pend').waitFor({ timeout: 3000 });
-  if (!(await page.locator('.tx-unclr-sec .tx[data-txid="smoke-wa-typed"] .tx-unclr-dot').count())) throw new Error("a typed uncleared entry has no uncleared mark");
+  if (!(await page.locator('.tx-list > .tx[data-txid="smoke-wa-typed"] .tx-unclr-dot').count())) throw new Error("a typed uncleared entry is not in the main list with its mark");
 });
 await step("34c-merged-from", async () => {
   await page.evaluate(async () => {

@@ -4,7 +4,7 @@ import { fmt } from "../../util.js";
 import { applyBankBatch } from "../../bankmap.js";
 import { art } from "../../art.js";
 
-/** Collapsed by default, like Not cleared yet. */
+/** Collapsed by default, like Pending at the bank. */
 export function waitingSection(ctx) {
   const items = ctx.ui.holdPay || [];
   if (!items.length) return null;

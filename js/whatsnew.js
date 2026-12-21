@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.61.0",
+    slides: [{ title: "See what changed", body: "After a change, a pill shows the category and its Available counting to the new amount. New entries stay in date order; only bank pending charges sit apart." }],
+  },
+  {
     version: "1.60.0",
     slides: [{ title: "Safer deletes", body: "Every delete now offers Undo, and a bank import can no longer be swiped away with Undo." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.10",
     slides: [{ title: "Bank sync page", body: "The Bank sync page no longer shows an empty Updated card for your budget's name or other background records." }],
-  },
-  {
-    version: "1.58.9",
-    slides: [{ title: "Waiting for match", body: "A card payment half from the bank now waits until the other half arrives, then both link up, with no placeholder. Waiting halves show in a Waiting for match section on Transactions, where you can tap one and pick the other account yourself. After a week a half comes in on its own." }],
   },
 ];
 

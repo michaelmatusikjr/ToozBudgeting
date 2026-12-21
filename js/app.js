@@ -1,4 +1,6 @@
 // App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
+import { noteChange } from "./changepill.js";
+import { bindUndoSwipe } from "./app/undoswipe.js";
 import { backButton } from "./app/backnav.js";
 import { installUnlock } from "./app/unlock.js";
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, monthLabel, monthLabelShort } from "./util.js";
@@ -64,6 +66,7 @@ export const ctx = {
     const checked = ctx.demo ? { next } : checkCommit(ctx.account, ctx.state, next);
     if (checked.refused) { toast(checked.refused); ctx.render(); return; }
     next = checked.next;
+    const was = ctx.budget();
     if (undo && ctx.state?.setupComplete) {
       op = { action: "edit", label: "", ...op, id: op?.id || uid() }; // the id lets Undo remove this activity entry
       undoStack.push({ state: deepClone(ctx.state), label: op.label || describeStateChange(ctx.state, next) || "", op });
@@ -71,6 +74,12 @@ export const ctx = {
       redoStack.length = 0;
     }
     ctx.state = next;
+    const bank = op?.action === "bank-import";
+    if (ctx.state?.setupComplete && (undo || bank)) {
+      const mark = undo ? ctx.undoMark() : null;
+      // A bank pull says "Bank sync: …" itself a little later, and that toast takes this line with it.
+      noteChange(ctx, was, ctx.budget(), { wait: bank ? 4000 : 40, undo: mark ? () => { if (ctx.undoMark() === mark) ctx.undo(); } : null });
+    }
     await saveState(ctx.state, { op });
     ctx.render();
     if (!ctx.demo) { scheduleLocal(ctx.budget(), ctx.month); syncSoon(ctx); }
@@ -78,6 +87,7 @@ export const ctx = {
   /** Household changes arrived: undo history is cleared so Undo can't roll back someone else's edit. */
   applyRemoteState(state) {
     if (ctx.demo) { ctx.realState = { ...state, activeBudgetId: ctx.realState?.activeBudgetId || state.activeBudgetId }; return; }
+    const was = ctx.budget();
     const next = { ...state };
     if (!next.activeUserId && ctx.state?.activeUserId) next.activeUserId = ctx.state.activeUserId;
     // Which budget is open is this device's own; a reload read before a tap on the picker must not undo the tap.
@@ -93,6 +103,7 @@ export const ctx = {
     } else ctx.state = next;
     undoStack.length = 0;
     redoStack.length = 0;
+    noteChange(ctx, was, ctx.budget(), { wait: 1500 });
     renderWhenFree();
   },
   async accountSignedIn(acct) {
@@ -154,18 +165,23 @@ export const ctx = {
   },
   undoLabel(redo = false) { const st = redo ? redoStack : undoStack; return st[st.length - 1]?.label || ""; },
   undoMark() { return undoStack.at(-1); },
+  canUndo(undo) { return (undo ? undoStack.length : redoStack.length) > 0; },
   undo() {
     if (!undoStack.length || ctx.readOnly()) return;
     const prev = undoStack.pop();
     redoStack.push({ state: deepClone(ctx.state), label: prev.label, op: prev.op });
+    const was = ctx.budget();
     ctx.state = prev.state;
+    noteChange(ctx, was, ctx.budget());
     saveState(ctx.state, { op: prev.op ? { id: prev.op.id, action: "undo", label: "", undo: true } : undefined }).then(() => { ctx.render(); syncSoon(ctx); });
   },
   redo() {
     if (!redoStack.length || ctx.readOnly()) return;
     const next = redoStack.pop();
     undoStack.push({ state: deepClone(ctx.state), label: next.label, op: next.op });
+    const was = ctx.budget();
     ctx.state = next.state;
+    noteChange(ctx, was, ctx.budget());
     saveState(ctx.state, { op: next.op }).then(() => { ctx.render(); syncSoon(ctx); });
   },
   setMonth(m) { ctx.month = m; closeAllModals(); if (location.hash.startsWith("#budget")) history.replaceState(null, "", `#budget/${m}`); ctx.render(); },
@@ -260,90 +276,10 @@ function showRescue(err) {
   ));
 }
 
-/** Swipe the bottom tab bar: left = Undo, right = Redo. A swipe never also taps the tab it started on. */
 let themeClock = null;
 async function loadThemeSettings() {
   const [theme, light, dark, night, custom] = await Promise.all(["theme", "themeLight", "themeDark", "themeNight", "customTheme"].map((k) => deviceGet(k)));
   return { theme: theme || "system", light, dark, night, custom };
-}
-
-const pullText = (undo) => {
-  const what = ctx.undoLabel(!undo);
-  return `${undo ? "Undo" : "Redo"}${what ? ` · ${what}` : ""}`;
-};
-const UNDO_ARM = 96; // px of sideways drag before the button is "armed"
-
-/**
- * Swipe the bottom toolbar: left = undo, right = redo. A button grows in from the edge the finger moves away from;
- * once it's full size it arms (buzz). Letting go while armed runs it; dragging back before letting go cancels.
- */
-function bindUndoSwipe(bar) {
-  let x0 = 0, y0 = 0, tracking = false, lock = null, swiped = 0, pull = null, armed = false, dir = 0;
-  const vib = (p) => { try { navigator.vibrate?.(p); } catch { /* not supported */ } };
-  const available = (undo) => !ctx.readOnly() && (undo ? undoStack.length : redoStack.length) > 0;
-  const makePull = (undo) => {
-    pull?.remove();
-    const can = available(undo);
-    pull = h("div", { class: `undo-pull ${undo ? "from-right" : "from-left"}${can ? "" : " none"}`, "aria-hidden": "true" },
-      h("span", { class: "undo-pull-ico", text: undo ? "↩" : "↪" }),
-      h("span", { class: "undo-pull-label", text: can ? pullText(undo) : (ctx.readOnly() ? "View only" : undo ? "Nothing to undo" : "Nothing to redo") }),
-    );
-    const r = bar.getBoundingClientRect();
-    pull.style.bottom = `${Math.max(0, innerHeight - r.top) + 10}px`;
-    document.body.append(pull);
-    return can;
-  };
-  const paint = (dx) => {
-    const undo = dx < 0;
-    const d = undo ? -1 : 1;
-    if (d !== dir) { dir = d; armed = false; makePull(undo); }
-    const can = !pull.classList.contains("none");
-    const p = Math.min(1, Math.abs(dx) / UNDO_ARM);
-    pull.style.setProperty("--p", p.toFixed(3));
-    const now = can && p >= 1;
-    if (now !== armed) { armed = now; pull.classList.toggle("armed", armed); vib(armed ? 14 : 6); }
-  };
-  const reset = (animate) => {
-    const el = pull;
-    pull = null; armed = false; dir = 0;
-    if (!el) return;
-    el.classList.add("leaving");
-    setTimeout(() => el.remove(), 200);
-  };
-  bar.addEventListener("touchstart", (e) => {
-    tracking = e.touches.length === 1; lock = null;
-    x0 = e.touches[0]?.clientX || 0;
-    y0 = e.touches[0]?.clientY || 0;
-  }, { passive: true });
-  bar.addEventListener("touchmove", (e) => {
-    if (!tracking) return;
-    const dx = (e.touches[0]?.clientX || 0) - x0;
-    const dy = (e.touches[0]?.clientY || 0) - y0;
-    if (!lock) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      lock = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
-      if (lock === "v") { tracking = false; return; }
-    }
-    if (e.cancelable) e.preventDefault();
-    if (Math.abs(dx) < 4) { if (pull) pull.style.setProperty("--p", "0"); return; }
-    paint(dx);
-  }, { passive: false });
-  bar.addEventListener("touchend", () => {
-    if (!tracking) return;
-    tracking = false;
-    if (lock !== "h") { reset(false); return; }
-    swiped = Date.now();
-    const run = armed, undo = dir < 0;
-    reset(true);
-    if (!run) return;
-    const what = ctx.undoLabel(!undo);
-    if (undo) ctx.undo(); else ctx.redo();
-    toast(`${undo ? "↩ Undone" : "↪ Redone"}${what ? ` · ${what}` : ""}`);
-  });
-  bar.addEventListener("touchcancel", () => { tracking = false; reset(true); });
-  bar.addEventListener("click", (e) => {
-    if (Date.now() - swiped < 400) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
 }
 
 async function paintInner() {
@@ -453,7 +389,7 @@ async function paintInner() {
     side.append(mk()); tabs.append(mk());
   }
   side.append(undoRedo());
-  bindUndoSwipe(tabs);
+  bindUndoSwipe(tabs, ctx);
   trackHeight(tabs, "--tabs-h");
   trackHeight(top, "--top-h");
   main.append(top, view);
