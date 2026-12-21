@@ -11,3 +11,4 @@ Opens with two fingers swiping down anywhere (a Search bar follows the fingers; 
 
 - 2026-12-21 (1.59.1): a whole number in either search box matches its range by trailing zeros (2000 → 2000–2999.99, 38 → 38–38.99; `js/amountrange.js`, chip `amount_range`). A decimal still means exact.
 - 1.59.2: a whole number also matches an amount's digits without the point (12640 finds 126.40).
+- 1.59.3: amount labels read $64.xx, $2,1xx.xx, $2,xxx.xx (rangeLabel).

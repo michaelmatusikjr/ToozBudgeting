@@ -1,6 +1,6 @@
 // Universal search, pure part: turns what was typed into a ranked list of results (no DOM). Each result says what a tap does in `go`.
 import { normalizeSearch, fmt, fmtSigned } from "../util.js";
-import { wholeRange, inWholeRange } from "../amountrange.js";
+import { rangeLabel, inWholeRange } from "../amountrange.js";
 import { displayName, isAccountPayee, originalsForCanonical } from "../payees.js";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -176,9 +176,8 @@ export function searchAll(budget, raw, { members = [], isOwner = false, today } 
     const hit = txs.filter((t) => Math.abs(abs(t) - Number(rd.amount.exact)) < 0.005);
     if (hit.length) rows.push(countRow({ budget, rows: hit, label: `Amount is exactly ${fmt(rd.amount.exact)}`, tag: "Amount", score: 90, go: { act: "txList", chips: [{ type: "amount_exact", label: fmt(rd.amount.exact), value: rd.amount.exact }] }, today }));
   } else if (rd.amount?.digits) {
-    const { lo, hi } = wholeRange(rd.amount.digits);
     const hit = txs.filter((t) => inWholeRange(t.amount, rd.amount.digits));
-    if (hit.length) rows.push(countRow({ budget, rows: hit, label: `Amount ${fmt(lo)} to ${fmt(hi - 0.01)}`, tag: "Amount", score: 70, go: { act: "txList", chips: [{ type: "amount_range", label: `${fmt(lo)}–${fmt(hi - 0.01)}`, value: rd.amount.digits }] }, today }));
+    if (hit.length) rows.push(countRow({ budget, rows: hit, label: `Amount ${rangeLabel(rd.amount.digits)}`, tag: "Amount", score: 70, go: { act: "txList", chips: [{ type: "amount_range", label: rangeLabel(rd.amount.digits), value: rd.amount.digits }] }, today }));
   }
   if (rd.day) {
     const hit = txs.filter((t) => t.date === rd.day);

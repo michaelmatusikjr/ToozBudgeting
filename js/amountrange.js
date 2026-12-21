@@ -5,7 +5,15 @@ export function wholeRange(digits) {
   const step = 10 ** zeros;
   return { lo: n, hi: n + step };
 }
-export const inWholeRange = (amount, digits) => {
+/** "$64.xx", "$21xx.xx", "$2,xxx.xx": the typed digits with each rounded-away place shown as x. */
+export function rangeLabel(digits) {
+  const n = Number(digits);
+  const zeros = n === 0 ? 0 : String(n).match(/0*$/)[0].length;
+  const s = String(n);
+  const masked = s.slice(0, s.length - zeros) + "x".repeat(zeros);
+  return "$" + masked.replace(/\B(?=(.{3})+$)/g, ",") + ".xx";
+}
+export const inWholeRange =(amount, digits) => {
   const { lo, hi } = wholeRange(digits);
   const n = Number(digits);
   const a = Math.round(Math.abs(Number(amount) || 0) * 100) / 100;

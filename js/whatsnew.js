@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.59.3",
+    slides: [{ title: "Simpler amount search label", body: "Typing a number in search now shows the amount as $64.xx, $2,1xx.xx or $2,xxx.xx instead of a range." }],
+  },
+  {
     version: "1.59.2",
     slides: [{ title: "Search by full digits", body: "A whole number in search also finds the amount with those digits and no decimal point: 12640 finds 126.40, while 64 and 1264 do not." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.58.5",
     slides: [{ title: "Payees sheet", body: "Payees and their default categories now opens as a sheet over Settings. Press and hold a payee to select it, then tick more to combine. Ready to Assign can be a payee's default or suggested category, and category pickers there no longer show amounts." }],
-  },
-  {
-    version: "1.58.4",
-    slides: [{ title: "Card payments wait for their match", body: "When one side of a card payment comes in and the app can't tell which account the other side belongs to, it now holds that half until the equal and opposite one arrives, then links both. After a week it stops waiting and is added as usual." }],
   },
 ];
 

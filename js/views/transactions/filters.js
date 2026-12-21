@@ -1,7 +1,7 @@
 // Transactions: filters, navigation from other pages and search suggestions.
 import { fmt, toTitleCase, uid, monthLabel } from "../../util.js";
 import { displayName } from "../../payees.js";
-import { wholeRange, inWholeRange } from "../../amountrange.js";
+import { rangeLabel, inWholeRange } from "../../amountrange.js";
 import { isLocked } from "../../mutate.js";
 import { needsApproval } from "../../notify.js";
 import { payeeNames } from "./fields.js";
@@ -163,8 +163,7 @@ export function searchSuggestions(budget, raw) {
     const n = Number(`${exact[1] || "0"}.${exact[2] || "0"}`);
     groups.push({ group: "Amount", icon: "💰", items: [{ type: "amount_exact", label: `Amount is exactly ${fmt(n)}`, value: n.toFixed(2), display: `= ${fmt(n)}` }] });
   } else if (digitsOnly.length > 0 && /^[\d$,. ]+$/.test(value)) {
-    const { lo, hi } = wholeRange(digitsOnly);
-    groups.push({ group: "Amount", icon: "💰", items: [{ type: "amount_range", label: `Amount ${fmt(lo)} to ${fmt(hi - 0.01)}`, value: digitsOnly, display: `${fmt(lo)}–${fmt(hi - 0.01)}` }] });
+    groups.push({ group: "Amount", icon: "💰", items: [{ type: "amount_range", label: `Amount ${rangeLabel(digitsOnly)}`, value: digitsOnly, display: rangeLabel(digitsOnly) }] });
   }
   const monthNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
   const monthAbbr = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
