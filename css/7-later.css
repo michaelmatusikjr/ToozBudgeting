@@ -342,5 +342,6 @@ button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 
 
 /* bell: Alerts / Transactions tabs and the pushed-transaction list */
 
-.hdr-back { display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; padding: 0; margin-bottom: 2px; color: var(--on-navy); font: inherit; font-size: 12px; font-weight: 700; opacity: .85; }
+.hdr-back { display: inline-flex; align-items: center; gap: 3px; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 11px 4px 6px; margin-bottom: 4px; color: var(--on-navy); font: inherit; font-size: 12px; font-weight: 700; }
+.hdr-back:active { background: rgba(255,255,255,.32); }
 .hdr-back svg { width: 14px; height: 14px; }

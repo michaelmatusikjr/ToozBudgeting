@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.58.7",
+    slides: [{ title: "Back button", body: "The back arrow in the header now looks like a button." }],
+  },
+  {
     version: "1.58.6",
     slides: [{ title: "Back from See transactions", body: "When the payee or category sheet sends you to Transactions, a back arrow with its name now sits in the header. Tap it to reopen the sheet where you left it." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.57.11",
     slides: [{ title: "+ menu while a message shows", body: "Tapping the + while a message is out now opens the menu in its usual place, and the message tucks away." }],
-  },
-  {
-    version: "1.57.10",
-    slides: [{ title: "The + slides with the message", body: "Fixed the + button staying put while the message slid out. It now moves out with the message and slides back." }],
   },
 ];
 
