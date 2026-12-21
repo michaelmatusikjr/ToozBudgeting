@@ -254,6 +254,8 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .fg-amt small { color: var(--ink-2); font-weight: 600; }
 .bud-underfund-none { cursor: default; }
 .ctx-title { padding: 10px 16px 6px; font-weight: 600; color: var(--ink-2); font-size: 13px; }
+.acc-row { cursor: pointer; }
+.cat-sheet-line + .btn-row, .cat-sheet-line + .btn { margin-bottom: 10px; }
 .cat-left { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cat-left.neg { color: var(--danger); }
 .cat-sum { margin-bottom: 14px; }

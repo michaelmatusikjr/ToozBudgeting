@@ -9,6 +9,10 @@ import { deviceGet, deviceSet } from "./store.js";
 
 const RELEASES = [
   {
+    version: "1.66.0",
+    slides: [{ title: "Account pages", body: "Tap an account to see its balance, Reconcile and Transfer, with its transactions below." }],
+  },
+  {
     version: "1.65.0",
     slides: [{ title: "Category page with tabs", body: "Tap a category to see what's left first, then tabs for this month's activity, history and settings." }],
   },
@@ -43,10 +47,6 @@ const RELEASES = [
   {
     version: "1.59.4",
     slides: [{ title: "Rotate prompt only on phones", body: "The turn-your-phone-upright cover no longer shows on desktop windows or iPads, so those can use landscape." }],
-  },
-  {
-    version: "1.59.3",
-    slides: [{ title: "Simpler amount search label", body: "Typing a number in search now shows the amount as $64.xx, $2,1xx.xx or $2,xxx.xx instead of a range." }],
   },
 ];
 

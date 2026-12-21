@@ -5,6 +5,7 @@ import { fmt, isCard, monthKey, ccPayCat } from "../../util.js";
 import { accountBalances, available, lastReconciledDate, daysSince } from "../../calc.js";
 import { renameAccount, archiveAccount, deleteAccount } from "../../mutate.js";
 import { openBalanceResolution, openOverdrawn, openTransfer } from "./balance.js";
+import { openAccountPage } from "./page.js";
 import { openNewAccount, openReconcile } from "./reconcile.js";
 
 export function renderAccounts(root, ctx) {
@@ -117,11 +118,13 @@ function accountRow(ctx, a, balance, card, last) {
     class: `acc-bal${card && balance > 0.005 ? " owed" : card ? " paid" : ""}`,
     type: "button",
     text: card ? (balance > 0.005 ? fmt(-balance) : balance < -0.005 ? fmt(-balance) : "$0.00") : fmt(balance),
-    onclick: (e) => { e.stopPropagation(); ctx.go("transactions", { accountId: a.id }); },
+    onclick: (e) => { e.stopPropagation(); openAccountPage(ctx, a, card); },
   });
   const nameEl = h("div", { class: "acc-name", text: a.name });
   row.append(h("div", { class: "acc-main" }, nameEl, meta), amt);
   bindContextMenu(row, () => accountMenuItems(ctx, a, card), { readOnly: !!ctx.readOnly(), moreIn: nameEl });
+  row.addEventListener("click", () => openAccountPage(ctx, a, card));
+  row.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target === row) openAccountPage(ctx, a, card); });
   return row;
 }
 
