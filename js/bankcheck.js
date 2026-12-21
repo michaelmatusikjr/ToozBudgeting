@@ -30,10 +30,11 @@ export function bankCheck(budget, state = seen, now = Date.now()) {
   for (const acct of [...(budget.accounts || []), ...(budget.creditCards || [])]) {
     const list = byTarget.get(acct.id);
     if (!list || acct.archived) continue;
+    // Without a bank balance there is nothing to compare, so the calendar reminder stays.
+    if (list.length !== 1 || list[0].a.balance == null) continue; // one app account, one bank balance
     linked.add(acct.id);
-    if (list.length !== 1) continue; // two bank accounts into one: no single balance to compare
     const [{ item, a }] = list;
-    if (a.balance == null || item.status !== "ok" || !item.lastSyncAt) continue;
+    if (item.status !== "ok" || !item.lastSyncAt) continue;
     if (now - item.lastSyncAt > FRESH_MS || !(state.lastPull + 60000 >= item.lastSyncAt)) continue;
     if (state.waitingAccounts?.[a.id] || (state.holdPay || []).some((p) => p.accountId === acct.id)) continue;
     const card = (budget.creditCards || []).some((c) => c.id === acct.id);
