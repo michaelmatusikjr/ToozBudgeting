@@ -8,4 +8,5 @@ test("whole numbers match everything that rounds down to them, width set by trai
   assert.ok(inWholeRange(2199.99, "2100") && !inWholeRange(2200, "2100"));
   assert.ok(inWholeRange(38.99, "38") && !inWholeRange(39, "38") && !inWholeRange(37.99, "38"));
   assert.ok(inWholeRange(0.5, "0") && !inWholeRange(1, "0"));
+  assert.ok(inWholeRange(126.4, "12640") && !inWholeRange(126.4, "64") && !inWholeRange(126.4, "1264"));
 });

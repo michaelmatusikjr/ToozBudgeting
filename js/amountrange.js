@@ -7,6 +7,8 @@ export function wholeRange(digits) {
 }
 export const inWholeRange = (amount, digits) => {
   const { lo, hi } = wholeRange(digits);
+  const n = Number(digits);
   const a = Math.round(Math.abs(Number(amount) || 0) * 100) / 100;
-  return a >= lo && a < hi;
+  // The digits also match an amount's full digits without the point: 12640 finds 126.40 (never 64 or 1264).
+  return (a >= lo && a < hi) || Math.round(a * 100) === n;
 };
