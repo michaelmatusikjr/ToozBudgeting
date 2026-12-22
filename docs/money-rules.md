@@ -62,5 +62,5 @@ Still open, and left alone on purpose:
 - Goals fill in the last dragged order, else monthly (screen order) then date goals soonest due.
 - Applies with `applyFunding` (one History line, one Undo). Refuses if Ready to Assign would end below zero.
 - When the month's goals are all funded and money is left: savings goals, next month's goals, or leave it. "Fund all future months" is gone.
-- The line under the month shows the shortfall as text only (Mick); Auto-Assign is offered whenever a goal is short.
+- The line under the month no longer mentions short goals (Mick, 1.74.1); Auto-Assign is offered whenever a goal is short.
 - 1.32.1 (Mick, Dec 14): the sheet's total and Move stay at the bottom (`.fg-foot`, sticky inside `.sheet-body`) while the lists scroll; shared with Fund goals and Cover overspending.

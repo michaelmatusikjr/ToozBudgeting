@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.74.1",
+    slides: [{ title: "A quieter month header", body: "The count of goals still short is gone from under the month. Money assigned in future months stays." }],
+  },
+  {
     version: "1.74.0",
     slides: [{ title: "One screen for funding goals", body: "Auto-Assign and the goal rings now open the same screen. It picks where the money comes from, and you can change it. The Fund link under the month is gone." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.70.2",
     slides: [{ title: "Gold rings line up", body: "The gold goal ring and its amount now sit on their own line under every category name, long or short." }],
-  },
-  {
-    version: "1.70.1",
-    slides: [{ title: "Save stays in reach", body: "In category settings, Cancel and Save now stay at the bottom of the screen while you scroll." }],
   },
 ];
 

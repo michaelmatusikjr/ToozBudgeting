@@ -153,7 +153,7 @@ await step("22-budget-again", async () => {
 // Fund goals sheet with a keep-at-least slider, when the sample month has a goal short (it depends on today's date).
 await step("23-fund-goals", async () => {
   await page.waitForTimeout(500);
-  if (!(await page.locator(".hdr-goals").count())) { console.log("23-fund-goals: no goal short this month, skipped"); return; }
+  if (!(await page.locator("button.bud-goal").count())) { console.log("23-fund-goals: no goal short this month, skipped"); return; }
   await page.locator(".bud-actbar button", { hasText: "Auto-Assign" }).click();
   await page.locator(".fg-list").first().waitFor({ timeout: 3000 });
   await page.locator("button.fg-change").click();
