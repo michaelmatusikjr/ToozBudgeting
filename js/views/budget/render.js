@@ -375,10 +375,10 @@ function categoryRow(ctx, cat, snap, month, today) {
   }
   const badge = goalBadgeInfo(metrics, budgeted);
   if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
-  // The goal always takes its own line, so rows with a goal are the same height.
-  if (badge) nameCell.append(h("div", { class: "bud-goal-line" }, goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat))));
-  // Phone has no Activity column, so show money spent under the name (activity > 0 is outflow).
-  if (!showAct && activity > 0.005) nameCell.append(h("div", { class: "bud-spent", text: `${fmt(activity)} spent` }));
+  // One second line for the goal and, on phones (no Activity column), money spent (activity > 0 is outflow), so rows stay the same height.
+  const goalEl = badge ? goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat)) : null;
+  const spentEl = !showAct && activity > 0.005 ? h("span", { class: "bud-spent", text: `${fmt(activity)} spent` }) : null;
+  if (goalEl || spentEl) nameCell.append(h("div", { class: "bud-sub" }, goalEl, spentEl));
   row.append(nameCell);
 
   const amtCell = h("div", { class: "bud-cell right", onclick: (e) => e.stopPropagation() });

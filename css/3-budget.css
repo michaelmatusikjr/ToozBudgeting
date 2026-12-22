@@ -393,7 +393,7 @@
 .bud-goal-m.ok { color: var(--good); }
 .bud-goal-m.warn { color: var(--danger); }
 .bud-goal-m.sav { color: var(--purple); }
-.bud-spent { flex: 0 0 100%; font-size: 11px; color: var(--muted); line-height: 1.2; }
+.bud-spent { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); line-height: 1.2; }
 .bud-returned { flex-shrink: 0; font-size: 10px; color: var(--muted); }
 .bud-cell.right { text-align: right; min-width: 0; }
 .bud-amt.amount-input,

@@ -31,6 +31,7 @@ Rule from Mickey: no emoji anywhere in the UI.
 - 1.48.0: row grows into detail (`growFromTap` in `js/ui/motion.js`): a click on a `.tx`, `.bud-cat`, `.acc-row` or `.pay-row` is remembered for 600 ms and `openSheet` animates the sheet from that row's box (240 ms); otherwise the plain rise.
 - 1.70.2 (Dec 22): the gold ring with its amount always takes its own line under the name (`.bud-goal-line`), on every width; rings with no amount stay after the name.
 - 1.70.3 (Dec 22): every goal ring takes the second line, with text: the amount still needed, "Fully funded", or "N% there" (savings).
+- 1.70.4 (Dec 22): every category row is the same height (`.bud-cat-name` min-height; a lone name is centered). Goal and, on phones, "spent" share one second line (`.bud-sub`).
 - 1.47.1: Mick compared five goal looks and picked the original badge (ring and amount after the name, tap to fund). The 1.46.2 bottom line (`.bud-gline`) is gone; the `no-money` row fix stays.
 - 1.46.2: Mick didn't like the goal badge under the name; a goal is now a thin full-width line at the row's bottom (`.bud-gline`, no tap-to-fund). The `empty` class clashed with the global `.empty` style (24 px padding); rows with no money use `no-money`.
 - 1.46.1: a new transaction's account defaults to the one used most in the last 100 (`defaultAccountId`).

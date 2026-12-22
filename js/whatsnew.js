@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.70.4",
+    slides: [{ title: "Even budget rows", body: "Every category row is now the same height. On a phone, the goal and the amount spent share the second line." }],
+  },
+  {
     version: "1.70.3",
     slides: [{ title: "Goals on their own line", body: "Every goal ring now sits under the category name. Met goals say Fully funded, and savings goals show how far along they are." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.68.2",
     slides: [{ title: "Tidier card rows", body: "A card row no longer repeats what you owe under its name; the balance on the right shows it." }],
-  },
-  {
-    version: "1.68.1",
-    slides: [{ title: "No more bank balance alerts", body: "Banks report balances before transactions, so the alert is gone. Linked accounts get the 30-day reconcile reminder again." }],
   },
 ];
 
