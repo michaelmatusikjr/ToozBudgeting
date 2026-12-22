@@ -286,7 +286,7 @@ function commitAssigned(ctx, cat, month, val, inp) {
   ctx.updateBudget((b) => setAssigned(b, month, cat.id, val), { op: opAssign(ctx.budget(), cat.id, val) });
 }
 
-/** One style for every goal: a thin progress ring, plus the amount still needed this month (savings goals: ring only). */
+/** One style for every goal: a thin progress ring, plus the amount still needed this month, or where the goal stands. */
 function goalBadgeEl(b, onTap) {
   const r = 6, c = 2 * Math.PI * r;
   const ns = "http://www.w3.org/2000/svg";
@@ -305,7 +305,7 @@ function goalBadgeEl(b, onTap) {
   const tap = onTap && b.need > 0.005;
   return h(tap ? "button" : "span", { class: `bud-goal ${b.complete ? "ok" : b.need > 0.005 ? "need" : "prog"}`, "aria-label": tap ? `${label}. Tap to fund it` : label, title: label,
     type: tap ? "button" : undefined, onclick: tap ? (e) => { e.stopPropagation(); onTap(); } : undefined },
-    svg, b.need > 0.005 ? h("span", { class: "bud-goal-n", text: fmt(b.need) }) : null);
+    svg, h("span", { class: "bud-goal-n", text: b.complete ? "Fully funded" : b.need > 0.005 ? fmt(b.need) : `${Math.round(b.progress * 100)}% there` }));
 }
 
 function categoryRow(ctx, cat, snap, month, today) {
@@ -375,11 +375,8 @@ function categoryRow(ctx, cat, snap, month, today) {
   }
   const badge = goalBadgeInfo(metrics, budgeted);
   if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
-  if (badge) {
-    const el = goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat));
-    // A ring with an amount always takes its own line, so long and short names look alike.
-    nameCell.append(badge.need > 0.005 ? h("div", { class: "bud-goal-line" }, el) : el);
-  }
+  // The goal always takes its own line, so rows with a goal are the same height.
+  if (badge) nameCell.append(h("div", { class: "bud-goal-line" }, goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat))));
   // Phone has no Activity column, so show money spent under the name (activity > 0 is outflow).
   if (!showAct && activity > 0.005) nameCell.append(h("div", { class: "bud-spent", text: `${fmt(activity)} spent` }));
   row.append(nameCell);

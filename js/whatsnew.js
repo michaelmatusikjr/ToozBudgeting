@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.70.3",
+    slides: [{ title: "Goals on their own line", body: "Every goal ring now sits under the category name. Met goals say Fully funded, and savings goals show how far along they are." }],
+  },
+  {
     version: "1.70.2",
     slides: [{ title: "Gold rings line up", body: "The gold goal ring and its amount now sit on their own line under every category name, long or short." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.68.1",
     slides: [{ title: "No more bank balance alerts", body: "Banks report balances before transactions, so the alert is gone. Linked accounts get the 30-day reconcile reminder again." }],
-  },
-  {
-    version: "1.68.0",
-    slides: [{ title: "+ is in the bottom bar", body: "It sits in the middle and no longer covers anything. On Budget it opens the same menu; on other screens it adds a transaction." }],
   },
 ];
 
