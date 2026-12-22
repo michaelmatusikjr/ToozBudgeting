@@ -122,6 +122,25 @@ test("sync pages through Plaid, encrypts the household inbox at rest, advances t
   assert.equal((await t.call("GET", "/bank/inbox", undefined, d.auth)).data.batches.length, 0);
 });
 
+test("a sync keeps the accounts that had no new activity, with their balances", async () => {
+  const t = setup();
+  const { auth } = await t.signIn();
+  const acct = (id, current) => ({ account_id: id, name: id, type: "depository", balances: { current } });
+  t.plaid.state.accounts = [acct("acc-chk", 10), acct("acc-quiet", 50)];
+  const ex = await t.call("POST", "/bank/exchange", { publicToken: "public-1", institution: { institution_id: "ins_1", name: "Bank" } }, auth);
+  await Promise.all(t.waits);
+  // Like Plaid: the sync response lists only the account that had transactions.
+  t.plaid.routes["/transactions/sync"] = () => [200, { added: [tx("t1", 1)], modified: [], removed: [], next_cursor: "c1", has_more: false, accounts: [acct("acc-chk", 9)] }];
+  const stored = () => JSON.parse(t.DB.raw.prepare("SELECT accounts FROM items").get().accounts).map((a) => [a.account_id, a.balances.current]);
+  const plaid = plaidClient(t.env, t.plaid.fetchImpl);
+  t.plaid.state.accounts = [acct("acc-chk", 9), acct("acc-quiet", 45)];
+  await syncItem(t.env, plaid, ex.data.item.itemId);
+  assert.deepEqual(stored(), [["acc-chk", 9], ["acc-quiet", 45]]);
+  t.plaid.routes["/accounts/get"] = () => [500, { error_code: "INTERNAL_SERVER_ERROR" }];
+  await syncItem(t.env, plaid, ex.data.item.itemId);
+  assert.deepEqual(stored(), [["acc-chk", 9], ["acc-quiet", 45]]);
+});
+
 test("sync restarts on mutation during pagination", async () => {
   const t = setup();
   const d = await t.signIn();

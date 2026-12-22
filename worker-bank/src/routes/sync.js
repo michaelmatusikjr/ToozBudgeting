@@ -8,6 +8,20 @@ import { INBOX_KEEP_DAYS, SYNC_LOCK_MS, ensureWebhook, plaidAccountIndex, webhoo
 import { deliver } from "./inbox.js";
 
 /**
+ * Every account at the bank. /transactions/sync lists only those with activity in its response, so saving its list
+ * would drop the quiet accounts and their balances. If /accounts/get fails, lay the active ones over the saved list.
+ */
+async function allAccounts(plaid, accessToken, saved, active) {
+  try {
+    const res = await plaid("/accounts/get", { access_token: accessToken });
+    if (res.accounts?.length) return res.accounts.map(slimAccount);
+  } catch { /* the transactions still go through */ }
+  const byId = new Map(JSON.parse(saved || "[]").map((a) => [a.account_id, a]));
+  for (const a of active) byId.set(a.account_id, slimAccount(a));
+  return [...byId.values()];
+}
+
+/**
  * Follow /transactions/sync from the saved cursor and deliver every change to the household's bank inbox.
  * The cursor only moves after the changes are in the inbox, so a failure re-sends instead of losing.
  */
@@ -23,14 +37,14 @@ export async function syncItem(env, plaid, itemId) {
     for (;;) {
       let cursor = start;
       const added = []; const modified = []; const removed = [];
-      let accounts = null;
+      let active = [];
       try {
         for (let page = 0; page < 60; page++) {
           const res = await plaid("/transactions/sync", { access_token: accessToken, cursor: cursor || undefined, count: 500 });
           added.push(...(res.added || []).map(slimTx));
           modified.push(...(res.modified || []).map(slimTx));
           removed.push(...(res.removed || []).map((r) => ({ transaction_id: r.transaction_id, account_id: r.account_id || null })));
-          if (Array.isArray(res.accounts) && res.accounts.length) accounts = res.accounts.map(slimAccount);
+          if (res.accounts?.length) active = res.accounts;
           cursor = res.next_cursor;
           if (!res.has_more) break;
         }
@@ -38,15 +52,16 @@ export async function syncItem(env, plaid, itemId) {
         if (e instanceof PlaidError && e.code === "TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION" && tries++ < 3) continue;
         throw e;
       }
+      const accounts = await allAccounts(plaid, accessToken, row.accounts, active);
       const changes = added.length + modified.length + removed.length;
       let delivered = 1;
-      const payload = { accounts: accounts || JSON.parse(row.accounts || "[]"), added, modified, removed };
+      const payload = { accounts, added, modified, removed };
       if (changes) delivered = await deliver(env, row, payload);
       const nextCursor = delivered ? cursor : start;
-      await env.DB.prepare(`UPDATE items SET cursor = ?, last_sync_at = ?, accounts = COALESCE(?, accounts),
+      await env.DB.prepare(`UPDATE items SET cursor = ?, last_sync_at = ?, accounts = ?,
           status = CASE WHEN status IN ('login_required', 'error') THEN 'ok' ELSE status END,
           error = CASE WHEN status IN ('login_required', 'error') THEN NULL ELSE error END, sync_lock = NULL WHERE item_id = ?`)
-        .bind(nextCursor || "", now(), accounts ? JSON.stringify(accounts) : null, itemId).run();
+        .bind(nextCursor || "", now(), JSON.stringify(accounts), itemId).run();
       // A first sync (no cursor yet) is the account's history: no notifications for it.
       const notified = delivered && (added.length || modified.length) && start ? (await notifyNewTransactions(env, row, payload, { accountIndex: plaidAccountIndex })).sent : 0;
       return { itemId, added: added.length, modified: modified.length, removed: removed.length, delivered: !!delivered, notified };
