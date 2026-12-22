@@ -35,6 +35,7 @@ import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindHideToggle } from "./hideamounts.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
+import { budgetHeadline } from "./views/budget/headline.js";
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 const appRoot = document.getElementById("app");
 let root = appRoot;
@@ -242,8 +243,15 @@ async function paint() {
     // Settings builds asynchronously; painting it in place would blank the page for a moment and jump the scroll to
     // the top. Repainting the same page builds off-screen, then swaps it in and keeps the scroll position.
     const stay = ctx.nav === "settings" && lastPaintedNav === "settings" && appRoot.childNodes.length && ctx.state.activeUserId;
+    // The Budget keeps its place too: changing month or editing must not jump to the top.
+    const keep = ctx.nav === "budget" && lastPaintedNav === "budget" ? window.scrollY : null;
     lastPaintedNav = ctx.nav;
-    if (!stay) { appRoot.style.minHeight = ""; await paintInner(); return; }
+    if (!stay) {
+      appRoot.style.minHeight = "";
+      await paintInner();
+      if (keep !== null) window.scrollTo(0, keep);
+      return;
+    }
     const y = window.scrollY;
     // Hold the page height so a shorter page can't pull the scroll position up.
     appRoot.style.minHeight = `${appRoot.offsetHeight}px`;
@@ -354,9 +362,7 @@ async function paintInner() {
     backButton(ctx),
     h("div", { class: "hdr-row" }, bell, refreshButton(ctx), center, rtaBox),
     netLine(ctx),
-    (ctx.nav === "budget" && ahead > 0.001)
-      ? h("div", { class: "hdr-ahead" }, art("calendar"), ` ${fmt(ahead)} assigned in future months`)
-      : null,
+    ctx.nav === "budget" ? budgetHeadline(ctx, ahead) : null,
   );
   const view = h("div", { class: "view", id: "view" });
   const tabs = h("nav", { class: "tabs", "aria-label": "Primary" });

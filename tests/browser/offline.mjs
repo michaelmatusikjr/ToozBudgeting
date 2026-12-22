@@ -69,6 +69,8 @@ const setMode = (a, b) => {
 
 // The sample budget with two suggested categories nobody confirmed yet, and an account to reconcile.
 const sample = buildSampleBudget();
+// The early-month review pop-up would cover the screens on days 1 to 5.
+sample.budgets[0].monthCardSeen = new Date().toISOString().slice(0, 7);
 const b0 = sample.budgets[0];
 for (const t of b0.transactions.filter((t) => t.type === "expense" && !t.reconciled && t.categoryId && !t.splits).slice(-2)) t.categoryConfirmed = false;
 const blocks = (t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false);

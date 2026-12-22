@@ -233,7 +233,6 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .fg-drag { flex: none; cursor: grab; touch-action: none; color: var(--muted); font-size: 18px; padding: 4px 2px; user-select: none; }
 .fg-give { width: 100%; margin: 0; accent-color: var(--navy); }
 .fg-amt small { color: var(--ink-2); font-weight: 600; }
-.bud-underfund-none { cursor: default; }
 .ctx-title { padding: 10px 16px 6px; font-weight: 600; color: var(--ink-2); font-size: 13px; }
 .acc-row { cursor: pointer; }
 .cat-sheet-line + .btn-row, .cat-sheet-line + .btn { margin-bottom: 10px; }
@@ -307,7 +306,7 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
   .hdr-page { font-size: 20px; }
   .hdr-rta-kicker { font-size: 11px; }
   .hdr-rta-amt { font-size: 26px; margin-top: 2px; }
-  .hdr-ahead { font-size: 13.5px; padding: 0 32px 12px; }
+  .hdr-ahead { font-size: 13.5px; height: 34px; padding: 0 32px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .row-more { transition: none; } }
 .pick-title { font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: -0.02em; color: var(--navy-ink); margin: 4px 0 0; }

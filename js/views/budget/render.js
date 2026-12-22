@@ -1,7 +1,6 @@
 // Budget screen: the month grid, category rows and typing an assigned amount.
 import { h, btn, openSheet, toast, isTouchUi, amountInput, bindContextMenu, btnRow, hoverUi, artLabel } from "../../ui.js";
-import { deviceGet, deviceSet } from "../../store.js";
-import { fmt, fmtSigned, monthLabel, monthKey, prevMonth, round2 } from "../../util.js";
+import { fmt, fmtSigned, monthLabel, monthKey, round2 } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, catReturned, inflowsOf } from "../../calc.js";
 import { setAssigned, planClawback, applyClawback, archiveCategory } from "../../mutate.js";
 import { openTx } from "../transactions.js";
@@ -10,15 +9,15 @@ import { goalBadgeInfo } from "../../goalbadge.js";
 import { openFundGoal } from "./fundone.js";
 import { askFund, isEmptyCat } from "./emptyrow.js";
 import { trackHeight } from "../../app/layout.js";
-import { activityClass, availableClass, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
+import { activityClass, availableClass, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, categoryForm, openNote } from "./category.js";
-import { openFundGoals, openGroup, openLog } from "./sheets.js";
+import { openGroup, openLog } from "./sheets.js";
 import { openCategorySheet } from "./catsheet.js";
 import { openGroupHistory } from "./cathistory.js";
 import { firstStepsCard } from "./firststeps.js";
-import { monthCard } from "./monthcard.js";
+import { maybeOpenMonthReview } from "./monthcard.js";
 import { openSearch } from "../../search/screen.js";
 import { applyBudgetLookOnce, spendFill } from "../../budgetlook.js";
 
@@ -39,8 +38,6 @@ export function renderBudget(root, ctx) {
   const showAct = showActivityCol();
   const showAssign = snap.free > 0 && openGoalCategories(budget, snap, month).length > 0;
   const showHistory = (budget.moneyMoveLog || []).some((e) => e.month === month);
-  const underfunded = underfundedGoalCats(budget, snap, month);
-  const needed = totalGoalNeeded(underfunded, snap, month);
   const totalBudgeted = Object.values(snap.budgeted).reduce((s, v) => s + Number(v), 0);
   const totalActivity = Object.values(snap.activity).reduce((s, v) => s + Number(v), 0);
   const totalAvailable = (budget.categories || []).reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
@@ -62,36 +59,6 @@ export function renderBudget(root, ctx) {
   actions.sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
   ctx.ui.budgetActions = reorder ? [] : actions.map((x) => ({ ...x, label: BAR[x.label] || x.label }));
   const actBar = hoverUi() && !reorder && actions.length ? budgetActionBar(actions) : null;
-
-  // Goals short this month: tap to fund them from Ready to Assign or other categories; × hides it for this month.
-  if (!ctx.ui.goalBannerLoaded) {
-    ctx.ui.goalBannerLoaded = true;
-    ctx.ui.goalBannerHidden = {};
-    deviceGet("goalBannerHidden").then((v) => { if (v && typeof v === "object" && Object.keys(v).length) { ctx.ui.goalBannerHidden = v; ctx.render(); } });
-  }
-  const bannerKey = `${budget.id}:${month}`;
-  // With no money anywhere to fund from, the banner says what to do first instead of opening an empty sheet.
-  const shortIds = new Set(underfunded.map((c) => c.id));
-  const canFund = snap.free > 0.005 || (budget.categories || []).some((c) => !c.archived && !c.creditCardId && !shortIds.has(c.id) && (snap.available[c.id] || 0) > 0.005);
-  const bannerText = `${underfunded.length} goal${underfunded.length !== 1 ? "s" : ""} need${underfunded.length === 1 ? "s" : ""} ${fmt(needed)}`;
-  const banner = underfunded.length && !ctx.ui.goalBannerHidden?.[bannerKey]
-    ? h("div", { class: "bud-underfund" },
-      canFund
-        ? h("button", { type: "button", class: "bud-underfund-main", disabled: ro, onclick: () => openFundGoals(ctx) },
-          h("span", { class: "bud-underfund-t", text: bannerText }),
-          ro ? null : h("span", { class: "bud-underfund-go", text: "Fund ›" }))
-        : h("div", { class: "bud-underfund-main bud-underfund-none" },
-          h("span", { class: "bud-underfund-t", text: `${bannerText}. Assign money first.` })),
-      h("button", { type: "button", class: "bud-underfund-x", "aria-label": "Hide for this month", text: "✕", onclick: () => {
-        // Keep only this and recent months, so the stored list never grows.
-        const keep = Object.fromEntries(Object.entries(ctx.ui.goalBannerHidden || {}).filter(([k]) => k.slice(-7) >= prevMonth(prevMonth(monthKey()))));
-        ctx.ui.goalBannerHidden = { ...keep, [bannerKey]: true };
-        deviceSet("goalBannerHidden", ctx.ui.goalBannerHidden);
-        ctx.render();
-        toast("Hidden for this month");
-      } }),
-    )
-    : null;
 
   const setReorder = (on) => {
     ctx.ui.reorderMode = on;
@@ -196,7 +163,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), monthCard(ctx), cols, groups, archivedBox, totals, reorderDone));
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, firstStepsCard(ctx), cols, groups, archivedBox, totals, reorderDone));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;
@@ -204,6 +171,7 @@ export function renderBudget(root, ctx) {
     if (cat) openCategory(ctx, cat);
   }
   maybeOpenExpiredGoals(ctx, ro);
+  maybeOpenMonthReview(ctx);
 }
 
 const BAR = { Transaction: "Add transaction", "Auto-Assign": "Auto-Assign", Category: "Add category", Group: "Add group", History: "History", Search: "Search" };

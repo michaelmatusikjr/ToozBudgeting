@@ -156,11 +156,13 @@
 }
 .hdr-rta-amt { font-size: 16px; font-weight: 800; line-height: 1.2; }
 .hdr-ahead {
-  padding: 0 12px 5px;
-  text-align: center;
-  font-size: 10px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  height: 24px; padding: 0 12px 4px; white-space: nowrap; overflow: hidden;
+  font-size: 12px;
   color: var(--on-navy-soft);
 }
+.hdr-goals { font: inherit; font-weight: 700; color: var(--on-navy); background: none; border: 0; padding: 0; line-height: 24px; }
+button.hdr-goals { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Month picker moved to the header (NAV-03); hide the in-view copy. */
 .view > .month-nav { display: none; }
@@ -227,15 +229,6 @@
 
 /* budget toolbar, underfunding banner, column headers, totals bar */
 .bud-view { margin: 0 -16px; }
-.bud-underfund {
-  display: flex; align-items: stretch; width: 100%; margin: 6px 0 2px; border: 1px solid var(--line); border-left: 3px solid var(--amber);
-  border-radius: 10px; background: var(--surface); overflow: hidden;
-}
-.bud-underfund-main { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 4px 7px 12px; border: none; background: none; color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.bud-underfund-main:disabled { cursor: default; opacity: 1; }
-.bud-underfund-x { flex: 0 0 40px; border: none; border-left: 1px solid var(--line); background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
-.bud-underfund-t { font-weight: 600; min-width: 0; }
-.bud-underfund-go { color: var(--navy-ink); font-weight: 700; white-space: nowrap; }
 .bud-grid {
   display: grid;
   grid-template-columns: 1fr 72px 80px;

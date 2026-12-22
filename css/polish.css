@@ -40,7 +40,6 @@
 .swatch-face u { display: block; width: 26%; height: 7px; border-radius: 99px; background: var(--sw-accent); text-decoration: none; }
 .swatch-face .mini-hd b { opacity: .85; }
 
-.month-card { margin: 8px 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .mc-line { display: flex; justify-content: space-between; font-size: 14px; padding: 2px 0; }
 
 .gate-inner { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 28px 22px 20px; box-shadow: var(--card-shadow, 0 2px 14px rgba(0,0,0,.06)); }

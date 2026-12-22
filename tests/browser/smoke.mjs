@@ -29,6 +29,8 @@ function sampleWithShortGoal() {
   const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   const cat = (b.categories || []).find((c) => c.goal?.type === "monthly");
   if (cat) b.monthlyBudgets = { ...b.monthlyBudgets, [mk]: { ...(b.monthlyBudgets?.[mk] || {}), [cat.id]: Math.round(cat.goal.target / 2) } };
+  // The early-month review pop-up would cover the screens on days 1 to 5.
+  b.monthCardSeen = mk;
   // Two suggested categories nobody confirmed yet, for the Fix transactions sheet.
   const open = (b.transactions || []).filter((t) => t.type === "expense" && !t.reconciled && t.categoryId && !t.splits).slice(-2);
   for (const t of open) t.categoryConfirmed = false;
@@ -146,7 +148,7 @@ await step("22-budget-again", async () => {
 // Fund goals sheet with a keep-at-least slider, when the sample month has a goal short (it depends on today's date).
 await step("23-fund-goals", async () => {
   await page.waitForTimeout(500);
-  const banner = page.locator("button.bud-underfund-main");
+  const banner = page.locator("button.hdr-goals");
   if (!(await banner.count())) { console.log("23-fund-goals: no goal short this month, skipped"); return; }
   await banner.first().click();
   await page.locator(".fg-list").first().waitFor({ timeout: 3000 });

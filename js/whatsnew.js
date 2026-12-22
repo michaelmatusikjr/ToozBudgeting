@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.71.0",
+    slides: [{ title: "The budget holds still", body: "Goals short and money assigned ahead now share one line under the month. Changing month keeps your place." }],
+  },
+  {
     version: "1.70.4",
     slides: [{ title: "Even budget rows", body: "Every category row is now the same height. On a phone, the goal and the amount spent share the second line." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.69.0",
     slides: [{ title: "A new look for Saved", body: "When money moves, a bubble rises from the + button with the new balance, the change and Undo, also after an undo or redo. Long messages no longer crowd the rounded corners." }],
-  },
-  {
-    version: "1.68.2",
-    slides: [{ title: "Tidier card rows", body: "A card row no longer repeats what you owe under its name; the balance on the right shows it." }],
   },
 ];
 

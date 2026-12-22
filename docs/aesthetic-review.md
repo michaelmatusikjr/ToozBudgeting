@@ -32,6 +32,7 @@ Rule from Mickey: no emoji anywhere in the UI.
 - 1.70.2 (Dec 22): the gold ring with its amount always takes its own line under the name (`.bud-goal-line`), on every width; rings with no amount stay after the name.
 - 1.70.3 (Dec 22): every goal ring takes the second line, with text: the amount still needed, "Fully funded", or "N% there" (savings).
 - 1.70.4 (Dec 22): every category row is the same height (`.bud-cat-name` min-height; a lone name is centered). Goal and, on phones, "spent" share one second line (`.bud-sub`).
+- 1.71.0 (Dec 22): the Budget holds still between months (Mick chose one header line, `js/views/budget/headline.js`, over keeping banner space or a floating pill). The goal banner and its hide button are gone, the month review is a one-time pop-up (it had never appeared: spending was read with the wrong sign), and repainting the Budget keeps the scroll position. Options: /mnt/project-files/month-jump/choices.html.
 - 1.47.1: Mick compared five goal looks and picked the original badge (ring and amount after the name, tap to fund). The 1.46.2 bottom line (`.bud-gline`) is gone; the `no-money` row fix stays.
 - 1.46.2: Mick didn't like the goal badge under the name; a goal is now a thin full-width line at the row's bottom (`.bud-gline`, no tap-to-fund). The `empty` class clashed with the global `.empty` style (24 px padding); rows with no money use `no-money`.
 - 1.46.1: a new transaction's account defaults to the one used most in the last 100 (`defaultAccountId`).
