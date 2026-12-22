@@ -601,13 +601,19 @@ await tStep("51-touch-fab-open", async () => {
   if (m.some((x) => x.o !== "1")) throw new Error("a + menu action didn't finish popping in");
 });
 await tStep("52-touch-fab-action", async () => {
-  await tp.locator(".am-item", { hasText: "Category" }).tap();
+  await tp.locator(".am-item", { hasText: "Edit categories" }).tap();
   await tp.waitForTimeout(500);
   if (await tp.locator(".am-wrap").count()) throw new Error("the + menu stayed open after picking an action");
-  if (!(await tp.locator(".sheet").count())) throw new Error("Category from the + menu didn't open its sheet");
+  if (!(await tp.locator(".arrange").count())) throw new Error("Edit categories from the + menu didn't open its screen");
+  if (await tp.locator(".tabs").isVisible()) throw new Error("the tab bar shows over Edit categories");
+  await tp.locator(".arrange .btn", { hasText: "Add category" }).tap();
+  await tp.locator(".sheet input").first().fill("Smoke");
+  if (!(await tp.locator(".sheet .btn", { hasText: "Add category" }).isEnabled())) throw new Error("Add category stays off after typing a name");
 });
 await tStep("53-touch-add-elsewhere", async () => {
   await tp.keyboard.press("Escape");
+  await tp.waitForTimeout(500);
+  await tp.locator(".arr-bar .btn", { hasText: "Done" }).tap();
   await tp.waitForTimeout(500);
   await tp.locator(".tabs .nav-btn", { hasText: "Accounts" }).tap();
   await tp.waitForTimeout(500);
