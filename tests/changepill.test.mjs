@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { availableChanges, signed } from "../js/changes.js";
+import { availableChanges, bankArrivals, signed } from "../js/changes.js";
 import { buildDemoBudget } from "./fixtures/sample-budget.js";
 import { normalizeBudget, addTransaction, setAssigned } from "../js/mutate.js";
 import { monthKey, todayKey } from "../js/util.js";
@@ -31,4 +31,22 @@ test("another budget or no change says nothing", () => {
 test("a change is written with its sign", () => {
   assert.equal(signed(132.6), "+$132.60");
   assert.match(signed(-18), /^[-−]\$18\.00$/);
+});
+
+test("approving a suggested purchase announces it, and undoing the approval too", () => {
+  const b = base(), id = cat(b, "Dining Out").id;
+  const res = addTransaction(b, { type: "expense", date: todayKey(), payee: "Pill Test", amount: 5, accountId: b.accounts[0].id, categoryId: id, categoryConfirmed: false });
+  const waiting = res.budget;
+  const ok = { ...waiting, transactions: waiting.transactions.map((t) => (t.payee === "Pill Test" ? { ...t, categoryConfirmed: true } : t)) };
+  for (const [from, to, cents] of [[waiting, ok, -500], [ok, waiting, 500]]) {
+    const got = availableChanges(from, to, monthKey());
+    assert.deepEqual(got.map((c) => c.name), ["Dining Out"]);
+    assert.equal(Math.round((got[0].to - got[0].from) * 100), cents);
+  }
+});
+
+test("a bank transaction that wasn't there before is an arrival", () => {
+  const b = base(), next = { ...b, transactions: [...b.transactions, { id: "plaid-1", bankId: "1" }] };
+  assert.equal(bankArrivals(b, next), true);
+  assert.equal(bankArrivals(next, next), false);
 });

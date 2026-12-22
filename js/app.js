@@ -1,6 +1,7 @@
 // App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
 import { addButton } from "./app/addbutton.js";
 import { noteChange } from "./changepill.js";
+import { bankArrivals } from "./changes.js";
 import { bindUndoSwipe } from "./app/undoswipe.js";
 import { backButton } from "./app/backnav.js";
 import { installUnlock } from "./app/unlock.js";
@@ -75,10 +76,10 @@ export const ctx = {
     }
     ctx.state = next;
     const bank = op?.action === "bank-import";
-    if (ctx.state?.setupComplete && (undo || bank)) {
-      const mark = undo ? ctx.undoMark() : null;
-      // A bank pull says "Bank sync: …" itself a little later, and that toast takes this line with it.
-      noteChange(ctx, was, ctx.budget(), { wait: bank ? 4000 : 40, undo: mark ? () => { if (ctx.undoMark() === mark) ctx.undo(); } : null });
+    // Money arriving from the bank is not announced; approving it is.
+    if (ctx.state?.setupComplete && undo && !bank) {
+      const mark = ctx.undoMark();
+      noteChange(ctx, was, ctx.budget(), { undo: () => { if (ctx.undoMark() === mark) ctx.undo(); } });
     }
     await saveState(ctx.state, { op });
     ctx.render();
@@ -102,7 +103,7 @@ export const ctx = {
     } else ctx.state = next;
     undoStack.length = 0;
     redoStack.length = 0;
-    noteChange(ctx, was, ctx.budget(), { wait: 1500 });
+    if (!bankArrivals(was, ctx.budget())) noteChange(ctx, was, ctx.budget(), { wait: 1500 });
     renderWhenFree();
   },
   async accountSignedIn(acct) {

@@ -24,8 +24,9 @@
 @media (prefers-reduced-motion: reduce) { .scrim, .ctx-scrim, .notif-overlay.pop-in { animation: none; } }
 
 /* "What changed" bubble (js/changepill.js). */
+.toast { touch-action: none; }
 .toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.toast.bubble { position: relative; flex-direction: column; gap: 10px; width: min(300px, 100%); padding: 14px 16px; border-radius: 24px; text-align: center; background: #232d3f; border: 1px solid #3a475d; }
+.toast.bubble { position: relative; flex-direction: column; flex-wrap: nowrap; gap: 10px; width: min(300px, 100%); padding: 14px 16px; border-radius: 24px; text-align: center; background: #232d3f; border: 1px solid #3a475d; }
 .bubble .toast-text { align-self: stretch; }
 .bubble .toast-msg { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #9aabc0; }
 .chg { display: flex; flex-direction: column; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
@@ -45,7 +46,8 @@
 @media (max-width: 959px) {
   body:has(.tabs .nav-add):not(.modal-open) .toast.bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 14px; height: 14px; margin-left: -7px; background: #232d3f; border: solid #3a475d; border-width: 0 1px 1px 0; transform: rotate(45deg); }
 }
-.chg-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.chg-row .money { margin-left: auto; white-space: nowrap; }
+.chg-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 
 /* New transaction: the folded account and date line. */
 .tx-more { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 0 2px; background: none; border: 0; color: var(--ink); text-align: left; }

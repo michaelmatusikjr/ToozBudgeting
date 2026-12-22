@@ -2,6 +2,7 @@
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js";
 import { art, artLabel, stripEmoji } from "./art.js";
 import { popIn, growFromTap } from "./ui/motion.js";
+import { swipeAway } from "./ui/swipeaway.js";
 export { art, artLabel, stripEmoji };
 
 export function h(tag, attrs, ...kids) {
@@ -104,10 +105,12 @@ export function toast(message, { action, label, short, ms = 4200 } = {}) {
   const buttons = [extra?.querySelector(".chg-see"),
     action ? h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }) : null].filter(Boolean);
   if (buttons.length) el.append(extra ? h("span", { class: "toast-btns" }, buttons) : buttons[0]);
+  el.querySelector(".chg-see")?.addEventListener("click", () => el.remove()); // the list says the same
+  swipeAway(el, () => el.remove());
   host.append(el);
   popIn([el], { small: true });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { if (host.contains(el)) el.remove(); }, ms);
+  toastTimer = setTimeout(() => { if (host.contains(el)) el.remove(); }, extra ? ms * 2 : ms); // a bubble has more to read
 }
 
 const stack = [];

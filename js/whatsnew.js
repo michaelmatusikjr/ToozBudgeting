@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.69.1",
+    slides: [{ title: "Tidier bubble", body: "It fits long category names, stays twice as long and swipes away. New bank transactions don't raise it; approving one does." }],
+  },
+  {
     version: "1.69.0",
     slides: [{ title: "A new look for Saved", body: "When money moves, a bubble rises from the + button with the new balance, the change and Undo, also after an undo or redo. Long messages no longer crowd the rounded corners." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.65.0",
     slides: [{ title: "Category page with tabs", body: "Tap a category to see what's left first, then tabs for this month's activity, history and settings." }],
-  },
-  {
-    version: "1.64.0",
-    slides: [{ title: "Quieter bell", body: "The bell turns red only for things to fix now; a grey dot means when you have time. Bank-linked accounts speak up only if they don't match the bank." }],
   },
 ];
 
