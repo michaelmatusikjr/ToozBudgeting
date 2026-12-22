@@ -41,7 +41,7 @@ export function bindUndoSwipe(bar, ctx) {
     setTimeout(() => el.remove(), 200);
   };
   bar.addEventListener("touchstart", (e) => {
-    tracking = e.touches.length === 1; lock = null;
+    tracking = e.touches.length === 1 && !e.target.closest?.(".am-add"); lock = null;
     x0 = e.touches[0]?.clientX || 0;
     y0 = e.touches[0]?.clientY || 0;
   }, { passive: true });

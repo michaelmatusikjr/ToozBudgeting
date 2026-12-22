@@ -10,7 +10,7 @@ import { goalBadgeInfo } from "../../goalbadge.js";
 import { openFundGoal } from "./fundone.js";
 import { askFund, isEmptyCat } from "./emptyrow.js";
 import { trackHeight } from "../../app/layout.js";
-import { activityClass, availableClass, actionSide, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
+import { activityClass, availableClass, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey, totalGoalNeeded, underfundedGoalCats } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
 import { openAddCategory, openCategory, categoryForm, openNote } from "./category.js";
@@ -19,7 +19,6 @@ import { openCategorySheet } from "./catsheet.js";
 import { openGroupHistory } from "./cathistory.js";
 import { firstStepsCard } from "./firststeps.js";
 import { monthCard } from "./monthcard.js";
-import { actionFab } from "../../actionMenu.js";
 import { openSearch } from "../../search/screen.js";
 import { applyBudgetLookOnce, spendFill } from "../../budgetlook.js";
 
@@ -46,7 +45,7 @@ export function renderBudget(root, ctx) {
   const totalActivity = Object.values(snap.activity).reduce((s, v) => s + Number(v), 0);
   const totalAvailable = (budget.categories || []).reduce((s, c) => s + Number(snap.available[c.id] || 0), 0);
 
-  // Touch: a + button (js/actionMenu.js). Mouse: a row of buttons under the header.
+  // Touch: the bar's + button (js/app/addbutton.js). Mouse: a row of buttons under the header.
   const actions = [];
   if (!ro) {
     actions.push(
@@ -61,9 +60,8 @@ export function renderBudget(root, ctx) {
   if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
   actions.push({ icon: "🔍", label: "Search", run: () => openSearch(ctx), sync: true });
   actions.sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
-  ctx.ui.budgetActions = actions;
+  ctx.ui.budgetActions = reorder ? [] : actions.map((x) => ({ ...x, label: BAR[x.label] || x.label }));
   const actBar = hoverUi() && !reorder && actions.length ? budgetActionBar(actions) : null;
-  const fab = !hoverUi() && !reorder && actions.length ? actionFab({ side: actionSide(ctx), getItems: () => (ctx.ui.budgetActions || []).map((x) => ({ ...x, label: BAR[x.label] || x.label })) }) : null;
 
   // Goals short this month: tap to fund them from Ready to Assign or other categories; × hides it for this month.
   if (!ctx.ui.goalBannerLoaded) {
@@ -188,8 +186,7 @@ export function renderBudget(root, ctx) {
   }
 
   const actNet = round2(-totalActivity);
-  // The + button rides on the totals bar, so it always sits just above it and never covers it.
-  const totals = h("div", { class: "bud-totals" }, fab,
+  const totals = h("div", { class: "bud-totals" },
     // Same grid as the rows, so each total sits under its own column and needs no label.
     h("div", { class: `${budgetGridClass()} bud-totals-row` },
       h("span", { class: "bud-tot-n bud-tot-label", text: "Total" }),
@@ -199,7 +196,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), monthCard(ctx), cols, groups, archivedBox, fab ? h("div", { class: "am-fab-room" }) : null, totals, reorderDone));
+  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, banner, firstStepsCard(ctx), monthCard(ctx), cols, groups, archivedBox, totals, reorderDone));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;

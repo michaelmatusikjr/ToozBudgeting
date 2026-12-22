@@ -1,4 +1,4 @@
-/* Styles 7 of 7 (load in order): theme pickers, undo swipe, What’s new, Budget + button, settings rows, art, mouse row actions. */
+/* Styles 7 of 7 (load in order): theme pickers, undo swipe, What’s new, + button, settings rows, art, mouse row actions. */
 /* theme pickers for light/dark, night window */
 .theme-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; margin-top: 6px; }
 .theme-pair .field-label, .theme-night .field-label { text-transform: none; letter-spacing: 0; font-size: 12px; }
@@ -35,21 +35,18 @@
 .wn-ver li { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; line-height: 1.4; }
 .wn-ver li strong { color: var(--ink); }
 
-/* ---------- budget + button and its menu ---------- */
-.am-fab {
-  position: fixed; z-index: 28; width: 58px; height: 58px; border-radius: 50%; border: 0; padding: 0;
-  background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px rgba(0,0,0,.26); cursor: pointer;
+/* ---------- + button and its menu ---------- */
+.nav-add { flex: 1; display: grid; place-items: center; }
+.side .nav-add { flex: 0 0 auto; padding: 8px 0; }
+.am-add {
+  width: 54px; height: 54px; border-radius: 50%; border: 0; padding: 0;
+  background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 12px rgba(0,0,0,.22); cursor: pointer;
   display: grid; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-  bottom: calc(var(--tabs-h, calc(var(--tabh, 64px) + env(safe-area-inset-bottom))) + 54px);
   transition: transform .2s var(--pop-ease), opacity .12s;
 }
-.am-fab.side-right { right: 16px; }
-.am-fab.side-left { left: 16px; }
-.am-fab:active { transform: scale(.92); }
-.am-fab.open { opacity: 0; }
+.am-add:active { transform: scale(.92); }
+.am-add.open { opacity: 0; }
 .am-plus { font-size: 30px; line-height: 1; font-weight: 400; display: block; transition: transform .32s var(--pop-ease); }
-.bud-totals > .am-fab { position: absolute; bottom: calc(100% + 10px); }
-.am-fab-room { height: 78px; } /* the + button's own space at the end of the list, so it covers no row */
 /* The view's bottom padding equals the tab bar, so the sticky totals rests on it at the end with no gap. */
 .view:has(> .bud-view) { padding-bottom: var(--tabs-h, calc(var(--tabh) + env(safe-area-inset-bottom))); }
 @media (min-width: 960px) { .view:has(> .bud-view) { padding-bottom: 0; } }
@@ -61,21 +58,17 @@
 .am-wrap.closing .am-shut .am-plus { animation: am-unturn .2s ease-in both; }
 @keyframes am-turn { to { transform: rotate(135deg); } }
 @keyframes am-unturn { from { transform: rotate(135deg); } }
-.am-stack { position: absolute; display: flex; flex-direction: column-reverse; gap: 8px; }
-.am-stack.side-right { align-items: flex-end; }
-.am-stack.side-left { align-items: flex-start; }
+.am-stack { position: absolute; display: flex; flex-direction: column-reverse; gap: 8px; align-items: center; }
 .am-item {
   display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 8px; border-radius: 24px;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700;
   white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.16); cursor: pointer; transition: background-color .12s, color .12s;
 }
-.am-stack.side-right .am-item { flex-direction: row-reverse; padding: 0 8px 0 16px; transform-origin: right center; }
-.am-stack.side-left .am-item { transform-origin: left center; }
 .am-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-2); font-size: 16px; line-height: 1; }
 .am-item.tone-accent .am-ico { background: var(--accent); color: var(--accent-ink); }
 .am-item.hot { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .am-item.hot .am-ico { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); color: var(--accent-ink); }
-@media (prefers-reduced-motion: reduce) { .am-fab, .am-plus { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .am-add, .am-plus { transition: none; } }
 .undo-pull { max-width: 86vw; }
 .undo-pull-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .card.person.tappable { cursor: pointer; }

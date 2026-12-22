@@ -23,3 +23,6 @@ Mick asked for the same pop everywhere things appear. `js/ui/motion.js` does it 
 
 ## 1.27.1 (Dec 14): the bottom of the Budget page
 Mick's iPhone showed the totals floating ~40 px above the tab bar (`.view` bottom padding is `--tabh` + 24 px, more than the real tab bar) with the + button over the Available total. Now `.view:has(> .bud-view)` pads exactly `--tabs-h` (0 on desktop), the + button lives inside `.bud-totals` (absolute, 10 px above it), and `.am-fab-room` is 78 px so the last row ends above the button. Smoke step 50 scrolls to the end and checks all three.
+
+## Dec 22 (app 1.68.0): + in the bottom bar
+Mickey moved it to the middle of the tab bar (side nav on wide touch screens) so it covers nothing. On Budget it opens the menu; elsewhere it opens a new transaction. The corner setting is gone. Code: `js/app/addbutton.js`.

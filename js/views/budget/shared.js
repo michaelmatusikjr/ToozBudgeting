@@ -1,7 +1,5 @@
 // Budget screen helpers: goal text, activity colors, note peek, Add Group and the row reorder drag.
 import { h, openSheet, field, textInput, isTouchUi, btnRow } from "../../ui.js";
-import { deviceGet } from "../../store.js";
-import { DEFAULT_SIDE } from "../../actionMenu.js";
 import { fmt, fmtSigned } from "../../util.js";
 import { getGoalMetrics } from "../../calc.js";
 import { goalFor } from "../../goalhistory.js";
@@ -58,17 +56,6 @@ export function totalGoalNeeded(cats, snap, month) {
     if (m.type === "date") return s + Math.max(0, m.monthlyNeeded - Number(snap.budgeted[cat.id] || 0));
     return s;
   }, 0);
-}
-
-/** The + button's corner (Settings › This device). Loaded once; a saved corner re-renders the page. */
-export function actionSide(ctx) {
-  if (!ctx.ui.actionSideLoaded) {
-    ctx.ui.actionSideLoaded = true;
-    deviceGet("actionSide").then((v) => {
-      if ((v === "left" || v === "right") && v !== DEFAULT_SIDE) { ctx.ui.actionSide = v; ctx.render(); }
-    });
-  }
-  return ctx.ui.actionSide || DEFAULT_SIDE;
 }
 
 export const ROLLOVER_OPTS = [

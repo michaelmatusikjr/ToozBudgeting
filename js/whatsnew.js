@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.68.0",
+    slides: [{ title: "+ is in the bottom bar", body: "It sits in the middle and no longer covers anything. On Budget it opens the same menu; on other screens it adds a transaction." }],
+  },
+  {
     version: "1.67.2",
     slides: [{ title: "No more guessed categories", body: "A bank purchase from a payee with no default or suggested category now comes in with no category." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.61.0",
     slides: [{ title: "See what changed", body: "After a change, a pill shows the category and its Available counting to the new amount. New entries stay in date order; only bank pending charges sit apart." }],
-  },
-  {
-    version: "1.60.0",
-    slides: [{ title: "Safer deletes", body: "Every delete now offers Undo, and a bank import can no longer be swiped away with Undo." }],
   },
 ];
 

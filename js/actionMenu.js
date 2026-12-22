@@ -1,7 +1,6 @@
-/** The Budget page's + button and its menu: tap it and the actions pop out above it; or press, slide onto one and let go. */
+/** The + button in the bottom bar and its menu: tap it and the actions pop out above it; or press, slide onto one and let go. */
 import { h, artLabel } from "./ui.js";
 
-export const DEFAULT_SIDE = "right";
 const SLIDE = 12; // px before a press counts as press-and-slide
 
 let current = null;
@@ -10,7 +9,7 @@ export function closeActionMenu() { current?.close(); }
 export const actionMenuOpen = () => !!current;
 
 /** items: [{ icon, label, run, tone }], nearest the button first. */
-export function openActionMenu({ side = DEFAULT_SIDE, items, from }) {
+export function openActionMenu({ items, from }) {
   current?.close(true);
   if (!items?.length || !from?.isConnected) return null;
   const r = from.getBoundingClientRect();
@@ -21,16 +20,17 @@ export function openActionMenu({ side = DEFAULT_SIDE, items, from }) {
     style: `--pop-i:${i}`,
     onclick: (e) => { e.stopPropagation(); run(i); },
   }, h("span", { class: "am-ico", "aria-hidden": "true" }, ...artLabel(it.icon || "").filter((x) => x !== "")), h("span", { class: "am-label", text: it.label })));
-  const stack = h("div", { class: `am-stack side-${side}`, role: "menu", "aria-label": "Budget actions" }, ...cells);
-  const edge = side === "left" ? r.left : window.innerWidth - r.right;
-  stack.style.cssText = `bottom:${window.innerHeight - r.top + 14}px;${side}:${edge + 2}px`;
+  const stack = h("div", { class: "am-stack", role: "menu", "aria-label": "Budget actions" }, ...cells);
+  stack.style.bottom = `${window.innerHeight - r.top + 14}px`;
   const shut = h("button", {
-    type: "button", class: "am-fab am-shut", "aria-label": "Close menu",
+    type: "button", class: "am-add am-shut", "aria-label": "Close menu",
     style: `left:${r.left}px;top:${r.top}px`, onclick: () => close(),
   }, h("span", { class: "am-plus", "aria-hidden": "true", text: "＋" }));
   const scrim = h("div", { class: "am-scrim", onclick: () => close() });
   const wrap = h("div", { class: "am-wrap" }, scrim, stack, shut);
   document.body.append(wrap);
+  const half = stack.offsetWidth / 2;
+  stack.style.left = `${Math.max(12, Math.min(r.left + r.width / 2 - half, window.innerWidth - half * 2 - 12))}px`;
   const onKey = (e) => { if (e.key === "Escape") close(); };
   window.addEventListener("keydown", onKey);
 
@@ -72,12 +72,12 @@ export function openActionMenu({ side = DEFAULT_SIDE, items, from }) {
   return current;
 }
 
-export function actionFab({ side = DEFAULT_SIDE, getItems }) {
+export function actionFab({ getItems }) {
   let press = null;
   const fab = h("button", {
-    type: "button", class: `am-fab side-${side}`, "aria-label": "Budget actions", "aria-haspopup": "menu",
+    type: "button", class: "am-add", "aria-label": "Add",
   }, h("span", { class: "am-plus", "aria-hidden": "true", text: "＋" }));
-  const open = () => openActionMenu({ side, items: getItems(), from: fab });
+  const open = () => openActionMenu({ items: getItems(), from: fab });
   fab.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     press = { x: e.clientX, y: e.clientY, slid: false };
@@ -85,7 +85,7 @@ export function actionFab({ side = DEFAULT_SIDE, getItems }) {
   });
   fab.addEventListener("pointermove", (e) => {
     if (!press) return;
-    if (!press.slid && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLIDE) {
+    if (!press.slid && fab.dataset.menu && Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLIDE) {
       press.slid = true;
       if (!current) open();
     }

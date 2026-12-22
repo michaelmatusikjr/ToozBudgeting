@@ -1,11 +1,12 @@
 // App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
+import { addButton } from "./app/addbutton.js";
 import { noteChange } from "./changepill.js";
 import { bindUndoSwipe } from "./app/undoswipe.js";
 import { backButton } from "./app/backnav.js";
 import { installUnlock } from "./app/unlock.js";
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, monthLabel, monthLabelShort } from "./util.js";
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
-import { h, art, clear, toast, closeAllModals, btn } from "./ui.js";
+import { h, art, clear, toast, closeAllModals, btn, hoverUi } from "./ui.js";
 import { renderIdentity, renderWizard, renderLoading, renderPicker } from "./views/gate.js";
 import { pickerStep, skipPicker, pickerKey } from "./pickbudget.js";
 import { renderBudget, openHistory } from "./views/budget.js";
@@ -382,9 +383,12 @@ async function paintInner() {
     h("button", { class: "ico-btn", type: "button", "aria-label": "Redo", title: ctx.undoLabel(true) ? `Redo: ${ctx.undoLabel(true)}` : "Redo", disabled: !redoStack.length, onclick: () => ctx.redo() }, art("redo")),
   );
   side.append(h("div", { class: "side-brand", text: "Tooz" }));
+  // Touch only; a mouse has the Budget button row and the N key.
+  const addBtn = () => h("div", { class: "nav-add" }, addButton(ctx));
   for (const [id, emoji, label] of items) {
     const mk = () => (id === "settings" ? bindHideToggle(navBtn(id, emoji, label)) : id === "budget" ? bindBudgetSwitch(navBtn(id, emoji, label), ctx) : navBtn(id, emoji, label));
     side.append(mk()); tabs.append(mk());
+    if (id === "accounts" && !hoverUi()) { side.append(addBtn()); tabs.append(addBtn()); }
   }
   side.append(undoRedo());
   bindUndoSwipe(tabs, ctx);

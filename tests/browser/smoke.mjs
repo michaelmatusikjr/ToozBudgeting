@@ -557,7 +557,7 @@ await step("34-sign-out-from-settings", async () => {
   if (await page.getByText("Couldn’t open").count()) throw new Error("signing out from Settings showed the error screen");
 });
 
-// Phone with touch: the Budget page's + button and its pop-out menu.
+// Phone with touch: the bottom bar's + button and its pop-out menu.
 const tp = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 tp.on("pageerror", (e) => errors.push(`page error (touch): ${e.message}`));
 await tp.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
@@ -572,29 +572,21 @@ await tStep("50-touch-budget-fab", async () => {
   await tp.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(sample)) });
   await tp.waitForTimeout(1500);
   await tp.evaluate(() => { location.hash = "#budget"; });
-  await tp.locator(".am-fab").waitFor({ timeout: 4000 });
+  await tp.locator(".tabs .am-add").waitFor({ timeout: 4000 });
   const m = await tp.evaluate(() => {
-    const f = document.querySelector(".am-fab").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect();
-    const tot = document.querySelector(".bud-totals")?.getBoundingClientRect();
-    return { above: f.bottom <= t.top, clearTotals: !tot || f.bottom <= tot.top || f.top >= tot.bottom, right: Math.round(innerWidth - f.right), bar: !!document.querySelector(".bud-actbar") };
+    const f = document.querySelector(".tabs .am-add").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect();
+    return { inBar: f.top >= t.top && f.bottom <= t.bottom, off: Math.round(f.left + f.width / 2 - innerWidth / 2), bar: !!document.querySelector(".bud-actbar") };
   });
-  console.log(`::notice::touch budget: + button ${m.right}px from the right edge, above the tab bar ${m.above}, clear of the totals bar ${m.clearTotals}`);
-  if (!m.above) throw new Error("the + button covers the tab bar");
+  console.log(`::notice::touch budget: + button in the tab bar ${m.inBar}, ${m.off}px from its middle`);
+  if (!m.inBar || Math.abs(m.off) > 2) throw new Error("the + button isn't in the middle of the tab bar");
   if (m.bar) throw new Error("the desktop button row shows on a touch phone");
   await tp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await tp.waitForTimeout(400);
-  const end = await tp.evaluate(() => {
-    const r = (sel) => [...document.querySelectorAll(sel)].pop()?.getBoundingClientRect();
-    const f = r(".am-fab"), t = r(".tabs"), tot = r(".bud-totals"), row = r(".bud-cat");
-    return { gap: Math.round(t.top - tot.bottom), overTotals: f.bottom > tot.top, overRow: !!row && row.bottom > f.top && row.right > f.left };
-  });
-  console.log(`::notice::touch budget, scrolled to the end: totals ${end.gap}px above the tab bar`);
-  if (Math.abs(end.gap) > 1) throw new Error(`at the end of the budget the totals bar floats ${end.gap}px above the tab bar`);
-  if (end.overTotals) throw new Error("the + button covers the totals bar");
-  if (end.overRow) throw new Error("at the end of the budget the + button covers the last row");
+  const gap = await tp.evaluate(() => Math.round(document.querySelector(".tabs").getBoundingClientRect().top - document.querySelector(".bud-totals").getBoundingClientRect().bottom));
+  if (Math.abs(gap) > 1) throw new Error(`at the end of the budget the totals bar floats ${gap}px above the tab bar`);
 });
 await tStep("51-touch-fab-open", async () => {
-  await tp.locator(".am-fab").first().tap();
+  await tp.locator(".tabs .am-add").first().tap();
   await tp.waitForTimeout(600);
   const m = await tp.evaluate(() => [...document.querySelectorAll(".am-stack .am-item")].map((b) => {
     const r = b.getBoundingClientRect();
@@ -611,6 +603,16 @@ await tStep("52-touch-fab-action", async () => {
   await tp.waitForTimeout(500);
   if (await tp.locator(".am-wrap").count()) throw new Error("the + menu stayed open after picking an action");
   if (!(await tp.locator(".sheet").count())) throw new Error("Category from the + menu didn't open its sheet");
+});
+await tStep("53-touch-add-elsewhere", async () => {
+  await tp.keyboard.press("Escape");
+  await tp.waitForTimeout(500);
+  await tp.locator(".tabs .nav-btn", { hasText: "Accounts" }).tap();
+  await tp.waitForTimeout(500);
+  await tp.locator(".tabs .am-add").tap();
+  await tp.waitForTimeout(600);
+  if (await tp.locator(".am-wrap").count()) throw new Error("+ away from Budget opened the menu");
+  if (!(await tp.locator(".sheet").count())) throw new Error("+ away from Budget didn't open a new transaction");
 });
 await tp.close();
 
