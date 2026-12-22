@@ -37,7 +37,7 @@ export const FIXED_CATEGORY = "Transfers and matched card payments keep their ca
 const noteAttrs = (n) => (n == null ? {} : { "data-note": fmt(n), "data-note-class": n < -0.005 ? "neg" : "" });
 
 export function categorySelect(budget, accountId, includeRta, available = {}) {
-  const sel = h("select", { class: "input" });
+  const sel = h("select", { class: "input", "data-no-keyboard": true });
   sel.append(h("option", { value: "", text: "No category" }));
   if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign", ...noteAttrs(available[RTA]) }));
   const card = (budget.creditCards || []).some((c) => c.id === accountId);

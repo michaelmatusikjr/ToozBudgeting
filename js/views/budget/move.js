@@ -27,8 +27,8 @@ export function openMove(ctx, fromId, toId) {
     body: (host) => {
       const paint = () => {
         const fromAvail = from === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[from] || 0);
-        const fromSel = h("select", { class: "input" });
-        const toSel = h("select", { class: "input" });
+        const fromSel = h("select", { class: "input", "data-no-keyboard": true });
+        const toSel = h("select", { class: "input", "data-no-keyboard": true });
         const note = (n) => ({ "data-note": fmt(n), "data-note-class": n < -0.005 ? "neg" : "" });
         fromSel.append(h("option", { value: "rta", text: `Ready to Assign (${fmt(Math.max(0, snap.free))})`, "data-label": "Ready to Assign", ...note(snap.free) }));
         toSel.append(h("option", { value: "", text: "Select destination..." }), h("option", { value: "rta", text: "Ready to Assign", ...note(snap.free) }));

@@ -9,8 +9,8 @@ export function openTxFilters(ctx) {
     title: "Filters",
     body: (host) => {
       const setF = (patch) => { ctx.ui.txFilter = { ...ctx.ui.txFilter, ...patch }; ctx.render(); paint(); };
-      const select = (value, options, onChange) => {
-        const el = h("select", { class: "input", onchange: (e) => onChange(e.target.value) });
+      const select = (value, options, onChange, attrs) => {
+        const el = h("select", { class: "input", ...attrs, onchange: (e) => onChange(e.target.value) });
         for (const o of options) {
           if (o.group) {
             const og = h("optgroup", { label: o.group });
@@ -44,7 +44,7 @@ export function openTxFilters(ctx) {
             { group: "Accounts", items: (budget.accounts || []).filter((a) => !a.archived) },
             { group: "Credit cards", items: (budget.creditCards || []).filter((a) => !a.archived) }], (v) => setF({ accountId: v }))),
           field("Category", select(f.categoryId, [{ value: "", label: "All categories" }, { value: UNCONFIRMED_FILTER, label: "Needs a category" }, ...groups],
-            (v) => setF({ categoryId: v, categoryIds: null, categoryLabel: "" }))),
+            (v) => setF({ categoryId: v, categoryIds: null, categoryLabel: "" }), { "data-no-keyboard": true })),
           searchableSel({ label: "Payee", value: f.payee || "", placeholder: "Search payees...",
             options: [{ value: "", label: "All payees" }, ...payeeNames(budget).sort((a, b) => a.localeCompare(b)).map((n) => ({ value: n, label: n }))],
             onChange: (v) => setF({ payee: v }) }),

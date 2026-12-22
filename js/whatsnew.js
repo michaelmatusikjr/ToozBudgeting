@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "1.69.1",
+    version: "1.69.2",
     slides: [{ title: "Tidier bubble", body: "It fits long category names, stays twice as long and swipes away. New bank transactions don't raise it; approving one does." }],
+  },
+  {
+    version: "1.69.1",
+    slides: [{ title: "Category lists without the keyboard", body: "Every category list now opens without the keyboard. Tap Search when you want to type." }],
   },
   {
     version: "1.69.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.66.0",
     slides: [{ title: "Account pages", body: "Tap an account to see its balance, Reconcile and Transfer, with its transactions below." }],
-  },
-  {
-    version: "1.65.0",
-    slides: [{ title: "Category page with tabs", body: "Tap a category to see what's left first, then tabs for this month's activity, history and settings." }],
   },
 ];
 

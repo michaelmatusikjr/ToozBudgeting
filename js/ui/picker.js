@@ -128,6 +128,7 @@ export function openSelect(sel) {
     options: selectOptions(sel),
     value: sel.value,
     returnFocus: sel,
+    noKeyboard: sel.hasAttribute("data-no-keyboard"),
     onPick: (v) => {
       sel.value = v;
       sel.dispatchEvent(new Event("input", { bubbles: true }));
