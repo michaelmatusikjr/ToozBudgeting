@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.70.1",
+    slides: [{ title: "Save stays in reach", body: "In category settings, Cancel and Save now stay at the bottom of the screen while you scroll." }],
+  },
+  {
     version: "1.70.0",
     slides: [{ title: "A new Move money", body: "The money you are moving from stays at the top. Tick one or more categories below it, then slide or type how much each gets." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.67.2",
     slides: [{ title: "No more guessed categories", body: "A bank purchase from a payee with no default or suggested category now comes in with no category." }],
-  },
-  {
-    version: "1.67.1",
-    slides: [{ title: "Keypad and location", body: "A sheet now sits above the keypad. A new transaction has \"Don't use location\" for purchases you type away from the store." }],
   },
 ];
 

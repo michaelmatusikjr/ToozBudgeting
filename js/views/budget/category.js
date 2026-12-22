@@ -135,7 +135,7 @@ export function categoryForm(ctx, cat, host, close) {
       ta.addEventListener("input", () => { note = ta.value; });
       kids.push(field("Note", ta));
     }
-    kids.push(btnRow(
+    const actions = btnRow(
       { label: "Cancel", kind: "ghost", onClick: () => close() },
       { label: "Save", onClick: () => {
         const titled = toTitleCase(name.trim());
@@ -161,7 +161,10 @@ export function categoryForm(ctx, cat, host, close) {
         ctx.updateBudget((b) => setCategory(b, { ...withGoal, name: titled, groupId, note, goalChanges, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0 }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
         close();
       }},
-    ));
+    );
+    // Pinned while the sheet scrolls, although "Remove or reset" follows it.
+    actions.classList.add("pin-actions");
+    kids.push(actions);
     const foot = h("div", { class: "cat-foot" });
     foot.append(h("div", { class: "set-sec-h", text: "Remove or reset" }));
     foot.append(btn(cat.archived ? "↩ Restore category" : "🗂 Archive category", { kind: "ghost", block: true, onClick: () => { ctx.updateBudget((b) => archiveCategory(b, cat.id, month)); close(); } }));

@@ -41,3 +41,4 @@ Workflows: first run, adding a transaction, Auto-Assign with nothing to do, fini
 Bigger ideas: Ready to Assign that counts down and celebrates $0, month in review, days of buffer, payee icons, spending calendar, motion between screens.
 - **1.69.1 (Dec 22).** Mickey: no category dropdown brings up the keyboard by itself on the phone (computers still focus Search). A native category `<select>` needs `data-no-keyboard`; `searchableSel` takes `noKeyboard: true`. Account and payee lists are unchanged.
 - **1.69.3 (Dec 22).** Category settings no longer focuses the name on touch (`openSheet({ noKeyboard })`). It happened because a sheet with its own Cancel drops the corner close button, so focus fell to the first field.
+- **1.70.1 (Dec 22).** Category settings pins Cancel and Save (`.btn-row.pin-actions`); the sticky rule for a last-child row missed it because Remove or reset follows.

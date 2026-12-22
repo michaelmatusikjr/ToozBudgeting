@@ -14,7 +14,7 @@
 
 .sheet-body { scrollbar-width: none; }
 .sheet-body::-webkit-scrollbar { display: none; }
-.sheet-body .btn-row:last-child { position: sticky; bottom: 0; z-index: 3; background: var(--surface); padding: 10px 0 2px; margin-top: 10px; box-shadow: 0 -8px 8px -8px rgba(0,0,0,.18); }
+.sheet-body .btn-row:last-child, .sheet-body .btn-row.pin-actions { position: sticky; bottom: 0; z-index: 3; background: var(--surface); padding: 10px 0 2px; margin-top: 10px; box-shadow: 0 -8px 8px -8px rgba(0,0,0,.18); }
 
 .tx-list.by-day > .tx { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "payee amt" "bot bot" "det det"; }
 .tx-list.by-day > .tx > .tx-date { display: none; }
