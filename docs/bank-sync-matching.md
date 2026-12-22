@@ -40,3 +40,6 @@ When a card-payment half's other account can't be resolved (bank side: no card f
 
 ## Dec 21 (later): Waiting for match (app 1.58.9)
 `mustHold` now holds every unmatched bank card-payment half, even when both accounts are known, so bank sync no longer creates placeholders. Counterpart = an equal and opposite half in this pull (`opts.peers`) or an unlinked typed-in side. `stats.holdList` feeds `ctx.ui.holdPay` (also saved in device `bankState.holdPay`); `js/views/transactions/waitmatch.js` shows it above Not cleared yet, and picking the other account re-runs the half through `applyBankBatch` with `opts.pairWith`. Placeholders still exist for hand-picked ones and old data.
+
+## Dec 22 (app 1.67.2): no guessed categories
+Mickey: a bank charge whose payee has no default or suggested category comes in with none. Plaid category hints (which filed most shops under Furniture/household) were removed. Charges imported before keep their suggestion.

@@ -68,7 +68,6 @@ export function linkTarget(budget, plaidAccountId) {
 
 export const findBankTx = (budget, plaidId) => (budget.transactions || []).find((t) => t.bankId === plaidId);
 
-/** Plaid names often arrive in capitals. Make them read like the rest of the payee list. */
 export function payeeFromPlaid(t) {
   let s = String(t.merchant_name || t.name || "").replace(/\s+/g, " ").trim();
   if (!s) return "Bank Transaction";
@@ -86,48 +85,14 @@ export function looksLikeCardPayment(t) {
 const isTransferPfc = (t) => t.pfc?.primary === "TRANSFER_OUT" || t.pfc?.primary === "TRANSFER_IN";
 const NOT_SPENDING = new Set(["INCOME", "TRANSFER_IN", "TRANSFER_OUT", "LOAN_PAYMENTS"]);
 
-/** Rough Plaid category to budget category name hints. Only ever a suggestion to confirm. */
-const PFC_HINTS = [
-  [/^FOOD_AND_DRINK_GROCERIES/, /grocer/i],
-  [/^FOOD_AND_DRINK_(COFFEE|FAST_FOOD|RESTAURANT|OTHER)/, /dining|restaurant|eating out|food out|take ?out|fast food|coffee/i],
-  [/^TRANSPORTATION_GAS/, /\bgas\b|fuel/i],
-  [/^RENT_AND_UTILITIES_GAS_AND_ELECTRICITY/, /electric|power|utilit/i],
-  [/^RENT_AND_UTILITIES_WATER/, /water|utilit/i],
-  [/^RENT_AND_UTILITIES_INTERNET_AND_CABLE/, /internet|cable|wifi/i],
-  [/^RENT_AND_UTILITIES_TELEPHONE/, /phone|cell|mobile/i],
-  [/^RENT_AND_UTILITIES_RENT/, /\brent\b/i],
-  [/^LOAN_PAYMENTS_MORTGAGE_PAYMENT/, /mortgage/i],
-  [/^LOAN_PAYMENTS_CAR_PAYMENT/, /car payment|auto loan|car loan|vehicle/i],
-  [/^GENERAL_SERVICES_INSURANCE/, /insurance/i],
-  [/^MEDICAL/, /medical|health|doctor|pharmac/i],
-  [/^PERSONAL_CARE/, /personal care|hair|beauty/i],
-  [/^ENTERTAINMENT/, /entertain|fun|streaming|subscriptions?/i],
-  [/^TRAVEL/, /travel|vacation/i],
-  [/^GENERAL_MERCHANDISE/, /shopping|household|stuff/i],
-  [/^HOME_IMPROVEMENT/, /home (maint|improv|repair)|household/i],
-];
-
-export function pfcCategory(budget, pfc) {
-  const code = pfc?.detailed || pfc?.primary || "";
-  if (!code) return "";
-  const cats = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId);
-  for (const [codeRe, nameRe] of PFC_HINTS) {
-    if (!codeRe.test(code)) continue;
-    const hit = cats.find((c) => nameRe.test(c.name));
-    if (hit) return hit.id;
-  }
-  return "";
-}
-
-/** A remembered payee category wins. Anything guessed is left unconfirmed so it shows for review. */
-export function suggestCategory(budget, named, t) {
+/** Never guessed from Plaid's category (Mickey, Dec 22). */
+export function suggestCategory(budget, named) {
   const shown = displayName(budget, named);
   const def = payeeDefaultCategory(budget, shown) || payeeDefaultCategory(budget, named);
   if (def) return { categoryId: def, confirmed: true };
   const sug = payeeSuggestedCategory(budget, shown) || payeeSuggestedCategory(budget, named);
   if (sug) return { categoryId: sug, confirmed: false };
-  const byPfc = pfcCategory(budget, t.pfc);
-  return { categoryId: byPfc, confirmed: false };
+  return { categoryId: "", confirmed: false };
 }
 
 /** +1 when an app transaction moved money the way a positive Plaid amount does. */
@@ -209,7 +174,6 @@ function hasCardSide(budget, t, batchCardSide) {
     && x.paymentLinkStatus !== "linked" && Math.abs(Math.abs(x.amount) - amt) < 0.005 && near(x.date));
 }
 
-/** Find which card a bank-side payment went to. */
 function resolveCard(budget, t, batchCardSide) {
   const amt = Math.abs(t.amount);
   const near = (d) => dateDiffDays(d, t.date) <= 5;
@@ -268,13 +232,13 @@ export function formFor(budget, target, t, batchCardSide = [], batchBankSide = [
   const base = { id: bankTxId(t.transaction_id, budget.id), date: t.date, payee: named, amount, accountId: target.id, cleared: !t.pending };
   if (target.card) {
     if (t.amount > 0) {
-      const s = suggestCategory(budget, named, t);
+      const s = suggestCategory(budget, named);
       return { ...base, type: "expense", categoryId: s.categoryId, categoryConfirmed: s.confirmed };
     }
     if (looksLikeCardPayment(t) || t.pfc?.primary === "TRANSFER_IN") {
       return { ...base, categoryId: makePayFrom(pairWith || resolvePayFrom(budget, target.id, t, batchBankSide)) };
     }
-    const s = suggestCategory(budget, named, t);
+    const s = suggestCategory(budget, named);
     return { ...base, type: "expense", isRefund: true, categoryId: s.categoryId, categoryConfirmed: false };
   }
   if (t.amount > 0) {
@@ -283,17 +247,16 @@ export function formFor(budget, target, t, batchCardSide = [], batchBankSide = [
       const cat = cardId ? ccPayCat(budget, cardId) : null;
       if (cat) return { ...base, categoryId: cat.id };
     }
-    const s = suggestCategory(budget, named, t);
+    const s = suggestCategory(budget, named);
     return { ...base, type: "expense", categoryId: s.categoryId, categoryConfirmed: s.confirmed };
   }
   if (t.pfc && !NOT_SPENDING.has(t.pfc.primary)) {
-    const s = suggestCategory(budget, named, t);
+    const s = suggestCategory(budget, named);
     return { ...base, type: "expense", isRefund: true, categoryId: s.categoryId, categoryConfirmed: false };
   }
   return { ...base, type: "income", categoryId: RTA };
 }
 
-/** Amount for an existing app transaction after the bank changed it. */
 function amountFor(tx, t) {
   if (tx.type === "expense") return round2(t.amount);
   return round2(Math.abs(t.amount));
@@ -327,7 +290,6 @@ export function applyBankBatch(budget, batch, opts = {}) {
   let b = rememberBankAccounts(budget, batch.itemId, batch.institution, batch.accounts);
   const claimed = new Set();
 
-  // The date a purchase happened (authorized), not the later date the bank posted it.
   const occurred = (t) => (t.authorized_date && t.authorized_date < t.date ? { ...t, date: t.authorized_date } : t);
   const added = (batch.added || []).map(occurred);
   const modified = [];
@@ -337,7 +299,6 @@ export function applyBankBatch(budget, batch, opts = {}) {
   }
   added.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
 
-  // Decide what each added transaction is allowed to become before creating anything.
   const ready = [];
   for (const t of added) {
     const target = linkTarget(b, t.account_id);
@@ -509,7 +470,6 @@ function transferPartner(budget, accountId, t) {
     && Math.abs(Math.abs(x.amount) - amt) < 0.005 && dateDiffDays(x.date, t.date) <= 3 && !isLocked(budget, x)) || null;
 }
 
-/** Add up stats from several batches. */
 export function sumStats(list) {
   const out = emptyStats();
   for (const s of list) for (const k of Object.keys(out)) {

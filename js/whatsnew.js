@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.67.2",
+    slides: [{ title: "No more guessed categories", body: "A bank purchase from a payee with no default or suggested category now comes in with no category." }],
+  },
+  {
     version: "1.67.1",
     slides: [{ title: "Keypad and location", body: "A sheet now sits above the keypad. A new transaction has \"Don't use location\" for purchases you type away from the store." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.60.0",
     slides: [{ title: "Safer deletes", body: "Every delete now offers Undo, and a bank import can no longer be swiped away with Undo." }],
-  },
-  {
-    version: "1.59.6",
-    slides: [{ title: "Reconcile balance starts posted-only", body: "The actual balance field now starts at the posted total, without pending transactions, so the difference begins at zero." }],
   },
 ];
 

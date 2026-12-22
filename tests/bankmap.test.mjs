@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { freshBudgetShell, addAccount, addCreditCard, addCategory, addTransaction, reconcileAccount, normalizeBudget, setPayeeCategory } from "../js/mutate.js";
 import { accountBalances, inflowsOf } from "../js/calc.js";
 import {
-  applyBankBatch, setBankLink, bankSettings, bankTxId, findBankTx, payeeFromPlaid, BANK_CUTOVER_DEFAULT, setBankSettings, rememberBankAccounts, statsLine, sumStats, heldByAccount,
-} from "../js/bankmap.js";
+  applyBankBatch, setBankLink, bankSettings, bankTxId, findBankTx, payeeFromPlaid, BANK_CUTOVER_DEFAULT, setBankSettings, rememberBankAccounts, statsLine, sumStats, heldByAccount, suggestCategory } from "../js/bankmap.js";
 
 function fixture() {
   let b = normalizeBudget(freshBudgetShell("Test", "u1"));
@@ -91,8 +90,7 @@ test("card charges and card refunds", () => {
   const c1 = tx(r.budget, "c1");
   assert.equal(c1.type, "expense");
   assert.equal(c1.accountId, card);
-  assert.equal(c1.categoryId, cat("Dining Out"), "Plaid category suggests a matching budget category");
-  assert.equal(c1.categoryConfirmed, false, "a guess is marked for review");
+  assert.ok(!c1.categoryId, "nothing is guessed from Plaid's category");
   const c2 = tx(r.budget, "c2");
   assert.equal(c2.amount, -15);
   assert.equal(accountBalances(r.budget)[card], 45, "card owes 60 - 15");
@@ -323,4 +321,11 @@ test("a bank-side payment waits even when the card is known, and a hand-picked c
   r = applyBankBatch(b, batch({ added: [bankHalf] }), { today: "2026-11-30", pairWith: { bp7: card } });
   assert.equal(findBankTx(r.budget, "bp7").accountId, chk);
   assert.equal(findBankTx(r.budget, "bp7").type, "payment");
+});
+
+test("a payee with no default or suggested category comes in with none, even if a category name fits Plaid's", () => {
+  const b = { categories: [{ id: "h", name: "Furniture/household" }, { id: "g", name: "Groceries" }], payees: [] };
+  for (const pfc of ["GENERAL_MERCHANDISE", "FOOD_AND_DRINK_GROCERIES"]) {
+    assert.deepEqual(suggestCategory(b, "New Place", { pfc: { primary: pfc, detailed: pfc } }), { categoryId: "", confirmed: false });
+  }
 });
