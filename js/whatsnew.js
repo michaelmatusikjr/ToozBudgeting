@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.68.1",
+    slides: [{ title: "No more bank balance alerts", body: "Banks report balances before transactions, so the alert is gone. Linked accounts get the 30-day reconcile reminder again." }],
+  },
+  {
     version: "1.68.0",
     slides: [{ title: "+ is in the bottom bar", body: "It sits in the middle and no longer covers anything. On Budget it opens the same menu; on other screens it adds a transaction." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.62.0",
     slides: [{ title: "Faster entry", body: "A new transaction opens straight to the keypad. Account, date and note are under More, and a suggested category you save counts as confirmed." }],
-  },
-  {
-    version: "1.61.0",
-    slides: [{ title: "See what changed", body: "After a change, a pill shows the category and its Available counting to the new amount. New entries stay in date order; only bank pending charges sit apart." }],
   },
 ];
 

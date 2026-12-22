@@ -4,7 +4,6 @@ import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util
 import { overspentMonths, staleReconcile, ccMismatches, moneyCheck, available } from "./calc.js";
 import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js";
 import { overrunCategories } from "./overrun.js";
-import { bankCheck } from "./bankcheck.js";
 import { wrongAccountPairs } from "./bankmerge.js";
 import { friendlyDate } from "./friendly.js";
 
@@ -217,18 +216,7 @@ export function collectReminders(budget, month) {
       url: `./#budget/${mk}`,
     });
   }
-  const bank = bankCheck(budget);
-  for (const m of bank.off) {
-    push({
-      id: `bankcheck:${m.id}:${Math.round((m.bank - m.app) * 100)}`, kind: "bankcheck", icon: "🏦", tag: m.card ? "Credit Card" : "Account",
-      title: `${m.name} doesn't match your bank`,
-      body: `The bank says ${fmt(m.bank)} and the app has ${fmt(m.app)}. Reconcile to find the difference.`,
-      action: { label: `Open ${m.name}`, color: "primary" },
-      url: `./#accounts/${m.id}`,
-    });
-  }
-  // A linked account is checked against its bank above, so it needs no calendar reminder.
-  for (const s of staleReconcile(budget).filter((x) => !bank.linked.has(x.id))) {
+  for (const s of staleReconcile(budget)) {
     const days = s.when ? daysSince(s.when) : null;
     push({
       id: `recon:${s.id}`, kind: "reconcile", icon: "📋", tag: s.isCard ? "Credit Card" : "Account",

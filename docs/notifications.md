@@ -33,3 +33,4 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 
 - 2026-12-21 (app 1.64.0, Worker 2.8.0): the bell is red only for "fix now" alerts; reconcile, payee-merge and overrun alerts show a grey dot under "When you have time". Accounts linked to a connected bank get no 30-day reconcile reminder; instead `js/bankcheck.js` compares the app with the bank's current balance (from `/bank/items`, refreshed on each sync) and alerts on a mismatch, allowing for pending and uncleared rows.
 - 2026-12-21 (Worker 2.8.1): each sync saves every account from `/accounts/get`. `/transactions/sync` lists only accounts with activity, so saving its list dropped quiet accounts' balances and their mismatch alert.
+- 2026-12-22 (app 1.68.1): Mickey removed the bank balance check. Banks report balances before transactions, so with regular spending it never matched. Linked accounts get the 30-day reconcile reminder again; `js/bankcheck.js` is gone.

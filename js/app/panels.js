@@ -107,7 +107,7 @@ function runAlertAction(ctx, n) {
     ctx.go("budget");
     return;
   }
-  if (n.kind === "reconcile" || n.kind === "bankcheck") {
+  if (n.kind === "reconcile") {
     const id = String(n.id || "").split(":")[1];
     ctx.ui.focusAccount = id;
     ctx.go("accounts");
@@ -119,7 +119,7 @@ function runAlertAction(ctx, n) {
   }
 }
 
-const ALERT_GROUP = { merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", reconcile: "Accounts", bankcheck: "Accounts" };
+const ALERT_GROUP = { merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", reconcile: "Accounts" };
 const LATER = "When you have time";
 const groupOf = (n) => (canWait(n) ? LATER : ALERT_GROUP[n.kind] || "Other");
 /** Alerts in the panel are grouped by what they are about, in the order the first of each appears. */

@@ -6,7 +6,6 @@
  * claims them, applies them to the shared budget, pushes the result, and acks. Transaction ids come from
  * Plaid (plaid-<id>), so applying the same batch twice never makes a duplicate.
  */
-import { bankCheck, noteBankState } from "./bankcheck.js";
 import { deviceGet, deviceSet } from "./store.js";
 import { applyBankBatch, rememberBankAccounts, sumStats, statsLine, heldByAccount } from "./bankmap.js";
 import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js";
@@ -31,13 +30,10 @@ export async function setBankConfig(patch) {
   changed();
 }
 export async function bankState() {
-  const s = (await deviceGet("bankState")) || {};
-  noteBankState(s);
-  return s;
+  return (await deviceGet("bankState")) || {};
 }
 async function saveBankState(patch) {
   const s = { ...(await bankState()), ...patch };
-  noteBankState(s);
   await deviceSet("bankState", s);
   changed();
   return s;
@@ -185,8 +181,6 @@ export async function bankOnOpen(ctx, { force = false } = {}) {
   await bankState();
   const access = await bankAccess();
   if (!access.signedIn || !navigator.onLine) return;
-  const offNow = () => (ctx.budget() ? bankCheck(ctx.budget()).off.map((m) => m.id).join() : "");
-  const was = offNow();
   if (access.canApply) {
     try {
       const res = await pullBank(ctx);
@@ -197,7 +191,6 @@ export async function bankOnOpen(ctx, { force = false } = {}) {
     }
   }
   try { await listItems(); } catch { /* shown in Settings */ }
-  if (offNow() !== was) ctx.render(); // the bell
 }
 
 /* ---------- Plaid Link ---------- */
