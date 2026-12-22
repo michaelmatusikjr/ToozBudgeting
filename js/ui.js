@@ -131,7 +131,7 @@ export function closeAllModals() {
   while (stack.length) dismiss(stack[stack.length - 1]);
 }
 
-export function openSheet({ title, body, onClose, closeLabel, blocking = false, noClose = false, cls = "" }) {
+export function openSheet({ title, body, onClose, closeLabel, blocking = false, noClose = false, cls = "", noKeyboard }) {
   document.body.classList.add("modal-open");
   // An editing sheet (closeLabel "Discard") gets one way out: its own Cancel, or ✕ when it has none.
   // Leaving after something was typed asks "Discard changes?" first.
@@ -182,7 +182,9 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   document.body.append(scrim);
   stack.push(scrim);
   if (!growFromTap(sheet)) popIn([sheet]);
-  (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, textarea"))?.focus?.();
+  // noKeyboard: on touch, the sheet itself takes focus so no text field raises the keyboard.
+  if (noKeyboard && isTouchUi()) { sheet.tabIndex = -1; sheet.focus({ preventScroll: true }); }
+  else (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, textarea"))?.focus?.();
   return { content, close: () => dismiss(scrim), blocking: !!blocking };
 }
 

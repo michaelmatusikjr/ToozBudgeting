@@ -8,6 +8,10 @@ const RELEASES = [
     slides: [{ title: "A new Move money", body: "The money you are moving from stays at the top. Tick one or more categories below it, then slide or type how much each gets." }],
   },
   {
+    version: "1.69.3",
+    slides: [{ title: "Category settings without the keyboard", body: "Category settings now opens without the keyboard. Tap a text field when you want to type." }],
+  },
+  {
     version: "1.69.2",
     slides: [{ title: "Tidier bubble", body: "It fits long category names, stays twice as long and swipes away. New bank transactions don't raise it; approving one does." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.67.1",
     slides: [{ title: "Keypad and location", body: "A sheet now sits above the keypad. A new transaction has \"Don't use location\" for purchases you type away from the store." }],
-  },
-  {
-    version: "1.67.0",
-    slides: [{ title: "A shorter app", body: "Insights is under the Budget month title, CSV import is in Settings, payee resets are under Advanced, and one Theme colors button replaces the theme cards." }],
   },
 ];
 
