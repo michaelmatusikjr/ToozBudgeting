@@ -2,7 +2,7 @@
 import { h, toast, btn } from "../ui.js";
 import { art } from "../art.js";
 import { openCover } from "../views/budget.js";
-import { openMissingSide, openDupes, openTxApproval } from "../views/transactions.js";
+import { openMissingSide, openDupes, openFixTransactions, openTxApproval } from "../views/transactions.js";
 import { openSuggestions } from "../views/payees.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { openWrongAccount } from "../views/transactions/wrongacct.js";
@@ -64,9 +64,7 @@ export function flushPendingBankSync() {
 
 function runAlertAction(ctx, n) {
   if (n.kind === "unconfirmed") {
-    const ids = (n.items || []).map((i) => i.txId).filter(Boolean);
-    if (ids.length === 1) openTxApproval(ctx, ids[0]);
-    else ctx.go("transactions", { attention: true });
+    openFixTransactions(ctx);
     return;
   }
   if (n.kind === "merge") {

@@ -258,6 +258,15 @@ await step("28-fix-confirm", async () => {
   if (after !== before - 1) throw new Error(`the check kept ${before - after} of ${before} suggestions, expected 1`);
 });
 await page.keyboard.press("Escape");
+await step("28b-fix-from-alert", async () => {
+  await page.evaluate(() => { location.hash = "#budget"; });
+  await page.waitForTimeout(400);
+  await page.locator(".hdr-bell").click();
+  await page.locator(".notif-row", { hasText: /needs? attention/ }).click({ timeout: 3000 });
+  await page.getByRole("button", { name: "Review transactions" }).click({ timeout: 3000 });
+  await page.locator(".sheet .tx-fix-row").first().waitFor({ timeout: 3000 });
+});
+await page.keyboard.press("Escape");
 
 await step("29-payees", async () => {
   await page.evaluate(() => { location.hash = "#payees"; });

@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.72.1",
+    slides: [{ title: "Fix categories from the alert", body: "Review transactions in Alerts now opens Fix transactions, where you can pick each missing category." }],
+  },
+  {
     version: "1.72.0",
     slides: [{ title: "Edit categories", body: "A new screen for moving categories and groups, and adding either one. Find it under + on the Budget, or hold a category. Cancel puts the order back." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.69.2",
     slides: [{ title: "Tidier bubble", body: "It fits long category names, stays twice as long and swipes away. New bank transactions don't raise it; approving one does." }],
-  },
-  {
-    version: "1.69.1",
-    slides: [{ title: "Category lists without the keyboard", body: "Every category list now opens without the keyboard. Tap Search when you want to type." }],
   },
 ];
 
