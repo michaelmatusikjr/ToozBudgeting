@@ -166,6 +166,8 @@ await step("13-reconcile-edit-and-delete-offline", async () => {
   await page.evaluate((id) => { location.hash = `#accounts/${id}`; }, recAccount.id);
   const rows = page.locator(".acc-rec-tx");
   await rows.first().waitFor({ timeout: 4000 });
+  // Approving in the step before raised the what-changed bubble over this list; put it away as a swipe would.
+  await page.evaluate(() => document.getElementById("toasts").replaceChildren());
   await swipe(rows.first(), 110);
   await page.locator(".sw-edit").click({ timeout: 3000 });
   if (!(await page.locator('.sheet input[placeholder="Add a note..."]').count())) await page.locator(".sheet .tx-more").click();
