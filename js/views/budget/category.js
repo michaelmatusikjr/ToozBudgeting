@@ -9,7 +9,7 @@ import { describeGoal } from "../../goalnotes.js";
 import { goalFor, goalChangeMonth, goalHistoryLines, withGoalFrom } from "../../goalhistory.js";
 
 export function openCategory(ctx, cat) {
-  const sheet = openSheet({ title: cat.name, closeLabel: "Discard", body: (host) => categoryForm(ctx, cat, host, () => sheet.close()) });
+  const sheet = openSheet({ title: cat.name, closeLabel: "Discard", noKeyboard: true, body: (host) => categoryForm(ctx, cat, host, () => sheet.close()) });
 }
 
 /** The category's settings, drawn into `host`; `close` closes the sheet that holds it. */

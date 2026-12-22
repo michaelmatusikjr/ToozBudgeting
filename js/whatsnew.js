@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.69.3",
+    slides: [{ title: "Category settings without the keyboard", body: "Category settings now opens without the keyboard. Tap a text field when you want to type." }],
+  },
+  {
     version: "1.69.2",
     slides: [{ title: "Tidier bubble", body: "It fits long category names, stays twice as long and swipes away. New bank transactions don't raise it; approving one does." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.67.0",
     slides: [{ title: "A shorter app", body: "Insights is under the Budget month title, CSV import is in Settings, payee resets are under Advanced, and one Theme colors button replaces the theme cards." }],
-  },
-  {
-    version: "1.66.0",
-    slides: [{ title: "Account pages", body: "Tap an account to see its balance, Reconcile and Transfer, with its transactions below." }],
   },
 ];
 
