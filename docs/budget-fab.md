@@ -26,3 +26,6 @@ Mick's iPhone showed the totals floating ~40 px above the tab bar (`.view` botto
 
 ## Dec 22 (app 1.68.0): + in the bottom bar
 Mickey moved it to the middle of the tab bar (side nav on wide touch screens) so it covers nothing. On Budget it opens the menu; elsewhere it opens a new transaction. The corner setting is gone. Code: `js/app/addbutton.js`.
+
+## Edit categories screen (Dec 22, 1.72.0)
+Mick picked a separate screen over the in-place reorder mode (`js/views/budget/arrange.js`). The + menu has one "Edit categories" entry instead of Add category / Add group; holding a category or group offers it too. Changes save as you drag; Cancel restores only the order, so added categories and groups stay.

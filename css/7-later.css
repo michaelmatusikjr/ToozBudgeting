@@ -206,11 +206,10 @@ input.input[type="month"]::-webkit-date-and-time-value { text-align: left; margi
 /* One main button color; red only for delete and sign out. */
 .btn.good, .btn.primary.good, .sheet .btn.good, .sheet .btn.good.block, .sheet .btn.primary.good, .btn.purple { background: var(--navy); color: var(--on-navy); border-color: var(--navy); }
 .btn.purple:disabled, .btn.purple[disabled] { background: var(--bg-2); color: var(--muted); border-color: var(--line); opacity: 1; }
-.bud-reorder-done { background: var(--navy); color: var(--on-navy); }
 
 /* Small controls get a 44px touch area without changing their look. */
-button.pill, .tx-chip button, .tx-chip-clear, .pay-chip-x, .bud-reorder-ico, .tx-search-clear, .hist-seg .seg-btn, .link-btn, .ico-btn { position: relative; }
-button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::after, .bud-reorder-ico::after, .tx-search-clear::after, .hist-seg .seg-btn::after, .link-btn::after, .ico-btn::after {
+button.pill, .tx-chip button, .tx-chip-clear, .pay-chip-x, .tx-search-clear, .hist-seg .seg-btn, .link-btn, .ico-btn { position: relative; }
+button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::after, .tx-search-clear::after, .hist-seg .seg-btn::after, .link-btn::after, .ico-btn::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
 }
 .pay-chip { min-height: 32px; }

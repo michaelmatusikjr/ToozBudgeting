@@ -1,4 +1,4 @@
-// Budget screen helpers: goal text, activity colors, note peek, Add Group and the row reorder drag.
+// Budget screen helpers: goal text, activity colors, note peek, Add Group and the drag used by Edit categories.
 import { h, openSheet, field, textInput, isTouchUi, btnRow } from "../../ui.js";
 import { fmt, fmtSigned } from "../../util.js";
 import { getGoalMetrics } from "../../calc.js";
@@ -94,7 +94,11 @@ export function openAddGroup(ctx) {
     body: (host) => {
       const paint = () => {
         const nm = textInput({ placeholder: "e.g. Kids, Business, Medical...", value: name });
-        nm.addEventListener("input", () => { name = nm.value; nameError = ""; });
+        nm.addEventListener("input", () => {
+          name = nm.value;
+          nameError = "";
+          host.querySelector(".btn.primary").disabled = !name.trim();
+        });
         host.replaceChildren(
           field("Group name", nm),
           errLine(nameError),
@@ -262,7 +266,7 @@ function startReorderDrag(ctx, e, handle, kind, id) {
   };
 
   const edgeSpeed = () => {
-    const top = (document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0) + 70;
+    const top = (document.querySelector(".arr-bar")?.getBoundingClientRect().bottom || 0) + 70;
     const tabs = document.querySelector("nav.tabs");
     const bottom = (tabs && visible(tabs) ? tabs.getBoundingClientRect().top : window.innerHeight) - 70;
     if (lastY < top) return -Math.min(16, (top - lastY) / 4 + 2);

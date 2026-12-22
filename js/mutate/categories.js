@@ -245,6 +245,32 @@ export function placeCategory(budget, id, targetGroupId, beforeCatId) {
   return touch(budget, { categories: reindexSort(newArr) });
 }
 
+/** The order and grouping of every category and group, for Cancel on Edit categories. */
+export function orderSnapshot(budget) {
+  return {
+    groups: (budget.categoryGroups || []).map((g) => ({ id: g.id, sort: g.sort })),
+    categories: (budget.categories || []).map((c) => ({ id: c.id, sort: c.sort, groupId: c.groupId })),
+  };
+}
+
+/** Puts that order back. Anything added since goes to the end; returns the same budget if nothing moved. */
+export function restoreOrder(budget, snap) {
+  let changed = false;
+  const back = (list = [], saved) => {
+    const was = new Map(saved.map((x) => [x.id, x]));
+    let end = Math.max(-1, ...saved.map((x) => x.sort || 0));
+    return [...list].sort(bySort).map((item) => {
+      const old = was.get(item.id);
+      const next = old ? { ...item, ...old } : { ...item, sort: ++end };
+      if (old && (next.sort !== item.sort || next.groupId !== item.groupId)) changed = true;
+      return next;
+    });
+  };
+  const categoryGroups = back(budget.categoryGroups, snap.groups);
+  const categories = back(budget.categories, snap.categories);
+  return changed ? touch(budget, { categoryGroups, categories }) : budget;
+}
+
 export function addGroup(budget, name) {
   const titled = toTitleCase((name || "").trim());
   if (!titled) return budget;

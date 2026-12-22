@@ -9,10 +9,11 @@ import { goalBadgeInfo } from "../../goalbadge.js";
 import { openFundGoal } from "./fundone.js";
 import { askFund, isEmptyCat } from "./emptyrow.js";
 import { trackHeight } from "../../app/layout.js";
-import { activityClass, availableClass, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openAddGroup, openGoalCategories, openNotePeek, reorderHandle, userNote, showActivityCol, sortKey } from "./shared.js";
+import { activityClass, availableClass, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openGoalCategories, openNotePeek, userNote, showActivityCol, sortKey } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
 import { openAuto } from "./assign.js";
-import { openAddCategory, openCategory, categoryForm, openNote } from "./category.js";
+import { renderArrange, startArrange } from "./arrange.js";
+import { openCategory, categoryForm, openNote } from "./category.js";
 import { openGroup, openLog } from "./sheets.js";
 import { openCategorySheet } from "./catsheet.js";
 import { openGroupHistory } from "./cathistory.js";
@@ -33,8 +34,8 @@ export function renderBudget(root, ctx) {
     const gid = (budget.categories || []).find((c) => c.id === ctx.ui.flashCatId)?.groupId;
     if (gid) collapsed[gid] = false;
   }
-  const reorder = !!ctx.ui.reorderMode && !ctx.readOnly();
   const ro = ctx.readOnly();
+  if (ctx.ui.reorderMode && !ro) { renderArrange(root, ctx); return; }
   const showAct = showActivityCol();
   const showAssign = snap.free > 0 && openGoalCategories(budget, snap, month).length > 0;
   const showHistory = (budget.moneyMoveLog || []).some((e) => e.month === month);
@@ -46,8 +47,7 @@ export function renderBudget(root, ctx) {
   const actions = [];
   if (!ro) {
     actions.push(
-      { icon: "🗂️", label: "Group", run: () => openAddGroup(ctx) },
-      { icon: "🏷️", label: "Category", run: () => openAddCategory(ctx) },
+      { icon: "🗂️", label: "Categories", run: () => startArrange(ctx) },
       { icon: "＋", label: "Transaction", run: () => openTx(ctx, null), tone: "accent" },
     );
     if (showAssign) actions.push({ icon: "✨", label: "Auto-Assign", run: () => openAuto(ctx), tone: "accent" });
@@ -57,25 +57,11 @@ export function renderBudget(root, ctx) {
   if (showHistory) actions.push({ icon: "📋", label: "History", run: () => openLog(ctx) });
   actions.push({ icon: "🔍", label: "Search", run: () => openSearch(ctx), sync: true });
   actions.sort((a, b) => BAR_ORDER.indexOf(a.label) - BAR_ORDER.indexOf(b.label));
-  ctx.ui.budgetActions = reorder ? [] : actions.map((x) => ({ ...x, label: BAR[x.label] || x.label }));
-  const actBar = hoverUi() && !reorder && actions.length ? budgetActionBar(actions) : null;
-
-  const setReorder = (on) => {
-    ctx.ui.reorderMode = on;
-    ctx.render();
-  };
-  // Reorder lives in the column header (↕) and in each row's long-press menu; while on, Done floats above the tabs.
-  const reorderDone = reorder ? h("button", { class: "bud-reorder-done", type: "button", text: "✓ Done reordering", onclick: () => setReorder(false) }) : null;
+  ctx.ui.budgetActions = actions.map((x) => ({ ...x, label: BAR[x.label] || x.label }));
+  const actBar = hoverUi() && actions.length ? budgetActionBar(actions) : null;
 
   const cols = h("div", { class: budgetGridClass() + " bud-cols" },
-    h("span", { class: "bud-cols-cat" }, "Category", ro ? null : h("button", {
-      class: `bud-reorder-ico${reorder ? " on" : ""}`,
-      type: "button",
-      "aria-label": reorder ? "Done reordering" : "Reorder categories and groups",
-      title: reorder ? "Done reordering" : "Reorder",
-      text: "↕",
-      onclick: () => setReorder(!reorder),
-    })),
+    h("span", { text: "Category" }),
     h("span", { text: "Assigned" }),
     showAct ? h("span", { text: "Activity" }) : null,
     h("span", { text: "Available" }),
@@ -93,13 +79,13 @@ export function renderBudget(root, ctx) {
     const overN = cats.filter((c) => Number(snap.available[c.id] || 0) < -0.005).length;
     const sec = h("section", { class: "bud-group", "data-group-id": g.id });
     const gHead = h("div", {
-      class: "bud-group-h " + budgetGridClass() + (reorder ? " reorder" : ""),
+      class: "bud-group-h " + budgetGridClass(),
       "data-dnd-grouphdr": g.id,
     });
     const nameBtn = h("button", {
       class: "bud-group-name",
       type: "button",
-      onclick: () => { if (reorder) return; collapsed[g.id] = !collapsed[g.id]; ctx.render(); },
+      onclick: () => { collapsed[g.id] = !collapsed[g.id]; ctx.render(); },
     }, h("span", { class: "bud-chev", text: open ? "▼" : "▶" }), g.name,
     overN ? h("span", { class: "bud-over-dot", text: `${overN} overspent` }) : null);
     gHead.append(nameBtn);
@@ -109,18 +95,17 @@ export function renderBudget(root, ctx) {
         class: `bud-gval ${activityClass(gA)}`,
         text: fmtActivity(gA),
       });
-      if (Math.abs(gA) > 0.005 && !reorder) {
+      if (Math.abs(gA) > 0.005) {
         actEl.classList.add("linkish");
         actEl.addEventListener("click", (e) => { e.stopPropagation(); goMonthActivity(ctx, { groupId: g.id }); });
       }
       gHead.append(actEl);
     }
     gHead.append(h("div", { class: `bud-gval avail ${availableClass(gAv)}`, text: fmt(gAv) }));
-    if (reorder) gHead.append(reorderHandle(ctx, "group", g.id, g.name));
-    else bindContextMenu(gHead, () => [
+    bindContextMenu(gHead, () => [
       { label: "📈 Group history", onClick: () => openGroupHistory(ctx, g) },
       { label: "✏️ Edit group", edit: true, onClick: () => openGroup(ctx, g) },
-      { label: "↕ Reorder", edit: true, onClick: () => setReorder(true) },
+      { label: "↕ Edit categories", edit: true, onClick: () => startArrange(ctx) },
     ], { readOnly: ro, moreIn: nameBtn });
     sec.append(gHead);
     if (open) {
@@ -163,7 +148,7 @@ export function renderBudget(root, ctx) {
     ),
   );
 
-  root.append(h("div", { class: `bud-view${reorder ? " reordering" : ""}` }, actBar, firstStepsCard(ctx), cols, groups, archivedBox, totals, reorderDone));
+  root.append(h("div", { class: "bud-view" }, actBar, firstStepsCard(ctx), cols, groups, archivedBox, totals));
   if (ctx.ui.focusCat) {
     const id = ctx.ui.focusCat;
     ctx.ui.focusCat = null;
@@ -174,7 +159,7 @@ export function renderBudget(root, ctx) {
   maybeOpenMonthReview(ctx);
 }
 
-const BAR = { Transaction: "Add transaction", "Auto-Assign": "Auto-Assign", Category: "Add category", Group: "Add group", History: "History", Search: "Search" };
+const BAR = { Transaction: "Add transaction", "Auto-Assign": "Auto-Assign", Categories: "Edit categories", History: "History", Search: "Search" };
 const BAR_ORDER = Object.keys(BAR);
 
 /** With a mouse, the swipe menu's actions sit in one row of buttons pinned under the header. */
@@ -288,10 +273,9 @@ function categoryRow(ctx, cat, snap, month, today) {
   const returned = catReturned(budget, cat, month, budget.monthlyBudgets || {}, inflowsOf(budget));
   const ro = ctx.readOnly();
   const showAct = showActivityCol();
-  const reorder = !!ctx.ui.reorderMode;
 
   const wrap = h("div", {
-    class: "bud-cat" + (reorder ? " reorder" : "") + (isEmptyCat(budgeted, avail, activity) ? " no-money" : "") + (ctx.ui.flashCatId === cat.id ? " flash" : ""),
+    class: "bud-cat" + (isEmptyCat(budgeted, avail, activity) ? " no-money" : "") + (ctx.ui.flashCatId === cat.id ? " flash" : ""),
     "data-dnd-cat": cat.id,
     "data-dnd-group": cat.groupId,
   });
@@ -307,7 +291,6 @@ function categoryRow(ctx, cat, snap, month, today) {
     type: "button",
     text: cat.name,
     onclick: () => {
-      if (reorder) return;
       const open = () => openCategorySheet(ctx, cat, { categoryForm, openNote });
       if (!ro && isEmptyCat(budgeted, avail, activity)) askFund(ctx, cat, open); else open();
     },
@@ -344,7 +327,7 @@ function categoryRow(ctx, cat, snap, month, today) {
   const badge = goalBadgeInfo(metrics, budgeted);
   if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
   // One second line for the goal and, on phones (no Activity column), money spent (activity > 0 is outflow), so rows stay the same height.
-  const goalEl = badge ? goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat)) : null;
+  const goalEl = badge ? goalBadgeEl(badge, ro ? null : () => openFundGoal(ctx, cat)) : null;
   const spentEl = !showAct && activity > 0.005 ? h("span", { class: "bud-spent", text: `${fmt(activity)} spent` }) : null;
   if (goalEl || spentEl) nameCell.append(h("div", { class: "bud-sub" }, goalEl, spentEl));
   row.append(nameCell);
@@ -353,7 +336,7 @@ function categoryRow(ctx, cat, snap, month, today) {
   const built = amountInput({
     value: budgeted,
     allowNegative: true,
-    disabled: ro || reorder,
+    disabled: ro,
     label: cat.name,
     onCommit: (val) => commitAssigned(ctx, cat, month, val, inp),
   });
@@ -393,9 +376,8 @@ function categoryRow(ctx, cat, snap, month, today) {
   const fill = spendFill(activity, avail);
   if (fill != null) wrap.append(h("div", { class: `bud-bar${isNeg ? " neg" : short ? " short" : ""}`, "aria-hidden": "true" }, h("i", { style: `width:${Math.round(fill * 100)}%` })));
 
-  if (reorder) wrap.append(reorderHandle(ctx, "category", cat.id, cat.name));
-  else bindContextMenu(wrap, () => [
-    { label: "↕ Reorder", edit: true, onClick: () => { ctx.ui.reorderMode = true; ctx.render(); } },
+  bindContextMenu(wrap, () => [
+    { label: "↕ Edit categories", edit: true, onClick: () => startArrange(ctx) },
     { label: "⚙️ Category settings", edit: true, onClick: () => openCategory(ctx, cat) },
     { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)) },
     { label: "📝 Add note for this month", edit: true, onClick: () => openNote(ctx, cat) },

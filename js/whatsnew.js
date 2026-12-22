@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.72.0",
+    slides: [{ title: "Edit categories", body: "A new screen for moving categories and groups, and adding either one. Find it under + on the Budget, or hold a category. Cancel puts the order back." }],
+  },
+  {
     version: "1.71.0",
     slides: [{ title: "The budget holds still", body: "Goals short and money assigned ahead now share one line under the month. Changing month keeps your place." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.69.1",
     slides: [{ title: "Category lists without the keyboard", body: "Every category list now opens without the keyboard. Tap Search when you want to type." }],
-  },
-  {
-    version: "1.69.0",
-    slides: [{ title: "A new look for Saved", body: "When money moves, a bubble rises from the + button with the new balance, the change and Undo, also after an undo or redo. Long messages no longer crowd the rounded corners." }],
   },
 ];
 

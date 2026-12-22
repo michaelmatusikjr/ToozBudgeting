@@ -254,7 +254,7 @@ export function openAddCategory(ctx) {
           }},
         ));
         host.replaceChildren(...kids.filter(Boolean));
-        addBtn = [...host.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add Category") || null;
+        addBtn = [...host.querySelectorAll("button")].find((b) => b.textContent.trim() === "Add category") || null;
         syncAdd();
         nm.focus();
       };
