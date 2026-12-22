@@ -117,7 +117,7 @@ await step("15-hide-amounts", async () => {
   await page.waitForTimeout(500);
   const real = await page.evaluate(() => [...document.querySelectorAll(".amt-h")].filter((e) => !/^\$8,888$/.test(e.textContent)).length);
   if (!await page.locator(".amt-h.hid").count() || real) throw new Error("amounts not hidden");
-  await page.locator(".amt-h.hid").first().click({ force: true });
+  await page.locator(".amt-h.hid:visible").first().click({ force: true });
   if (await page.locator(".amt-h:not(.hid)").count() !== 1) throw new Error("tap did not reveal one amount");
   await page.locator(".tabs .nav-btn").last().click({ button: "right" });
   await page.waitForTimeout(300);
@@ -531,7 +531,7 @@ await page.keyboard.press("Escape");
 await step("34d-wrong-account-alert", async () => {
   await page.waitForTimeout(300);
   await openAlerts();
-  await page.getByText("Smoke Grocer · $100.00 may be on the wrong account").click({ timeout: 3000 });
+  await page.locator(".notif-row", { hasText: "Smoke Grocer · $100.00 may be on the wrong account" }).click({ timeout: 3000 });
   await page.getByRole("button", { name: "Review the match" }).click({ timeout: 3000 });
   await page.getByText("On the wrong account?").waitFor({ timeout: 3000 });
 });
@@ -633,7 +633,11 @@ await tStep("53-touch-add-elsewhere", async () => {
   await tp.waitForTimeout(500);
   await tp.locator(".tabs .am-add").tap();
   await tp.waitForTimeout(600);
-  if (await tp.locator(".am-wrap").count()) throw new Error("+ away from Budget opened the menu");
+  // With something to fix, the + opens the list first; Add transaction is one more tap.
+  if (await tp.locator(".tabs .fix-n").count()) {
+    await tp.locator(".am-item", { hasText: "Add transaction" }).tap();
+    await tp.waitForTimeout(600);
+  } else if (await tp.locator(".am-wrap").count()) throw new Error("+ away from Budget opened the menu");
   if (!(await tp.locator(".sheet").count())) throw new Error("+ away from Budget didn't open a new transaction");
 });
 await tp.close();
