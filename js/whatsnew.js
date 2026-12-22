@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.74.2",
+    slides: [{ title: "A wider header", body: "On a phone, the month and Ready to Assign now use the whole top row." }],
+  },
+  {
     version: "1.74.1",
     slides: [{ title: "A quieter month header", body: "The count of goals still short is gone from under the month. Money assigned in future months stays." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.70.3",
     slides: [{ title: "Goals on their own line", body: "Every goal ring now sits under the category name. Met goals say Fully funded, and savings goals show how far along they are." }],
-  },
-  {
-    version: "1.70.2",
-    slides: [{ title: "Gold rings line up", body: "The gold goal ring and its amount now sit on their own line under every category name, long or short." }],
   },
 ];
 
