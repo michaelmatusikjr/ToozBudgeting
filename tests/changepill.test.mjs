@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { availableChanges } from "../js/changes.js";
+import { availableChanges, signed } from "../js/changes.js";
 import { buildDemoBudget } from "./fixtures/sample-budget.js";
 import { normalizeBudget, addTransaction, setAssigned } from "../js/mutate.js";
 import { monthKey, todayKey } from "../js/util.js";
@@ -26,4 +26,9 @@ test("another budget or no change says nothing", () => {
   const b = base();
   assert.deepEqual(availableChanges(b, b, monthKey()), []);
   assert.deepEqual(availableChanges(b, { ...base(), id: "other" }, monthKey()), []);
+});
+
+test("a change is written with its sign", () => {
+  assert.equal(signed(132.6), "+$132.60");
+  assert.match(signed(-18), /^[-−]\$18\.00$/);
 });

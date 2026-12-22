@@ -1,5 +1,9 @@
 // Which categories' Available changed between two versions of a budget.
 import { available } from "./calc.js";
+import { fmt } from "./util.js";
+
+/** A change in Available with its sign: "+$132.60", "-$18.00". */
+export const signed = (n) => `${n > 0 ? "+" : ""}${fmt(n)}`;
 
 /** Categories whose Available differs. Card payment categories show only when nothing else moved. */
 export function availableChanges(prev, next, month) {

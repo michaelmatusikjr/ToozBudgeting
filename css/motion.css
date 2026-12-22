@@ -1,5 +1,5 @@
-/* Shared motion: the pop-in style used wherever something appears (Budget + button menu first). */
-/* Add class "pop-in" (or "pop-out" to leave); set --pop-i to 0, 1, 2… to stagger a group. Tune the feel here only. */
+/* Shared motion. */
+/* "pop-in" / "pop-out" classes; --pop-i staggers a group. */
 :root {
   --pop-ease: cubic-bezier(.3, 1.45, .5, 1); --pop-dur: .34s; --pop-fade: .2s; --pop-step: 38ms;
   --pop-from: translateY(18px) scale(.6); --pop-out-dur: .16s;
@@ -15,7 +15,7 @@
 .pop-out { animation: pop-leave var(--pop-out-dur) ease-in both; animation-delay: calc(var(--pop-i, 0) * var(--pop-step) / 3); }
 @media (prefers-reduced-motion: reduce) { .pop-in, .pop-out { animation-duration: .01s; animation-delay: 0s; } }
 
-/* App-wide (js/ui/motion.js): rows and cards rise and settle with a smaller scale; sheets rise from the bottom edge. */
+/* App-wide rises (js/ui/motion.js). */
 .pop-in.pop-row { --pop-from: translateY(18px) scale(.92); }
 .sheet.pop-in, .notif-modal.pop-in { --pop-from: translateY(36px) scale(.96); transform-origin: 50% 100%; }
 .ctx-scrim.at .ctx-menu { transform-origin: 0 0; }
@@ -23,11 +23,28 @@
 .scrim, .ctx-scrim, .notif-overlay.pop-in { animation: pop-fade .18s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .scrim, .ctx-scrim, .notif-overlay.pop-in { animation: none; } }
 
-/* The "what changed" line inside a toast (js/changepill.js). */
-.toast-text { display: flex; flex-direction: column; gap: 2px; }
-.chg { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-variant-numeric: tabular-nums; }
+/* "What changed" bubble (js/changepill.js). */
+.toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.toast.bubble { position: relative; flex-direction: column; gap: 10px; width: min(300px, 100%); padding: 14px 16px; border-radius: 24px; text-align: center; background: #232d3f; border: 1px solid #3a475d; }
+.bubble .toast-text { align-self: stretch; }
+.bubble .toast-msg { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #9aabc0; }
+.chg { display: flex; flex-direction: column; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.chg-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.chg-big { font: 600 40px/1.1 var(--display); }
 .chg-neg { color: #ff9d8f; }
-.toast .chg-see { min-height: 28px; }
+.chg-sub { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; }
+.chg-d { background: rgba(93, 223, 154, .16); color: #6fe0a4; border-radius: 999px; padding: 2px 9px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.chg-d.down { background: rgba(255, 157, 143, .16); color: #ff9d8f; }
+.chg-was { color: #9aabc0; font-size: 13px; }
+.chg-count { font-size: 14px; font-weight: 600; }
+.chg-li { display: flex; justify-content: space-between; align-items: center; gap: 8px; align-self: stretch; text-align: left; font-size: 14px; }
+.chg-li .chg-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chg-li .chg-d { flex: none; }
+.toast-btns { display: flex; justify-content: center; gap: 10px; }
+.toast-btns .toast-action { min-width: 76px; padding: 0 16px; border-radius: 999px; background: rgba(231, 201, 138, .14); }
+@media (max-width: 959px) {
+  body:has(.tabs .nav-add):not(.modal-open) .toast.bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 14px; height: 14px; margin-left: -7px; background: #232d3f; border: solid #3a475d; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+}
 .chg-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 
 /* New transaction: the folded account and date line. */

@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.69.0",
+    slides: [{ title: "A new look for Saved", body: "When money moves, a bubble rises from the + button with the new balance, the change and Undo." }],
+  },
+  {
     version: "1.68.1",
     slides: [{ title: "No more bank balance alerts", body: "Banks report balances before transactions, so the alert is gone. Linked accounts get the 30-day reconcile reminder again." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.63.0",
     slides: [{ title: "Payee by location", body: "Type a purchase at a store once and next time you're there the payee fills in. Locations stay on this phone; a payee's sheet can forget them." }],
-  },
-  {
-    version: "1.62.0",
-    slides: [{ title: "Faster entry", body: "A new transaction opens straight to the keypad. Account, date and note are under More, and a suggested category you save counts as confirmed." }],
   },
 ];
 

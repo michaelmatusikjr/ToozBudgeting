@@ -98,9 +98,12 @@ export function toast(message, { action, label, ms = 4200 } = {}) {
   const [mArt, mText] = artLabel(message);
   const extra = toastExtra?.();
   if (!message && !extra) return;
-  const el = h("div", { class: "toast", role: "status" }, h("span", { class: "toast-text" },
-    message ? h("span", null, mText === undefined ? mArt : [mArt, mText]) : null, extra));
-  if (action) el.append(h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }));
+  // With a change to show, the toast is a bubble: message, figures, then See and Undo side by side.
+  const el = h("div", { class: extra ? "toast bubble" : "toast", role: "status" }, h("span", { class: "toast-text" },
+    message ? h("span", { class: "toast-msg" }, mText === undefined ? mArt : [mArt, mText]) : null, extra));
+  const buttons = [extra?.querySelector(".chg-see"),
+    action ? h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }) : null].filter(Boolean);
+  if (buttons.length) el.append(extra ? h("span", { class: "toast-btns" }, buttons) : buttons[0]);
   host.append(el);
   popIn([el], { small: true });
   clearTimeout(toastTimer);
