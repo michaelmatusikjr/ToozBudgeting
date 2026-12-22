@@ -3,14 +3,12 @@ import { h, btn, openSheet, field, textInput, toast, btnRow } from "../../ui.js"
 import { formatTime } from "../../time.js";
 import { fmt, monthLabel, monthKey, round2 } from "../../util.js";
 import { budgetSnapshot } from "../../calc.js";
-import { renameGroup, deleteGroup, fundGoals, canUndoMove, undoMove } from "../../mutate.js";
+import { renameGroup, deleteGroup, canUndoMove, undoMove } from "../../mutate.js";
 import { moveLabel, moveRows } from "../../movelog.js";
 import { collectReminders } from "../../notify.js";
 import { openMissingSide } from "../transactions.js";
-import { errLine, underfundedGoalCats } from "./shared.js";
-import { goalNeedOf } from "../../fundone.js";
+import { errLine } from "./shared.js";
 import { catName, openCover, undoToast, withUndo } from "./move.js";
-import { openAllocate } from "./allocate.js";
 
 export function openInbox(ctx) {
   const notes = collectReminders(ctx.budget(), ctx.month);
@@ -143,45 +141,6 @@ export function openGroup(ctx, group) {
         if (!locked) input.focus();
       };
       paint();
-    },
-  });
-}
-
-/**
- * Fund goals: the goals short this month, and where the money comes from. Ready to Assign and any category with
- * money can be a source. Unlike Auto-Assign (Ready to Assign only, every goal), you pick both sides; the money moves
- * as one step (one undo, one History entry).
- */
-export function openFundGoals(ctx) {
-  const month = ctx.month;
-  const budget = ctx.budget();
-  const snap = budgetSnapshot(budget, month, monthKey());
-  let short = underfundedGoalCats(budget, snap, month).map((c) => ({ id: c.id, name: c.name, need: goalNeedOf(c, snap, month) })).filter((t) => t.need > 0.005);
-  if (!short.length) { toast("Every goal is funded this month"); return; }
-  // The order you dragged the goals into last time (this device) comes first.
-  const saved = ctx.ui.goalFundOrder || [];
-  short = [...short].sort((a, b) => ((saved.indexOf(a.id) + 1 || 1e6) - (saved.indexOf(b.id) + 1 || 1e6)));
-  const shortIds = new Set(short.map((t) => t.id));
-  const groupOrder = new Map((budget.categoryGroups || []).map((g, i) => [g.id, i]));
-  const sources = [{ id: null, name: "Ready to Assign", amount: round2(Math.max(0, snap.free)) }]
-    .concat((budget.categories || [])
-      .filter((c) => !c.archived && !c.creditCardId && !shortIds.has(c.id) && Number(snap.available[c.id] || 0) > 0.005)
-      .sort((a, b) => (groupOrder.get(a.groupId) ?? 0) - (groupOrder.get(b.groupId) ?? 0))
-      .map((c) => ({ id: c.id, name: c.name, amount: round2(Number(snap.available[c.id] || 0)) })));
-  openAllocate({
-    title: `Fund goals · ${monthLabel(month)}`,
-    targets: short,
-    sources,
-    reorder: true,
-    onReorder: (ids) => { ctx.ui.goalFundOrder = ids; },
-    targetHead: "Short of goal",
-    targetInfo: "Tick the goals to fund. Each gets what it still needs this month, filling from the top, as far as the money you pick goes. Slide a goal down to give it less; the rest goes to the next goal.",
-    sourceInfo: "Ready to Assign and any category with money in it this month. Money is taken from the top of the list down. Slide to choose how much stays in a category.",
-    empty: "Nothing has money to give right now. Assign money first.",
-    applyLabel: "Move",
-    onApply: (moves, total) => {
-      ctx.updateBudget((b) => fundGoals(b, month, moves), { op: { action: "move", label: `Funded ${moves.length === 1 ? "a goal" : "goals"} with ${fmt(total)}` } });
-      undoToast(ctx, `Moved ${fmt(total)} to your goals`);
     },
   });
 }

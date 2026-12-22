@@ -1,5 +1,6 @@
 // One sheet for moving money into categories that are short (Fund goals, Cover overspending): tick, slide, apply.
-import { h, openSheet, btnRow, secHead } from "../../ui.js";
+// With `autoPick` it shows only where the money comes from, and the full source list is a second view.
+import { h, btn, openSheet, btnRow, secHead } from "../../ui.js";
 import { fmt, round2 } from "../../util.js";
 import { planGoalFunding } from "../../mutate.js";
 
@@ -16,7 +17,7 @@ export function allocationPlan(targets, sources, { pickT, pickS, cap = new Map()
 }
 
 /** targets: [{ id, name, need }] in fill order; sources: [{ id (null = Ready to Assign), name, amount }]. */
-export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", cancelLabel = "Cancel", onCancel, reorder = false, pickTargets, pickSources, keepStart, lead, empty, onApply, onReorder }) {
+export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", cancelLabel = "Cancel", onCancel, reorder = false, pickTargets, pickSources, keepStart, lead, empty, onApply, onReorder, autoPick }) {
   const order = [...targets];
   const pickT = new Set(pickTargets || targets.map((t) => t.id));
   // Ready to Assign starts ticked; with nothing there, the first category that has money does, so the sheet does something.
@@ -24,6 +25,9 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
   const pickS = new Set(pickSources ? pickSources.map(keyOf) : first ? [keyOf(first.id)] : []);
   const cap = new Map();
   const keep = new Map(keepStart ? [...keepStart].map(([id, v]) => [keyOf(id), v]).filter(([, v]) => v > 0.005) : []);
+  // Picks follow the ticked goals until the sources are changed by hand.
+  let byHand = false;
+  let choosing = false;
   let active = null; // the slider under the finger: refresh() must not move it
 
   const sheet = openSheet({
@@ -31,10 +35,18 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
     body: (host) => {
       const live = new Map(); // row key -> { sub, slider, val, kind }
       const foot = h("div", { class: "fg-foot" });
+      const follow = () => {
+        if (!autoPick || byHand) return;
+        const ts = order.filter((t) => pickT.has(t.id)).map((t) => ({ ...t, need: Math.min(t.need, cap.has(t.id) ? cap.get(t.id) : t.need) }));
+        pickS.clear();
+        for (const id of autoPick(ts)) pickS.add(keyOf(id));
+      };
+      let paying = null; // the "Paying from" box
       const plan = () => allocationPlan(order, sources, { pickT, pickS, cap, keep });
       const pool = () => sources.filter((s) => pickS.has(keyOf(s.id))).reduce((n, s) => n + Math.max(0, s.amount - (keep.get(keyOf(s.id)) || 0)), 0);
 
       const refresh = () => {
+        if (active) follow();
         const p = plan();
         const gave = {};
         for (const m of p.moves) gave[keyOf(m.from)] = round2((gave[keyOf(m.from)] || 0) + m.amount);
@@ -72,7 +84,17 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
           above += Math.max(0, s.amount - Math.max(keep.get(k) || 0, min));
         }
         const total = round2(p.moves.reduce((n, m) => n + m.amount, 0));
+        if (paying) {
+          const rows = sources.filter((s) => gave[keyOf(s.id)]).map((s) => h("div", { class: "line" },
+            h("span", { text: s.tag ? `${s.name} (${s.tag})` : s.name }), h("strong", { text: fmt(gave[keyOf(s.id)]) })));
+          paying.replaceChildren(...(rows.length ? rows : [h("p", { class: "hint", text: sources.some((s) => s.amount > 0.005) ? "Nothing picked yet." : empty })]),
+            h("button", { type: "button", class: "fg-change", text: "Change where it comes from ›", onclick: () => { choosing = true; paint(); } }));
+        }
         const want = order.filter((t) => pickT.has(t.id)).reduce((n, t) => n + t.need, 0);
+        if (choosing) {
+          foot.replaceChildren(btn("Done", { block: true, onClick: () => { choosing = false; paint(); } }));
+          return;
+        }
         foot.replaceChildren(
           h("div", { class: "fg-sum" },
             h("span", { text: want < 0.005 ? "Tick at least one" : round2(want - total) > 0.005 ? `${fmt(want - total)} still short` : "Covers everything ticked" }),
@@ -89,7 +111,7 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
       const tickRow = (set, k, name, right, disabled, handle) => {
         const on = set.has(k);
         const box = h("input", { type: "checkbox", checked: on, disabled: !!disabled });
-        box.addEventListener("change", () => { if (box.checked) set.add(k); else set.delete(k); paint(); });
+        box.addEventListener("change", () => { if (box.checked) set.add(k); else set.delete(k); if (set === pickS) byHand = true; else follow(); paint(); });
         const sub = h("small");
         return { sub, el: h("label", { class: `fg-row${on ? " on" : ""}${disabled ? " off" : ""}` }, handle, box,
           h("span", { class: "fg-name", text: name }),
@@ -143,6 +165,7 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
 
       const paint = () => {
         live.clear();
+        paying = null;
         const tList = h("div", { class: "fg-list" });
         for (const t of order) {
           const r = tickRow(pickT, t.id, t.name, fmt(t.need), false, reorder && order.length > 1 ? dragHandle(t, tList) : null);
@@ -156,8 +179,12 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
           }
         }
         const sList = h("div", { class: "fg-list" });
+        let group;
         for (const s of sources) {
           const k = keyOf(s.id);
+          // A lone goal's own later-month money can't fund it, so don't offer it.
+          if (pickT.size === 1 && s.catId && pickT.has(s.catId)) continue;
+          if (s.group && s.group !== group) { group = s.group; sList.append(h("p", { class: "fg-group", text: group })); }
           const r = tickRow(pickS, k, s.name, fmt(s.amount), s.amount < 0.005);
           live.set(`s:${k}`, { sub: r.sub });
           sList.append(r.el);
@@ -169,17 +196,19 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
           }
         }
         const hasMoney = sources.some((s) => s.amount > 0.005);
-        host.replaceChildren(
+        const goalPart = [
           lead ? h("p", { class: "lede", text: lead }) : "",
           secHead(targetHead, { info: targetInfo }),
           reorder && order.length > 1 ? h("p", { class: "hint", text: "Fills from the top. Drag ⠿ to change the order." }) : "",
           tList,
-          secHead("Take money from", { info: sourceInfo }),
-          hasMoney ? sList : h("p", { class: "hint", text: empty }),
-          foot,
-        );
+        ];
+        const sourcePart = [secHead("Take money from", { info: sourceInfo }), hasMoney ? sList : h("p", { class: "hint", text: empty })];
+        if (autoPick && !choosing) paying = h("div", { class: "fg-pay" });
+        const parts = !autoPick ? [...goalPart, ...sourcePart] : choosing ? sourcePart : [...goalPart, secHead("Paying from", { info: sourceInfo }), paying];
+        host.replaceChildren(...parts, foot);
         refresh();
       };
+      follow();
       paint();
     },
   });

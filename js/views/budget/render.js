@@ -6,12 +6,11 @@ import { setAssigned, planClawback, applyClawback, archiveCategory } from "../..
 import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
 import { goalBadgeInfo } from "../../goalbadge.js";
-import { openFundGoal } from "./fundone.js";
+import { openFundGoal, openAuto } from "./fund.js";
 import { askFund, isEmptyCat } from "./emptyrow.js";
 import { trackHeight } from "../../app/layout.js";
-import { activityClass, availableClass, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openGoalCategories, openNotePeek, userNote, showActivityCol, sortKey } from "./shared.js";
+import { activityClass, availableClass, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openGoalCategories, openNotePeek, underfundedGoalCats, userNote, showActivityCol, sortKey } from "./shared.js";
 import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
-import { openAuto } from "./assign.js";
 import { renderArrange, startArrange } from "./arrange.js";
 import { openCategory, categoryForm, openNote } from "./category.js";
 import { openGroup, openLog } from "./sheets.js";
@@ -37,7 +36,8 @@ export function renderBudget(root, ctx) {
   const ro = ctx.readOnly();
   if (ctx.ui.reorderMode && !ro) { renderArrange(root, ctx); return; }
   const showAct = showActivityCol();
-  const showAssign = snap.free > 0 && openGoalCategories(budget, snap, month).length > 0;
+  // A short goal always offers it: the sheet can take money from places other than Ready to Assign.
+  const showAssign = underfundedGoalCats(budget, snap, month).length > 0 || (snap.free > 0 && openGoalCategories(budget, snap, month).length > 0);
   const showHistory = (budget.moneyMoveLog || []).some((e) => e.month === month);
   const totalBudgeted = Object.values(snap.budgeted).reduce((s, v) => s + Number(v), 0);
   const totalActivity = Object.values(snap.activity).reduce((s, v) => s + Number(v), 0);

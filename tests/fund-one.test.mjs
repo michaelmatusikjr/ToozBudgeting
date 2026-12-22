@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { goalNeedOf, spareOf, oneGoalSources, startPicks, movesToSteps } from "../js/fundone.js";
+import { goalNeedOf, spareOf, fundSources, autoPicks, goalOrder } from "../js/fundone.js";
+import { applyFunding, planGoalFunding, undoMove } from "../js/mutate.js";
 
 const M = "2027-04";
 const sortKey = (a, b) => (a.sort || 0) - (b.sort || 0);
@@ -29,39 +30,56 @@ test("a date goal keeps enough to stay on track", () => {
   assert.equal(y, 75);
 });
 
-test("sources: Ready to Assign, then later months furthest first, each in Free up money's order; skips cards", () => {
-  const budget = {
-    categoryGroups: [{ id: "g", sort: 0 }],
-    categories: [
-      cat("target", 0, { type: "monthly", target: 100 }),
-      cat("monthly", 1, { type: "monthly", target: 10 }),
-      cat("dateSoon", 2, { type: "date", target: 1000, targetDate: "2028-05" }),
-      cat("dateLate", 3, { type: "date", target: 1000, targetDate: "2028-12" }),
-      cat("savings", 4, { type: "savings", target: 1000 }),
-      cat("plain", 5),
-      { ...cat("card", 6), creditCardId: "c1" },
-    ],
-    transactions: [],
-    monthlyBudgets: {
-      [M]: { plain: 99 },
-      "2027-05": { monthly: 30, dateSoon: 20, dateLate: 20, savings: 40, plain: 25, card: 99, target: 50 },
-      "2027-06": { plain: 5 },
-    },
-  };
-  const src = oneGoalSources(budget, snapOf(15, {}, {}), M, "target", sortKey);
-  assert.deepEqual(src.map((s) => s.id), [null, "plain@2027-06", "plain@2027-05", "savings@2027-05", "dateLate@2027-05", "dateSoon@2027-05", "monthly@2027-05"]);
-  const mo = src.find((s) => s.id === "monthly@2027-05");
-  assert.equal(mo.amount, 30);
-  assert.equal(mo.keep, 10);
-  const steps = movesToSteps([{ from: null, to: "target", amount: 15 }, { from: "plain@2027-06", to: "target", amount: 5 }], src);
-  assert.equal(steps.total, 20);
-  assert.deepEqual(steps.steps, [{ month: "2027-06", categoryId: "plain", categoryName: "plain", amount: 5 }]);
+
+const later = {
+  categoryGroups: [{ id: "g", sort: 0 }],
+  categories: [
+    cat("target", 0, { type: "monthly", target: 100 }),
+    cat("small", 1),
+    cat("big", 2),
+    cat("savings", 3, { type: "savings", target: 1000 }),
+    cat("dateSoon", 4, { type: "date", target: 20, targetDate: "2027-06" }),
+    cat("dateLate", 5, { type: "date", target: 20, targetDate: "2027-09" }),
+    { ...cat("card", 6), creditCardId: "c1" },
+  ],
+  transactions: [],
+  monthlyBudgets: {
+    [M]: { small: 5, big: 50 },
+    "2027-05": { small: 10, big: 40, savings: 90, dateSoon: 20, dateLate: 20, card: 99, target: 50 },
+    "2027-06": { small: 5 },
+  },
+};
+
+test("sources: later months by step then largest, this month's categories last, largest first and never auto", () => {
+  const snap = snapOf(15, { small: 5, big: 50, target: 70 }, {});
+  const src = fundSources(later, snap, M, new Set(["target"]));
+  assert.deepEqual(src.map((s) => s.id), [null, "small@2027-06", "big@2027-05", "small@2027-05", "savings@2027-05", "dateLate@2027-05", "dateSoon@2027-05", "target@2027-05", "big", "small"]);
+  assert.deepEqual(src.filter((s) => !s.auto).map((s) => s.id), ["big", "small"]);
 });
 
-test("start picks: Ready to Assign alone when it covers the goal, else just enough from the top down", () => {
-  const src = [{ id: null, amount: 100, keep: 0 }, { id: "a", amount: 50, keep: 0 }, { id: "b", amount: 50, keep: 50 }, { id: "c", amount: 50, keep: 0 }];
-  assert.deepEqual(startPicks(src, 60), [null]);
-  assert.deepEqual(startPicks(src, 120), [null, "a"]);
-  assert.deepEqual(startPicks(src, 170), [null, "a", "c"]);
-  assert.deepEqual(startPicks([{ id: null, amount: 0, keep: 0 }, { id: "a", amount: 50, keep: 0 }], 20), ["a"]);
+test("auto picks only what adds money, and never a goal's own later money", () => {
+  const src = fundSources(later, snapOf(15, { big: 50 }, {}), M, new Set(["target"]));
+  assert.deepEqual(autoPicks([{ id: "target", need: 10 }], src), [null]);
+  assert.deepEqual(autoPicks([{ id: "target", need: 30 }], src), [null, "small@2027-06", "big@2027-05"]);
+  assert.ok(!autoPicks([{ id: "target", need: 9999 }], src).includes("target@2027-05"));
+  assert.equal(planGoalFunding([{ id: "target", need: 30 }], [src.find((s) => s.id === "target@2027-05")]).moves.length, 0);
+});
+
+test("goals fill in the dragged order, else monthly in screen order, then date goals soonest first", () => {
+  const cats = [later.categories[5], later.categories[4], later.categories[0]];
+  const ids = (saved) => goalOrder(cats, M, saved, sortKey, later.categoryGroups).map((c) => c.id);
+  assert.deepEqual(ids([]), ["target", "dateSoon", "dateLate"]);
+  assert.deepEqual(ids(["dateLate"]), ["dateLate", "target", "dateSoon"]);
+});
+
+test("funding from a later month and this one is one step that undoes whole", () => {
+  const next = applyFunding(later, M, [{ from: null, to: "target", amount: 15 }, { from: "big", fromMonth: "2027-05", to: "target", amount: 40 }, { from: "big", to: "target", amount: 5 }]);
+  assert.equal(next.monthlyBudgets[M].target, 60);
+  assert.equal(next.monthlyBudgets["2027-05"].big, 0);
+  assert.equal(next.monthlyBudgets[M].big, 45);
+  assert.equal(next.moneyMoveLog.length, 1);
+  const back = undoMove(next, next.moneyMoveLog[0].id || next.moneyMoveLog[0].ts);
+  assert.equal(back.monthlyBudgets[M].target, 0);
+  assert.equal(back.monthlyBudgets["2027-05"].big, 40);
+  assert.equal(back.monthlyBudgets[M].big, 50);
 });

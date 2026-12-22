@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.74.0",
+    slides: [{ title: "One screen for funding goals", body: "Auto-Assign and the goal rings now open the same screen. It picks where the money comes from, and you can change it. The Fund link under the month is gone." }],
+  },
+  {
     version: "1.73.1",
     slides: [{ title: "Alerts always reachable", body: "All alerts stays in the computer sidebar, and under + whenever there is any alert." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.70.1",
     slides: [{ title: "Save stays in reach", body: "In category settings, Cancel and Save now stay at the bottom of the screen while you scroll." }],
-  },
-  {
-    version: "1.70.0",
-    slides: [{ title: "A new Move money", body: "The money you are moving from stays at the top. Tick one or more categories below it, then slide or type how much each gets." }],
   },
 ];
 

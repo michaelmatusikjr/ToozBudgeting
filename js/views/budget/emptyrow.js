@@ -2,7 +2,7 @@
 import { confirmModal } from "../../ui.js";
 import { budgetSnapshot } from "../../calc.js";
 import { goalNeedOf } from "../../fundone.js";
-import { openFundGoal } from "./fundone.js";
+import { openFundGoal } from "./fund.js";
 import { openMove } from "./move.js";
 
 export const isEmptyCat = (b, a, act) => Math.abs(b) < 0.005 && Math.abs(a) < 0.005 && Math.abs(act) < 0.005;

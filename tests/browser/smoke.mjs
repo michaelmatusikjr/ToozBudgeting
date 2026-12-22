@@ -153,11 +153,11 @@ await step("22-budget-again", async () => {
 // Fund goals sheet with a keep-at-least slider, when the sample month has a goal short (it depends on today's date).
 await step("23-fund-goals", async () => {
   await page.waitForTimeout(500);
-  const banner = page.locator("button.hdr-goals");
-  if (!(await banner.count())) { console.log("23-fund-goals: no goal short this month, skipped"); return; }
-  await banner.first().click();
+  if (!(await page.locator(".hdr-goals").count())) { console.log("23-fund-goals: no goal short this month, skipped"); return; }
+  await page.locator(".bud-actbar button", { hasText: "Auto-Assign" }).click();
   await page.locator(".fg-list").first().waitFor({ timeout: 3000 });
-  const boxes = page.locator(".fg-list").nth(1).locator('input[type="checkbox"]:not([disabled])');
+  await page.locator("button.fg-change").click();
+  const boxes = page.locator(".fg-list").first().locator('input[type="checkbox"]:not([disabled])');
   if ((await boxes.count()) > 1) await boxes.nth(1).check();
   const slider = page.locator(".fg-slider").last();
   if (!(await slider.count())) throw new Error("no keep-at-least slider under a picked source");
@@ -169,7 +169,7 @@ await step("23-fund-goals", async () => {
     const kept = await page.locator(".fg-keep-t").last().innerText();
     if (!kept.includes(`$${v}.00`) && !kept.includes(`$${v.toLocaleString("en-US")}.00`)) throw new Error(`slider label reads "${kept}", expected $${v}.00`);
   }
-  console.log(`23-fund-goals sheet: ${(await page.locator(".fg-list").nth(1).innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
+  console.log(`23-fund-goals sheet: ${(await page.locator(".fg-list").first().innerText()).replace(/\s+/g, " ").slice(0, 200)}`);
 });
 await page.keyboard.press("Escape");
 
@@ -180,8 +180,8 @@ await step("23b-fund-one-goal", async () => {
   if (!(await ring.count())) { console.log("23b-fund-one-goal: no goal short this month, skipped"); return; }
   await ring.first().click();
   await page.locator(".fg-list").first().waitFor({ timeout: 3000 });
-  if ((await page.locator(".fg-list").first().locator(".fg-row").count()) !== 1) throw new Error("one-goal sheet should list just the tapped goal");
-  if (!(await page.locator(".fg-list").nth(1).locator('input[type="checkbox"]:checked').count())) throw new Error("no source picked at the start");
+  if ((await page.locator(".fg-list").first().locator('input[type="checkbox"]:checked').count()) !== 1) throw new Error("only the tapped goal should be ticked");
+  if (!(await page.locator(".fg-pay .line").count())) throw new Error("no source picked at the start");
   // The total and Move stay at the bottom while the lists scroll.
   if ((await page.locator(".fg-foot").evaluate((el) => getComputedStyle(el).position)) !== "sticky") throw new Error("fund sheet footer isn't sticky");
   console.log(`23b-fund-one-goal: ${(await page.locator(".fg-sum").innerText()).replace(/\s+/g, " ")}`);

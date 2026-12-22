@@ -50,7 +50,7 @@ export function moveMoney(budget, month, fromId, toId, amount) {
  * Returns { moves: [{ from, to, amount }], funded: { [targetId]: amount }, short }.
  */
 export function planGoalFunding(targets, sources) {
-  const left = sources.map((s) => ({ id: s.id ?? null, amount: round2(Math.max(0, (Number(s.amount) || 0) - Math.max(0, Number(s.keep) || 0))) }));
+  const left = sources.map((s) => ({ id: s.id ?? null, own: s.catId ?? s.id ?? null, amount: round2(Math.max(0, (Number(s.amount) || 0) - Math.max(0, Number(s.keep) || 0))) }));
   const moves = [];
   const funded = {};
   let short = 0;
@@ -58,7 +58,7 @@ export function planGoalFunding(targets, sources) {
     let need = round2(Math.max(0, Number(t.need) || 0));
     for (const src of left) {
       if (need < 0.005) break;
-      if (src.amount < 0.005 || src.id === t.id) continue;
+      if (src.amount < 0.005 || src.own === t.id) continue;
       const take = round2(Math.min(need, src.amount));
       moves.push({ from: src.id, to: t.id, amount: take });
       funded[t.id] = round2((funded[t.id] || 0) + take);
@@ -85,6 +85,24 @@ export function fundGoals(budget, month, moves, type = "move") {
     monthlyBudgets: mb,
     moneyMoveLog: logMove(budget, { type, month, entries: use.map((m) => ({ from: m.from || "rta", to: m.to || "rta", amount: round2(m.amount) })) }),
   });
+}
+
+// One History line for the whole move; `fromMonth` marks money leaving a later month.
+export function applyFunding(budget, month, moves) {
+  const use = (moves || []).filter((m) => m.amount > 0.005);
+  if (!use.length) return budget;
+  const mb = deepClone(budget.monthlyBudgets || {});
+  const add = (mk, id, n) => {
+    mb[mk] = { ...(mb[mk] || {}) };
+    mb[mk][id] = round2((mb[mk][id] || 0) + n);
+  };
+  const entries = use.map((m) => {
+    if (m.from) add(m.fromMonth || month, m.from, -m.amount);
+    add(month, m.to, m.amount);
+    return { from: m.from || "rta", to: m.to, amount: round2(m.amount), ...(m.fromMonth ? { fromMonth: m.fromMonth } : {}) };
+  });
+  const type = entries.some((e) => e.fromMonth) ? "cover-future" : "move";
+  return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove(budget, { type, month, entries }) });
 }
 
 export function coverOverspending(budget, month, sources) {

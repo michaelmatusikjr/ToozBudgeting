@@ -373,3 +373,7 @@
 .tx-amt-big .amount-input { font-size: 28px; font-weight: 700; height: 56px; }
 .tx-amt-box .amount-input:focus { outline-offset: -2px; }
 .tx-missing { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
+.fg-pay { border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+.fg-pay .line { display: flex; justify-content: space-between; gap: 12px; }
+.fg-change { width: 100%; padding: 12px 0; background: none; border: 0; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.fg-group { margin: 0; padding: 10px 12px 2px; font-size: 12px; opacity: 0.65; }

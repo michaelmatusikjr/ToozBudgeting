@@ -54,10 +54,13 @@ Still open, and left alone on purpose:
 - The old text list `goalChanges` is no longer added to; the Goal tab and the category page (since 1.29.2, with Target history) show it as Earlier changes (its lines have no year, so they weren't turned into months).
 - No server change: a category's fields sync as one record.
 
-## Fund one goal (Dec 14, 1.32.0)
+## One funding sheet (Dec 22, 1.74.0)
 
-- Tapping a short goal's amber amount (or Fund this goal on the category page) opens the Fund goals sheet for that one category (`js/views/budget/fundone.js`, logic in `js/fundone.js`).
-- Sources, per Mick: Ready to Assign first, then money already assigned in later months, in Free up money's order (furthest month first; within a month no goal, savings, date goals latest due first, monthly targets last). Not this month's other categories. Credit card payments and the goal's own category are left out.
-- Starts filled in: just enough sources ticked from the top to cover the need. A date goal or monthly target keeps enough to stay met in its own month (keep slider preset; he can slide it down).
-- Applies with `applyClawback` (one History line, `cover-future`, one Undo). Refuses if Ready to Assign would end below zero.
+- Auto-Assign and the goal rings open `js/views/budget/fund.js` (logic in `js/fundone.js`). A ring ticks only its goal. It replaced separate Fund goals, Auto-Assign and one-goal sheets. Move money stays separate.
+- Sources, in order: Ready to Assign; later months, furthest first (within one: no goal, savings, date goals latest due first, monthly; ties by the most it can give); this month's categories, most first, only if ticked (Mick: largest to smallest). Never: card payment categories, archived, a goal's own money.
+- The sheet shows "Paying from" and picks just enough itself; "Change where it comes from" lists every source. A date goal or monthly target keeps enough to stay on track (keep slider).
+- Goals fill in the last dragged order, else monthly (screen order) then date goals soonest due.
+- Applies with `applyFunding` (one History line, one Undo). Refuses if Ready to Assign would end below zero.
+- When the month's goals are all funded and money is left: savings goals, next month's goals, or leave it. "Fund all future months" is gone.
+- The line under the month shows the shortfall as text only (Mick); Auto-Assign is offered whenever a goal is short.
 - 1.32.1 (Mick, Dec 14): the sheet's total and Move stay at the bottom (`.fg-foot`, sticky inside `.sheet-body`) while the lists scroll; shared with Fund goals and Cover overspending.

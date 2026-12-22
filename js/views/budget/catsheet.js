@@ -11,7 +11,7 @@ import { openTx } from "../transactions.js";
 import { noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
 import { goalNeedOf } from "../../fundone.js";
-import { openFundGoal } from "./fundone.js";
+import { openFundGoal } from "./fund.js";
 
 /** This month's transactions in the category, newest first, each with the part that counts here. */
 export function monthRows(budget, catId, month) {
