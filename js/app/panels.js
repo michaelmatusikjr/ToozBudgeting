@@ -1,4 +1,4 @@
-// App: the alerts panel (bell), its actions, and the keyboard shortcuts sheet.
+// App: alerts (the + button's list and the full sheet), their actions, and the keyboard shortcuts sheet.
 import { h, toast, btn } from "../ui.js";
 import { art } from "../art.js";
 import { openCover } from "../views/budget.js";
@@ -10,7 +10,7 @@ import { ctx } from "../app.js";
 import { openBankSync, bankRowsOf } from "../views/banksyncdetail.js";
 import { listActivity } from "../account.js";
 import { bankOnOpen } from "../banksync.js";
-import { canWait } from "../notify.js";
+import { alertSummary, canWait } from "../notify.js";
 
 export function flushPendingTxApprove() {
   const id = ctx.ui.pendingTxApprove;
@@ -29,19 +29,19 @@ export function flushPendingOverrun() {
   queueMicrotask(() => openOverrun(ctx, id));
 }
 
-export function makeBell(ctx, notes) {
-  const n = notes.filter((x) => !canWait(x)).length;
-  const later = notes.length - n;
-  return h("button", {
-    class: n ? "hdr-bell has" : "hdr-bell",
-    type: "button",
-    "aria-label": n ? `${n} to fix now` : later ? "Notifications, some when you have time" : "Notifications",
-    onclick: () => {
-      ctx.ui.notifOpen = !ctx.ui.notifOpen;
-      ctx.ui.expandedNotifId = ctx.ui.notifOpen ? ctx.ui.expandedNotifId : null;
-      ctx.render();
-    },
-  }, art("bell"), n ? h("span", { class: "hdr-bell-n", text: String(n) }) : later ? h("span", { class: "hdr-bell-dot" }) : null);
+const SHOWN = 3; // more would push the + menu off a small phone
+
+/** The short "to fix" list over the + menu and in the desktop sidebar; null with nothing to list. */
+export function alertCard(ctx, notes, before) {
+  const { fix, later, total } = alertSummary(notes);
+  if (!fix.length && !later) return null;
+  const row = (cls, text, run) => h("button", { type: "button", class: cls, text: `${text} ›`, onclick: (e) => { e.stopPropagation(); before?.(); run(); } });
+  const all = () => { ctx.ui.notifOpen = true; ctx.render(); };
+  return h("div", { class: "fix-card" },
+    fix.length ? h("div", { class: "fix-h", text: `${fix.length} to fix` }) : null,
+    ...fix.slice(0, SHOWN).map((n) => row("fix-row", n.title, () => runAlertAction(ctx, n))),
+    row("fix-row fix-all", fix.length ? `All alerts (${total})` : `${later} when you have time`, all),
+  );
 }
 
 /** A tapped bank sync notice lands on #banksync/<budget id>: the Budget tab with that sync's details in front. */

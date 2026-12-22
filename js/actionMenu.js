@@ -9,18 +9,18 @@ export function closeActionMenu() { current?.close(); }
 export const actionMenuOpen = () => !!current;
 
 /** items: [{ icon, label, run, tone }], nearest the button first. */
-export function openActionMenu({ items, from }) {
+export function openActionMenu({ items, from, top }) {
   current?.close(true);
-  if (!items?.length || !from?.isConnected) return null;
+  if ((!items?.length && !top) || !from?.isConnected) return null;
   const r = from.getBoundingClientRect();
   let hot = null;
-  const cells = items.map((it, i) => h("button", {
+  const cells = (items || []).map((it, i) => h("button", {
     type: "button", role: "menuitem",
     class: `am-item pop-in${it.tone ? ` tone-${it.tone}` : ""}`,
     style: `--pop-i:${i}`,
     onclick: (e) => { e.stopPropagation(); run(i); },
   }, h("span", { class: "am-ico", "aria-hidden": "true" }, ...artLabel(it.icon || "").filter((x) => x !== "")), h("span", { class: "am-label", text: it.label })));
-  const stack = h("div", { class: "am-stack", role: "menu", "aria-label": "Budget actions" }, ...cells);
+  const stack = h("div", { class: "am-stack", role: "menu", "aria-label": "Budget actions" }, ...cells, ...(top ? [top] : []));
   stack.style.bottom = `${window.innerHeight - r.top + 14}px`;
   const shut = h("button", {
     type: "button", class: "am-add am-shut", "aria-label": "Close menu",
@@ -54,7 +54,7 @@ export function openActionMenu({ items, from }) {
   function run(i) {
     const it = items[i];
     close();
-    if (it?.sync) it.run(); // keyboard needs focus inside the tap
+    if (it?.sync) it.run();
     else if (it) setTimeout(() => it.run(), 60);
   }
   from.classList.add("open");
@@ -72,12 +72,15 @@ export function openActionMenu({ items, from }) {
   return current;
 }
 
-export function actionFab({ getItems }) {
+export function actionFab({ getItems, getTop }) {
   let press = null;
   const fab = h("button", {
     type: "button", class: "am-add", "aria-label": "Add",
   }, h("span", { class: "am-plus", "aria-hidden": "true", text: "＋" }));
-  const open = () => openActionMenu({ items: getItems(), from: fab });
+  const open = () => {
+    const items = getItems();
+    return items ? openActionMenu({ items, from: fab, top: getTop?.() }) : null;
+  };
   fab.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     press = { x: e.clientX, y: e.clientY, slid: false };

@@ -75,10 +75,19 @@ export function needsApproval(tx) {
   return tx.type === "expense" && !tx.splits && (!tx.categoryId || tx.categoryConfirmed === false);
 }
 
-/** Alerts that can wait: a grey dot on the bell. Every other kind is "fix now" and turns it red. */
+/** Alerts that can wait: a grey dot on the +. Every other kind is "fix now" and is counted in red. */
 export const canWait = (n) => n.kind === "reconcile" || n.kind === "merge" || n.kind === "overrun";
 
-/** Alerts for the bell panel. Custom reminders, bills, and low Ready to Assign are not included. */
+/** What the + button and the sidebar show. Transactions needing a category are left out: the Transactions tab counts them. */
+export function alertSummary(notes) {
+  return {
+    fix: notes.filter((n) => !canWait(n) && n.kind !== "unconfirmed"),
+    later: notes.filter(canWait).length,
+    total: notes.length,
+  };
+}
+
+/** Alerts for the Alerts sheet. Custom reminders, bills, and low Ready to Assign are not included. */
 export function collectReminders(budget, month) {
   if (!budget) return [];
   const today = todayKey();

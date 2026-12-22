@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.73.0",
+    slides: [{ title: "Alerts moved to the +", body: "The bell is gone. A count on + shows what needs fixing; tap it to see the list. On a computer the list and the sync button are in the sidebar." }],
+  },
+  {
     version: "1.72.1",
     slides: [{ title: "Fix categories from the alert", body: "Review transactions in Alerts now opens Fix transactions, where you can pick each missing category." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.69.3",
     slides: [{ title: "Category settings without the keyboard", body: "Category settings now opens without the keyboard. Tap a text field when you want to type." }],
-  },
-  {
-    version: "1.69.2",
-    slides: [{ title: "Tidier bubble", body: "It fits long category names, stays twice as long and swipes away. New bank transactions don't raise it; approving one does." }],
   },
 ];
 

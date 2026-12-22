@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collectReminders } from "../js/notify.js";
+import { alertSummary, collectReminders } from "../js/notify.js";
 
 const month = "2026-11";
 const budget = {
@@ -183,4 +183,12 @@ test("card payment alerts show for the current month, not past months", () => {
   };
   assert.equal(collectReminders(b, "2020-01").filter((r) => r.kind === "cc").length, 0);
   assert.equal(collectReminders(b).filter((r) => r.kind === "cc").length, 1);
+});
+
+test("the + counts fix-now alerts, leaving out transactions the tab badge already counts", () => {
+  const notes = [{ kind: "unconfirmed" }, { kind: "overspend" }, { kind: "cc" }, { kind: "reconcile" }, { kind: "merge" }];
+  const s = alertSummary(notes);
+  assert.deepEqual(s.fix.map((n) => n.kind), ["overspend", "cc"]);
+  assert.equal(s.later, 2);
+  assert.equal(s.total, 5);
 });

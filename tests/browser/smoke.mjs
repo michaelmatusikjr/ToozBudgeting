@@ -82,6 +82,11 @@ const shot = async (name) => {
   if (found.length) errors.push(`${name}: symbols on screen ${found.join(" ")}`);
   return page.screenshot({ path: join(shots, `${name}.png`) });
 };
+// The full Alerts sheet: + then the last row of its "to fix" list.
+const openAlerts = async () => {
+  await page.locator(".tabs .nav-add .am-add").click({ timeout: 3000 });
+  await page.locator(".am-wrap .fix-all").click({ timeout: 3000 });
+};
 const step = async (name, fn) => {
   try { await fn(); } catch (e) { errors.push(`${name}: ${e.message.split("\n")[0]}`); }
   await page.waitForTimeout(600);
@@ -261,7 +266,7 @@ await page.keyboard.press("Escape");
 await step("28b-fix-from-alert", async () => {
   await page.evaluate(() => { location.hash = "#budget"; });
   await page.waitForTimeout(400);
-  await page.locator(".hdr-bell").click();
+  await openAlerts();
   await page.locator(".notif-row", { hasText: /needs? attention/ }).click({ timeout: 3000 });
   await page.getByRole("button", { name: "Review transactions" }).click({ timeout: 3000 });
   await page.locator(".sheet .tx-fix-row").first().waitFor({ timeout: 3000 });
@@ -477,7 +482,7 @@ await step("33b-overrun-alert", async () => {
   if (!overrunCat) throw new Error("the sample has no category with spending in each of the last 3 months");
   await page.evaluate(() => { location.hash = "#budget"; });
   await page.waitForTimeout(400);
-  await page.locator(".hdr-bell").click();
+  await openAlerts();
   await page.getByText(`${overrunCat.name} ran over 3 months in a row`).click({ timeout: 3000 });
   await page.getByRole("button", { name: "Set a target" }).click({ timeout: 3000 });
   await page.getByText(`Set a ${overrunCat.name} target?`).waitFor({ timeout: 3000 });
@@ -492,7 +497,7 @@ await step("33b-overrun-alert", async () => {
 await step("33c-overrun-not-now", async () => {
   await page.getByRole("button", { name: "Not now" }).click();
   await page.waitForTimeout(400);
-  await page.locator(".hdr-bell").click();
+  await openAlerts();
   const left = await page.getByText(`${overrunCat.name} ran over 3 months in a row`).count();
   await page.locator(".notif-close").click();
   if (left) throw new Error("Not now didn't hide the alert");
@@ -525,7 +530,7 @@ await step("34c-merged-from", async () => {
 await page.keyboard.press("Escape");
 await step("34d-wrong-account-alert", async () => {
   await page.waitForTimeout(300);
-  await page.locator(".hdr-bell").click();
+  await openAlerts();
   await page.getByText("Smoke Grocer · $100.00 may be on the wrong account").click({ timeout: 3000 });
   await page.getByRole("button", { name: "Review the match" }).click({ timeout: 3000 });
   await page.getByText("On the wrong account?").waitFor({ timeout: 3000 });

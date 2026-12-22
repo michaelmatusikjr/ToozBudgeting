@@ -29,7 +29,7 @@ import { account, redeemSignInCode, onAccountChange, signOut, withCode, isViewOn
 import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
-import { flushPendingTxApprove, flushPendingOverrun, flushPendingBankSync, makeBell, renderNotifPanel, renderShortcuts } from "./app/panels.js";
+import { flushPendingTxApprove, flushPendingOverrun, flushPendingBankSync, alertCard, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { trackHeight } from "./app/layout.js";
 import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindHideToggle } from "./hideamounts.js";
@@ -327,7 +327,6 @@ async function paintInner() {
   const free = globalFree(budget, ctx.month);
   const ahead = assignedAhead(budget, ctx.month);
   const rtaColor = free < -0.005 ? "var(--rta-neg)" : Math.abs(free) < 0.005 ? "var(--on-navy-soft)" : "var(--good-on-navy)";
-  const bell = makeBell(ctx, notes);
   let center;
   if (ctx.nav === "budget") {
     const prevMk = prevMonth(ctx.month);
@@ -360,7 +359,7 @@ async function paintInner() {
   );
   const top = h("header", { class: "topbar" },
     backButton(ctx),
-    h("div", { class: "hdr-row" }, bell, refreshButton(ctx), center, rtaBox),
+    h("div", { class: "hdr-row" }, refreshButton(ctx), center, rtaBox),
     netLine(ctx),
     ctx.nav === "budget" ? budgetHeadline(ctx, ahead) : null,
   );
@@ -386,17 +385,22 @@ async function paintInner() {
     }, h("span", { class: "nav-emoji" }, art(emoji)), h("span", { class: "nav-label", text: label }), badge);
   };
   const undoRedo = () => h("div", { class: "nav-undo" },
+    refreshButton(ctx),
     h("button", { class: "ico-btn", type: "button", "aria-label": "Undo", title: ctx.undoLabel() ? `Undo: ${ctx.undoLabel()}` : "Undo", disabled: !undoStack.length, onclick: () => ctx.undo() }, art("undo")),
     h("button", { class: "ico-btn", type: "button", "aria-label": "Redo", title: ctx.undoLabel(true) ? `Redo: ${ctx.undoLabel(true)}` : "Redo", disabled: !redoStack.length, onclick: () => ctx.redo() }, art("redo")),
   );
   side.append(h("div", { class: "side-brand", text: "Tooz" }));
-  // Touch only; a mouse has the Budget button row and the N key.
-  const addBtn = () => h("div", { class: "nav-add" }, addButton(ctx));
+  // The sidebar's + is touch only (a mouse has the Budget button row and N); the bottom bar always has it, for alerts.
   for (const [id, emoji, label] of items) {
     const mk = () => (id === "settings" ? bindHideToggle(navBtn(id, emoji, label)) : id === "budget" ? bindBudgetSwitch(navBtn(id, emoji, label), ctx) : navBtn(id, emoji, label));
     side.append(mk()); tabs.append(mk());
-    if (id === "accounts" && !hoverUi()) { side.append(addBtn()); tabs.append(addBtn()); }
+    if (id === "accounts") {
+      if (!hoverUi()) side.append(addButton(ctx, notes));
+      tabs.append(addButton(ctx, notes));
+    }
   }
+  const fixCard = alertCard(ctx, notes);
+  if (fixCard) side.append(fixCard);
   side.append(undoRedo());
   bindUndoSwipe(tabs, ctx);
   trackHeight(tabs, "--tabs-h");

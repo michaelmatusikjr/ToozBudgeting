@@ -38,3 +38,5 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 2026-12-22 (Worker 2.8.2): silent trial of a past-day balance check, nothing shown in the app. The Worker saves each bank balance by date (`worker-bank/src/balance-history.js`, `meta` keys `balhist:`, 45 days); `node tools/balance-trial.mjs` compares them with posted transactions. Review due Tue Jan 5, 2027; if dropped, remove both files.
 
 - Dec 22, 1.72.1: the "need attention" alert's Review transactions button always opens Fix transactions (`openFixTransactions`) over the current screen, even for one transaction. Tapping a listed transaction still opens just that one.
+
+- 2026-12-22 (app 1.73.0): Mickey picked "alerts on the +" (option C). The header bell is gone. The + shows a red count of fix-now alerts (a grey dot if only later ones); its menu lists up to 3 with a row opening the full Alerts sheet. Transactions needing a category are not counted there, since the Transactions tab badge counts them. Off Budget, + still adds in one tap unless something needs fixing. Desktop sidebar holds the same list and the sync button.
