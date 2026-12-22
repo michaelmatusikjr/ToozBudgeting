@@ -165,7 +165,7 @@ export function openActivity(ctx, scope) {
         toEl.addEventListener("change", () => { filters.to = toEl.value ? new Date(toEl.value + "T23:59:59").getTime() : ""; paint(); });
         kids.push(field("From", fromEl), field("To", toEl));
         if (one) {
-          const catSel = h("select", { class: "input" });
+          const catSel = h("select", { class: "input", "data-no-keyboard": true });
           catSel.append(h("option", { value: "", text: "All categories" }));
           for (const c of cats) catSel.append(h("option", { value: c.id, plain: c.name }));
           catSel.value = filters.category || "";

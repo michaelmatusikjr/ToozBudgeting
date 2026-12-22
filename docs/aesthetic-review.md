@@ -39,3 +39,4 @@ Global: Dusk's accent in the header.
 Screens: Budget (goal badge cuts off names, $0 rows, empty new budget), Transactions (date headers, cleared mark, one row per transfer), Accounts (net worth, smaller Add buttons), sheets (Reconcile dates and buttons, keypad look, category sheet warning), Settings (theme previews, cut-off labels), alerts panel, desktop (wider layout, Transactions as a table, hover buttons over amounts), sign-in and setup.
 Workflows: first run, adding a transaction, Auto-Assign with nothing to do, finishing a reconcile.
 Bigger ideas: Ready to Assign that counts down and celebrates $0, month in review, days of buffer, payee icons, spending calendar, motion between screens.
+- **1.69.1 (Dec 22).** Mickey: no category dropdown brings up the keyboard by itself on the phone (computers still focus Search). A native category `<select>` needs `data-no-keyboard`; `searchableSel` takes `noKeyboard: true`. Account and payee lists are unchanged.
