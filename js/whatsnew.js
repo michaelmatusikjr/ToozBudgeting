@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.70.2",
+    slides: [{ title: "Gold rings line up", body: "The gold goal ring and its amount now sit on their own line under every category name, long or short." }],
+  },
+  {
     version: "1.70.1",
     slides: [{ title: "Save stays in reach", body: "In category settings, Cancel and Save now stay at the bottom of the screen while you scroll." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.68.0",
     slides: [{ title: "+ is in the bottom bar", body: "It sits in the middle and no longer covers anything. On Budget it opens the same menu; on other screens it adds a transaction." }],
-  },
-  {
-    version: "1.67.2",
-    slides: [{ title: "No more guessed categories", body: "A bank purchase from a payee with no default or suggested category now comes in with no category." }],
   },
 ];
 

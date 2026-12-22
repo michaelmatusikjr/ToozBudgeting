@@ -374,8 +374,12 @@ function categoryRow(ctx, cat, snap, month, today) {
     nameCell.append(ico);
   }
   const badge = goalBadgeInfo(metrics, budgeted);
-  if (badge) nameCell.append(goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat)));
   if (returned > 0.005) nameCell.append(h("span", { class: "bud-returned", text: `↩ ${fmt(returned)}` }));
+  if (badge) {
+    const el = goalBadgeEl(badge, ro || reorder ? null : () => openFundGoal(ctx, cat));
+    // A ring with an amount always takes its own line, so long and short names look alike.
+    nameCell.append(badge.need > 0.005 ? h("div", { class: "bud-goal-line" }, el) : el);
+  }
   // Phone has no Activity column, so show money spent under the name (activity > 0 is outflow).
   if (!showAct && activity > 0.005) nameCell.append(h("div", { class: "bud-spent", text: `${fmt(activity)} spent` }));
   row.append(nameCell);
