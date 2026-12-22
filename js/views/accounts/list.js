@@ -108,11 +108,9 @@ function accountRow(ctx, a, balance, card, last) {
       h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }),
     );
   } else {
-    meta.append(
-      h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }),
-      h("span", { text: " · " }),
-      h("span", { class: balance > 0.005 ? "acc-owed" : "acc-paid", text: balance > 0.005 ? `${fmt(balance)} owed` : balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }),
-    );
+    // What's owed is the red balance on the right; repeating it here wrapped the line.
+    meta.append(h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }));
+    if (balance <= 0.005) meta.append(" · ", h("span", { class: "acc-paid", text: balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }));
   }
   const amt = h("button", {
     class: `acc-bal${card && balance > 0.005 ? " owed" : card ? " paid" : ""}`,

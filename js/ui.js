@@ -91,12 +91,12 @@ let toastTimer = null;
 let toastExtra = null;
 /** A second line for the next toast (js/changepill.js): returns a node or null. */
 export function setToastExtra(fn) { toastExtra = fn; }
-export function toast(message, { action, label, ms = 4200 } = {}) {
+export function toast(message, { action, label, short, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;
   clear(host);
-  const [mArt, mText] = artLabel(message);
   const extra = toastExtra?.();
+  const [mArt, mText] = artLabel((extra && short) || message); // the bubble already names the category
   if (!message && !extra) return;
   // With a change to show, the toast is a bubble: message, figures, then See and Undo side by side.
   const el = h("div", { class: extra ? "toast bubble" : "toast", role: "status" }, h("span", { class: "toast-text" },

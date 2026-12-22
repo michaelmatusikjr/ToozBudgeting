@@ -68,7 +68,8 @@ export function bindUndoSwipe(bar, ctx) {
     if (!run) return;
     const what = ctx.undoLabel(!undo);
     if (undo) ctx.undo(); else ctx.redo();
-    toast(`${undo ? "↩ Undone" : "↪ Redone"}${what ? ` · ${what}` : ""}`);
+    const line = (w) => `${undo ? "↩ Undone" : "↪ Redone"}${w ? ` · ${w}` : ""}`;
+    toast(line(what), { short: line(what.split(" → ")[0]) });
   });
   bar.addEventListener("touchcancel", () => { tracking = false; reset(true); });
   bar.addEventListener("click", (e) => {

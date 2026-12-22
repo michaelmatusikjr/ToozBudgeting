@@ -5,7 +5,11 @@ import { APP_VERSION } from "./util.js";
 const RELEASES = [
   {
     version: "1.69.0",
-    slides: [{ title: "A new look for Saved", body: "When money moves, a bubble rises from the + button with the new balance, the change and Undo." }],
+    slides: [{ title: "A new look for Saved", body: "When money moves, a bubble rises from the + button with the new balance, the change and Undo, also after an undo or redo. Long messages no longer crowd the rounded corners." }],
+  },
+  {
+    version: "1.68.2",
+    slides: [{ title: "Tidier card rows", body: "A card row no longer repeats what you owe under its name; the balance on the right shows it." }],
   },
   {
     version: "1.68.1",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.64.0",
     slides: [{ title: "Quieter bell", body: "The bell turns red only for things to fix now; a grey dot means when you have time. Bank-linked accounts speak up only if they don't match the bank." }],
-  },
-  {
-    version: "1.63.0",
-    slides: [{ title: "Payee by location", body: "Type a purchase at a store once and next time you're there the payee fills in. Locations stay on this phone; a payee's sheet can forget them." }],
   },
 ];
 
