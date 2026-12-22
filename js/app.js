@@ -399,9 +399,7 @@ async function paintInner() {
       tabs.append(addButton(ctx, notes));
     }
   }
-  const fixCard = alertCard(ctx, notes);
-  if (fixCard) side.append(fixCard);
-  side.append(undoRedo());
+  side.append(alertCard(ctx, notes, null, true), undoRedo());
   bindUndoSwipe(tabs, ctx);
   trackHeight(tabs, "--tabs-h");
   trackHeight(top, "--top-h");

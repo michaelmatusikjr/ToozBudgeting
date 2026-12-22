@@ -31,16 +31,16 @@ export function flushPendingOverrun() {
 
 const SHOWN = 3; // more would push the + menu off a small phone
 
-/** The short "to fix" list over the + menu and in the desktop sidebar; null with nothing to list. */
-export function alertCard(ctx, notes, before) {
-  const { fix, later, total } = alertSummary(notes);
-  if (!fix.length && !later) return null;
+/** The "to fix" list over the + menu and in the desktop sidebar. With `always`, it stays as the way in even with no alerts. */
+export function alertCard(ctx, notes, before, always = false) {
+  const { fix, total } = alertSummary(notes);
+  if (!total && !always) return null;
   const row = (cls, text, run) => h("button", { type: "button", class: cls, text: `${text} ›`, onclick: (e) => { e.stopPropagation(); before?.(); run(); } });
   const all = () => { ctx.ui.notifOpen = true; ctx.render(); };
   return h("div", { class: "fix-card" },
     fix.length ? h("div", { class: "fix-h", text: `${fix.length} to fix` }) : null,
     ...fix.slice(0, SHOWN).map((n) => row("fix-row", n.title, () => runAlertAction(ctx, n))),
-    row("fix-row fix-all", fix.length ? `All alerts (${total})` : `${later} when you have time`, all),
+    row("fix-row fix-all", total ? `All alerts (${total})` : "No alerts", all),
   );
 }
 

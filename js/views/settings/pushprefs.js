@@ -32,7 +32,7 @@ export async function openPushPrefs(ctx) {
       sel.value = paused ? "keep" : "";
       sel.addEventListener("change", () => { if (sel.value !== "keep") save({ pausedUntil: sel.value ? Date.now() + Number(sel.value) * HOUR : 0 }); });
       host.append(
-        h("div", { class: "hint", text: "Pause every bank alert on all your devices, or pick which budgets send them. Turned-off budgets still list their transactions in Alerts; switch to that budget there to see them." }),
+        h("div", { class: "hint", text: "Pause every bank alert on all your devices, or pick which budgets send them. Turned-off budgets still import their transactions; switch to that budget to see them." }),
         h("div", { class: "field-label", text: "Pause alerts" }), sel,
         h("div", { class: "field-label", text: "Send alerts for" }),
         ...budgets.map((b) => toggleRow(b.name, "", !prefs.muted.includes(b.id), (on, input) => {

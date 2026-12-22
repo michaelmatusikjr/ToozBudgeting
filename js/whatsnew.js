@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.73.1",
+    slides: [{ title: "Alerts always reachable", body: "All alerts stays in the computer sidebar, and under + whenever there is any alert." }],
+  },
+  {
     version: "1.73.0",
     slides: [{ title: "Alerts moved to the +", body: "The bell is gone. A count on + shows what needs fixing; tap it to see the list. On a computer the list and the sync button are in the sidebar." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.70.0",
     slides: [{ title: "A new Move money", body: "The money you are moving from stays at the top. Tick one or more categories below it, then slide or type how much each gets." }],
-  },
-  {
-    version: "1.69.3",
-    slides: [{ title: "Category settings without the keyboard", body: "Category settings now opens without the keyboard. Tap a text field when you want to type." }],
   },
 ];
 

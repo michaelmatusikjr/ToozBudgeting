@@ -48,6 +48,7 @@
 .fix-row { border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; padding: 10px 16px; cursor: pointer; }
 .fix-row:first-child { border-top: 0; }
 .fix-all { color: var(--muted); }
+.side { overflow-y: auto; } /* a short window must still reach the alerts */
 .side .fix-card { width: auto; flex: 0 0 auto; margin-top: auto; box-shadow: none; }
 .side .fix-row { font-size: 13px; padding: 8px 12px; }
 .side .fix-h { padding: 8px 12px 4px; }
