@@ -4,6 +4,7 @@ import { PlaidError, LOGIN_CODES, slimTx, slimAccount } from "../plaid.js";
 import { HttpError, now, meta, setMeta } from "../http.js";
 import { purgeDeletedBudgets } from "../activity.js";
 import { notifyNewTransactions } from "../notify.js";
+import { recordBalances, purgeBalances } from "../balance-history.js";
 import { INBOX_KEEP_DAYS, SYNC_LOCK_MS, ensureWebhook, plaidAccountIndex, webhookUrl } from "./config.js";
 import { deliver } from "./inbox.js";
 
@@ -14,11 +15,11 @@ import { deliver } from "./inbox.js";
 async function allAccounts(plaid, accessToken, saved, active) {
   try {
     const res = await plaid("/accounts/get", { access_token: accessToken });
-    if (res.accounts?.length) return res.accounts.map(slimAccount);
+    if (res.accounts?.length) return { accounts: res.accounts.map(slimAccount), fresh: true };
   } catch { /* the transactions still go through */ }
   const byId = new Map(JSON.parse(saved || "[]").map((a) => [a.account_id, a]));
   for (const a of active) byId.set(a.account_id, slimAccount(a));
-  return [...byId.values()];
+  return { accounts: [...byId.values()], fresh: false };
 }
 
 /**
@@ -52,7 +53,8 @@ export async function syncItem(env, plaid, itemId) {
         if (e instanceof PlaidError && e.code === "TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION" && tries++ < 3) continue;
         throw e;
       }
-      const accounts = await allAccounts(plaid, accessToken, row.accounts, active);
+      const { accounts, fresh } = await allAccounts(plaid, accessToken, row.accounts, active);
+      if (fresh) await recordBalances(env, itemId, accounts);
       const changes = added.length + modified.length + removed.length;
       let delivered = 1;
       const payload = { accounts, added, modified, removed };
@@ -163,6 +165,7 @@ export async function runScheduled(env, plaid) {
     await env.DB.prepare("DELETE FROM login_codes WHERE expires_at < ?").bind(now()).run();
     await env.DB.prepare("DELETE FROM link_sessions WHERE expires_at < ?").bind(now() - 86400000).run();
     await purgeDeletedBudgets(env);
+    await purgeBalances(env);
     await setMeta(env, "last_cron_at", now());
     await setMeta(env, "last_cron_error", null);
   } catch (e) {
