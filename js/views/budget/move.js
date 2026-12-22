@@ -1,104 +1,13 @@
 // Budget screen: Move money, Cover overspending and expired date goals.
-import { h, setText, btn, openSheet, field, toast, moneyButton, amountInput, btnRow } from "../../ui.js";
+import { h, setText, btn, openSheet, field, toast, amountInput } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
-import { budgetSnapshot, overspentMonths, available, accountBalances } from "../../calc.js";
+import { budgetSnapshot, overspentMonths, } from "../../calc.js";
 import { goalFor } from "../../goalhistory.js";
-import { moveMoney, fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
-import { opMove, opCover } from "../../op.js";
+import { fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
+import { opCover } from "../../op.js";
 import { openAllocate } from "./allocate.js";
 
-export function openMove(ctx, fromId, toId) {
-  const budget = ctx.budget();
-  const month = ctx.month;
-  const snap = budgetSnapshot(budget, month);
-  let from = fromId || "rta";
-  let to = toId || "";
-  let amount = 0;
-  // What the destination is short by: the amount starts at the most the source can give toward it.
-  let need = 0;
-  if (toId) {
-    const av = snap.available[toId] || 0;
-    if (av < -0.005) need = round2(Math.abs(av));
-  }
-  const availOf = (id) => (id === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[id] || 0));
-  if (need) amount = round2(Math.min(need, availOf(from)));
-  const sheet = openSheet({
-    title: "Move money",
-    body: (host) => {
-      const paint = () => {
-        const fromAvail = from === "rta" ? Math.max(0, snap.free) : Math.max(0, snap.available[from] || 0);
-        const fromSel = h("select", { class: "input", "data-no-keyboard": true });
-        const toSel = h("select", { class: "input", "data-no-keyboard": true });
-        const note = (n) => ({ "data-note": fmt(n), "data-note-class": n < -0.005 ? "neg" : "" });
-        fromSel.append(h("option", { value: "rta", text: `Ready to Assign (${fmt(Math.max(0, snap.free))})`, "data-label": "Ready to Assign", ...note(snap.free) }));
-        toSel.append(h("option", { value: "", text: "Select destination..." }), h("option", { value: "rta", text: "Ready to Assign", ...note(snap.free) }));
-        for (const g of budget.categoryGroups || []) {
-          const og1 = h("optgroup", { label: g.name });
-          const og2 = h("optgroup", { label: g.name });
-          let n1 = 0;
-          let n2 = 0;
-          for (const c of budget.categories.filter((c) => c.groupId === g.id && !c.archived)) {
-            const av = snap.available[c.id] || 0;
-            og1.append(h("option", { value: c.id, plain: `${c.name} (${fmt(av)})`, "data-label": c.name, ...note(av), disabled: av <= 0 }));
-            n1++;
-            if (c.id !== from) { og2.append(h("option", { value: c.id, plain: c.name, ...note(av) })); n2++; }
-          }
-          if (n1) fromSel.append(og1);
-          if (n2) toSel.append(og2);
-        }
-        fromSel.value = from;
-        toSel.value = to;
-        fromSel.addEventListener("change", () => {
-          from = fromSel.value;
-          if (to === from) to = "";
-          if (need) amount = round2(Math.min(need, availOf(from)));
-          paint();
-        });
-        toSel.addEventListener("change", () => { to = toSel.value; paint(); });
-        const err = h("p", { class: "error", text: "" });
-        const covers = h("p", { class: "hint" });
-        const cardShort = h("p", { class: "warn-line" });
-        const fromCat = from !== "rta" ? budget.categories.find((c) => c.id === from) : null;
-        const card = fromCat?.creditCardId ? (budget.creditCards || []).find((c) => c.id === fromCat.creditCardId) : null;
-        const owed = card ? Math.max(0, Number(accountBalances(budget)[card.id]) || 0) : 0;
-        let moveBtn = null;
-        // The button follows the typed amount live, so the first tap after typing moves the money.
-        const refresh = () => {
-          const ok = !!to && from !== to && amount > 0.005 && amount <= fromAvail + 0.001;
-          if (moveBtn) moveBtn.disabled = !ok;
-          err.textContent = amount > fromAvail + 0.001 ? `Only ${fmt(fromAvail)} can move from ${catName(budget, from)}.` : "";
-          setText(covers, need && to === toId && amount > 0.005 ? `Covers ${fmt(Math.min(amount, need))} of ${fmt(need)}.` : "");
-          const short = card ? round2(owed - ((snap.available[from] || 0) - amount)) : 0;
-          setText(cardShort, card && amount > 0.005 && short > 0.005 ? `${card.name} will be ${fmt(short)} short for its payment.` : "");
-        };
-        const row = btnRow(
-          { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-          { label: "Move money", kind: "primary purple", onClick: () => {
-            if (!to || from === to || !(amount > 0.005) || amount > fromAvail + 0.001) return;
-            const src = from === "rta" ? null : from;
-            const dst = to === "rta" ? null : to;
-            const moved = amount;
-            ctx.updateBudget((b) => moveMoney(b, month, src, dst, moved), { op: opMove(ctx.budget(), src, dst, moved) });
-            sheet.close();
-            undoToast(ctx, `Moved ${fmt(moved)} to ${catName(budget, to)}`);
-          }},
-        );
-        moveBtn = row.querySelectorAll("button")[1] || null;
-        host.replaceChildren(
-          field("From", fromSel),
-          field("To", toSel),
-          field(`Amount (up to ${fmt(fromAvail)})`, amountInput({ value: amount, onCommit: (n) => { amount = round2(n); refresh(); }, onChange: (n) => { amount = round2(n); refresh(); } })),
-          covers,
-          cardShort,
-          err,
-          row,
-        );
-        refresh();
-      };
-      paint();
-    },
-  });
-}
+export { openMove } from "./movesheet.js";
 
 /** A toast with Undo for the change just made; Undo only reverses it while it is still the last change. */
 export function undoToast(ctx, message) {

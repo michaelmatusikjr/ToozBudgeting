@@ -344,3 +344,15 @@ button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 
 .pad-open .scrim { align-items: flex-end; padding-bottom: var(--pad); }
 .pad-open .scrim > .sheet, .pad-open .scrim > .sheet.tx-sheet { max-height: calc(100dvh - var(--pad) - env(safe-area-inset-top) - 8px); }
 .tx-near button { background: none; border: 0; padding: 6px 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+/* Move money: the source stays put while the destinations scroll under it. */
+.mv-from { position: sticky; top: 0; z-index: 4; background: var(--surface); }
+.mv-card { border: 1px solid var(--line); border-radius: 12px; background: var(--soft); padding: 10px 12px; }
+.mv-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.mv-left { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.mv-left.neg, .fg-amt > .neg { color: var(--danger); }
+.mv-arrow { height: 30px; position: relative; color: var(--muted); }
+.mv-arrow::before { content: ""; position: absolute; left: 50%; top: 5px; width: 2px; height: 19px; margin-left: -1px; background: currentColor; }
+.mv-arrow::after { content: ""; position: absolute; left: 50%; top: 13px; width: 9px; height: 9px; margin-left: -5.5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.mv-group { margin: 12px 2px 4px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.mv-val { border: 0; background: var(--soft); border-radius: 8px; padding: 4px 10px; margin-left: 2px; min-height: 32px; font: inherit; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; cursor: pointer; }

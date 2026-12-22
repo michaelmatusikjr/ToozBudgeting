@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.70.0",
+    slides: [{ title: "A new Move money", body: "The money you are moving from stays at the top. Tick one or more categories below it, then slide or type how much each gets." }],
+  },
+  {
     version: "1.69.2",
     slides: [{ title: "Tidier bubble", body: "It fits long category names, stays twice as long and swipes away. New bank transactions don't raise it; approving one does." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.67.0",
     slides: [{ title: "A shorter app", body: "Insights is under the Budget month title, CSV import is in Settings, payee resets are under Advanced, and one Theme colors button replaces the theme cards." }],
-  },
-  {
-    version: "1.66.0",
-    slides: [{ title: "Account pages", body: "Tap an account to see its balance, Reconcile and Transfer, with its transactions below." }],
   },
 ];
 

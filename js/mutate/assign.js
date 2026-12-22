@@ -70,20 +70,20 @@ export function planGoalFunding(targets, sources) {
   return { moves, funded, short };
 }
 
-/** Apply a goal-funding plan as one money move (one undo step, one History entry). */
+/** Apply several moves (null = Ready to Assign) as one money move (one undo step, one History entry). */
 export function fundGoals(budget, month, moves, type = "move") {
-  const use = (moves || []).filter((m) => m.amount > 0.005 && m.to && m.from !== m.to);
+  const use = (moves || []).filter((m) => m.amount > 0.005 && (m.from || null) !== (m.to || null));
   if (!use.length) return budget;
   const mb = deepClone(budget.monthlyBudgets || {});
   const row = { ...(mb[month] || {}) };
   for (const m of use) {
     if (m.from) row[m.from] = round2((row[m.from] || 0) - m.amount);
-    row[m.to] = round2((row[m.to] || 0) + m.amount);
+    if (m.to) row[m.to] = round2((row[m.to] || 0) + m.amount);
   }
   mb[month] = row;
   return touch(budget, {
     monthlyBudgets: mb,
-    moneyMoveLog: logMove(budget, { type, month, entries: use.map((m) => ({ from: m.from || "rta", to: m.to, amount: round2(m.amount) })) }),
+    moneyMoveLog: logMove(budget, { type, month, entries: use.map((m) => ({ from: m.from || "rta", to: m.to || "rta", amount: round2(m.amount) })) }),
   });
 }
 
