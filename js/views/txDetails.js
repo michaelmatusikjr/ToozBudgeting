@@ -4,13 +4,14 @@
  * who added and changed it.
  */
 import { h, btn, openSheet, append } from "../ui.js";
-import { TYPE_LABEL, payeeNames, detailRows, changeLines, mergeSides, namer } from "../txInfo.js";
+import { TYPE_LABEL, payeeNames, detailRows, mergeSides, namer } from "../txInfo.js";
 import { listActivity, canManageBudgetAccess, listMembers } from "../account.js";
 import { myUserId } from "../spender.js";
 import { activityEmoji } from "../activityfmt.js";
 import { formatTime } from "../time.js";
 import { bankRowsOf } from "./banksyncdetail.js";
 import { updateEls } from "../bankpills.js";
+import { describeEvent } from "../activitytext.js";
 import { openDisplayName } from "./payees/sheets.js";
 import { art } from "../art.js";
 
@@ -29,9 +30,8 @@ function historyItem(budget, ev, ids, first, linked) {
   return h("li", { class: "txd-ev" },
     h("span", { class: "txd-ev-ico", "aria-hidden": "true", text: activityEmoji(ev.action, ev.source) }),
     h("div", { class: "txd-ev-main" },
-      pills.length ? null : h("div", { class: "txd-ev-what", text: bank ? bankWhat(row, first, linked) : `${ev.person || "Someone"} · ${String(ev.label || ev.action || "changed it").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}` }),
+      pills.length ? null : h("div", { class: "txd-ev-what", text: bank ? bankWhat(row, first, linked) : `${ev.person || "Someone"} · ${describeEvent(ev, budget, { focus: ids }).text}` }),
       ...pills,
-      ...changeLines(budget, ev).map((l) => h("div", { class: "txd-ev-change", text: l })),
       h("div", { class: "txd-ev-when muted", text: `${formatTime(ev.at)}${ev.device && !bank ? " · " + ev.device : ""}` }),
     ),
   );
@@ -44,7 +44,7 @@ async function loadHistory(ctx, budget, tx, host) {
     const pages = await Promise.all(ids.map((id) => listActivity(budget.id, { target: id, limit: HISTORY_LIMIT })));
     const byId = new Map();
     for (const p of pages) for (const ev of p.events || []) byId.set(ev.id, ev);
-    const events = [...byId.values()].sort((a, b) => Number(a.at || 0) - Number(b.at || 0) || Number(a.id) - Number(b.id));
+    const events = [...byId.values()].filter((ev) => ev.source === "bank" || !describeEvent(ev, budget, { focus: ids }).hidden).sort((a, b) => Number(a.at || 0) - Number(b.at || 0) || Number(a.id) - Number(b.id));
     if (!events.length) {
       host.replaceChildren(h("p", { class: "muted", text: "No changes recorded for it. The log starts when budgets moved to the shared server, and only changes from signed-in devices are recorded." }));
       return;

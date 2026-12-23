@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 const mem = new Map();
 if (!globalThis.localStorage) globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-const { payeeNames, detailRows, changeLines, signedAmount } = await import("../js/txInfo.js");
+const { payeeNames, detailRows, signedAmount } = await import("../js/txInfo.js");
 
 const budget = {
   accounts: [{ id: "chk", name: "Checking" }], creditCards: [{ id: "visa", name: "Visa" }],
@@ -40,8 +40,3 @@ test("detail rows", () => {
   assert.equal(signedAmount(budget, { ...tx, amount: -3 }), "+$3.00", "a refund is money in");
 });
 
-test("change lines name categories and accounts; additions list no changes", () => {
-  const ev = { action: "transaction-edited", before: JSON.stringify({ categoryId: "food", amount: 12.5 }), after: JSON.stringify({ categoryId: "fun", amount: 13 }) };
-  assert.deepEqual(changeLines(budget, ev), ["Amount: $12.50 → $13.00", "Category: Groceries → Fun"]);
-  assert.deepEqual(changeLines(budget, { action: "transaction-added", before: null, after: "{}" }), []);
-});

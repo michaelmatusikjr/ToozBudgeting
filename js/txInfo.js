@@ -1,4 +1,4 @@
-/** View details, the pure part: a transaction's fields, its payee's names, and what an edit changed (plain text). */
+/** A transaction’s fields and payee names. */
 import { fmt, RTA } from "./util.js";
 import { displayName } from "./payees.js";
 import { isLocked } from "./mutate.js";
@@ -33,10 +33,7 @@ export function signedAmount(budget, tx) {
   return `${plus ? "+" : "−"}${fmt(Math.abs(v))}`;
 }
 
-/**
- * The payee's names for this transaction: what's shown now, the original name it had before payees were merged (only
- * when it differs), and the bank's own name (only when it differs from both).
- */
+/** Shown name, plus the pre-merge and bank names only where they differ. */
 export function payeeNames(budget, tx) {
   const original = tx.originalPayee || tx.payee || "";
   const shown = displayName(budget, original) || tx.payee || "";
@@ -82,41 +79,6 @@ export function detailRows(budget, tx) {
   }
   return rows;
 }
-
-function parse(raw) {
-  if (raw == null || raw === "") return null;
-  if (typeof raw === "object") return raw;
-  try { return JSON.parse(raw); } catch { return null; }
-}
-
-const FIELD_LABEL = { payee: "Payee", originalPayee: "Payee", amount: "Amount", date: "Date", categoryId: "Category", accountId: "Account", note: "Note", cleared: "Cleared", reconciled: "Reconciled", transferAccountId: "Transfer account", categoryConfirmed: "Category confirmed" };
-
-/** What an edit changed, as short "Field: old → new" lines (only fields a person would recognize). */
-export function changeLines(budget, ev) {
-  const before = parse(ev.before), after = parse(ev.after);
-  if (!before || !after || ev.action === "transaction-added" || ev.action === "transfer-added") return [];
-  const n = namer(budget);
-  const show = (k, v) => {
-    if (v == null || v === "") return "—";
-    if (k === "categoryId") return n.category(v);
-    if (k === "accountId" || k === "transferAccountId") return n.account(v);
-    if (k === "amount") return fmt(Math.abs(Number(v) || 0));
-    if (typeof v === "boolean") return v ? "Yes" : "No";
-    return String(v);
-  };
-  const lines = [];
-  const seen = new Set();
-  for (const k of Object.keys(FIELD_LABEL)) {
-    if (!(k in before) && !(k in after)) continue;
-    if (JSON.stringify(before[k]) === JSON.stringify(after[k])) continue;
-    const label = FIELD_LABEL[k];
-    if (seen.has(label)) continue;
-    seen.add(label);
-    lines.push(`${label}: ${show(k, before[k])} → ${show(k, after[k])}`);
-  }
-  return lines;
-}
-
 
 /** Merged from rows { entry, bank, old }, or null. Merges before 1.39.0 saved no original entry. */
 export function mergeSides(budget, tx, nameOf = () => "") {

@@ -1,4 +1,4 @@
-// Universal search screen: the page behind blurs, a field on top, a ranked list under it. A tap opens the matching sheet or page.
+// Universal search screen: blurred page, field on top, ranked list; a tap opens the match.
 import { h, closeAllModals } from "../ui.js";
 import { uid, todayKey } from "../util.js";
 import { listMembers, isHouseholdOwner } from "../account.js";

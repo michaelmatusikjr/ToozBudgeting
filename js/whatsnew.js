@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.11.1",
+    version: "2.11.2",
     slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
+  },
+  {
+    version: "2.11.1",
+    slides: [{ title: "Activity says what changed", body: "Each entry names the item and shows what it changed from and to, including drawings. Bank syncs list what came in, and entries where nothing visible changed are gone." }],
   },
   {
     version: "2.11.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.6.1",
     slides: [{ title: "Guide: matching sheets", body: "Sheets, pickers and search opened over the Guide now match your chosen look." }],
-  },
-  {
-    version: "2.6.0",
-    slides: [{ title: "Guide: five looks", body: "Choose Atelier, Private bank, Liquid glass, Instrument or Card stack under Settings, then Look, on the Guide tab. Atelier is the new default." }],
   },
 ];
 
