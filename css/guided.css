@@ -55,6 +55,8 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-lead h1 + .gd-big { margin-top: 6px; }
 .gd-edit { margin: 12px 0 4px; }
 .gd .gd-edit .btn { min-height: 52px; }
+.gd-actions { display: flex; gap: 8px; }
+.gd-actions .gd-edit { flex: 1; }
 .gd-sub { margin: 18px 0 4px; color: var(--muted); font-weight: 600; }
 .gd-day { position: sticky; top: 0; z-index: 3; margin: 12px calc(-1 * var(--pad)) 0; padding: 8px var(--pad); background: var(--day); border-block: 1px solid var(--day-line); color: var(--ink); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .gd-lead .gd-day + .gd-row { border-top: 0; }

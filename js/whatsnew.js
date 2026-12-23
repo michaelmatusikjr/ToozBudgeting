@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.12.0",
+    slides: [{ title: "Guide: Reconcile on the account", body: "An account card on the Guide now has a Reconcile button beside Edit." }],
+  },
+  {
     version: "2.11.0",
     slides: [{ title: "Busiest accounts first", body: "Accounts, on the Accounts screen and the Guide, are listed by how many transactions they had in the last 90 days." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.6.0",
     slides: [{ title: "Guide: five looks", body: "Choose Atelier, Private bank, Liquid glass, Instrument or Card stack under Settings, then Look, on the Guide tab. Atelier is the new default." }],
-  },
-  {
-    version: "2.5.2",
-    slides: [{ title: "Simpler test notification", body: "Sending a test no longer lists where it went." }],
   },
 ];
 
