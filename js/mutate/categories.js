@@ -1,7 +1,7 @@
 // Budget mutations: categories, month notes, payees, groups and their order.
 import { uid, toTitleCase, round2, deepClone } from "../util.js";
 import { available } from "../calc.js";
-import { ensurePayee, prunePayees, originalsForCanonical, displayName } from "../payees.js";
+import { ensurePayee, prunePayees, originalsForCanonical, displayName, canonicalNames, isAccountPayee } from "../payees.js";
 import { touch } from "./assign.js";
 import { ARCHIVE_RE, dateStamp, uniqueName } from "./accounts.js";
 
@@ -93,6 +93,25 @@ export function renameBankPayee(budget, txId, before, newName) {
   const transactions = (budget.transactions || []).map((t) => t.id === txId ? { ...t, ...bank, payee: keep, originalPayee: keep } : t);
   const b = { ...budget, transactions };
   return setCanonical(b, originalsForCanonical(b, shownBefore), newName);
+}
+
+/** A payee with no purchase yet. A name already on the list, in any case, is reused; `name` is how it is shown. */
+export function addPayee(budget, typed) {
+  const titled = toTitleCase(String(typed || "").trim());
+  if (!titled) return { budget, error: "Type the store's name." };
+  if (isAccountPayee(budget, titled)) return { budget, error: `"${titled}" is one of your accounts.` };
+  const lower = titled.toLowerCase();
+  const known = canonicalNames(budget).find((n) => n.toLowerCase() === lower);
+  if (known) return { budget, name: known };
+  const record = { id: uid(), name: titled, canonicalName: titled, defaultCategoryId: "", suggestedCategoryId: "", added: true };
+  // A leftover record under this name (renamed away since) would swallow the new one.
+  const others = (budget.payees || []).filter((p) => p.name !== titled);
+  return { budget: touch(budget, { payees: [...others, record] }), name: titled };
+}
+
+/** Only for a payee no transaction uses. */
+export function removePayee(budget, name) {
+  return touch(budget, { payees: (budget.payees || []).filter((p) => displayName(budget, p.name) !== name) });
 }
 
 export function unmergeOriginal(budget, originalName) {

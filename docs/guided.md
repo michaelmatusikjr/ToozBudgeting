@@ -29,4 +29,5 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - Dec 23 overlap fix: in the Guide the thread is an in-flow row of `.gd-top` (top of `css/guide-sync.css`), not an overlay.
 - 2.9.0 (Dec 23, Mickey): review cards show up to three of the payee’s most used categories as pills (`.gd-cats`), leaving out the one on the Approve button.
 - 2.11.0 (Dec 23, Mickey): accounts are listed busiest first, on the Guide and the Accounts screen (`js/accountorder.js`: transactions in the last 90 days, then all time). Not part of the Guide test: keep it on removal.
-- 2.11.2 (Dec 23, Mickey): the docked keypad over the Guide matches the look: `--pad-*` colors and key shapes under `body[data-look]` in `css/guide-looks.css`.
+- 2.12.0 (Dec 23, Mickey): "A new store" under "I'm at a store" makes a payee with no purchase (`added: true`, so pruning keeps it; synced with the household, the spot stays on the phone). Such a payee has Remove payee on its sheet while unused.
+- 2.12.1 (Dec 23, Mickey): the docked keypad over the Guide matches the look: `--pad-*` colors and key shapes under `body[data-look]` in `css/guide-looks.css`.

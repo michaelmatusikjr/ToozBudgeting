@@ -4,6 +4,8 @@ import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategori
 import { pushTarget } from "../js/guided/push.js";
 import { GUIDE_LOOKS, lookById } from "../js/guided/looks.js";
 import { readFileSync } from "node:fs";
+import { addPayee, removePayee } from "../js/mutate.js";
+import { prunePayees } from "../js/payees.js";
 
 const budget = {
   categories: [{ id: "g" }, { id: "h" }, { id: "old", archived: true }],
@@ -86,4 +88,15 @@ test("every look has its styles, and the status bar color matches its background
     assert.equal(bg.length === 4 ? `#${[...bg.slice(1)].map((c) => c + c).join("")}` : bg, l.bg, l.id);
   }
   assert.equal(lookById("gone").id, "atelier");
+});
+
+test("a payee added at a store stays until it is removed, and a known name is reused", () => {
+  const b = { accounts: [{ id: "a", name: "Checking" }], creditCards: [], payees: [], transactions: [{ type: "expense", originalPayee: "Walmart", payee: "Walmart" }] };
+  assert.equal(addPayee(b, "walmart").budget, b);
+  assert.ok(addPayee(b, " ").error);
+  assert.ok(addPayee(b, "checking").error);
+  const made = addPayee(b, "corner nails");
+  assert.equal(made.name, "Corner Nails");
+  assert.equal(prunePayees(made.budget.payees, made.budget.transactions).length, 1);
+  assert.equal(removePayee(made.budget, "Corner Nails").payees.length, 0);
 });
