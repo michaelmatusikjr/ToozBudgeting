@@ -9,6 +9,7 @@ import { screenFor, todoCount } from "./screens.js";
 import { payeesNear } from "./data.js";
 import { arrive } from "./motion.js";
 import { pushTarget } from "./push.js";
+import { cardFor } from "./cards.js";
 import { bankOnOpen } from "../banksync.js";
 import { syncNow } from "../sync.js";
 
@@ -82,8 +83,7 @@ export function renderGuided(root, ctx) {
 
   /** A search result that has a card of its own opens it here. False leaves it to the full app. */
   ctx.guideOpen = (go) => {
-    const live = go.act === "category" && ctx.budget().categories.some((c) => c.id === go.id && !c.archived);
-    const step = live ? { id: "cat", cat: go.id } : go.act === "screen" && go.nav === "accounts" ? { id: "accounts" } : null;
+    const step = cardFor(ctx.budget(), go);
     if (!step) return false;
     stack = [{ id: "home" }, step];
     show("rise");
@@ -105,6 +105,7 @@ export function renderGuided(root, ctx) {
     stack.push(to);
     show("open", from);
   };
+  ctx.guideTo = open;
   const act = (item) => (e) => { if (item.to) open(item.to, e.currentTarget.getBoundingClientRect()); else item.run(); };
 
   function show(how, from) {

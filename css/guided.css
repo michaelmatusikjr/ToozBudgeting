@@ -48,3 +48,10 @@
 .gd .gd-links button.gd-all { align-self: stretch; margin: 0 8px; min-height: 52px; border: 1.5px solid var(--accent); border-radius: 99px; text-decoration: none; }
 .gd-ghost { position: absolute; border-radius: 17px; pointer-events: none; z-index: 2; box-shadow: var(--shadow); }
 .gd-asks { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); font-weight: 600; overflow-wrap: anywhere; }
+.gd-fact { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.gd-fact span { color: var(--muted); flex: none; }
+.gd-fact b { font-weight: 600; text-align: right; min-width: 0; }
+.gd-lead h1 + .gd-big { margin-top: 6px; }
+.gd-edit { margin: 12px 0 4px; }
+.gd .gd-edit .btn { min-height: 52px; }
+.gd-sub { margin: 18px 0 4px; color: var(--muted); font-weight: 600; }

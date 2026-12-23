@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.2.0",
+    slides: [{ title: "Guide: detail cards", body: "Tapping a transaction, account, payee, group or search result on the Guide tab now opens a Guide card with its details and one Edit button." }],
+  },
+  {
     version: "2.1.0",
     slides: [{ title: "Guide: search and the last week", body: "Searching from the Guide tab opens a category or your accounts as Guide cards. What happened? now shows the last 7 days." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.77.4",
     slides: [{ title: "Save closes Fix transactions", body: "Tapping Save now closes the card. The check mark only approves a suggested category and never clears one. Money sent to Ready to Assign now shows its new amount." }],
-  },
-  {
-    version: "1.77.3",
-    slides: [{ title: "One tap to close", body: "With the keypad open, tapping the close button now closes the whole card. Cards that use the keypad stay at the top of the screen." }],
   },
 ];
 

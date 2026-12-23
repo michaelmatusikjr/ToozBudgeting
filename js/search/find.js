@@ -92,7 +92,7 @@ const signed = (budget, tx) => {
   if (tx.type === "payment") return (budget.creditCards || []).some((c) => c.id === tx.accountId) ? Math.abs(a) : -Math.abs(a);
   return -a;
 };
-const sum = (budget, list) => list.reduce((s, t) => s + signed(budget, t), 0);
+export const sumSigned = (budget, list) => list.reduce((s, t) => s + signed(budget, t), 0);
 
 function txRow(budget, tx, today) {
   return { kind: "tx", tag: "Transaction", label: `${dayLabel(tx.date, today)} · ${txName(budget, tx) || "(no payee)"}`, detail: fmtSigned(signed(budget, tx)), go: { act: "tx", id: tx.id } };
@@ -100,7 +100,7 @@ function txRow(budget, tx, today) {
 function countRow({ budget, rows, label, tag, score: sc, go, today }) {
   const n = rows.length;
   return {
-    kind: "count", tag, label, sub: `${n} transaction${n === 1 ? "" : "s"}`, detail: fmtSigned(sum(budget, rows)), score: sc, go,
+    kind: "count", tag, label, sub: `${n} transaction${n === 1 ? "" : "s"}`, detail: fmtSigned(sumSigned(budget, rows)), score: sc, go: { ...go, ids: rows.map((t) => t.id), label: go.query ? `“${go.query}”` : label },
     children: byNewest(rows).slice(0, 3).map((tx) => txRow(budget, tx, today)),
   };
 }

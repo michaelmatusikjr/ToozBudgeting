@@ -13,10 +13,10 @@ import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote, openAddCategory } from "../views/budget/category.js";
 import { openMove } from "../views/budget/movesheet.js";
 import { openAuto, openFundGoal } from "../views/budget/fund.js";
-import { openAccountPage } from "../views/accounts/page.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
+import { CARDS } from "./cards.js";
 import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
 
 const short = (n) => n < -0.005;
@@ -79,6 +79,7 @@ const menu = (ctx, s, here) => {
 
 export const SCREENS = {
   ...FUTURE,
+  ...CARDS,
   home(ctx, s, p, here) {
     if (here.near.length === 1) return storeCard(ctx, s, here.near[0], []);
     if (here.near.length > 1) return { ...SCREENS.stores(ctx, s, p, here), tab: "Start" };
@@ -173,7 +174,7 @@ export const SCREENS = {
     picks: s.accounts.map((a) => {
       const n = Number(s.snap.balances[a.id] || 0);
       const card = (s.budget.creditCards || []).some((c) => c.id === a.id);
-      return { label: a.name, small: fmt(n), warn: !card && short(n), run: () => openAccountPage(ctx, a, card) };
+      return { label: a.name, small: fmt(n), warn: !card && short(n), to: { id: "account", acc: a.id } };
     }),
     links: [{ label: "All accounts", run: () => ctx.guideGo("accounts") }],
   }),
@@ -185,7 +186,7 @@ export const SCREENS = {
     return {
       tab: "Recent",
       title: rows.length ? "The last 7 days" : "Nothing in 7 days",
-      body: rows.map((t) => h("button", { type: "button", class: "gd-row", onclick: () => openTx(ctx, t) },
+      body: rows.map((t) => h("button", { type: "button", class: "gd-row", onclick: (e) => ctx.guideTo({ id: "tx", tx: t.id }, e.currentTarget.getBoundingClientRect()) },
         h("span", {}, h("b", { text: who(t) }), h("small", { text: friendlyDate(t.date) })),
         h("span", { class: "gd-amt", text: fmtSigned(signed(t)) }))),
       links: [{ label: "All transactions", run: () => ctx.guideGo("transactions") }],
