@@ -1,5 +1,6 @@
 /**
- * Closed-app notifications for new bank transactions. The bank server (worker-bank, /push/*) sends one Web Push per
+ * Closed-app notifications.
+ * The bank server (worker-bank, /push/*) sends one Web Push per
  * new transaction to each device that turned this on; sw.js shows it and counts it on the app icon's badge, and the
  * app clears the badge when it's opened.
  *
@@ -86,14 +87,22 @@ export async function testBankPush() {
   catch (e) { return { ok: false, message: plain(e) }; }
 }
 
-/** Keep the server's copy of this device's subscription fresh (iOS can rotate it). Quiet on failure. */
+const REFRESH_MS = 6 * 3600000;
+let refreshedAt = 0;
+
+/**
+ * Run when the app is opened or comes back: keeps the server's copy of this device's subscription (iOS can rotate it)
+ * and tells the server the device is still in use, or it is dropped after 60 quiet days. Quiet on failure.
+ */
 export async function refreshBankPush() {
+  if (Date.now() - refreshedAt < REFRESH_MS) return;
   try {
     if (!(await deviceGet("bankPush"))?.on || !(await account())?.token) return;
     const sub = await (await swRegistration())?.pushManager?.getSubscription?.();
     if (!sub) return;
     const st = await api("POST", "/push/status", { endpoint: sub.endpoint });
     if (!st?.subscribed) await api("POST", "/push/subscribe", { subscription: sub.toJSON() });
+    refreshedAt = Date.now();
   } catch { /* try again next time */ }
 }
 

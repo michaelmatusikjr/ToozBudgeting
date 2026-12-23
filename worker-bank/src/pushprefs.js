@@ -1,4 +1,5 @@
-// Per-person push preferences: a pause, which kinds are off, and budgets whose bank syncs don't push. Stored in `meta`.
+// Per-person push preferences.
+// A pause, kinds turned off and muted budgets, stored in `meta`.
 import { HttpError, readJson, setMeta } from "./http.js";
 
 const prefKey = (hid, uid) => `pushprefs:${hid}:${uid}`;

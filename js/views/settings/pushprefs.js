@@ -1,4 +1,4 @@
-// Notification choices and their sheets.
+// Notification choices.
 import { h, openSheet, toast } from "../../ui.js";
 import { api } from "../../account.js";
 

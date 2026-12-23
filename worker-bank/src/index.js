@@ -19,6 +19,7 @@ import { askable } from "./asks.js";
 import { listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
 import { pushPrefs } from "./pushprefs.js";
 import { pushKey, pushStatus, pushSubscribe, pushUnsubscribe, pushTest } from "./notify.js";
+import { sweepQuiet } from "./pushquiet.js";
 import { authConfig, health } from "./routes/config.js";
 import { exchange, linkEvent, linkStatus, linkToken, listItems, pendingLink, removeItem, repaired } from "./routes/link.js";
 import { ack, inbox, syncNow } from "./routes/inbox.js";
@@ -108,7 +109,10 @@ const handle = makeHandler();
 
 export default {
   fetch: (req, env, ctx) => handle(req, env, ctx),
-  scheduled: (event, env, ctx) => { ctx.waitUntil(runScheduled(env, plaidClient(env))); },
+  scheduled: (event, env, ctx) => {
+    ctx.waitUntil(runScheduled(env, plaidClient(env)));
+    ctx.waitUntil(sweepQuiet(env).catch((e) => console.log("quiet_error", String(e?.message || e).slice(0, 200))));
+  },
 };
 export { webhookUrl, ensureWebhook } from "./routes/config.js";
 export { syncItem, verifyWebhook, runScheduled } from "./routes/sync.js";

@@ -572,6 +572,7 @@ async function boot() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     clearBadge();
+    refreshBankPush();
     if (ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx);
   });
   // A new-transaction notification arrived while the app is open: fetch it now.

@@ -4,7 +4,7 @@ import { HttpError, now, meta } from "../http.js";
 import { authSession, signInReady, ownerEmailCount, lastSignInError } from "../auth.js";
 import { householdRole } from "../roles.js";
 
-const VERSION = "2.10.2";
+const VERSION = "2.11.0";
 export const DEFAULT_CAP = 10;
 export const CHUNK = 400;
 export const SYNC_LOCK_MS = 5 * 60000;

@@ -10,6 +10,7 @@ import { HttpError, now, readJson } from "./http.js";
 import { b64urlDecode } from "./b64.js";
 import { importVapidKeys, sendPush } from "./webpush.js";
 import { householdPrefs, wantsPush } from "./pushprefs.js";
+import { markSeen } from "./pushquiet.js";
 
 const PUSH_HOSTS = ["fcm.googleapis.com", "updates.push.services.mozilla.com"];
 const PUSH_SUFFIXES = [".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com"];
@@ -43,7 +44,7 @@ async function endpointId(endpoint) {
   return "ps_" + [...d.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-const pushReady = (env) => !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
+export const pushReady = (env) => !!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
 
 /** GET /push/key: the public VAPID key, or null while the server isn't set up for push. */
 export function pushKey(env) {
@@ -55,7 +56,10 @@ export async function pushStatus(env, req, s) {
   const b = await readJson(req);
   if (!isStr(b?.endpoint, 1024, 10)) return { subscribed: false };
   const row = await env.DB.prepare("SELECT user_id, household_id FROM push_subs WHERE id = ?").bind(await endpointId(b.endpoint)).first();
-  return { subscribed: !!row && row.user_id === s.user.id && row.household_id === s.householdId };
+  const subscribed = !!row && row.user_id === s.user.id && row.household_id === s.householdId;
+  // The app asks this each time it is opened.
+  if (subscribed) await markSeen(env, await endpointId(b.endpoint));
+  return { subscribed };
 }
 
 /** POST /push/subscribe { subscription }: one row per device endpoint; the last person to turn it on owns it. */
@@ -71,6 +75,7 @@ export async function pushSubscribe(env, req, s) {
       ON CONFLICT(id) DO UPDATE SET household_id = excluded.household_id, user_id = excluded.user_id,
         p256dh = excluded.p256dh, auth = excluded.auth, fails = 0`)
     .bind(id, s.householdId, s.user.id, sub.endpoint, sub.p256dh, sub.auth, now()).run();
+  await markSeen(env, id);
   return { ok: true, subscribed: true };
 }
 
@@ -110,7 +115,7 @@ export async function pushTest(env, s, fetchImpl) {
   return { ok: true, sent };
 }
 
-function appUrl(env) {
+export function appUrl(env) {
   return String(env.APP_URL || "https://michaelmatusikjr.github.io/ToozBudgeting/").replace(/#.*$/, "");
 }
 
@@ -147,7 +152,7 @@ export function maySee(member, access, budgetIds) {
 }
 
 /** Send [sub, payload] pairs. Dead devices are removed; failing ones counted. Returns how many were accepted. */
-async function sendAll(env, pairs, fetchImpl) {
+export async function sendAll(env, pairs, fetchImpl) {
   if (!pairs.length) return 0;
   const vapid = await importVapidKeys(String(env.VAPID_PUBLIC_KEY), String(env.VAPID_PRIVATE_KEY));
   const subject = String(env.VAPID_SUBJECT || appUrl(env));

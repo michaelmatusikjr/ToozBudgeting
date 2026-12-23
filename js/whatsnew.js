@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.8.0",
+    slides: [{ title: "Old devices drop off", body: "A device that hasn’t opened ToozBudget for 60 days stops getting notifications, after one last notice 3 days ahead. Opening the app there signs it back up if its switch is still on." }],
+  },
+  {
     version: "2.7.0",
     slides: [{ title: "Each Guide look syncs its own way", body: "Pulling down on the Guide now draws a gilt rule in Atelier, closing hairlines in Private bank, a filling glass tube in Liquid glass, meter lamps in Instrument and fanning cards in Card stack." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.4.1",
     slides: [{ title: "Guide: alerts", body: "The alert switches are now right on the Guide’s Alerts card." }],
-  },
-  {
-    version: "2.4.0",
-    slides: [{ title: "Guide: settings", body: "Settings on the Guide tab is now six topic cards, with About at the bottom." }],
   },
 ];
 
