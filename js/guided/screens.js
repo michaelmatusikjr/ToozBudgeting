@@ -1,4 +1,4 @@
-// Guided tab screens: a white card and gold choices.
+// Guided tab screens.
 import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
 import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey } from "../util.js";

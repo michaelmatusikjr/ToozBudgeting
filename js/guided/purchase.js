@@ -1,4 +1,4 @@
-// Guide purchase entry, one question per card.
+// Guide purchase entry.
 import { h, btn, openPad, textInput, toast, isTouchUi } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { friendlyDate } from "../friendly.js";

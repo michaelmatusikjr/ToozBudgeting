@@ -1,4 +1,4 @@
-/** Settings › You › Household: who's signed in, the people in the household, invites, roles, and sync status. */
+/** Settings › You › Household: members, invites, roles and sync status. */
 import { h, btn, openSheet, field, textInput, toast, confirmDialog } from "../ui.js";
 import { formatTime } from "../time.js";
 import {
