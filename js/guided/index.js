@@ -8,6 +8,8 @@ import { openTx } from "../views/transactions.js";
 import { screenFor, todoCount } from "./screens.js";
 import { payeesNear } from "./data.js";
 import { arrive } from "./motion.js";
+import { pushTarget } from "./push.js";
+import { bankOnOpen } from "../banksync.js";
 
 const KEY = "guidedTab";
 const FRESH_MS = 2 * 60 * 1000; // a spot older than this may be a different store
@@ -23,6 +25,23 @@ export async function initGuided(ctx) {
     // Coming back to the app is a new errand: start over, and look again for a store.
     if (Date.now() - posAt > FRESH_MS && !document.querySelector(".scrim, .srch")) { stack = [{ id: "home" }]; ctx.render(); }
   });
+}
+
+/** A notification tapped with the Guide tab on opens the review there. False leaves it to the full app. */
+export function guidedFromPush(ctx, parts) {
+  const to = ctx.ui.guided && ctx.state?.setupComplete ? pushTarget(ctx.state, parts) : null;
+  if (!to) return false;
+  if (to.budgetId && to.budgetId !== ctx.state.activeBudgetId) ctx.commit({ ...ctx.state, activeBudgetId: to.budgetId }, { undo: false });
+  const step = { id: "review", focus: to.focus, loading: !!to.fetch };
+  budgetId = ctx.budget()?.id || "";
+  stack = [{ id: "home" }, step];
+  ctx.ui.guidedPainted = false;
+  ctx.nav = "guided";
+  history.replaceState(null, "", "#guided");
+  if (to.fetch) {
+    Promise.resolve(bankOnOpen(ctx, { force: true })).catch(() => {}).finally(() => { step.loading = false; if (ctx.nav === "guided") ctx.render(); });
+  }
+  return true;
 }
 
 /** The Settings › Device card that turns the tab on and off. */
@@ -51,6 +70,7 @@ export function renderGuided(root, ctx) {
       h("button", { type: "button", class: "gd-find", text: "Search", onclick: () => ctx.guideAway(() => openSearch(ctx)) })),
     tabs, stage, foot);
   const back = { label: "Guide", nav: "guided", reopen: () => {} };
+  ctx.guideStart = () => { stack = [{ id: "home" }]; show("rise"); };
   ctx.guideGo = (nav) => ctx.go(nav, undefined, back);
   /** For actions that may leave the tab themselves: keep a way back. */
   ctx.guideAway = (run) => {
@@ -80,7 +100,7 @@ export function renderGuided(root, ctx) {
     while (!view && stack.length > 1) { stack.pop(); view = screenFor(ctx, stack[stack.length - 1], here); }
     const picks = (view.picks || []).filter(Boolean);
     const links = (view.links || []).filter(Boolean);
-    const scene = h("div", { class: "gd-scene" },
+    const scene = h("div", { class: "gd-scene" }, ...(view.deck ? [view.deck()] : [
       h("section", { class: "gd-lead" },
         view.kicker ? h("p", { class: "gd-kicker", text: view.kicker }) : null,
         h("h1", { class: view.warn ? "warn" : "", text: view.title }),
@@ -89,7 +109,7 @@ export function renderGuided(root, ctx) {
       picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
         h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}`, onclick: act(p) },
           h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
-      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", text: l.label, onclick: act(l) }))) : null);
+      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", text: l.label, onclick: act(l) }))) : null]).filter(Boolean));
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     clear(stage);
     stage.append(scene);
@@ -105,7 +125,7 @@ export function renderGuided(root, ctx) {
     const pill = (label, run) => h("button", { type: "button", class: "gd-pill", text: label, onclick: run });
     foot.replaceChildren(...[
       !ctx.readOnly() && pill("Add", () => openTx(ctx, null)),
-      n > 0 && pill(`Fix ${n}`, () => { stack = [{ id: "home" }, { id: "todo" }]; show("rise"); }),
+      n > 0 && stack.at(-1).id !== "review" && pill(`Fix ${n}`, () => { stack = [{ id: "home" }, { id: "review" }]; show("rise"); }),
       pill("Transactions", () => ctx.guideGo("transactions")),
       pill("Full app", () => ctx.go("budget")),
     ].filter(Boolean));

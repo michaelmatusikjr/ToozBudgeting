@@ -5,16 +5,17 @@ import { budgetSnapshot } from "../calc.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
-import { needsApproval, collectReminders, canWait } from "../notify.js";
+import { canWait } from "../notify.js";
 import { learnPlace, loadPlaces, savePlaces } from "../places.js";
-import { openTx, openFixTransactions } from "../views/transactions.js";
+import { openTx } from "../views/transactions.js";
 import { openCover, openHistory } from "../views/budget.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote, openAddCategory } from "../views/budget/category.js";
 import { openMove } from "../views/budget/movesheet.js";
 import { openAuto, openFundGoal } from "../views/budget/fund.js";
 import { openAccountPage } from "../views/accounts/page.js";
-import { runAlertAction } from "../app/panels.js";
+import { reviewDeck, reviewItems } from "./review.js";
+import { FUTURE } from "./future.js";
 import { payeesNear, payeeCategories, recentPayees } from "./data.js";
 
 const short = (n) => n < -0.005;
@@ -34,13 +35,10 @@ function info(ctx) {
 const catPick = (s, c) => ({ label: c.name, small: left(s.avail(c.id)), warn: short(s.avail(c.id)), to: { id: "cat", cat: c.id } });
 const buy = (ctx, opts) => openTx(ctx, null, opts);
 
-/** Things to do something about, most pressing first. */
+/** What the review would deal out: how many are urgent, and how many there are in all. */
 function todo(ctx, s) {
-  const over = s.cats.filter((c) => !c.creditCardId && short(s.avail(c.id)));
-  const waiting = (s.budget.transactions || []).filter(needsApproval).length;
-  const other = collectReminders(s.budget, s.month).filter((n) => n.kind !== "overspend" && n.kind !== "unconfirmed");
-  const now = other.filter((n) => !canWait(n));
-  return { over, waiting, now, later: other.filter(canWait), count: over.length + (waiting ? 1 : 0) + now.length };
+  const items = reviewItems(s.budget);
+  return { now: items.filter((i) => !i.alert || !canWait(i.alert)).length, all: items.length };
 }
 
 const storeCard = (ctx, s, name, others) => ({
@@ -66,7 +64,7 @@ const menu = (ctx, s, here) => {
     picks: [
       !s.ro && { label: "I bought something", run: () => buy(ctx) },
       { label: "Can I spend?", small: "What's left", to: { id: "groups" } },
-      t.count && { label: "Needs you", small: `${t.count} thing${t.count === 1 ? "" : "s"}`, warn: true, to: { id: "todo" } },
+      t.all && { label: "Needs you", small: t.now ? `${t.now} thing${t.now === 1 ? "" : "s"}` : "When you have time", warn: t.now > 0, to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
       { label: "My accounts", to: { id: "accounts" } },
       { label: "What happened?", small: "Recent spending", to: { id: "recent" } },
@@ -79,6 +77,7 @@ const menu = (ctx, s, here) => {
 };
 
 export const SCREENS = {
+  ...FUTURE,
   home(ctx, s, p, here) {
     if (here.near.length === 1) return storeCard(ctx, s, here.near[0], []);
     if (here.near.length > 1) return { ...SCREENS.stores(ctx, s, p, here), tab: "Start" };
@@ -144,32 +143,14 @@ export const SCREENS = {
         edit && !c.creditCardId && { label: "I bought something", run: () => buy(ctx, { categoryId: c.id }) },
         edit && need > 0.005 && { label: "Fund the goal", small: fmt(need), run: () => openFundGoal(ctx, c) },
         edit && { label: "Put money here", run: () => openMove(ctx, "rta", c.id) },
+        edit && !c.creditCardId && { label: "Fund a later month", to: { id: "catmonths", cat: c.id } },
         edit && av > 0.005 && { label: "Take money out", run: () => openMove(ctx, c.id) },
         { label: "Look closer", small: "Activity and history", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
       ],
     };
   },
 
-  todo(ctx, s) {
-    const t = todo(ctx, s);
-    const alert = (n) => ({ label: n.title, run: () => ctx.guideAway(() => runAlertAction(ctx, n)) });
-    return {
-      tab: "Needs you",
-      title: t.count ? "Pick one to fix" : "All clear",
-      say: t.count ? null : "Nothing needs you right now.",
-      links: t.later.length ? [{ label: `When you have time (${t.later.length})`, to: { id: "later" } }] : [],
-      picks: [
-        ...t.over.map((c) => ({ label: c.name, small: left(s.avail(c.id)), warn: true, run: () => openCover(ctx, s.month, undefined, c.id) })),
-        t.waiting && { label: "Check categories", small: `${t.waiting} transaction${t.waiting === 1 ? "" : "s"}`, run: () => openFixTransactions(ctx) },
-        ...t.now.map(alert),
-      ],
-    };
-  },
-
-  later(ctx, s) {
-    const t = todo(ctx, s);
-    return { tab: "Later", title: "When you have time", picks: t.later.map((n) => ({ label: n.title, run: () => ctx.guideAway(() => runAlertAction(ctx, n)) })) };
-  },
+  review: (ctx, s, p) => ({ tab: "Review", deck: () => reviewDeck(ctx, p, () => ctx.guideStart()) }),
 
   plan: (ctx, s) => ({
     tab: "Plan",
@@ -179,6 +160,7 @@ export const SCREENS = {
     picks: [
       !s.ro && { label: "Fund my goals", run: () => openAuto(ctx) },
       !s.ro && { label: "Move money", run: () => openMove(ctx) },
+      !s.ro && { label: "Fund a later month", to: { id: "months" } },
       { label: "Assign by hand", small: "The full budget", run: () => ctx.guideGo("budget") },
       { label: "Past months", run: () => openHistory(ctx) },
       { label: "How am I doing?", small: "Days of buffer, age of money", run: () => openHistory(ctx, "insights") },
@@ -214,4 +196,4 @@ export function screenFor(ctx, step, here) {
   return SCREENS[step.id]?.(ctx, info(ctx), step, here) || null;
 }
 
-export const todoCount = (ctx) => todo(ctx, info(ctx)).count;
+export const todoCount = (ctx) => todo(ctx, info(ctx)).now;

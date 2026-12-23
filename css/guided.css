@@ -32,4 +32,17 @@
 .gd-amt { white-space: nowrap; font-weight: 600; }
 .gd-pills { display: flex; gap: 7px; overflow-x: auto; justify-content: safe center; padding-top: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); scrollbar-width: none; }
 .gd .gd-pill { flex: none; background: var(--navy); color: var(--on-navy); border-radius: 99px; min-height: 44px; padding: 0 16px; font-weight: 600; font-size: .92rem; }
+.gd-deck { position: relative; min-height: 100%; display: flex; flex-direction: column; }
+.gd-card { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; min-height: 58vh; background: var(--surface); border-radius: 20px; padding: 24px 20px 14px; box-shadow: var(--shadow); touch-action: pan-y; animation: gd-up .35s cubic-bezier(.2,.75,.2,1); }
+@keyframes gd-up { from { opacity: 0; transform: translateY(20px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .gd-card { animation: none; } }
+.gd-card h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; overflow-wrap: anywhere; }
+.gd-big { font-size: 2rem; font-weight: 700; margin: 0 0 6px; }
+.gd-big.warn { color: var(--danger); }
+.gd .gd-card .btn { min-height: 52px; }
+.gd .gd-later, .gd .gd-more { background: none; color: var(--ink); min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.gd .gd-later { margin-top: auto; }
+.gd-count { text-align: center; color: var(--muted); margin: 10px 0 0; position: relative; z-index: 1; }
+.gd-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 1.25rem; font-weight: 600; padding-bottom: 12vh; }
+.gd-done.under { visibility: hidden; }
 .gd-ghost { position: absolute; border-radius: 17px; pointer-events: none; z-index: 2; box-shadow: var(--shadow); }

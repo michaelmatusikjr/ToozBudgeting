@@ -13,6 +13,13 @@ export function payeesNear(budget, places, pos) {
 
 const nameOf = (budget, t) => displayName(budget, t.originalPayee || t.payee);
 
+/** The card a notification was about goes first. A focus ending in ":" matches by its start. */
+export function orderItems(items, focus) {
+  if (!focus) return items;
+  const hit = (i) => (focus.endsWith(":") ? i.key.startsWith(focus) : i.key === focus);
+  return [...items.filter(hit), ...items.filter((i) => !hit(i))];
+}
+
 /** Up to `max` categories for this payee: its own setting first, then the ones its purchases used most. */
 export function payeeCategories(budget, payee, max = 3) {
   const live = new Set((budget.categories || []).filter((c) => !c.archived && !c.creditCardId).map((c) => c.id));

@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.78.0",
+    slides: [{ title: "Guide tab: one at a time", body: "Needs you now deals one card at a time. Fix it or swipe it away for later. Tapped notifications open there, and Plan my money can fund later months." }],
+  },
+  {
     version: "1.77.4",
     slides: [{ title: "Save closes Fix transactions", body: "Tapping Save now closes the card. The check mark only approves a suggested category and never clears one. Money sent to Ready to Assign now shows its new amount." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.74.4",
     slides: [{ title: "Clearer reorder history", body: "Activity now says what you moved and where, such as Moved Gifts above Tolls, instead of listing every category that shifted." }],
-  },
-  {
-    version: "1.74.3",
-    slides: [{ title: "Your emoji, as typed", body: "Category, group, account and payee names now show the emoji you typed, not one of the app's drawings." }],
   },
 ];
 

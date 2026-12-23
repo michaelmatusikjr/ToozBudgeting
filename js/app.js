@@ -37,7 +37,7 @@ import { bindHideToggle } from "./hideamounts.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
 import { budgetHeadline } from "./views/budget/headline.js";
-import { initGuided, renderGuided } from "./guided/index.js";
+import { initGuided, renderGuided, guidedFromPush } from "./guided/index.js";
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 const appRoot = document.getElementById("app");
 let root = appRoot;
@@ -206,7 +206,9 @@ export const ctx = {
 };
 
 function applyHash() {
-  const parts = location.hash.replace(/^#/, "").split("/").filter(Boolean);
+  const tapped = location.hash.endsWith("~n"); // sw.js marks a tapped notification
+  const parts = location.hash.replace(/^#|~n$/g, "").split("/").filter(Boolean);
+  if (tapped && guidedFromPush(ctx, parts)) return;
   const [nav, a, b] = parts;
   if (nav === "budget" || nav === "transactions" || nav === "accounts" || nav === "payees" || nav === "insights" || nav === "settings") ctx.nav = nav === "transactions" ? "transactions" : nav;
   if (nav === "guided") ctx.nav = "guided";

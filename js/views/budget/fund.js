@@ -28,7 +28,7 @@ export function openFundGoal(ctx, cat) {
   openFunding(ctx, { month: ctx.month, only: cat.id });
 }
 
-function openFunding(ctx, { month, only }) {
+export function openFunding(ctx, { month, only }) {
   const budget = ctx.budget();
   const targets = shortGoals(ctx, month);
   const snap = budgetSnapshot(budget, month, monthKey());

@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v1884";
+const CACHE = "tooz-shell-v1885";
 const SHELL = [
   "./",
   "./index.html",
@@ -26,6 +26,9 @@ const SHELL = [
   "./js/fundone.js",
   "./js/app.js",
   "./js/guided/index.js",
+  "./js/guided/push.js",
+  "./js/guided/future.js",
+  "./js/guided/review.js",
   "./js/guided/screens.js",
   "./js/guided/data.js",
   "./js/guided/motion.js",
@@ -389,7 +392,8 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || self.registration.scope;
+  const plain = event.notification.data?.url || self.registration.scope;
+  const url = plain.includes("#") ? `${plain}~n` : plain;
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of all) {

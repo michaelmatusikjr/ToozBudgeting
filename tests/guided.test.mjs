@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeesNear, payeeCategories, recentPayees } from "../js/guided/data.js";
+import { payeesNear, payeeCategories, recentPayees, orderItems } from "../js/guided/data.js";
+import { pushTarget } from "../js/guided/push.js";
 
 const budget = {
   categories: [{ id: "g" }, { id: "h" }, { id: "old", archived: true }],
@@ -28,4 +29,17 @@ test("every payee saved near the spot is offered, and far or vague fixes offer n
 
 test("recent payees skip income and lead with the most frequent", () => {
   assert.deepEqual(recentPayees(budget), ["Walmart", "Cafe"]);
+});
+
+test("the card a notification was about is dealt first", () => {
+  const items = [{ key: "tx:1" }, { key: "tx:2" }, { key: "over:2026-12:g" }];
+  assert.deepEqual(orderItems(items, "tx:2").map((i) => i.key), ["tx:2", "tx:1", "over:2026-12:g"]);
+  assert.equal(orderItems(items, "over:2026-12:")[0].key, "over:2026-12:g");
+});
+
+test("a notification picks its budget and card, and other links stay in the full app", () => {
+  const state = { budgets: [{ id: "a", transactions: [{ id: "t" }] }, { id: "b", transactions: [] }] };
+  assert.deepEqual(pushTarget(state, ["tx", "t", "approve"]), { budgetId: "a", focus: "tx:t" });
+  assert.deepEqual(pushTarget(state, ["banksync", "b"]), { budgetId: "b", fetch: true });
+  assert.equal(pushTarget(state, ["settings"]), null);
 });
