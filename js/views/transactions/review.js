@@ -1,4 +1,4 @@
-// Transactions: the Fix transactions sheet, where categories are reviewed and then saved together.
+// The Fix transactions sheet.
 import { h, btn, openSheet, toast, clear, searchableSel } from "../../ui.js";
 import { RTA, todayKey } from "../../util.js";
 import { displayName } from "../../payees.js";

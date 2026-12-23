@@ -1,4 +1,4 @@
-// Fix transactions' unsaved picks: nothing touches the budget until Save. Pure.
+// Unsaved review picks. Pure.
 import { setTxCategory, updateTransaction, confirmCategories } from "../../mutate.js";
 import { needsAttention } from "./filters.js";
 

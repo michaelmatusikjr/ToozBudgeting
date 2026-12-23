@@ -1,4 +1,4 @@
-// The order of a category dropdown: this payee's usual categories, then the most used overall. Pure.
+// Category dropdown order. Pure.
 import { isPayFrom, makePayFrom, RTA } from "../../util.js";
 import { displayName } from "../../payees.js";
 import { looksLikeCardPayment } from "../../bankmap.js";
