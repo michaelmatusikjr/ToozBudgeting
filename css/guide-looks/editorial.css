@@ -1,0 +1,22 @@
+/* Editorial: a magazine page. Huge serif headline, numbered entries, heavy rules, one red accent, no cards. */
+.gd[data-look="editorial"] { --bg: #fffdf9; --bg-2: #f2ede4; --surface: #fffdf9; --input-bg: #fffdf9; --ink: #111; --ink-2: #333; --muted: #63605c; --line: #1113; --accent: #b8341a; --accent-ink: #fff; --navy: #111; --on-navy: #fffdf9; --navy-ink: #111; --on-navy-soft: #ccc; --danger: #b8341a; --danger-soft: #fbe9e4; --good: #1b6b42; --display: var(--serif); --shadow: none; --card-shadow: none; --pad: 0px; --day: #f2ede4; --day-line: #111; color-scheme: light; }
+.gd[data-look="editorial"] .gd-top { position: relative; }
+.gd[data-look="editorial"] .gd-top::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; border-bottom: 3px solid #111; }
+.gd[data-look="editorial"] .gd-home { font-style: italic; font-weight: 700; }
+.gd[data-look="editorial"] .gd-find { background: none; padding: 0; text-decoration: underline; text-underline-offset: 4px; }
+[data-look="editorial"] .gd-lead { border-radius: 0; padding-top: 18px; padding-bottom: 28px; font-family: var(--serif); }
+[data-look="editorial"] .gd-lead h1 { font-size: 3rem; line-height: 1; letter-spacing: -.025em; font-weight: 700; }
+[data-look="editorial"] .gd-lead.listy h1 { font-size: 2.3rem; }
+[data-look="editorial"] .gd-card { border: 0; border-top: 6px solid #111; border-radius: 0; padding-inline: 0; font-family: var(--serif); }
+[data-look="editorial"] .gd-picks { display: block; margin: 0; counter-reset: gd; }
+.gd[data-look="editorial"] .gd-pick { counter-increment: gd; width: 100%; min-height: 60px; flex-direction: row; align-items: center; justify-content: flex-start; background: none; color: var(--ink); border-radius: 0; border-top: 1px solid #111; box-shadow: none; padding: 8px 0; font: 600 1.3rem/1.2 var(--serif); }
+[data-look="editorial"] .gd-pick::before { content: counter(gd, decimal-leading-zero); width: 38px; flex: none; font: 700 .75rem var(--font); color: var(--accent); }
+[data-look="editorial"] .gd-pick small { margin: 0 0 0 auto; padding-left: 10px; font: 500 .82rem var(--font); text-align: right; }
+[data-look="editorial"] .gd-pick small.warn { background: none; color: var(--danger); }
+[data-look="editorial"] .gd-links button.gd-all { border-radius: 0; margin: 0; }
+[data-look="editorial"] .gd-tabs { gap: 0; border-bottom: 1px solid var(--line); }
+.gd[data-look="editorial"] .gd-tab { background: none; color: var(--muted); border-radius: 0; padding: 0 8px 0 0; font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+[data-look="editorial"] .gd-tab + .gd-tab::before { content: "/"; margin-right: 8px; color: var(--accent); }
+.gd[data-look="editorial"] .gd-tab[aria-current] { background: none; color: var(--accent); }
+[data-look="editorial"] .gd-pills { justify-content: space-between; border-top: 3px solid #111; }
+.gd[data-look="editorial"] .gd-pill { background: none; color: #111; padding: 0; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }

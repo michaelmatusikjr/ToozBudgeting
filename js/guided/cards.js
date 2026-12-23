@@ -25,7 +25,7 @@ const newest = (list) => [...list].reverse().sort((a, b) => String(b.date).local
 const big = (text, warn) => h("p", { class: `gd-big${warn ? " warn" : ""}`, text });
 const fact = ([k, v]) => h("div", { class: "gd-fact" }, h("span", { text: k }), h("b", { text: v }));
 const edit = (label, run) => h("div", { class: "gd-edit" }, btn(label, { block: true, kind: "primary", onClick: run }));
-const row = (ctx, to, title, sub, amount) => h("button", { type: "button", class: "gd-row", onclick: (e) => ctx.guideTo(to, e.currentTarget.getBoundingClientRect()) },
+const row = (ctx, to, title, sub, amount) => h("button", { type: "button", class: "gd-row", onclick: () => ctx.guideTo(to) },
   h("span", {}, h("b", { text: title }), sub ? h("small", { text: sub }) : null),
   h("span", { class: "gd-amt", text: amount }));
 

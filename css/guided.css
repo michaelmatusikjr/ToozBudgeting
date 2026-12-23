@@ -1,5 +1,5 @@
-/* Guided tab (test): cards are to read, accent cards to choose, header-colored pills get around. Theme tokens only. */
-.gd { --gd-choice: var(--accent); position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); }
+/* Guided tab (test): the layout every look shares. Cards are to read, choices to tap, pills get around; colors are in guide-looks/. */
+.gd { --pad: 20px; --day: var(--bg-2); --day-line: var(--line); --serif: ui-serif, "New York", Georgia, serif; isolation: isolate; color: var(--ink); position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); }
 .gd button { font: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gd-top, .gd-tabs, .gd-pills, .gd-scene { padding-inline: max(14px, calc((100% - 620px) / 2)); }
 .gd-top { display: flex; justify-content: space-between; align-items: center; min-height: 58px; }
@@ -12,14 +12,14 @@
 .gd-stage { flex: 1; min-height: 0; position: relative; }
 .gd-scene { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
 .gd-tabs[hidden] + .gd-stage .gd-scene { padding-top: 8px; }
-.gd-lead { background: var(--surface); border-radius: 18px; padding: 24px 20px 40px; box-shadow: var(--shadow); }
+.gd-lead { background: var(--surface); border-radius: 18px; padding: 24px var(--pad) 40px; box-shadow: var(--shadow); }
 .gd-lead h1 { margin: 0; font-size: 1.75rem; line-height: 1.15; overflow-wrap: anywhere; }
 .gd-lead h1.warn, .gd-pick small.warn { font-weight: 700; }
 .gd-lead h1.warn { color: var(--danger); }
 .gd-kicker { color: var(--muted); font-weight: 600; margin: 0 0 4px; }
 .gd-say { margin: 10px 0 0; color: var(--muted); }
 .gd-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: -20px 8px 0; position: relative; }
-.gd .gd-pick { display: flex; flex-direction: column; justify-content: flex-end; text-align: left; min-height: 84px; padding: 12px 14px; border-radius: 16px; background: var(--gd-choice); color: var(--accent-ink); font-weight: 650; line-height: 1.25; box-shadow: var(--shadow); overflow-wrap: anywhere; transition: transform .2s; }
+.gd .gd-pick { display: flex; flex-direction: column; justify-content: flex-end; text-align: left; min-height: 84px; padding: 12px 14px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 650; line-height: 1.25; box-shadow: var(--shadow); overflow-wrap: anywhere; transition: transform .2s; }
 .gd-pick small { display: block; font-size: .86rem; font-weight: 500; margin-top: 4px; }
 .gd-pick small.warn { align-self: flex-start; padding: 1px 9px; border-radius: 99px; background: var(--surface); color: var(--danger); }
 .gd-pick.wide, .gd-pick:last-child:nth-child(odd) { grid-column: span 2; }
@@ -46,7 +46,6 @@
 .gd-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 1.25rem; font-weight: 600; padding-bottom: 12vh; }
 .gd-done.under { visibility: hidden; }
 .gd .gd-links button.gd-all { align-self: stretch; margin: 0 8px; min-height: 52px; border: 1.5px solid var(--accent); border-radius: 99px; text-decoration: none; }
-.gd-ghost { position: absolute; border-radius: 17px; pointer-events: none; z-index: 2; box-shadow: var(--shadow); }
 .gd-asks { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); font-weight: 600; overflow-wrap: anywhere; }
 .gd-fact { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .gd-fact span { color: var(--muted); flex: none; }
@@ -55,11 +54,17 @@
 .gd-edit { margin: 12px 0 4px; }
 .gd .gd-edit .btn { min-height: 52px; }
 .gd-sub { margin: 18px 0 4px; color: var(--muted); font-weight: 600; }
-.gd-day { position: sticky; top: 0; z-index: 3; margin: 12px -20px 0; padding: 8px 20px; background: color-mix(in srgb, var(--accent) 30%, var(--surface)); border-block: 1px solid var(--accent); color: var(--ink); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.gd-day { position: sticky; top: 0; z-index: 3; margin: 12px calc(-1 * var(--pad)) 0; padding: 8px var(--pad); background: var(--day); border-block: 1px solid var(--day-line); color: var(--ink); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .gd-lead .gd-day + .gd-row { border-top: 0; }
-/* Folder: the card's corner under the first tab is square, and a long card scrolls inside itself. */
-.gd-tabs:not([hidden]) + .gd-stage :is(.gd-lead, .gd-card) { border-top-left-radius: 0; }
+/* A long card scrolls inside itself. */
 .gd-scene.inner { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 6px; }
 .inner > .gd-lead { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-block: 0 16px; }
 .inner > .gd-lead::before { content: ""; display: block; height: 20px; }
 .inner > .gd-links { flex: none; }
+.gd-ico { display: none; }
+.gd-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gd-lead .gd-row .gd-grow { flex: 1; }
+.gd-swatch { flex: none; width: 28px; height: 28px; border-radius: 9px; box-shadow: 0 0 0 1px var(--line); }
+.gd-flood { position: absolute; z-index: 5; pointer-events: none; border-radius: 24px; }
+.gd-dots { display: none; }
+@media (prefers-reduced-motion: reduce) { .gd *, .gd::before, .gd::after, .gd *::before, .gd *::after { animation: none !important; transition: none !important; } }

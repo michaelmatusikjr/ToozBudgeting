@@ -1,0 +1,19 @@
+/* Bento: rounded tiles of different sizes, one dark hero panel, rounded type. */
+.gd[data-look="bento"] { --bg: #f1f2f6; --bg-2: #e3e5ec; --surface: #fff; --input-bg: #fff; --ink: #14161c; --ink-2: #3a3e4a; --muted: #5d6170; --line: #14161c1a; --accent: #4b5cff; --accent-ink: #fff; --navy: #14161c; --on-navy: #fff; --navy-ink: #14161c; --on-navy-soft: #c5c9d6; --danger: #b3261e; --danger-soft: #fdeceb; --good: #1c7c45; --display: ui-rounded, "SF Pro Rounded", var(--font); --shadow: 0 1px 2px #0000000d; --day: #e3e5ec; --day-line: #14161c1a; color-scheme: light; font-family: var(--display); }
+[data-look="bento"] :is(.gd-lead, .gd-card) { border-radius: 28px; }
+[data-look="bento"] .gd-lead:not(.listy) { --ink: #fff; --muted: #b4b9cc; --danger: #ffb4ab; background: #14161c; color: var(--ink); }
+[data-look="bento"] .gd-lead h1 { font-size: 1.9rem; letter-spacing: -.02em; }
+[data-look="bento"] .gd-picks { margin: 10px 0 0; }
+.gd[data-look="bento"] .gd-pick { min-height: 104px; border-radius: 24px; background: #fff; color: var(--ink); }
+[data-look="bento"] .gd-ico { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: auto; border-radius: 12px; background: #0000000d; }
+.gd[data-look="bento"] .gd-pick:nth-child(4n+1) { background: var(--accent); color: #fff; }
+[data-look="bento"] .gd-pick:nth-child(4n+1) .gd-ico { background: #ffffff2e; }
+.gd[data-look="bento"] .gd-pick:nth-child(4n+2) { background: #d8f36a; }
+.gd[data-look="bento"] .gd-pick:nth-child(4n+4) { background: #ffd9c9; }
+/* Six choices: the first is tall and the last runs the full width, so no hole is left. */
+[data-look="bento"] .gd-pick:first-child:nth-last-child(6) { grid-row: span 2; font-size: 1.3rem; }
+[data-look="bento"] .gd-pick:first-child:nth-last-child(6) ~ .gd-pick:last-child { grid-column: span 2; min-height: 80px; }
+[data-look="bento"] .gd-pick:first-child:nth-last-child(6) ~ .gd-pick:last-child .gd-ico { display: none; }
+.gd[data-look="bento"] .gd-tab { background: var(--bg-2); color: var(--ink); border-radius: 99px; margin-bottom: 6px; }
+.gd[data-look="bento"] .gd-tab[aria-current] { background: #14161c; color: #fff; }
+.gd[data-look="bento"] .gd-pill { border-radius: 16px; }

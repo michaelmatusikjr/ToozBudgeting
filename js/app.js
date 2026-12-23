@@ -39,6 +39,7 @@ import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
 import { budgetHeadline } from "./views/budget/headline.js";
 import { initGuided, renderGuided, guidedFromPush } from "./guided/index.js";
+import { paintChrome } from "./guided/looks.js";
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 const appRoot = document.getElementById("app");
 let root = appRoot;
@@ -339,6 +340,7 @@ async function paintInner() {
     return;
   }
   ctx.ui.guidedPainted = false;
+  paintChrome(false);
   const shell = h("div", { class: "shell" });
   const side = h("nav", { class: "side", "aria-label": "Primary" });
   const main = h("div", { class: "main" });
