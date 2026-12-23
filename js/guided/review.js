@@ -73,20 +73,25 @@ function txCard(ctx, { tx }) {
   if (name) kids.push(btn(`Approve ${name}`, { block: true, onClick: () => save(tx.categoryId, opApprove(budget, tx)) }));
   const available = availableIn(budget, (tx.date || todayKey()).slice(0, 7));
   const choices = withAvailable(catOptionsForAccount(budget, tx.accountId, [{ value: RTA, label: "Ready to Assign" }]).filter((o) => o.value), available);
+  const options = orderCategoryOptions(budget, choices, { payee, cardPayment: seemsCardPayment(tx), available, usage: categoryUsage(budget) });
+  const choose = (v) => {
+    if (!v) return;
+    if (v !== tx.categoryId && setTxCategory(ctx.budget(), tx.id, v) === ctx.budget()) {
+      toast(isLocked(ctx.budget(), tx) ? "This transaction is reconciled. Open it and tap Unreconcile first." : FIXED_CATEGORY);
+      return;
+    }
+    save(v, opCategorize(budget, tx, v === RTA ? null : v));
+  };
+  // The Approve button already offers the filled-in category.
+  const usual = options.filter((o) => o.group?.startsWith("Used for ") && !(name && o.value === tx.categoryId)).slice(0, 3);
+  if (usual.length) kids.push(h("div", { class: "gd-cats" }, ...usual.map((o) => h("button", { type: "button", text: o.label, onclick: () => choose(o.value) }))));
   kids.push(searchableSel({
     noKeyboard: true,
     value: "",
     placeholder: name ? "Choose a different category" : "Choose a category",
     heading: [h("div", { class: "ssel-head-cap", text: `Category for ${payee} ${amountLabel(budget, tx)}` })],
-    options: orderCategoryOptions(budget, choices, { payee, cardPayment: seemsCardPayment(tx), available, usage: categoryUsage(budget) }),
-    onChange: (v) => {
-      if (!v) return;
-      if (v !== tx.categoryId && setTxCategory(ctx.budget(), tx.id, v) === ctx.budget()) {
-        toast(isLocked(ctx.budget(), tx) ? "This transaction is reconciled. Open it and tap Unreconcile first." : FIXED_CATEGORY);
-        return;
-      }
-      save(v, opCategorize(budget, tx, v === RTA ? null : v));
-    },
+    options,
+    onChange: choose,
   }));
   return [...kids, open];
 }

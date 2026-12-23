@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.9.0",
+    slides: [{ title: "Guide: category pills", body: "A review card shows up to three categories you have used for that payee. Tap one to file it." }],
+  },
+  {
     version: "2.8.1",
     slides: [{ title: "Sync no longer covers the Guide", body: "On the Guide tab, the sync animation and its message now open their own space under the title instead of covering Search, the tabs or your card." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.5.0",
     slides: [{ title: "Alerts tab", body: "Settings has a new Alerts tab. Turn bank syncs and household requests on or off separately, pause everything, or choose budgets. The Guide’s Alerts card matches." }],
-  },
-  {
-    version: "2.4.2",
-    slides: [{ title: "Guide: tidier cards", body: "Cards now join their tabs like a folder and stay put while their contents scroll. Date rows are easier to see." }],
   },
 ];
 

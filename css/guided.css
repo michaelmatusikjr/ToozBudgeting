@@ -66,3 +66,5 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-lead .gd-row .gd-grow { flex: 1; }
 .gd-swatch { flex: none; width: 28px; height: 28px; border-radius: 9px; box-shadow: 0 0 0 1px var(--line); }
 @media (prefers-reduced-motion: reduce) { .gd *, .gd::before, .gd::after, .gd *::before, .gd *::after { animation: none !important; transition: none !important; } }
+.gd-cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.gd .gd-cats button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: none; color: var(--ink); border: 1.5px solid var(--accent); font-weight: 600; overflow-wrap: anywhere; }

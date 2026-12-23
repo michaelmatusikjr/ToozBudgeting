@@ -27,3 +27,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.6.1 (Dec 23, Mickey): sheets, pickers, search and toasts over the Guide match the look. `looks.js` puts the look's colors on `<body>` while the Guide is up (the tokens a look doesn't name come from `deriveCustom`); leaving the Guide removes them, so the full app keeps its theme.
 - 2.7.0: each look draws its own sync animation: `css/guide-sync.css` restyles the parts of `js/syncthread.js`; a new look needs a block there.
 - Dec 23 overlap fix: in the Guide the thread is an in-flow row of `.gd-top` (top of `css/guide-sync.css`), not an overlay.
+- 2.9.0 (Dec 23, Mickey): review cards show up to three of the payee’s most used categories as pills (`.gd-cats`), leaving out the one on the Approve button.
