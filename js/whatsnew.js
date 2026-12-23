@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.9.1",
+    slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
+  },
+  {
     version: "2.9.0",
     slides: [{ title: "Guide: category pills", body: "A review card shows up to three categories you have used for that payee. Tap one to file it." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.5.1",
     slides: [{ title: "Test notification says more", body: "It now lists where it was sent and whether this device received it." }],
-  },
-  {
-    version: "2.5.0",
-    slides: [{ title: "Alerts tab", body: "Settings has a new Alerts tab. Turn bank syncs and household requests on or off separately, pause everything, or choose budgets. The Guide’s Alerts card matches." }],
   },
 ];
 
