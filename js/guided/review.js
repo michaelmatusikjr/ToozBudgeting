@@ -10,7 +10,7 @@ import { needsApproval, collectReminders, canWait } from "../notify.js";
 import { askToMe, askByMe } from "../asks.js";
 import { myUserId } from "../spender.js";
 import { askLine, sendBack } from "../views/asks.js";
-import { openTx, openDupes } from "../views/transactions.js";
+import { openTx } from "../views/transactions.js";
 import { openCover, withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { openMove } from "../views/budget/movesheet.js";
@@ -41,7 +41,7 @@ export function reviewItems(budget, focus, me) {
 function alertRun(ctx, n) {
   const budget = ctx.budget();
   if (n.kind === "overrun") return openOverrun(ctx, n.catId);
-  if (n.kind === "fuzzy") return openDupes(ctx);
+  if (n.kind === "fuzzy") return ctx.guideTo({ id: "txdupes" });
   if (n.kind === "cc") {
     const cat = budget.categories.find((c) => c.creditCardId === n.id.slice(3));
     if (cat) return openMove(ctx, "rta", cat.id);

@@ -20,7 +20,7 @@ const LAST = 5; // newest transactions on an account, payee or category card
 const FOUND = 30; // newest matches on a search-result card
 
 const left = (n) => (n < -0.005 ? `${fmt(-n)} over` : `${fmt(n)} left`);
-const who = (b, t) => displayName(b, t.originalPayee || t.payee) || (t.subtype === "starting_balance" ? "Starting balance" : t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
+export const who = (b, t) => displayName(b, t.originalPayee || t.payee) || (t.subtype === "starting_balance" ? "Starting balance" : t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
 const newest = (list) => [...list].reverse().sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
 const big = (text, warn) => h("p", { class: `gd-big${warn ? " warn" : ""}`, text });
