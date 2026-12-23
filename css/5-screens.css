@@ -1,4 +1,4 @@
-/* Styles 5 of 7 (load in order): Account sheets, Payees, sign-in gate, setup wizard and loading. */
+/* Styles 5 of 7: Account sheets, Payees, sign-in, wizard, loading. */
 /* Account modals */
 .acc-modal-lede { font-size: 14px; color: var(--ink-2); line-height: 1.7; margin: 0 0 16px; }
 .acc-form-err { font-size: 12px; color: var(--danger); margin: -8px 0 8px; min-height: 0; }
