@@ -1,4 +1,4 @@
-# ToozBudgeting – guide for Claude sessions
+# ToozBudget – guide for Claude sessions
 
 Budgeting PWA (plain HTML/CSS/vanilla JS ES modules, no build step) + a Cloudflare Worker (`worker-bank/`, D1 `toozbudgeting-bank`) for sign-in, household sync and bank (Plaid) data. Live at GitHub Pages from `main` (repo `michaelmatusikjr/ToozBudgeting`). Mickey installs it to his iPhone Home Screen and tests there.
 

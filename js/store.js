@@ -365,10 +365,10 @@ export function duplicateRecordIds(budgets) {
 }
 
 export function importData(parsed) {
-  if (!parsed || typeof parsed !== "object") throw new Error("That file is not a ToozBudgeting backup.");
+  if (!parsed || typeof parsed !== "object") throw new Error("That file is not a ToozBudget backup.");
   const raw = parsed.budgets || parsed.data?.budgets;
   if (!Array.isArray(raw)) throw new Error("This doesn't look like a budget backup.");
-  // JSX backups store CSV templates as importTemplates; ToozBudgeting uses csvMappings (DATA-01).
+  // JSX backups store CSV templates as importTemplates; ToozBudget uses csvMappings (DATA-01).
   // Exact copies of one item inside a budget (an old export glitch) are dropped; real clashes are refused below.
   const once = (list) => {
     if (!Array.isArray(list)) return list;

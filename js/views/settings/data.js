@@ -190,13 +190,13 @@ export function importFile(ctx, errEl) {
     try {
       const parsed = JSON.parse(await f.text());
       if (!parsed || !Array.isArray(parsed.budgets)) {
-        if (errEl) errEl.textContent = "This doesn't look like a ToozBudgeting backup file.";
-        else toast("This doesn't look like a ToozBudgeting backup file.");
+        if (errEl) errEl.textContent = "This doesn't look like a ToozBudget backup file.";
+        else toast("This doesn't look like a ToozBudget backup file.");
         return;
       }
       confirmRestore(ctx, parsed);
     } catch {
-      const msg = "Couldn't read that file — make sure it's a ToozBudgeting backup (.json).";
+      const msg = "Couldn't read that file — make sure it's a ToozBudget backup (.json).";
       if (errEl) errEl.textContent = msg;
       else toast(msg);
     }
@@ -213,7 +213,7 @@ function confirmRestore(ctx, parsed) {
     title: "Restore from Backup?",
     body: (host) => {
       host.append(
-        h("div", { class: "set-factory-warn", text: `This will replace everything currently in ToozBudgeting with this backup (${n} budget${n !== 1 ? "s" : ""}).` }),
+        h("div", { class: "set-factory-warn", text: `This will replace everything currently in ToozBudget with this backup (${n} budget${n !== 1 ? "s" : ""}).` }),
         h("div", { class: "set-factory-note", text: "This can’t be undone. Export a backup first (Settings › Budgets) if you want to keep what’s here now." }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
@@ -232,7 +232,7 @@ export function factoryReset(ctx) {
       host.append(
         h("div", { class: "set-factory-warn", text: signedIn
           ? "This signs this device out and erases the budgets on this device, then reopens the setup wizard. Your household’s budget stays safe on the server."
-          : "This permanently erases everything in this copy of ToozBudgeting — all budgets, accounts, transactions, and settings — and reopens the setup wizard." }),
+          : "This permanently erases everything in this copy of ToozBudget — all budgets, accounts, transactions, and settings — and reopens the setup wizard." }),
         h("div", { class: "set-factory-note", text: "This cannot be undone. Export a backup first (Settings › Budgets) if you want to keep a copy." }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },

@@ -1,4 +1,4 @@
-# Loads a YNAB plan into ToozBudgeting as a new budget that starts on a chosen month, by hand only
+# Loads a YNAB plan into ToozBudget as a new budget that starts on a chosen month, by hand only
 # (Actions › Import YNAB › Run workflow). "preview" reads YNAB and writes nothing; "load" writes the new budget to D1 and
 # needs Mickey's OK each time, after a D1 restore point. "remove-hidden" takes unused hidden categories out of the budget
 # named in `name` (an earlier import), also after a restore point and on his OK. The repo is public, so the log shows only pass/fail: counts,
@@ -20,7 +20,7 @@ on:
         description: 'First day to bring in (the 1st of a month)'
         default: '2026-09-01'
       name:
-        description: 'Name of the new budget in ToozBudgeting (empty: plan name and start month)'
+        description: 'Name of the new budget in ToozBudget (empty: plan name and start month)'
         required: false
         default: ''
       allow_mismatch:

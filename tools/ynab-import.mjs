@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Loads one YNAB plan into ToozBudgeting as a new budget that starts on a given month (Actions › Import YNAB).
+// Loads one YNAB plan into ToozBudget as a new budget that starts on a given month (Actions › Import YNAB).
 // The repo is public, so the log shows only pass/fail: every count, total and difference goes into a report encrypted
 // to a public key given at run time (--report-key), readable only by whoever holds the matching private key.
 // Needs YNAB_API_TOKEN; --load also needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Never print any of them.

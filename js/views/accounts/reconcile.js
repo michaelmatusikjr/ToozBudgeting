@@ -204,7 +204,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         }
         empty.hidden = unlocked.length > 0;
         list.hidden = !unlocked.length;
-        shows.textContent = `ToozBudgeting shows: ${fmt(computed)}${card ? " owed" : ""}`;
+        shows.textContent = `ToozBudget shows: ${fmt(computed)}${card ? " owed" : ""}`;
         add.textContent = Math.abs(diff) < 0.005 ? "+ Add transaction" : `+ Add transaction (${fmt(diff)} gap)`;
       };
       const onReal = (n) => {

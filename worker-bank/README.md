@@ -1,6 +1,6 @@
 # toozbudgeting-bank
 
-Household accounts, shared budget sync, and Plaid bank sync for ToozBudgeting. It runs on its own Worker with its own D1 database, separate from `toozbudgeting-push`, so a problem here can't affect reminders.
+Household accounts, shared budget sync, and Plaid bank sync for ToozBudget. It runs on its own Worker with its own D1 database, separate from `toozbudgeting-push`, so a problem here can't affect reminders.
 
 - **Live URL:** `https://toozbudgeting-bank.michael-matusik-jr.workers.dev`
 - **D1:** `toozbudgeting-bank` (schema in `schema.sql`)

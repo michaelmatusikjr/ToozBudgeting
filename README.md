@@ -1,4 +1,4 @@
-# ToozBudgeting
+# ToozBudget
 
 A calm, zero-based budget for one person or a whole household. Works offline after the first load. Closed-app reminders are optional.
 

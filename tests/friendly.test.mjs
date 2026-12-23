@@ -14,7 +14,7 @@ test("errors say what happened", () => {
   assert.match(friendlyError({ status: 0 }), /server|offline/i);
   assert.match(friendlyError({ status: 503 }), /server had a problem/);
   assert.match(friendlyError({ status: 401 }), /signed out/);
-  assert.equal(friendlyError(new SyntaxError("Unexpected token < in JSON")), "That file couldn’t be read. Make sure it’s a ToozBudgeting backup (.json).");
+  assert.equal(friendlyError(new SyntaxError("Unexpected token < in JSON")), "That file couldn’t be read. Make sure it’s a ToozBudget backup (.json).");
   assert.equal(friendlyError(new TypeError("x is undefined")), "Something went wrong. Please try again.");
   assert.equal(friendlyError({ message: "Name is required (BAD_NAME)" }), "Name is required");
 });

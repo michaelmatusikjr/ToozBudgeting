@@ -27,13 +27,13 @@ export function makeLinkInvite(name, budgetRoles = {}, householdRole = "member")
 }
 
 export function joinMessage(code, { name, householdName } = {}) {
-  const where = householdName ? `our ToozBudgeting household (${householdName})` : "our ToozBudgeting household";
+  const where = householdName ? `our ToozBudget household (${householdName})` : "our ToozBudget household";
   return `${name ? name + ", join" : "Join"} ${where}:\n${joinLink(code)}\nOpen it and sign in with your Google account. The link works once, for 7 days. Please don’t share it.`;
 }
 
 export async function shareText(text) {
   if (navigator.share) {
-    try { await navigator.share({ title: "ToozBudgeting", text }); return "shared"; }
+    try { await navigator.share({ title: "ToozBudget", text }); return "shared"; }
     catch (e) { if (e?.name === "AbortError") return "canceled"; }
   }
   try { await navigator.clipboard.writeText(text); return "copied"; }

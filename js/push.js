@@ -28,7 +28,7 @@ async function swRegistration() {
  */
 export async function bankPushStatus() {
   if (!(await account())?.token) return { kind: "signed-out", text: "Sign in to get a notification for each new bank transaction." };
-  if (isIOS() && !isStandalone()) return { kind: "ios", text: "On iPhone, add ToozBudgeting to the Home Screen first (iOS 16.4 or later)." };
+  if (isIOS() && !isStandalone()) return { kind: "ios", text: "On iPhone, add ToozBudget to the Home Screen first (iOS 16.4 or later)." };
   if (!pushSupported()) return { kind: "unsupported", text: "This browser can’t receive notifications when the app is closed." };
   if (Notification.permission === "denied") return { kind: "blocked", text: "Notifications are blocked for this app. Allow them in system settings." };
   const on = !!(await deviceGet("bankPush"))?.on;
@@ -47,7 +47,7 @@ function plain(e) {
 
 /** Turn on: permission, a push subscription with the server's key, and the server sign-up. */
 export async function enableBankPush() {
-  if (isIOS() && !isStandalone()) return { ok: false, message: "Add ToozBudgeting to your Home Screen first (iOS 16.4 or later)." };
+  if (isIOS() && !isStandalone()) return { ok: false, message: "Add ToozBudget to your Home Screen first (iOS 16.4 or later)." };
   if (!pushSupported()) return { ok: false, message: "This browser can’t receive notifications when the app is closed." };
   let perm = Notification.permission;
   if (perm === "default") perm = await Notification.requestPermission();

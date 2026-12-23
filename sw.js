@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v1894";
+const CACHE = "tooz-shell-v1895";
 const SHELL = [
   "./",
   "./index.html",
@@ -377,7 +377,7 @@ self.addEventListener("push", (event) => {
     if (data.type === "ask") {
       // An open app pulls the question right away.
       for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage({ type: "ask" });
-      await self.registration.showNotification(String(data.title || "ToozBudgeting").slice(0, 120), {
+      await self.registration.showNotification(String(data.title || "ToozBudget").slice(0, 120), {
         body: String(data.body || "").slice(0, 240),
         tag: String(data.tag || "ask").slice(0, 128),
         data: { url: safeUrl(data.url) },
@@ -386,7 +386,7 @@ self.addEventListener("push", (event) => {
       });
       return;
     }
-    let title = "ToozBudgeting";
+    let title = "ToozBudget";
     let body = "Open your budget.";
     if (data.enc && data.id) {
       try {

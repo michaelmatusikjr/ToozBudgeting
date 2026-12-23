@@ -1,5 +1,5 @@
 /**
- * toozbudgeting-bank: household accounts, shared budget sync, and Plaid bank sync for ToozBudgeting.
+ * toozbudgeting-bank: household accounts, shared budget sync, and Plaid bank sync for ToozBudget.
  *
  * People sign in with Google (see auth.js). Each person is a member of one household with a role
  * (owner or member; see roles.js). The household's budget is stored as records and synced with

@@ -181,7 +181,7 @@ function itemCard(ctx, item, settings, data, repaint, owner, waiting) {
 /* ---------- iPhone home-screen app: connect in Safari ---------- */
 
 // On iPhone, a bank's own sign-in (Chase OAuth, often App-to-App) can't hand back to a home-screen app: Plaid's
-// bank window inside the app goes white and the bank's "Return to ToozBudgeting" opens Safari. So the home-screen
+// bank window inside the app goes white and the bank's "Return to ToozBudget" opens Safari. So the home-screen
 // app sends bank connections to connect.html in Safari, where Plaid's mobile flow works, and picks up the result.
 const SAFARI_KEY = "toozbudgeting:bank:safari";
 export const useSafariForLink = () => isIOS() && isStandalone();
@@ -230,7 +230,7 @@ function openSafariSheet(ctx, itemId, data, repaint) {
   const sheet = openSheet({ title: itemId ? "Reconnect in Safari" : "Connect in Safari", body: (host) => {
     host.append(
       h("p", { class: "lede", text: "On iPhone, banks like Chase can’t send you back to a home-screen app, so bank connections finish in Safari." }),
-      h("p", { class: "hint", text: "Safari opens ToozBudgeting’s connect page. Sign in with Google there (same account), connect your bank, then come back here. The new bank shows up on its own." }),
+      h("p", { class: "hint", text: "Safari opens ToozBudget’s connect page. Sign in with Google there (same account), connect your bank, then come back here. The new bank shows up on its own." }),
       btn("Open Safari to connect", { block: true, onClick: () => { watchSafari(ctx, () => { try { sheet.close(); } catch { /* already closed */ } repaint?.(); }, before); out.textContent = "Opening Safari… If nothing happens, copy the link and paste it into Safari."; location.href = safariUrl(href); } }),
       btn("Copy link for Safari", { block: true, kind: "ghost", onClick: async () => {
         watchSafari(ctx, () => { try { sheet.close(); } catch { /* already closed */ } repaint?.(); }, before);

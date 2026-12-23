@@ -3,7 +3,7 @@
  *
  * Plaid Link has to be opened again here with the same link token and this page's full address
  * (receivedRedirectUri). The link token normally comes from this browser's localStorage, but on iPhone the
- * home-screen app and Safari don't share storage, and the bank's "Return to ToozBudgeting" opens Safari.
+ * home-screen app and Safari don't share storage, and the bank's "Return to ToozBudget" opens Safari.
  * So the Worker also keeps the Link session: sign in with Google here if needed, fetch it, finish the
  * connection in this browser, and tell the person to go back to the app (which notices and closes its Link).
  *
@@ -15,7 +15,7 @@ import { loadPlaidLink, exchangePublicToken, markRepaired, readLocalLink, clearL
 import { APP_VERSION } from "./util.js";
 
 window.__oauthStarted = true;
-document.getElementById("ver") && (document.getElementById("ver").textContent = `ToozBudgeting ${APP_VERSION}`);
+document.getElementById("ver") && (document.getElementById("ver").textContent = `ToozBudget ${APP_VERSION}`);
 const $ = (id) => document.getElementById(id);
 const isStandalone = () => !!(navigator.standalone || matchMedia?.("(display-mode: standalone)")?.matches);
 
@@ -43,7 +43,7 @@ async function signInHere() {
     err.className = "err";
     const box = document.createElement("div");
     box.append(host, err);
-    show("Sign in to finish", "Your bank sent you back to Safari, which isn’t signed in to ToozBudgeting yet. Sign in with the same Google account to finish connecting.", { extra: box, code: "OAUTH_NEEDS_SIGNIN" });
+    show("Sign in to finish", "Your bank sent you back to Safari, which isn’t signed in to ToozBudget yet. Sign in with the same Google account to finish connecting.", { extra: box, code: "OAUTH_NEEDS_SIGNIN" });
     renderGoogleButton(host, { onSignedIn: (acct) => resolve(acct), onError: (m) => { err.textContent = m; } })
       .catch((e) => { err.textContent = withCode(e.message, "GSI_LOAD"); });
   });
@@ -52,12 +52,12 @@ async function signInHere() {
 async function main() {
   const href = location.href;
   if (!/[?&]oauth_state_id=/.test(location.search)) {
-    show("Nothing to finish here", "This page is only for coming back from your bank’s sign-in. Go back to ToozBudgeting and connect the bank from Settings › Banks.", { code: "OAUTH_NO_STATE" });
+    show("Nothing to finish here", "This page is only for coming back from your bank’s sign-in. Go back to ToozBudget and connect the bank from Settings › Banks.", { code: "OAUTH_NO_STATE" });
     return;
   }
   // Opened as Plaid's pop-up (computer browsers): the Link that opened it finishes on its own.
   if (window.opener && !window.opener.closed) {
-    show("Done here", "Close this window and go back to ToozBudgeting. The connection finishes there.", { code: "" });
+    show("Done here", "Close this window and go back to ToozBudget. The connection finishes there.", { code: "" });
     setTimeout(() => { try { window.close(); } catch { /* ignore */ } }, 800);
     return;
   }
@@ -94,10 +94,10 @@ async function main() {
         clearLocalLink();
         const verb = link.mode === "update" ? "reconnected" : "connected";
         if (local && !fromSafariConnect) {
-          show(`${name} ${verb}`, "Taking you back to ToozBudgeting…", { back: backTo });
+          show(`${name} ${verb}`, "Taking you back to ToozBudget…", { back: backTo });
           setTimeout(() => location.replace(backTo), 900);
         } else {
-          show(`${name} ${verb}`, "Go back to the ToozBudgeting app on your home screen to choose where each account goes. You can close Safari.", { back: backTo });
+          show(`${name} ${verb}`, "Go back to the ToozBudget app on your home screen to choose where each account goes. You can close Safari.", { back: backTo });
         }
       } catch (e) {
         show("Couldn’t save the connection", e.message, { error: true, code: e.code || (e.status ? `HTTP_${e.status}` : "EXCHANGE_FAILED"), extra: retryButton() });

@@ -85,16 +85,16 @@ export async function renderSettings(root, ctx) {
       if (canAllow) kids.push(btn("Allow notifications", { block: true, kind: "ghost", disabled: perm === "unsupported", onClick: async () => { await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render(); } }));
       pane.append(setSec(["This phone", { info: [
         `Notification permission on this device: ${perm}.`,
-        isIOS() && !isStandalone() ? "On iPhone, add ToozBudgeting to the Home Screen first (iOS 16.4 or later); notifications can't show until then." : null,
+        isIOS() && !isStandalone() ? "On iPhone, add ToozBudget to the Home Screen first (iOS 16.4 or later); notifications can't show until then." : null,
       ] }], h("div", { class: "set-card" }, ...kids)));
     }
     pane.append(setSec("About", h("div", { class: "set-card set-rows" },
-      h("div", { class: "set-row" }, h("span", { text: `ToozBudgeting · v${APP_VERSION}` }), h("button", { type: "button", class: "set-whatsnew", text: "What's new", onclick: () => openWhatsNew() })),
+      h("div", { class: "set-row" }, h("span", { text: `ToozBudget · v${APP_VERSION}` }), h("button", { type: "button", class: "set-whatsnew", text: "What's new", onclick: () => openWhatsNew() })),
       h("p", { class: "hint legal-links set-legal" }, h("a", { href: "./privacy.html", text: "Privacy" }), " · ", h("a", { href: "./terms.html", text: "Terms" })),
     )));
     pane.append(setSec(["Erase this device", { info: ctx.account?.token
       ? "Wipes the budgets on this device and signs this device out, then takes you back to the setup wizard. Your household’s budget stays safe on the server. Export a backup first (Budgets tab) if you want to keep a local copy."
-      : "Wipes everything stored in this copy of ToozBudgeting and takes you back to the setup wizard, as if you'd just opened it for the first time. Export a backup first (Budgets tab) if you want to keep anything." }],
+      : "Wipes everything stored in this copy of ToozBudget and takes you back to the setup wizard, as if you'd just opened it for the first time. Export a backup first (Budgets tab) if you want to keep anything." }],
     btn("Erase this device and start over", { kind: "ghost danger", block: true, onClick: () => factoryReset(ctx) })));
   }
 
@@ -130,8 +130,8 @@ async function budgetsTab(ctx, pane, budget, signedIn) {
   if (signedIn) pane.append(setSec("Activity", h("div", { class: "set-card" }, btn("📜 Open activity history", { kind: "ghost", block: true, onClick: () => openActivity(ctx, {}) }))));
   if (budget && !ctx.readOnly()) pane.append(setSec("Import transactions", btn("📥 Import a bank CSV file", { kind: "ghost", block: true, onClick: () => openImport(ctx) })));
   pane.append(secHead("Backup and restore", { info: [
-    "Export backup saves one file with everything in ToozBudgeting: every budget, account, transaction and setting. Keep it somewhere safe.",
-    "Import backup loads a file you exported earlier. It replaces everything currently in ToozBudgeting, and asks before it does.",
+    "Export backup saves one file with everything in ToozBudget: every budget, account, transaction and setting. Keep it somewhere safe.",
+    "Import backup loads a file you exported earlier. It replaces everything currently in ToozBudget, and asks before it does.",
   ] }));
   const importErr = h("div", { class: "set-budget-err" });
   pane.append(h("div", { class: "btn-pair" },

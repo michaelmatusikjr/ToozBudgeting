@@ -13,7 +13,7 @@ D1 limits). He picked a GitHub secret over an in-app import screen.
   the day before the start (YNAB balance minus everything from the start on). Each category's money at the start
   (YNAB's balance − budgeted − activity in the first month) becomes the previous month's assignment; later months keep
   YNAB's assigned amounts. Bank-to-card transfers become linked payments. Monthly targets come along; dated goals don't
-  (ToozBudgeting caps rollover at a dated goal's target, YNAB doesn't).
+  (ToozBudget caps rollover at a dated goal's target, YNAB doesn't).
 - **Hidden categories** (Dec 12): left out, as Mickey asked, unless one still holds money or has a transaction from the
   start on (those go to a "Hidden Categories" group so the budget still matches YNAB). Groups left empty are left out.
   Mode `remove-hidden` takes unused hidden categories and empty groups out of an earlier import's budget (named in

@@ -4,7 +4,7 @@ Binding decisions for the money math (`js/calc.js`, `js/mutate.js`). Moved from 
 
 ## Credit-card decision (done)
 
-Mickey approved changing ToozBudgeting to YNAB-style credit cards. He is not holding the old JSX behavior for this.
+Mickey approved changing ToozBudget to YNAB-style credit cards. He is not holding the old JSX behavior for this.
 
 Approved behavior, implemented in `19e1f5b`:
 

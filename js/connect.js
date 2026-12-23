@@ -2,7 +2,7 @@
  * connect.html: connect (or reconnect) a bank in Safari.
  *
  * On iPhone, a bank's own sign-in (Chase OAuth, often through the Chase app) can't hand back to a home-screen
- * app: the bank window inside the app goes white and the "Return to ToozBudgeting" link opens Safari. So the
+ * app: the bank window inside the app goes white and the "Return to ToozBudget" link opens Safari. So the
  * home-screen app sends people here, in Safari, where Plaid's normal mobile flow works end to end: Link opens the
  * bank in a new tab, the bank returns to oauth.html in Safari (same storage, same link token), and the
  * connection finishes. The home-screen app picks up the new bank when the person goes back to it.
@@ -15,7 +15,7 @@ import { listItems, linkToken, openLink, bankAccess } from "./banksync.js";
 
 window.__oauthStarted = true;
 const $ = (id) => document.getElementById(id);
-$("ver") && ($("ver").textContent = `ToozBudgeting ${APP_VERSION}`);
+$("ver") && ($("ver").textContent = `ToozBudget ${APP_VERSION}`);
 
 function show(title, msg, { code = "", error = false, extra = null } = {}) {
   $("title").textContent = title;
@@ -39,7 +39,7 @@ async function signInHere() {
     err.className = "err";
     const box = document.createElement("div");
     box.append(host, err);
-    show("Sign in to connect", "Sign in with the same Google account you use in the ToozBudgeting app. Safari keeps its own sign-in.", { extra: box, code: "CONNECT_NEEDS_SIGNIN" });
+    show("Sign in to connect", "Sign in with the same Google account you use in the ToozBudget app. Safari keeps its own sign-in.", { extra: box, code: "CONNECT_NEEDS_SIGNIN" });
     renderGoogleButton(host, { onSignedIn: (acct) => resolve(acct), onError: (m) => { err.textContent = m; } })
       .catch((e) => { err.textContent = withCode(e.message, "GSI_LOAD"); });
   });
@@ -74,7 +74,7 @@ async function main() {
       onDone: (r) => {
         if (r.ok) {
           const name = r.item?.institution || "Your bank";
-          show(`${name} ${r.mode === "update" ? "reconnected" : "connected"}`, "Go back to the ToozBudgeting app on your home screen to choose where each account goes. You can close Safari.", { code: "" });
+          show(`${name} ${r.mode === "update" ? "reconnected" : "connected"}`, "Go back to the ToozBudget app on your home screen to choose where each account goes. You can close Safari.", { code: "" });
         } else if (r.duplicate) {
           /* message already shown */
         } else if (r.cancelled) {

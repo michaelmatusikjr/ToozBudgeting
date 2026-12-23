@@ -1,4 +1,4 @@
-/** Zero-based budget math. Matches the ToozBudgeting rules: rollover, return, max, date goals, RTA. */
+/** Zero-based budget math. Matches the ToozBudget rules: rollover, return, max, date goals, RTA. */
 import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js";
 import { goalFor } from "./goalhistory.js";
 

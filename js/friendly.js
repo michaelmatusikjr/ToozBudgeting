@@ -27,6 +27,6 @@ export function friendlyError(e, fallback = "Something went wrong. Please try ag
   if (status === 429) return "Too many tries in a row. Wait a minute and try again.";
   if (status >= 500) return "The server had a problem. Try again in a few minutes.";
   if (/Origin not allowed/.test(m)) return "The server doesn’t allow this app’s address yet.";
-  if (/JSON|Unexpected token/i.test(m)) return "That file couldn’t be read. Make sure it’s a ToozBudgeting backup (.json).";
+  if (/JSON|Unexpected token/i.test(m)) return "That file couldn’t be read. Make sure it’s a ToozBudget backup (.json).";
   return m && m.length < 140 && !/^[A-Z][A-Za-z]*Error\b|undefined|is not |cannot read|null/i.test(m) ? m : fallback;
 }

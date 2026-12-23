@@ -99,7 +99,7 @@ export const inviteDetails = (id) => api("GET", `/auth/invite/${encodeURICompone
 export const inviteLink = (id) => `${APP_LINK}?invite=${encodeURIComponent(id)}`;
 
 export function inviteMessage(inv, householdName) {
-  const where = householdName ? `our ToozBudgeting household (${householdName})` : "our ToozBudgeting household";
+  const where = householdName ? `our ToozBudget household (${householdName})` : "our ToozBudget household";
   return `Join ${where}:\n${inviteLink(inv.id)}\nSign in with Google using ${inv.email}.`;
 }
 
@@ -110,7 +110,7 @@ export function inviteMessage(inv, householdName) {
 export async function shareInvite(inv, householdName) {
   const text = inviteMessage(inv, householdName);
   if (navigator.share) {
-    try { await navigator.share({ title: "Join our ToozBudgeting household", text }); return "shared"; }
+    try { await navigator.share({ title: "Join our ToozBudget household", text }); return "shared"; }
     catch (e) { if (e?.name === "AbortError") return "canceled"; }
   }
   try { await navigator.clipboard.writeText(text); return "copied"; }

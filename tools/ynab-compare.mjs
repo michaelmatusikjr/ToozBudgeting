@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Weekly side-by-side check while YNAB and ToozBudgeting run in parallel.
+ * Weekly side-by-side check while YNAB and ToozBudget run in parallel.
  * Reads the app's budget from the server (D1, a few small indexed queries) or from a backup file,
  * reads YNAB through its read-only API, and prints a Markdown report of every difference:
  * Ready to Assign, each category's balance, each account's balance, transactions in only one of
@@ -149,7 +149,7 @@ function compare(pair, budgets) {
 }
 
 const budgets = appBudgets();
-const lines = [`# YNAB vs ToozBudgeting — ${today}`, ""];
+const lines = [`# YNAB vs ToozBudget — ${today}`, ""];
 let total = 0;
 for (const p of PAIRS) {
   const r = compare(p, budgets);

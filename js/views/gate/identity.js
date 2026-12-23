@@ -4,7 +4,7 @@ import { genUserId, guestSuffix } from "../../util.js";
 import { renderGoogleButton, inviteDetails, setPendingInvite } from "../../account.js";
 import { showJoin } from "./join.js";
 
-function logo(title = "ToozBudgeting") {
+function logo(title = "ToozBudget") {
   return h("div", { class: "gate-brand" },
     h("img", { class: "gate-logo", src: "./icons/icon-192.png", alt: "", width: "64", height: "64" }),
     h("div", { class: "gate-title", text: title }),

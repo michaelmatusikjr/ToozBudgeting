@@ -12,7 +12,7 @@ export async function linkToken(env, req, plaid, session) {
   const body = await readJson(req);
   const cap = Number(env.ITEM_CAP || DEFAULT_CAP);
   const request = {
-    client_name: "ToozBudgeting",
+    client_name: "ToozBudget",
     language: "en",
     country_codes: ["US"],
     user: { client_user_id: session.householdId },

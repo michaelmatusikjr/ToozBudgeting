@@ -36,7 +36,7 @@ Last result (Dec 5, after 1.6.7): All 257 tests pass, none skipped. The two test
 
 ## Not part of go-live
 
-A separate delight review of ToozBudgeting is queued for later. Do not start it unless Mickey says go.
+A separate delight review of ToozBudget is queued for later. Do not start it unless Mickey says go.
 
 ## Rules for whoever continues
 

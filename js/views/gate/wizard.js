@@ -122,7 +122,7 @@ export function renderWizard(root, ctx) {
 
   const restoreBackup = (parsed) => {
     if (!isBackup(parsed)) {
-      draft.importErr = "This doesn't look like a ToozBudgeting backup file.";
+      draft.importErr = "This doesn't look like a ToozBudget backup file.";
       paint();
       return;
     }
@@ -130,7 +130,7 @@ export function renderWizard(root, ctx) {
       ctx.restore(importData(parsed));
       toast("Backup restored");
     } catch (e) {
-      draft.importErr = friendlyError(e, "That file couldn’t be read. Make sure it’s a ToozBudgeting backup (.json).");
+      draft.importErr = friendlyError(e, "That file couldn’t be read. Make sure it’s a ToozBudget backup (.json).");
       paint();
     }
   };
@@ -166,7 +166,7 @@ export function renderWizard(root, ctx) {
       try {
         restoreBackup(JSON.parse(await f.text()));
       } catch {
-        draft.importErr = "Couldn't read that file — make sure it's a ToozBudgeting backup (.json).";
+        draft.importErr = "Couldn't read that file — make sure it's a ToozBudget backup (.json).";
         paint();
       }
       file.value = "";
@@ -175,7 +175,7 @@ export function renderWizard(root, ctx) {
     body.append(
       h("div", { class: "wiz-welcome" },
         h("img", { class: "wiz-hero-logo", src: "./icons/icon-192.png", alt: "", width: "64", height: "64" }),
-        h("div", { class: "wiz-hero-title", text: "Welcome to ToozBudgeting" }),
+        h("div", { class: "wiz-hero-title", text: "Welcome to ToozBudget" }),
         h("p", { class: "wiz-hero-lede", text: "A zero-based budgeting app that gives every dollar a job." }),
         field("Budget name", name),
         start,

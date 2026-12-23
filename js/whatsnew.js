@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.0.2",
+    slides: [{ title: "Now called ToozBudget", body: "The app has a shorter name. The name under the Home Screen icon changes only if you remove the app and add it again." }],
+  },
+  {
     version: "2.0.1",
-    slides: [{ title: "ToozBudgeting everywhere", body: "The short name Tooz now reads ToozBudgeting. The name under the Home Screen icon changes only if you remove the app and add it again." }],
+    slides: [{ title: "One name everywhere", body: "The short name Tooz was replaced with the full app name." }],
   },
   {
     version: "2.0.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.77.2",
     slides: [{ title: "Guide tab colors", body: "The Guide tab now uses your selected theme colors." }],
-  },
-  {
-    version: "1.77.1",
-    slides: [{ title: "Undo brings waiting payments back", body: "If you undo a match you made under Waiting for match, the payment now reappears in that list right away." }],
   },
 ];
 
