@@ -10,7 +10,7 @@ import { whereAmI } from "../places.js";
 import { withUndo } from "../views/budget/move.js";
 import { openTx } from "../views/transactions.js";
 import { saveTx } from "../views/transactions/savetx.js";
-import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
+import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { payeeCategories, recentPayees } from "./data.js";
 
@@ -36,15 +36,25 @@ function newDraft(budget, { payee = "", categoryId = "" } = {}) {
   return d;
 }
 
-/** A draft of a saved transaction, or null when it needs the full form (transfers, card payments, splits, locked). */
+/** A draft of a saved transaction, or null when it needs the full form (transfers, card payments, locked, mixed-sign splits). */
 export function editDraft(budget, t) {
-  if (!["expense", "income"].includes(t.type) || t.splits || t.transferAccountId || t.draft || t.subtype === "starting_balance" || !t.accountId || isLocked(budget, t)) return null;
-  return { filled: "", existing: t, form: {
+  if (!["expense", "income"].includes(t.type) || (t.splits && new Set(t.splits.map((l) => l.amount < 0)).size > 1) || t.transferAccountId || t.draft || t.subtype === "starting_balance" || !t.accountId || isLocked(budget, t)) return null;
+  const lines = t.splits?.map((l) => ({ ...l, amount: Math.abs(l.amount) }));
+  return { filled: "", existing: t, lines, split: !!lines, form: {
     date: t.date, payee: displayName(budget, t.originalPayee || t.payee), note: t.note || "", amount: Math.abs(Number(t.amount) || 0),
     isRefund: t.type === "income" || Number(t.amount) < 0, accountId: t.accountId,
     categoryId: t.type === "income" ? RTA : t.categoryId || "", transferAccountId: "", isTransfer: false, splits: null,
     type: t.type, categoryConfirmed: t.categoryConfirmed,
   } };
+}
+
+/** Saves a finished draft and leaves its cards; only the check card passes a location. */
+export function saveDraft(ctx, budget, d, form) {
+  if (!formCanSave(form, budget)) { toast(missingText(form, budget)); return; }
+  saveTx(ctx, { budget, existing: d.existing, form: { ...form }, spot: form.isTransfer ? null : d.spot, onSaved: () => queueMicrotask(() => {
+    d.saved = true;
+    if (d.existing) ctx.guideCancel(); else ctx.guideStart();
+  }) });
 }
 
 /** From "I bought something": the amount first. */
@@ -136,11 +146,7 @@ export const PURCHASE = {
     const editing = !!d.existing;
     if (editing && !(budget.transactions || []).some((t) => t.id === d.existing.id)) return null;
     const repaint = () => ctx.render();
-    const leave = () => { d.saved = true; if (editing) ctx.guideBack(); else ctx.guideStart(); };
-    const save = () => {
-      if (!formCanSave(f, budget)) { toast(missingText(f, budget)); return; }
-      saveTx(ctx, { budget, existing: d.existing, form: { ...f }, spot: d.spot, onSaved: () => queueMicrotask(leave) });
-    };
+    const save = () => saveDraft(ctx, budget, d, d.split ? { ...f, categoryId: "", splits: d.lines.map((l) => ({ ...l })) } : f);
     const date = h("input", { type: "date", value: f.date, "aria-label": "Date" });
     date.addEventListener("change", () => { f.date = date.value || f.date; repaint(); });
     const note = h("input", { class: "input", type: "text", value: f.note, placeholder: "Add a note...", "aria-label": "Note" });
@@ -153,11 +159,6 @@ export const PURCHASE = {
     };
     // Off for every new purchase: a location is stored only when this is turned on.
     const keep = () => { d.spot = d.spot ? null : whereAmI(); repaint(); };
-    const full = () => {
-      // The draft would be stale after the full form saves, so this card closes first.
-      if (editing) { leave(); openTx(ctx, d.existing); return; }
-      openTx(ctx, null, { payee: f.payee, categoryId: f.categoryId, amount: f.amount, isRefund: f.isRefund, accountId: f.accountId, date: f.date, note: f.note, advanced: true, keepSpot: !!d.spot, onSaved: () => queueMicrotask(leave) });
-    };
     return {
       tab: "Check",
       tight: true,
@@ -166,17 +167,19 @@ export const PURCHASE = {
       retitle: () => ctx.guideTo({ id: "buypayee", d, again: true }),
       body: [
         row("Amount", `${f.isRefund ? "+" : "−"}${fmt(f.amount)}`, () => signedPad(d, repaint)),
-        categoryRow(ctx, s, d),
+        d.split ? row("Category", `Split in ${d.lines.length}`, () => ctx.guideTo({ id: "split", d })) : categoryRow(ctx, s, d),
         row("From", accounts.find((o) => o.value && o.value === f.accountId)?.label || "Choose", () => openPicker({ title: "Account", options: accounts, value: f.accountId, onPick: setAccount })),
         h("label", { class: "gd-row gd-date" }, ...inner("Date", f.date === todayKey() ? "Today" : friendlyDate(f.date)), date),
         d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; repaint(); ctx.guideFocus(".gd-lead input[type=text]"); }),
         !editing && isTouchUi() ? row("Save this location", d.spot ? "On" : "Off", keep) : null,
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
         h("div", { class: "gd-mores" },
-          h("button", { type: "button", class: "gd-more", text: "Split or transfer", onclick: full }),
+          d.split || isPaymentCategory(budget, f.categoryId) ? null : h("button", { type: "button", class: "gd-more", text: "Split", onclick: () => ctx.guideTo({ id: "split", d }) }),
+          h("button", { type: "button", class: "gd-more", text: "Transfer", onclick: () => ctx.guideTo({ id: "xfer", d }) }),
           editing ? h("button", { type: "button", class: "gd-more", text: "Delete", onclick: () => {
             withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [d.existing.id]), { op: opDeleteTx(d.existing) }));
-            leave();
+            d.saved = true;
+            ctx.guideCancel();
           } }) : null),
       ],
     };

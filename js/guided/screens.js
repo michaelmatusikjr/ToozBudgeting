@@ -15,6 +15,8 @@ import { openHistory } from "../views/budget.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote, openAddCategory } from "../views/budget/category.js";
 import { MOVES, startMove } from "./move.js";
+import { SPLITS } from "./split.js";
+import { PAYEES, currentPayee } from "./payee.js";
 import { openAuto } from "../views/budget/fund.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
@@ -92,7 +94,7 @@ function newStore(ctx, here) {
   input.focus();
 }
 
-const storeCard = (ctx, s, name) => ({
+const storeCard = (ctx, s, name, step) => ({
   tab: name,
   kicker: s.near.includes(name) ? "You're here" : "Store",
   title: name,
@@ -101,7 +103,7 @@ const storeCard = (ctx, s, name) => ({
     ...payeeCategories(s.budget, name).map((id) => buyHere(ctx, s, name, s.cats.find((c) => c.id === id))),
     !s.ro && { label: "Add a purchase here", wide: true, run: () => startPurchase(ctx, { payee: name }) },
   ],
-  links: [{ label: "Something else", to: { id: "home" } }],
+  links: [{ label: "Edit payee", to: { id: "pedit", ref: step } }, { label: "Something else", to: { id: "home" } }],
 });
 
 const menu = (ctx, s, here) => {
@@ -130,8 +132,10 @@ export const SCREENS = {
   ...SETTING_CARDS,
   ...PURCHASE,
   ...MOVES,
+  ...SPLITS,
+  ...PAYEES,
   home: (ctx, s, p, here) => menu(ctx, s, here),
-  store: (ctx, s, p, here) => storeCard(ctx, { ...s, near: here.near }, p.name),
+  store: (ctx, s, p, here) => storeCard(ctx, { ...s, near: here.near }, currentPayee(s.budget, p), p),
 
   remember(ctx, s, p, here) {
     return {

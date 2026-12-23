@@ -702,17 +702,25 @@ await tp.close();
     await gd.getByRole("button", { name: "Save", exact: true }).waitFor({ timeout: 3000 });
     await gp.setViewportSize({ width: 390, height: 750 });
     if (!(await gd.getByRole("button", { name: /^Save this location\s*Off/ }).count())) errors.push("25: a new purchase must start with location saving off");
-    // Split or transfer: the full form, filled in, no keypad over it, the split and transfer rows in view.
-    await gd.getByRole("button", { name: "Split or transfer" }).click();
-    await gp.locator(".tx-xfer").waitFor({ timeout: 3000 });
-    await gp.waitForTimeout(900);
-    await gp.screenshot({ path: join(shots, "25e-split.png") });
-    if (await gp.locator(".dock-host").count()) errors.push("25: the keypad covers Split or transfer");
-    if (!(await gp.locator(".amount-input").first().inputValue()).includes("8.75")) errors.push("25: the amount did not carry over");
-    await gp.locator(".sheet-close").first().click();
-    await gp.waitForTimeout(900);
-    const discard = gp.getByRole("button", { name: /^(Discard|Yes)/ }).last();
-    if (await gp.locator(".scrim").count()) await discard.click({ timeout: 3000 });
+    // Split: a line per category, saved only once nothing is left to assign. Transfer is its own card.
+    const fit = async (name) => {
+      for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
+        await gp.evaluate((look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
+        await gp.waitForTimeout(700);
+        await gp.screenshot({ path: join(shots, `${name}-${id}.png`) });
+        const over = await gp.evaluate(() => { const el = document.querySelector(".gd-scene.tight > .gd-lead"); return el.scrollHeight - el.clientHeight; });
+        if (over > 1) errors.push(`${name} ${id}: the card scrolls by ${over}px`);
+      }
+    };
+    await gd.getByRole("button", { name: "Split", exact: true }).click();
+    await gd.getByText("Split $8.75").waitFor({ timeout: 3000 });
+    if (!(await gd.getByRole("button", { name: "Save", exact: true }).isDisabled())) errors.push("25: an unfinished split can be saved");
+    await fit("25e-split");
+    await gd.getByRole("button", { name: "Transfer instead" }).click();
+    await gd.getByText("Transfer $8.75").waitFor({ timeout: 3000 });
+    await fit("25f-transfer");
+    await gd.getByRole("button", { name: "Back", exact: true }).click();
+    await gd.getByRole("button", { name: "Back", exact: true }).click();
     await gd.getByRole("button", { name: "Save", exact: true }).waitFor({ timeout: 3000 });
     for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
       await gp.evaluate(async (look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
@@ -769,6 +777,78 @@ await tp.close();
     await gd.getByText("What do you need?").waitFor({ timeout: 3000 });
     if (await count() !== before) throw new Error("cancelling an entry changed stored data");
     console.log("27-guide-cancel: nothing saved");
+    // A split saved from its two lines.
+    const keys = async (digits) => {
+      for (const k of digits) await gp.locator(".dock-key", { hasText: k }).first().dispatchEvent("pointerdown");
+      await gp.locator(".dock-key.done").dispatchEvent("pointerdown");
+      await gp.waitForTimeout(900);
+    };
+    const line = async (nth, digits) => {
+      await gd.getByRole("button", { name: /^Add a category/ }).click();
+      await gp.locator('.pick-list [role="option"]').nth(nth).click();
+      await keys(digits);
+    };
+    await gd.getByRole("button", { name: "I bought something" }).click({ timeout: 3000 });
+    await keys("99");
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gd.locator(".gd-pick", { hasText: "Someone else" }).click({ timeout: 3000 });
+    await gd.locator(".gd-lead input").fill("Smoke Split Shop");
+    await gd.getByRole("button", { name: "Next", exact: true }).click();
+    await gd.getByRole("button", { name: "Split", exact: true }).click({ timeout: 3000 });
+    await line(0, "44");
+    await line(1, "55");
+    await gp.screenshot({ path: join(shots, "28a-split.png") });
+    await gd.getByRole("button", { name: "Save", exact: true }).click({ timeout: 3000 });
+    await gd.getByText("What do you need?").waitFor({ timeout: 3000 });
+    console.log("28-guide-split: saved");
+    // Payee editing: its card, a new name, then a merge.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gd.getByRole("button", { name: /^What happened/ }).click();
+    await gd.locator(".gd-row", { hasText: "Smoke Split Shop" }).first().click({ timeout: 3000 });
+    await gp.screenshot({ path: join(shots, "29a-tx.png") });
+    await gd.locator(".gd-home").click();
+    await gp.locator(".gd-find").click();
+    await gp.locator(".srch input").first().fill("Smoke Split Shop");
+    await gp.locator(".srch-row", { has: gp.locator(".srch-detail", { hasText: "1 transaction" }) }).first().click({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "29b-payee.png") });
+    await gd.getByRole("button", { name: "Edit", exact: true }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: /^Merge with another/ }).waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "29c-edit.png") });
+    await gd.getByRole("button", { name: /^Name/ }).click();
+    await gd.getByLabel("Payee name").fill("Smoke Renamed Shop");
+    await gd.getByRole("button", { name: "Save", exact: true }).click();
+    await gd.getByRole("heading", { name: "Smoke Renamed Shop" }).waitFor({ timeout: 3000 });
+    await gd.getByRole("button", { name: /^New purchases/ }).click();
+    await gd.getByRole("button", { name: "Always fill in" }).click();
+    await gp.locator('.pick-list [role="option"]').nth(0).click();
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "29d-category.png") });
+    await gd.getByRole("button", { name: "Back", exact: true }).or(gd.locator(".gd-tab", { hasText: "Edit" })).first().click();
+    await gd.getByRole("button", { name: /^Merge with another/ }).click({ timeout: 3000 });
+    await gd.locator(".gd-lead input").fill("Smoke Grocer");
+    await gd.locator(".gd-row", { hasText: "Smoke Grocer" }).click({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "29e-keep.png") });
+    await gd.locator(".gd-row", { hasText: "Smoke Grocer" }).click({ timeout: 3000 });
+    await gd.getByRole("heading", { name: "Smoke Grocer" }).waitFor({ timeout: 3000 });
+    console.log("29-guide-payee: renamed, categorized and merged");
+    // The full form has one location control, a switch that starts off.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gd.locator(".gd-pill", { hasText: "Full app" }).click({ timeout: 3000 });
+    await gp.locator(".tabs .am-add").first().click({ timeout: 3000 });
+    await gp.locator(".am-stack .am-item", { hasText: "Add transaction" }).click({ timeout: 3000 });
+    const spot = gp.locator(".tx-spot");
+    await spot.waitFor({ timeout: 3000 });
+    if (await spot.locator("input").isChecked()) errors.push("29f: location saving starts on");
+    // The keypad opens with the form; close it first.
+    await gp.locator(".dock-x").dispatchEvent("pointerdown", undefined, { timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await spot.click({ timeout: 3000 });
+    if (!(await gp.locator(".tx-spot input").isChecked())) errors.push("29f: the location switch does not turn on");
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "29f-location-switch.png") });
   } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n").slice(0,4).join(" ")}`); await gp.screenshot({ path: join(shots, "fail.png") }); }
   await gp.context().close();
 }

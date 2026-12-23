@@ -31,10 +31,10 @@ export function openTx(ctx, existing, opts = {}) {
   const locked = editing && isLocked(budget, existing);
   // A new purchase leads with amount, payee and category; the rest waits under "More".
   const quick = !editing && !existing?.draft && !opts.approval;
-  let more = !!opts.advanced; // opened to split or transfer
+  let more = false;
   let filled = "", shownCat = ""; // the category the payee filled in, and the one on screen
   // A new purchase can start with a payee or category already chosen.
-  const start = existing ? {} : { amount: opts.amount || 0, accountId: opts.accountId, date: opts.date, note: opts.note, isRefund: !!opts.isRefund, payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeDefaultCategory(budget, opts.payee) || payeeSuggestedCategory(budget, opts.payee) : "") };
+  const start = existing ? {} : { payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeDefaultCategory(budget, opts.payee) || payeeSuggestedCategory(budget, opts.payee) : "") };
   const form = {
     date: existing?.date || start.date || todayKey(),
     payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : start.payee,
@@ -61,7 +61,7 @@ export function openTx(ctx, existing, opts = {}) {
   };
   // Only a new purchase typed on a phone asks where it is.
   const spot = quick && !existing && isTouchUi() ? whereAmI() : null;
-  let nearby = "", late = false, located = false, noSpot = false, keepSpot = !!opts.keepSpot; // stored only when turned on
+  let nearby = "", late = false, keepSpot = false; // stored only when turned on
   const sheet = openSheet({
     title: existing?.draft ? "Enter the other side" : (editing ? "Edit Transaction" : "New Transaction"),
     closeLabel: "Discard",
@@ -91,7 +91,7 @@ export function openTx(ctx, existing, opts = {}) {
         }
       };
 
-      const save = () => saveTx(ctx, { budget, existing, form, spot: keepSpot && !noSpot ? spot : null, onSaved: () => { sheet.close(); opts.onSaved?.(); } });
+      const save = () => saveTx(ctx, { budget, existing, form, spot: keepSpot ? spot : null, onSaved: () => sheet.close() });
 
       const cancelSplit = () => {
         form.categoryId = form.preSplitCategoryId || (form.splits?.[0]?.categoryId || "");
@@ -174,21 +174,18 @@ export function openTx(ctx, existing, opts = {}) {
           if (form.categoryId !== shownCat) paint();
         }, 150));
         wrap.append(input, drop);
-        if (located) {
-          const filledHere = !!nearby && form.payee === nearby;
-          // For typing a store's purchase somewhere else: nothing is filled in or learned from this spot.
-          const toggle = () => {
-            noSpot = !noSpot;
-            if (noSpot && filledHere) { form.payee = nearby = ""; applyPayeeCategory(""); }
-            paint();
-          };
-          wrap.append(h("p", { class: "tx-near" },
-            noSpot ? "Not using location for this one. " : filledHere ? "Filled in because you're nearby. " : "",
-            h("button", { type: "button", text: noSpot ? "Use it" : "Don't use location", onclick: toggle })));
+        if (nearby && form.payee === nearby) {
+          wrap.append(h("p", { class: "tx-near" }, "Filled in because you're nearby. ",
+            h("button", { type: "button", text: "Clear", onclick: () => { form.payee = nearby = ""; applyPayeeCategory(""); paint(); } })));
         }
-        if (spot && !noSpot) {
-          wrap.append(h("p", { class: "tx-near" }, h("button", { type: "button", "aria-pressed": String(keepSpot), text: `Save this location: ${keepSpot ? "On" : "Off"}`,
-            onclick: () => { keepSpot = !keepSpot; paint(); } })));
+        if (spot) {
+          const sw = h("input", { type: "checkbox", class: "tx-xfer-input", checked: keepSpot });
+          sw.addEventListener("change", () => { keepSpot = sw.checked; paint(); });
+          wrap.append(h("label", { class: `tx-xfer tx-spot${keepSpot ? " on" : ""}` },
+            h("span", { class: "tx-xfer-text", text: "Save this location" }),
+            sw,
+            h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
+          ));
         }
         const ml = mergeLink(ctx, () => form.payee, () => { form.payee = displayName(ctx.budget(), String(form.payee || "").trim()); paint(); });
         if (ml && !ctx.readOnly()) wrap.append(ml);
@@ -466,8 +463,7 @@ export function openTx(ctx, existing, opts = {}) {
       };
       paint();
       spot?.then((pos) => {
-        if (!pos || noSpot || !host.isConnected) return;
-        located = true;
+        if (!pos || !host.isConnected) return;
         // Never over something typed, or while someone is in the field.
         if (document.activeElement?.closest(".tx-payee-wrap")) return;
         const name = form.payee || form.isTransfer ? "" : nearbyPayee(budget, loadPlaces(budget.id), pos);
@@ -479,6 +475,5 @@ export function openTx(ctx, existing, opts = {}) {
   });
   sheet.content.parentElement?.classList.add("tx-sheet");
   // On a phone, focusing the amount opens the keypad.
-  if (opts.advanced) setTimeout(() => sheet.content.querySelector(".tx-xfer")?.scrollIntoView({ block: "center" }), 0);
-  else if (!existing && isTouchUi()) setTimeout(() => sheet.content.querySelector("input.amount-input")?.focus(), 0);
+  if (!existing && isTouchUi()) setTimeout(() => sheet.content.querySelector("input.amount-input")?.focus(), 0);
 }

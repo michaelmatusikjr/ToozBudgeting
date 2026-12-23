@@ -12,7 +12,7 @@ import { categoryForm, openNote } from "../views/budget/category.js";
 import { openGroup } from "../views/budget/sheets.js";
 import { openAccountPage } from "../views/accounts/page.js";
 import { openReconcile } from "../views/accounts/reconcile.js";
-import { openPayeeSheet } from "../views/payees/payeesheet.js";
+import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
 import { runResult } from "../search/screen.js";
 import { payeeCategories } from "./data.js";
@@ -86,6 +86,7 @@ export const CARDS = {
   },
 
   payee(ctx, s, p) {
+    currentPayee(s.budget, p);
     const mine = (s.budget.transactions || []).filter((t) => t.subtype !== "starting_balance" && displayName(s.budget, t.originalPayee || t.payee) === p.name);
     if (!mine.length && !(s.budget.payees || []).some((r) => r.added && displayName(s.budget, r.name) === p.name)) return null;
     const month = mine.filter((t) => String(t.date).startsWith(todayKey().slice(0, 7)));
@@ -98,7 +99,7 @@ export const CARDS = {
         fact(["Times", String(mine.length)]),
         mine.length ? fact(["Last", friendlyDate(newest(mine)[0].date)]) : null,
         ...usual.map((c) => row(ctx, { id: "cat", cat: c.id }, c.name, "Usual category", left(s.avail(c.id)))),
-        edit("Edit", () => openPayeeSheet(ctx, p.name)),
+        edit("Edit", () => ctx.guideTo({ id: "pedit", ref: p })),
         ...txRows(ctx, s.budget, mine, LAST, (b, t) => s.cats.find((c) => c.id === t.categoryId)?.name || who(b, t))],
     };
   },

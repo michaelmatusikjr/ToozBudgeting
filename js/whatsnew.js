@@ -4,6 +4,11 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.22.0",
+    slides: [{ title: "Guide: splits, transfers and payees", body: "Split a purchase a line per category, or make it a transfer, without leaving the Guide. A payee's Edit now changes its name, category and locations, and merges it, there too." },
+      { title: "One location switch", body: "A new transaction has one Save this location switch, off until you turn it on." }],
+  },
+  {
     version: "2.21.0",
     slides: [{ title: "Locations are saved only when you turn it on", body: "A new purchase no longer saves where you are. Turn on Save this location, in the Guide or the full app, to keep it. Saved locations stay; remove them under Settings, Saved locations. In the Guide, Split or transfer now opens the form without the keypad over it." }],
   },
@@ -38,10 +43,6 @@ const RELEASES = [
   {
     version: "2.16.1",
     slides: [{ title: "Card stack scrolling", body: "Scrolling no longer brings the card under your finger to the front. It comes up when you tap it." }],
-  },
-  {
-    version: "2.16.0",
-    slides: [{ title: "Name your store locations", body: "You're asked to name each new location. Open one from its payee or from Saved locations in Settings to rename it, see it in Maps or remove it." }],
   },
 ];
 
