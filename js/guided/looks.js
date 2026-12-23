@@ -1,4 +1,4 @@
-// The Guide's looks: which one this device uses, and the phone's status bar color to match.
+// Guide looks.
 import { deviceGet, deviceSet } from "../store.js";
 
 const KEY = "guideLook";

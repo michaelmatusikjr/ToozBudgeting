@@ -4,12 +4,12 @@ Mickey asked (Dec 23) for a test "guided budget": the card idea from the church 
 
 - One white card to read, gold cards to choose, tabs for the cards behind, quick-access pills along the bottom. Every change goes through the app's usual sheets, so there is no second copy of any money logic.
 - Store welcome: at a spot saved in `js/places.js` (device only) the first card shows what's left in the categories that payee spends from. Spots are learned when a purchase is typed there, or by "I'm at a store: remember this spot". Location is only asked for once a spot exists.
-- Code: `js/guided/` (screens are data in `screens.js`), `css/guided.css`, `tests/guided.test.mjs`.
+- Code: `js/guided/` (screens are data in `screens.js`), `css/guided.css`, `css/guide-looks.css`, `tests/guided.test.mjs`.
 
 ## Removing it
-Delete `js/guided/`, `css/guided.css`, `tests/guided.test.mjs` and this file; drop their lines in `sw.js` and `index.html`; in `js/app.js` remove the `guided` lines (import, `applyHash`, the early branch in `paintInner`, the bar item, `initGuided` in `boot`); remove the "Guide tab (test)" line and import in `js/views/settings/page.js`. `opts.payee`/`opts.categoryId` in `openTx` and the `runAlertAction` export can stay or go.
+Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test.mjs` and this file; drop their lines in `sw.js` and `index.html`; in `js/app.js` remove the `guided` lines (import, `applyHash`, the early branch in `paintInner`, the bar item, `initGuided` in `boot`); remove the "Guide tab (test)" line and import in `js/views/settings/page.js`. `opts.payee`/`opts.categoryId` in `openTx` and the `runAlertAction` export can stay or go.
 
-- 1.77.2 (Dec 23): colors come from the selected theme (Mickey), not the church site's gold.
+- 1.77.2 (Dec 23): colors came from the selected theme (Mickey), until 2.6.0.
 - 1.78.0 (Dec 23): review deck (`review.js`; set-aside cards return on the next review), later-month funding (`future.js`), and tapped notifications open the review when the tab is on (`sw.js` marks them `~n`; `push.js` picks the card). Removal also means that `~n` mark in `sw.js`, the `tapped` lines in `applyHash`, and the `openFunding` export.
 - 1.79.0 (Dec 23): review cards show hand-offs (`docs/asks.md`). Removal also means the `ask` branch in `push.js`.
 - 1.80.0 (Dec 23): Can I spend shows the six categories with the most purchases in 90 days, then Show all (Mickey picked this; no group pills).
@@ -23,3 +23,4 @@ Delete `js/guided/`, `css/guided.css`, `tests/guided.test.mjs` and this file; dr
 - 2.4.0 (Dec 23): Guide settings in `js/guided/settings.js` (Mickey picked six topics, About at the bottom of the main card). Search results for settings open these cards. `full()` opens a regular Settings section for bigger jobs. Removal also means the `openCustomTheme` export.
 - 2.4.1 (Dec 23, Mickey): the Alerts card holds the bank alert switches; before, it opened the Device tab, which shows nothing about alerts once they are allowed.
 - 2.4.2 (Dec 23, Mickey picked "Folder"): square corner under the first tab; reading-only cards scroll inside (`.gd-scene.inner`); date bands tinted from the theme accent.
+- 2.6.0 (Dec 23, Mickey): five looks replace the theme-colored one: Atelier (default), Private bank, Liquid glass, Instrument, Card stack, chosen under the Guide's Look card only and kept per device (`guideLook`). ToozDaily has the other five of the ten on https://claude.ai/artifact/HWoJpGJSiuAvyxc1sSuw7v (Editorial, Bento, Conversation, Orbit, Color fields). Each look is a block in `css/guide-looks.css` (tokens on `.gd`, so sheets keep the full app's theme) plus its motion in `motion.js`; `looks.js` also colors the status bar. Removal also means those files and `paintChrome` in `js/app.js`.

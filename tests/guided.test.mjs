@@ -79,10 +79,10 @@ test("recent covers 7 days and shows a two-sided move once", () => {
   assert.deepEqual(lastWeek(b, "2026-12-23").map((t) => t.id), ["t1", "p1", "in"]);
 });
 
-test("every look has its stylesheet, and the status bar color matches its background", () => {
+test("every look has its styles, and the status bar color matches its background", () => {
+  const css = readFileSync(new URL("../css/guide-looks.css", import.meta.url), "utf8");
   for (const l of GUIDE_LOOKS) {
-    const css = readFileSync(new URL(`../css/guide-looks/${l.id}.css`, import.meta.url), "utf8");
-    const bg = css.match(/--bg: (#[0-9a-f]+);/)[1];
+    const bg = css.match(new RegExp(`\\.gd\\[data-look="${l.id}"\\] \\{ --bg: (#[0-9a-f]+);`))[1];
     assert.equal(bg.length === 4 ? `#${[...bg.slice(1)].map((c) => c + c).join("")}` : bg, l.bg, l.id);
   }
   assert.equal(lookById("gone").id, "atelier");

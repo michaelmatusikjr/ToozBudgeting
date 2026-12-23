@@ -1,4 +1,5 @@
-// Guided tab motion, one style per look: cards are in place before anything moves, so a skipped animation loses nothing.
+// Guide motion, per look.
+// Content is in place first, so a skipped animation loses nothing.
 const EASE = "cubic-bezier(.2,.8,.2,1)";
 const SPRING = "cubic-bezier(.3,1.5,.5,1)";
 const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
