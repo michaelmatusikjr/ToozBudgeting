@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.16.0",
+    slides: [{ title: "Guide: moving money", body: "Move money, Put money here, Take money out, Cover it and Fund the goal now ask from where, to where and how much, then show one card with the new balances. Split between several opens the full sheet." }],
+  },
+  {
     version: "2.15.0",
     slides: [{ title: "Guide: one question at a time", body: "I bought something now asks how much, then where, then shows one card to check and save. Edit on a spending or income card opens the same card. Splits and transfers still use the full form." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.10.0",
     slides: [{ title: "More category drawings", body: "Many more drawings to pick from, including nail polish and the American flag. Search words like nails, flag, shoes or lessons." }],
-  },
-  {
-    version: "2.9.0",
-    slides: [{ title: "Guide: category pills", body: "A review card shows up to three categories you have used for that payee. Tap one to file it." }],
   },
 ];
 

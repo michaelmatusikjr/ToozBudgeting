@@ -1,4 +1,4 @@
-// Funding goals: what a goal needs, where the money can come from, the starting picks and the fill order.
+// Funding goals.
 import { round2 } from "./util.js";
 import { getGoalMetrics, available } from "./calc.js";
 import { goalFor } from "./goalhistory.js";

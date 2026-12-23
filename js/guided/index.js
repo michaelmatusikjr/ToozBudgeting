@@ -112,6 +112,8 @@ export function renderGuided(root, ctx) {
     show("open");
   };
   ctx.guideTo = open;
+  ctx.guideDepth = () => stack.length;
+  ctx.guideCut = (depth) => { stack = stack.slice(0, depth); show("back"); };
   ctx.guideBack = () => { if (stack.length > 1) stack.pop(); show("back"); };
   const act = (item) => (e) => {
     if (!item.to) { item.run(); return; }

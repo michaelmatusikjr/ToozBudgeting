@@ -715,6 +715,23 @@ await tp.close();
     await gd.getByText("$8.75").first().waitFor({ timeout: 3000 });
     await gp.screenshot({ path: join(shots, "25d-edit.png") });
     console.log("25-guide-purchase: saved and reopened");
+    // Money moved by questions: from, to, amount, check.
+    await gd.locator(".gd-home").click();
+    await gd.getByRole("button", { name: /^Plan my money/ }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Move money" }).click({ timeout: 3000 });
+    await gd.locator(".gd-pick", { hasText: "Ready to Assign" }).click({ timeout: 3000 });
+    await gd.getByText("Where should it go?").waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "26a-to.png") });
+    await gd.locator(".gd-pick", { hasNotText: "needs" }).first().click();
+    for (const k of ["5", "0", "0"]) await gp.locator(".dock-key", { hasText: k }).first().dispatchEvent("pointerdown");
+    await gp.locator(".dock-key.done").dispatchEvent("pointerdown");
+    await gd.getByRole("button", { name: "Move", exact: true }).waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "26b-check.png") });
+    await gd.getByRole("button", { name: "Move", exact: true }).click();
+    await gd.getByText("Ready to Assign").first().waitFor({ timeout: 3000 });
+    console.log("26-guide-move: moved");
   } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n")[0]}`); }
   await gp.context().close();
 }

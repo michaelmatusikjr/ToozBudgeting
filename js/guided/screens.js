@@ -10,11 +10,11 @@ import { friendlyDate } from "../friendly.js";
 import { canWait } from "../notify.js";
 import { learnPlace, loadPlaces, savePlaces } from "../places.js";
 import { PURCHASE, startPurchase } from "./purchase.js";
-import { openCover, openHistory } from "../views/budget.js";
+import { openHistory } from "../views/budget.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote, openAddCategory } from "../views/budget/category.js";
-import { openMove } from "../views/budget/movesheet.js";
-import { openAuto, openFundGoal } from "../views/budget/fund.js";
+import { MOVES, startMove } from "./move.js";
+import { openAuto } from "../views/budget/fund.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
@@ -123,6 +123,7 @@ export const SCREENS = {
   ...CARDS,
   ...SETTING_CARDS,
   ...PURCHASE,
+  ...MOVES,
   home(ctx, s, p, here) {
     if (here.near.length === 1) return storeCard(ctx, s, here.near[0], []);
     if (here.near.length > 1) return { ...SCREENS.stores(ctx, s, p, here), tab: "Start" };
@@ -178,12 +179,12 @@ export const SCREENS = {
       warn: short(av),
       say: need > 0.005 ? `Its goal still needs ${fmt(need)} in ${monthLabel(s.month)}.` : null,
       picks: [
-        edit && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => openCover(ctx, s.month, undefined, c.id) },
+        edit && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startMove(ctx, { to: c.id, cover: true }) },
         edit && !c.creditCardId && { label: "I bought something", run: () => buy(ctx, { categoryId: c.id }) },
-        edit && need > 0.005 && { label: "Fund the goal", small: fmt(need), run: () => openFundGoal(ctx, c) },
-        edit && { label: "Put money here", run: () => openMove(ctx, "rta", c.id) },
+        edit && need > 0.005 && { label: "Fund the goal", small: fmt(need), run: () => startMove(ctx, { to: c.id }) },
+        edit && { label: "Put money here", run: () => startMove(ctx, { to: c.id }) },
         edit && !c.creditCardId && { label: "Fund a later month", to: { id: "catmonths", cat: c.id } },
-        edit && av > 0.005 && { label: "Take money out", run: () => openMove(ctx, c.id) },
+        edit && av > 0.005 && { label: "Take money out", run: () => startMove(ctx, { from: c.id }) },
         { label: "Look closer", small: "Activity and history", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
       ],
     };
@@ -198,7 +199,7 @@ export const SCREENS = {
     warn: short(s.snap.free),
     picks: [
       !s.ro && { label: "Fund my goals", run: () => openAuto(ctx) },
-      !s.ro && { label: "Move money", run: () => openMove(ctx) },
+      !s.ro && { label: "Move money", run: () => startMove(ctx) },
       !s.ro && { label: "Fund a later month", to: { id: "months" } },
       { label: "Assign by hand", small: "The full budget", run: () => ctx.guideGo("budget") },
       { label: "Past months", run: () => openHistory(ctx) },

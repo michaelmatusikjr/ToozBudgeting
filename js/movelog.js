@@ -1,4 +1,4 @@
-// Plain words for one money-move log line (Budget › History and the Activity log share them).
+// Words for a money-move log line.
 import { monthLabelShort } from "./util.js";
 
 const LABELS = {
