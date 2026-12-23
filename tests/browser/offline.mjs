@@ -153,6 +153,7 @@ await step("12-confirm-category-offline", async () => {
   await page.evaluate(() => { location.hash = "#transactions"; });
   await page.locator("button.tx-attn.slim").click({ timeout: 4000 });
   await page.locator(".tx-fix-ok").first().click({ timeout: 4000 });
+  await page.getByRole("button", { name: "Save 1", exact: true }).click({ timeout: 4000 });
   await page.keyboard.press("Escape");
 });
 const swipe = (loc, dx) => loc.evaluate(async (el, dx) => {
