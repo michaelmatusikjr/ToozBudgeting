@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.14.1",
+    slides: [{ title: "Card stack scrolling", body: "Scrolling no longer brings the card under your finger to the front. It comes up when you tap it." }],
+  },
+  {
     version: "2.14.0",
     slides: [{ title: "Payees with a location", body: "Payees has a Has location filter for spots saved on this phone. A payee with more than one spot shows how many." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.9.0",
     slides: [{ title: "Guide: category pills", body: "A review card shows up to three categories you have used for that payee. Tap one to file it." }],
-  },
-  {
-    version: "2.8.1",
-    slides: [{ title: "Sync no longer covers the Guide", body: "On the Guide tab, the sync animation and its message now open their own space under the title instead of covering Search, the tabs or your card." }],
   },
 ];
 

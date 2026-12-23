@@ -34,3 +34,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.13.1 (Dec 23): rows with no payee on the Reconcile screen are named Card payment, Transfer or No payee (not part of the Guide test).
 - 2.13.2 (Dec 23, Mickey): the docked keypad over the Guide matches the look: `--pad-*` colors and key shapes under `body[data-look]` in `css/guide-looks.css`.
 - 2.14.0 (Dec 23, Mickey): Has location filter on Payees; spots per payee (up to 10) are counted on the payee sheet (`placeCounts`).
+- 2.14.1 (Dec 23, Mickey): Card stack keeps its order while scrolling (a press transform was lifting the touched card); only a tap raises one.
