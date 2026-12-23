@@ -1,4 +1,4 @@
-// Guide transaction list: filters and picking several to change at once.
+// Guide transaction list, filters and bulk changes.
 import { h, btn, openPad } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { fmt, todayKey, round2, RTA } from "../util.js";
