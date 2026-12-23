@@ -277,8 +277,7 @@ await step("28-fix-confirm", async () => {
   await page.screenshot({ path: join(shots, "28a-fix-picked.png") });
   await page.getByRole("button", { name: "Save 1", exact: true }).click();
   await page.waitForTimeout(400);
-  const after = await page.locator(".tx-fix-row").count();
-  if (after !== before - 1) throw new Error(`Save cleared ${before - after} of ${before} rows, expected 1`);
+  if (await page.locator(".tx-fix-row").count()) throw new Error("Save left the Fix transactions sheet open");
 });
 await page.keyboard.press("Escape");
 await step("28b-fix-from-alert", async () => {

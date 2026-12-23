@@ -5,6 +5,7 @@ import { displayName } from "../../payees.js";
 import { isLocked, setTxCategory } from "../../mutate.js";
 import { opApprove, opCategorize } from "../../op.js";
 import { friendlyDate } from "../../friendly.js";
+import { withUndo } from "../budget/move.js";
 import { needsAttention } from "./filters.js";
 import { FIXED_CATEGORY, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "./fields.js";
 import { categoryUsage, orderCategoryOptions, seemsCardPayment } from "./catorder.js";
@@ -68,14 +69,9 @@ export function openFixTransactions(ctx) {
         const op = ids.length > 1 || !cat ? { action: "categorize", label: `Reviewed ${ids.length} transaction${ids.length > 1 ? "s" : ""}` }
           : cat === first.categoryId ? opApprove(budget, first) : opCategorize(budget, first, cat === RTA ? null : cat);
         for (const id of ids) delete draft[id];
-        ctx.updateBudget((b) => applyDraft(b, picks), { op });
+        sheet.close();
+        withUndo(ctx, "Saved", () => ctx.updateBudget((b) => applyDraft(b, picks), { op }));
         ctx.render();
-        if (!(ctx.budget().transactions || []).some(needsAttention)) {
-          sheet.close();
-          toast(ids.length > 1 ? `Saved ${ids.length} transactions` : "Saved");
-          return;
-        }
-        paint();
       };
 
       const paint = () => {
@@ -145,7 +141,8 @@ export function openFixTransactions(ctx) {
               },
             });
             const wrap = h("div", { class: "tx-fix-cat" }, select);
-            if ((pick.categoryId || isSuggestedCategory(tx)) && !ctx.readOnly()) {
+            // The check only approves a guess; a category picked by hand needs none, and it never clears one.
+            if (isSuggestedCategory(tx) && value === tx.categoryId && !ctx.readOnly()) {
               const name = choices.find((c) => c.value === value)?.label || "this category";
               const on = !!pick.categoryId;
               const label = on ? `Undo ${name}` : `Keep ${name}`;

@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.77.4",
+    slides: [{ title: "Save closes Fix transactions", body: "Tapping Save now closes the card. The check mark only approves a suggested category and never clears one. Money sent to Ready to Assign now shows its new amount." }],
+  },
+  {
     version: "1.77.3",
     slides: [{ title: "One tap to close", body: "With the keypad open, tapping the close button now closes the whole card. Cards that use the keypad stay at the top of the screen." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.74.3",
     slides: [{ title: "Your emoji, as typed", body: "Category, group, account and payee names now show the emoji you typed, not one of the app's drawings." }],
-  },
-  {
-    version: "1.74.2",
-    slides: [{ title: "A wider header", body: "On a phone, the month and Ready to Assign now use the whole top row." }],
   },
 ];
 

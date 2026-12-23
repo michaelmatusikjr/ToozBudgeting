@@ -50,3 +50,15 @@ test("a bank transaction that wasn't there before is an arrival", () => {
   assert.equal(bankArrivals(b, next), true);
   assert.equal(bankArrivals(next, next), false);
 });
+
+test("money sent to Ready to Assign names it; assigning money doesn't", () => {
+  const b = base(), id = cat(b, "Dining Out").id;
+  const res = addTransaction(b, { type: "expense", date: todayKey(), payee: "Pill Test", amount: -5, accountId: b.accounts[0].id, categoryId: id, categoryConfirmed: false });
+  const waiting = res.budget;
+  const income = { ...waiting, transactions: waiting.transactions.map((t) => (t.payee === "Pill Test" ? { ...t, type: "income", categoryId: null, amount: 5, categoryConfirmed: true } : t)) };
+  const got = availableChanges(waiting, income, monthKey());
+  assert.equal(got[0].name, "Ready to Assign");
+  assert.equal(Math.round((got[0].to - got[0].from) * 100), 500);
+  const mk = monthKey(), assigned = setAssigned(b, mk, id, (b.monthlyBudgets[mk][id] || 0) + 25);
+  assert.ok(!availableChanges(b, assigned, mk).some((c) => c.ready));
+});

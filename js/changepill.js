@@ -56,7 +56,7 @@ setToastExtra(() => {
   if (!changes.length) return null;
   if (changes.length > 1) {
     const more = changes.length - SHOWN;
-    return h("span", { class: "chg" }, h("span", { class: "chg-count", text: `${changes.length} categories updated` }),
+    return h("span", { class: "chg" }, h("span", { class: "chg-count", text: `${changes.length} ${changes.some((c) => c.ready) ? "balances" : "categories"} updated` }),
       changes.slice(0, SHOWN).map((c) => h("span", { class: "chg-li" }, h("span", { class: "chg-name", text: c.name }), delta(c))),
       more > 0 ? h("span", { class: "chg-was", text: `and ${more} more` }) : null,
       h("button", { class: "toast-action chg-see", type: "button", text: "See", onclick: () => list(changes) }));
