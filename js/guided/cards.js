@@ -6,11 +6,10 @@ import { detailRows, signedAmount } from "../txInfo.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { openTx } from "../views/transactions.js";
-import { editDraft } from "./purchase.js";
+import { editDraft, startTransfer } from "./purchase.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
 import { openGroup } from "../views/budget/sheets.js";
-import { openAccountPage } from "../views/accounts/page.js";
 import { openReconcile } from "../views/accounts/reconcile.js";
 import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
@@ -80,7 +79,8 @@ export const CARDS = {
         pay ? fact(["Set aside to pay it", fmt(s.avail(pay.id))]) : null,
         h("div", { class: "gd-actions" },
           s.ro ? null : edit("Reconcile", () => openReconcile(ctx, a, card, n)),
-          edit("Edit", () => openAccountPage(ctx, a, card))),
+          s.ro || card ? null : edit("Transfer", () => startTransfer(ctx, a.id))),
+        s.ro ? null : edit("Edit", () => ctx.guideTo({ id: "aedit", acc: a.id })),
         ...txRows(ctx, s.budget, mine, LAST)],
     };
   },

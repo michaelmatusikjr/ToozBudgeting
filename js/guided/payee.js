@@ -1,5 +1,6 @@
-// Guide payee editing: a short list, one card per thing to change.
-import { h, btn, confirmModal, textInput, toast } from "../ui.js";
+// Guide payee editing.
+import { row, link, primary } from "./list.js";
+import { h, confirmModal, textInput, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { displayName, originalsForCanonical, payeeCategoryState, payeeDirectory, isAccountPayee } from "../payees.js";
 import { removePayee, setCanonical, unmergeOriginal } from "../mutate.js";
@@ -8,9 +9,6 @@ import { setPayeeMode, payeeCategoryOptions, payeeStatus, MODE_HELP } from "../v
 import { spenderOwns } from "../spender.js";
 import { withUndo } from "../views/budget/move.js";
 
-const row = (label, value, run) => h("button", { type: "button", class: "gd-row", onclick: run }, h("span", { text: label }), h("span", { class: "gd-amt", text: value ? `${value} ›` : "›" }));
-const link = (text, run) => h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-more", text, onclick: run }));
-const primary = (text, onClick) => h("div", { class: "gd-edit" }, btn(text, { block: true, kind: "primary", onClick }));
 const say = (text) => h("p", { class: "gd-say", text });
 
 const mine = (budget, name) => (budget.transactions || []).filter((t) => t.subtype !== "starting_balance" && displayName(budget, t.originalPayee || t.payee) === name);

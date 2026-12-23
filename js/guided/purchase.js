@@ -53,8 +53,16 @@ export function saveDraft(ctx, budget, d, form) {
   if (!formCanSave(form, budget)) { toast(missingText(form, budget)); return; }
   saveTx(ctx, { budget, existing: d.existing, form: { ...form }, spot: form.isTransfer ? null : d.spot, onSaved: () => queueMicrotask(() => {
     d.saved = true;
-    if (d.existing) ctx.guideCancel(); else ctx.guideStart();
+    if (d.existing || d.transfer) ctx.guideCancel(); else ctx.guideStart();
   }) });
+}
+
+/** From an account's card: the same amount question, then the transfer card. */
+export function startTransfer(ctx, accountId) {
+  const d = newDraft(ctx.budget());
+  Object.assign(d.form, { accountId, categoryId: "" });
+  d.transfer = true;
+  ctx.guideTo({ id: "buyamt", d });
 }
 
 /** From "I bought something": the amount first. */
@@ -90,10 +98,10 @@ function categoryRow(ctx, s, d) {
 export const PURCHASE = {
   buyamt(ctx, s, p) {
     const f = p.d.form;
-    const next = () => ctx.guideTo({ id: p.d.fixedPayee ? "buycheck" : "buypayee", d: p.d });
+    const next = () => ctx.guideTo({ id: p.d.transfer ? "xfer" : p.d.fixedPayee ? "buycheck" : "buypayee", d: p.d });
     return {
       tab: f.amount ? fmt(f.amount) : "Amount",
-      kicker: "I bought something",
+      kicker: p.d.transfer ? "Transfer" : "I bought something",
       title: "How much?",
       picks: [{ label: f.amount ? fmt(f.amount) : "Enter the amount", small: f.amount ? "Change" : "", wide: true, run: () => pad(p.d, next) }],
       links: f.amount ? [{ label: "Next", button: true, run: next }] : [],
