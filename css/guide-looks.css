@@ -51,7 +51,7 @@
 /* Instrument look: readout and keys. */
 .gd[data-look="instrument"], body[data-look="instrument"] { --bg: #dfe0e2; --bg-2: #d3d4d8; --surface: #eeeff1; --input-bg: #fff; --ink: #26272b; --ink-2: #44464c; --muted: #54565d; --line: #26272b22; --accent: #c2410c; --accent-ink: #fff; --navy: #26272b; --on-navy: #fff; --navy-ink: #26272b; --on-navy-soft: #c5c7cd; --danger: #a82a1f; --danger-soft: #f7e0dd; --good: #1c6b3f; --display: ui-monospace, Menlo, monospace; --card-shadow: 0 3px 0 #b4b6bc, 0 5px 10px #0002, inset 0 1px 0 #fff; --day: #2c332c; --day-line: #c9f7c033; color-scheme: light; }
 .gd[data-look="instrument"] .gd-home { font-size: 1.05rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-[data-look="instrument"] .gd-lead { --ink: #c9f7c0; --muted: #93bd8c; --line: #c9f7c025; --danger: #ffaca2; --accent: #7ee070; background: #1d211d; color: var(--ink); border: 7px solid #cfd0d4; border-radius: 14px; box-shadow: inset 0 4px 14px #000a, 0 1px 0 #fff; font-family: var(--display); --pad: 14px; }
+[data-look="instrument"] .gd-lead { --accent-ink: #0d2109; --ink: #c9f7c0; --muted: #93bd8c; --line: #c9f7c025; --danger: #ffaca2; --accent: #7ee070; background: #1d211d; color: var(--ink); border: 7px solid #cfd0d4; border-radius: 14px; box-shadow: inset 0 4px 14px #000a, 0 1px 0 #fff; font-family: var(--display); --pad: 14px; }
 [data-look="instrument"] .gd-lead h1 { font-size: 1.45rem; }
 [data-look="instrument"] .gd-lead .btn { background: #eeeff1; color: #26272b; }
 [data-look="instrument"] .gd-lead .input { background: #2c332c; color: var(--ink); }
@@ -153,3 +153,5 @@ body[data-look="stack"] .dock-key.done { background: linear-gradient(120deg, #17
 [data-look="stack"] .gd-store i { width: 88px; border-radius: 14px; background: linear-gradient(120deg, #4763d9, #32359a); box-shadow: 0 8px 16px #0008; }
 [data-look="stack"] .gd-store:nth-of-type(even) i { background: linear-gradient(120deg, #178a67, #0b666e); }
 [data-look="stack"] .gd-store i::after { inset: 18px 31px; background: #fff; }
+/* The dark looks fill a picked button with a light color, so its label is dark. */
+.gd:is([data-look="bank"], [data-look="glass"], [data-look="instrument"], [data-look="stack"]) .gd-lead .tx-sign-half.on { color: #171205; }
