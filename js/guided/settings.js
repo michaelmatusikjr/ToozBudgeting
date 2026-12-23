@@ -1,5 +1,5 @@
-// Guide settings: topic cards over the same settings.
-// Bigger jobs open their regular sheet or Settings section.
+// Guide settings: six topic cards.
+// Same settings; bigger jobs open their regular sheet or Settings section.
 import { h, toast } from "../ui.js";
 import { phoneState, sendTest, setPhone } from "../views/settings/alerts.js";
 import { budgetsLabel, currentPrefs, openPause, openPushBudgets, pauseLabel, savePrefs } from "../views/settings/pushprefs.js";
