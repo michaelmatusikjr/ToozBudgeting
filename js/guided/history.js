@@ -1,4 +1,4 @@
-// Guide looking back: past months, category and group history, and the activity log.
+// Guide past months and activity.
 import { h, btn, field, toast } from "../ui.js";
 import { fmt, monthKey, monthLabel } from "../util.js";
 import { spentByMonthCat } from "../calc.js";
