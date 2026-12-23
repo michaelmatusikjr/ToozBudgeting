@@ -13,7 +13,7 @@ test("an edit lines up before and after, marking only what changed", () => {
 
 test("activity lines read as sentences; bank syncs have no person", () => {
   assert.equal(activityLine({ person: "Mick", label: "Added the payee McDonald's", at: 0 }).startsWith("Mick added the payee McDonald's"), true);
-  assert.equal(activityLine({ source: "bank", person: "Bank sync", label: "Bank sync (applied on x)", at: 0 }).startsWith("Bank sync (applied"), true);
+  assert.equal(activityLine({ source: "bank", person: "Bank sync", label: "Bank sync (applied on x)", at: 0 }).startsWith("🏦 Bank sync"), true);
 });
 
 test("a deleted transaction lists its whole detail, flags included", () => {

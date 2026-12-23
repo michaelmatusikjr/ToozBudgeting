@@ -3,17 +3,13 @@ import { h, openSheet } from "../ui.js";
 import { fmt } from "../util.js";
 import { namer, payeeNames } from "../txInfo.js";
 import { displayName } from "../payees.js";
-import { parse } from "../activitydiff.js";
+import { bankRowsOf, bankShown } from "../activitybank.js";
 import { friendlyDate } from "../friendly.js";
 import { formatTime } from "../time.js";
 import { changeLines, bankPill } from "../bankpills.js";
 import { openTx } from "./transactions.js";
 
-export function bankRowsOf(ev) {
-  if (ev.source !== "bank") return null;
-  const a = parse(ev.after);
-  return Array.isArray(a?.bankRows) && a.bankRows.length ? a : null;
-}
+export { bankRowsOf };
 
 const SECTIONS = [["added", "New"], ["updated", "Updated"], ["removed", "Removed"]];
 
@@ -21,10 +17,8 @@ export function openBankSync(ctx, ev) {
   const { bankRows: all, bankMore } = bankRowsOf(ev);
   const budget = (ctx.state?.budgets || []).find((b) => b.id === ev.budgetId) || ctx.budget() || {};
   const n = namer(budget);
-  const txNames = new Set(all.filter((r) => r.t === "transaction").map((r) => r.p));
-  const newPayee = new Set(all.filter((r) => r.t === "payee" && r.k === "added" && txNames.has(r.p)).map((r) => r.p));
-  // A payee record the sync touched (its remembered category or usage) has no amount, date or account to show; listing it as an empty "Updated" card only confuses.
-  const rows = all.filter((r) => !(r.t === "payee" && r.k === "added" && newPayee.has(r.p)) && !(r.t !== "transaction" && r.k === "updated" && !r.c?.length));
+  const newPayee = new Set(all.filter((r) => r.t === "payee" && r.k === "added" && all.some((x) => x.t === "transaction" && x.p === r.p)).map((r) => r.p));
+  const rows = bankShown(ev);
   const editable = !!budget.id && budget.id === ctx.budget()?.id;
   const counts = {};
   for (const r of rows) counts[r.k] = (counts[r.k] || 0) + 1;
@@ -60,6 +54,7 @@ export function openBankSync(ctx, ev) {
       r.d || ch.has("date") ? line(ch.has("date") ? ch.get("date") : [friendlyDate(r.d)]) : null,
       r.acc ? line(ch.has("account") ? ch.get("account") : [n.account(r.acc)]) : null,
       status.length ? pills(status, statusCls) : null,
+      r.k === "updated" && !ch.size ? h("div", { class: "bs-line", text: "Bank details refreshed; amount, date and account unchanged" }) : null,
     ];
     const el = h("button", { class: "bs-card", type: "button", disabled: !tx }, ...kids.filter(Boolean));
     if (tx) el.addEventListener("click", () => openTx(ctx, tx));

@@ -1,7 +1,15 @@
-// Activity entry detail: the item as the app shows it, before and after, with what changed struck out or highlighted.
+// Activity entry detail.
 import { h, openSheet } from "../ui.js";
-import { detailRows, parse, positionOnly } from "../activitydiff.js";
-import { eventLabel } from "../activityfmt.js";
+import { hasIcon, iconSvg } from "../icons/library.js";
+import { positionOnly } from "../activitydiff.js";
+import { describeEvent } from "../activitytext.js";
+import { moveEntryOf } from "../movelog.js";
+
+// The drawing itself, beside its name.
+function drawing(r, side) {
+  const name = r.label === "Drawing" ? r[side].toLowerCase().replace(/ /g, "-") : "";
+  return hasIcon(name) ? h("span", { class: "act-drawing" }, iconSvg(name)) : null;
+}
 
 function card(title, rows, side) {
   const el = h("div", { class: "act-card" }, h("div", { class: "act-card-h", text: title }));
@@ -16,29 +24,41 @@ function card(title, rows, side) {
     const mark = side === "before" ? (r.kind === "changed" || r.kind === "removed" ? "out" : "") : (r.kind === "changed" || r.kind === "added" ? "in" : "");
     el.append(h("div", { class: "act-field" },
       h("span", { class: "act-field-l", text: r.label }),
+      drawing(r, side),
       h("span", { class: `act-field-v${mark ? " act-" + mark : ""}`, plain: r[side] || "—" })));
   }
   return el;
 }
 
-export function openEventDetail(ctx, ev, line) {
-  const budget = (ctx.state?.budgets || []).find((b) => b.id === ev.budgetId) || ctx.budget();
-  const before = parse(ev.before), after = parse(ev.after);
+function cards(ctx, budget, c) {
+  const { before, after } = c;
   const moved = positionOnly(before, after);
   const groupName = (id) => (budget.categoryGroups || []).find((g) => g.id === id)?.name || "";
   // A move has nothing to compare except the group, when it changed.
-  const rows = !moved ? detailRows(budget, before, after)
+  const rows = !moved ? c.rows
     : before.groupId === after.groupId ? []
       : [{ label: "Group", before: groupName(before.groupId), after: groupName(after.groupId), kind: "changed" }];
+  if (!rows.length) return null;
+  if (!before) return card("Added", rows.map((r) => ({ ...r, kind: "added" })), "after");
+  if (!after) return card("Deleted", rows.map((r) => ({ ...r, kind: "removed" })), "before");
+  return h("div", { class: "act-cards" }, card("Before", rows, "before"), card("After", rows, "after"));
+}
+
+export function openEventDetail(ctx, ev, line) {
+  const budget = (ctx.state?.budgets || []).find((b) => b.id === ev.budgetId) || ctx.budget();
+  const { text, changes, incomplete } = describeEvent(ev, budget);
   openSheet({
-    title: eventLabel(ev) || "Activity",
+    title: "Activity",
     body: (host) => {
       host.append(h("p", { class: "lede", text: line }));
-      if (!rows.length && moved) return;
-      if (!rows.length) host.append(h("p", { class: "hint", text: "No more detail was saved for this one." }));
-      else if (!before) host.append(card("Added", rows.map((r) => ({ ...r, kind: "added" })), "after"));
-      else if (!after) host.append(card("Deleted", rows.map((r) => ({ ...r, kind: "removed" })), "before"));
-      else host.append(h("div", { class: "act-cards" }, card("Before", rows, "before"), card("After", rows, "after")));
+      for (const c of changes) {
+        // Several items changed together each get their own heading.
+        if (changes.length > 1) host.append(h("p", { class: "act-change", text: c.text }));
+        const el = cards(ctx, budget, c);
+        if (el) host.append(el);
+      }
+      if (incomplete) host.append(h("p", { class: "hint", text: "This older entry changed more than one thing, and the app only saved the detail shown here." }));
+      else if (!changes.length && !moveEntryOf(ev.after)) host.append(h("p", { class: "hint", text: `${text}.` }));
     },
   });
 }

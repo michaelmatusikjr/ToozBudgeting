@@ -1,4 +1,4 @@
-// The quiet line under the header while this device is offline or has changes waiting to reach the household.
+// Waiting-to-sync line under the header.
 import { syncStatus, onSyncChange } from "./sync.js";
 
 /** The words for the line, or "" when there's nothing to say. Guests have nothing to sync. */

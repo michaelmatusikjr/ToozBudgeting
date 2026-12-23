@@ -1,6 +1,5 @@
 import { formatTime } from "./time.js";
-import { fmt } from "./util.js";
-import { parse, positionOnly } from "./activitydiff.js";
+import { describeEvent } from "./activitytext.js";
 /** Pure helpers for the activity log. */
 const ACTION_EMOJI = {
   "bank-import": "🏦",
@@ -39,21 +38,14 @@ export function activityWhen(at) {
   return formatTime(at, { year: undefined });
 }
 
-// Older reorders were saved as one "Edited the category X" per row that shifted; say what it was.
-export function eventLabel(event) {
-  const label = event.label || event.action || "";
-  const old = /^Edited the (category|group) /.exec(label);
-  if (!old || !positionOnly(parse(event.before), parse(event.after))) return label;
-  if (!label.includes(`; Edited the ${old[1]} `)) return label.replace(/^Edited/, "Moved");
-  return `Reordered ${old[1] === "group" ? "groups" : "categories"}`;
+export function eventLabel(event, budget) {
+  return describeEvent(event, budget).text;
 }
 
-export function activityLine(event) {
-  const label = eventLabel(event) || "made a change";
+export function activityLine(event, budget) {
+  const label = eventLabel(event, budget);
   // Reads as a sentence: "Mick added the payee X". A bank sync belongs to no person.
   const sentence = event.source === "bank" ? label : `${event.person || "Someone"} ${label.replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase())}`;
-  // The label often already carries the amount ("Auto-assigned $5"): don't show it twice.
-  const amt = event.amount != null && event.amount !== "" && !label.includes(fmt(event.amount)) ? ` · ${fmt(event.amount)}` : "";
   const when = activityWhen(event.at);
-  return `${sentence}${amt}${when ? " · " + when : ""}`;
+  return `${sentence}${when ? " · " + when : ""}`;
 }

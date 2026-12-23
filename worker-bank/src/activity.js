@@ -121,7 +121,21 @@ function named(kind, verb, prev, next) {
   return `${PAST[verb]} the ${noun} ${name}`;
 }
 
+// A month marker has nothing in it: its amounts are their own records.
+const BOOKKEEPING = new Set(["assignment"]);
+
+/** A budget header rewritten with nothing a person could see: the move log trimmed or marked, bank account names refreshed. */
+function quietBudget(prev, next) {
+  const seen = (b) => {
+    const { moneyMoveLog, bankLinks, updatedAt, t, ...rest } = b || {};
+    const links = bankLinks || {};
+    return JSON.stringify([rest, links.cutover, !!links.skipPending, Object.entries(links.accounts || {}).map(([k, a]) => [k, a.target || ""]).sort()]);
+  };
+  return seen(prev) === seen(next);
+}
+
 function describeRecord(rec, prevRow) {
+  if (BOOKKEEPING.has(rec.kind)) return null;
   const prevDeleted = !!(prevRow && prevRow.deleted);
   const existed = !!prevRow && !prevDeleted;
   const prevBody = existed ? parseBody(prevRow.body) : null;
@@ -201,7 +215,8 @@ function describeRecord(rec, prevRow) {
   }
   if (rec.kind === "category") {
     if (existed && !rec.deleted && !eq(prevBody?.goal, nextBody?.goal)) {
-      return { ...base, action: "goal-changed", wording: "Changed a goal", before: { goal: prevBody?.goal ?? null }, after: { goal: nextBody?.goal ?? null } };
+      // Whole bodies: the same save can also change the name, drawing or note.
+      return { ...base, action: "goal-changed", wording: "Changed a goal", before: { goal: null, ...prevBody }, after: { goal: null, ...nextBody } };
     }
     const verb = entityVerb("category", existed ? { deleted: false, body: prevBody } : null, nextBody || {}, rec.deleted);
     if (verb) {
@@ -240,13 +255,15 @@ function describeRecord(rec, prevRow) {
       });
     }
   }
+  if (rec.kind === "budget" && existed && !rec.deleted && quietBudget(prevBody, nextBody)) return null;
+  if (rec.kind === "ledgerIncome" && eq(prevBody?.adjust || {}, nextBody?.adjust || {})) return null;
   if (!existed && !rec.deleted) {
     return { ...base, action: `${rec.kind}-added`, wording: named(rec.kind, "added", null, nextBody), after: nextBody, before: null };
   }
   if (rec.deleted) {
     return { ...base, action: `${rec.kind}-deleted`, wording: named(rec.kind, "deleted", prevBody, null), before: prevBody, after: null };
   }
-  if (Object.keys(diff.before).length) {
+  if (Object.keys(diff.before).some((k) => k !== "updatedAt" && k !== "t")) {
     return { ...base, action: `${rec.kind}-edited`, wording: named(rec.kind, "edited", prevBody, nextBody), before: prevBody, after: nextBody };
   }
   return null;
@@ -270,6 +287,29 @@ function sourceOf(rec, op, budgetId) {
   return "app";
 }
 
+const ALSO_MAX = 60;
+const NAMING = ["id", "name", "canonicalName", "payee", "amount", "date", "month", "categoryId", "accountId", "transferAccountId", "type", "archived"];
+
+/** The other items one save changed, kept inside the entry so each can be shown: what names it, plus what differs. */
+function alsoChanged(pieces, primary) {
+  const seen = new Set([`${primary.targetKind}:${primary.targetId}`]);
+  const out = [];
+  for (const p of pieces) {
+    const key = `${p.targetKind}:${p.targetId}`;
+    if (seen.has(key) || (!p.before && !p.after) || out.length >= ALSO_MAX) continue;
+    seen.add(key);
+    const keys = new Set([...NAMING, ...(p.before && p.after ? Object.keys(changedFields(p.before, p.after).before) : [])]);
+    const trim = (body) => body && Object.fromEntries([...keys].filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
+    out.push({ kind: p.targetKind, id: p.targetId, before: trim(p.before), after: trim(p.after) });
+  }
+  return out;
+}
+
+function stored(body, also) {
+  if (body == null) return null;
+  return JSON.stringify(also.length ? { ...body, _also: also } : body);
+}
+
 export function buildEvents({ session, landed, previousById }) {
   const groups = new Map();
   let solo = 0;
@@ -285,7 +325,9 @@ export function buildEvents({ session, landed, previousById }) {
   for (const recs of groups.values()) {
     const op = recs.find((r) => r.op)?.op || null;
     if (op?.undo) continue; // Undo removes the original entry (see insertActivity); it is not an action of its own.
-    const pieces = flatten(recs.map((r) => describeRecord(r, previousById.get(r.id) || null)));
+    let pieces = flatten(recs.map((r) => describeRecord(r, previousById.get(r.id) || null)));
+    // A money move already lists each category and amount.
+    if (pieces.some((p) => Array.isArray(p.after?.entries))) pieces = pieces.filter((p) => p.targetKind !== "assignmentCell");
     if (!pieces.length) continue;
     const primary = combineMoves(detailFirst(pieces));
     const wanted = op?.action ? OP_ACTION[op.action] : null;
@@ -298,6 +340,7 @@ export function buildEvents({ session, landed, previousById }) {
     else if (op?.label && labelMatches(op.label, pieces)) label = op.label;
     else if (primary.summary) label = primary.wording;
     else label = pieces.length === 1 ? primary.wording : (pieces.map((p) => p.wording).join("; ") || primary.wording);
+    const also = src === "bank" || Array.isArray(primary.after?.entries) || primary.summary || primary.action === "payee-renamed" ? [] : alsoChanged(pieces, primary);
     events.push({
       household_id: session.householdId,
       budget_id: primary.budgetId,
@@ -314,8 +357,8 @@ export function buildEvents({ session, landed, previousById }) {
       category_id: primary.categoryId,
       account_id: primary.accountId,
       amount: primary.amount,
-      before: src === "bank" ? null : primary.before == null ? null : JSON.stringify(primary.before),
-      after: src === "bank" ? JSON.stringify(bankRows(pieces)) : primary.after == null ? null : JSON.stringify(primary.after),
+      before: src === "bank" ? null : stored(primary.before, primary.after == null ? also : []),
+      after: src === "bank" ? JSON.stringify(bankRows(pieces)) : stored(primary.after, also),
       // Other transactions this one event changed (a bank sync, a multi-select edit): indexed in activity_targets
       // so each transaction's own history (View details) finds it.
       extra_targets: [...new Set(pieces.filter((p) => p.targetKind === "transaction" && p.targetId).map((p) => String(p.targetId)))]
@@ -347,6 +390,9 @@ export function detailFirst(pieces) {
       after: { shownAs: uniq(edited.map((p) => shown(p.after))) } };
     return [lead, ...pieces];
   }
+  // Adding, deleting, archiving or renaming a thing leads over the amounts that moved with it.
+  const main = pieces.findIndex((p) => /^(category|account|card|group|budget)-(added|deleted|archived|renamed)$/.test(p.action));
+  if (main >= 0) return [pieces[main], ...pieces.filter((_, i) => i !== main)];
   const both = pieces.findIndex((p) => p.before && p.after);
   return both > 0 ? [pieces[both], ...pieces.filter((_, i) => i !== both)] : pieces;
 }

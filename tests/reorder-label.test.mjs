@@ -23,8 +23,8 @@ test("a drag says where the thing landed", () => {
 
 test("older reorder entries read as a reorder", () => {
   const before = JSON.stringify({ name: "Gifts", sort: 1 }), after = JSON.stringify({ name: "Gifts", sort: 0 });
-  const ev = { label: "Edited the category Gifts; Edited the category Tolls", before, after, person: "Mick" };
+  const ev = { label: "Edited the category Gifts; Edited the category Tolls", targetKind: "category", before, after, person: "Mick" };
   assert.match(activityLine(ev), /^Mick reordered categories/);
-  assert.equal(eventLabel({ ...ev, label: "Edited the category Gifts" }), "Moved the category Gifts");
-  assert.equal(eventLabel({ ...ev, after: JSON.stringify({ name: "Presents", sort: 0 }) }), ev.label);
+  assert.equal(eventLabel({ ...ev, targetKind: "category", label: "Edited the category Gifts" }), "Moved the category Gifts in the list");
+  assert.match(eventLabel({ ...ev, label: "Edited the category Gifts", after: JSON.stringify({ name: "Presents", sort: 0 }) }), /^Changed the category .*name Gifts → Presents/);
 });

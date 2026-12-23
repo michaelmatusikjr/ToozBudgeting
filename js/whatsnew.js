@@ -8,6 +8,10 @@ const RELEASES = [
     slides: [{ title: "Guide: Reconcile on the account", body: "An account card on the Guide now has a Reconcile button beside Edit." }],
   },
   {
+    version: "2.11.1",
+    slides: [{ title: "Activity says what changed", body: "Each entry names the item and shows what it changed from and to, including drawings. Bank syncs list what came in, and entries where nothing visible changed are gone." }],
+  },
+  {
     version: "2.11.0",
     slides: [{ title: "Busiest accounts first", body: "Accounts, on the Accounts screen and the Guide, are listed by how many transactions they had in the last 90 days." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.6.1",
     slides: [{ title: "Guide: matching sheets", body: "Sheets, pickers and search opened over the Guide now match your chosen look." }],
-  },
-  {
-    version: "2.6.0",
-    slides: [{ title: "Guide: five looks", body: "Choose Atelier, Private bank, Liquid glass, Instrument or Card stack under Settings, then Look, on the Guide tab. Atelier is the new default." }],
   },
 ];
 

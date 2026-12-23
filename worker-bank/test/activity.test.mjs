@@ -294,3 +294,17 @@ test("bank rows keep each changed field's old and new value", async () => {
   const p = { targetKind: "transaction", targetId: "t1", action: "transaction-edited", before: { date: "2026-12-10", pending: true }, after: { date: "2026-12-11", pending: false } };
   assert.deepEqual(bankRows([p]).bankRows[0].c, [["date", "2026-12-10", "2026-12-11"], ["pending", true, false]]);
 });
+
+test("month markers are not logged, and a save that changes two things keeps both", async () => {
+  const t = setup();
+  const owner = await ownerOf(t);
+  const push = (records) => t.call("POST", "/sync/push", { records }, owner.auth);
+  await push([rec("mb:Family:2026-12", "assignment", { month: "2026-12", amounts: {} }, 10)]);
+  assert.equal(rows(t).length, 0);
+  const op = { id: "op1", action: "edit", label: "" };
+  await push([rec("category:a", "category", { id: "a", name: "Nails" }, 20), rec("category:b", "category", { id: "b", name: "Flag" }, 20)]);
+  await push([rec("category:a", "category", { id: "a", name: "Nails", icon: "star" }, 30, { op }), rec("category:b", "category", { id: "b", name: "Flag", icon: "flag" }, 30, { op })]);
+  const after = JSON.parse(rows(t).at(-1).after);
+  assert.equal(after.icon, "star");
+  assert.equal(after._also[0].after.icon, "flag");
+});
