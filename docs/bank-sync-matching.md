@@ -47,3 +47,6 @@ Mickey: a bank charge whose payee has no default or suggested category comes in 
 ## Dec 23 (1.76.1): Waiting for match row layout
 
 The waiting rows have no date, so they use their own two-column grid (`.tx-wait`). The shared `.tx-list > .tx` grid starts with a 46px date column, and rows without named areas get squeezed into it.
+
+## Dec 23 (1.76.2): Undo of a hand match
+The list is derived at render (`stillWaiting`: held halves not in the budget), so Undo shows the row at once; it used to wait for the next pull. A pull that acks an already-matched half clears undo history, so Undo can't drop a transaction the server no longer holds.

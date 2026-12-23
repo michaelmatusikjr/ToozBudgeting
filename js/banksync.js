@@ -7,7 +7,7 @@
  * Plaid (plaid-<id>), so applying the same batch twice never makes a duplicate.
  */
 import { deviceGet, deviceSet } from "./store.js";
-import { applyBankBatch, rememberBankAccounts, sumStats, statsLine, heldByAccount } from "./bankmap.js";
+import { applyBankBatch, findBankTx, rememberBankAccounts, sumStats, statsLine, heldByAccount } from "./bankmap.js";
 import { api, account, serverUrl, SERVER_DEFAULT, ApiError, deviceName } from "./account.js";
 import { opBankImport } from "./op.js";
 import { syncNow } from "./sync.js";
@@ -152,6 +152,9 @@ async function pullInner(ctx) {
     await ctx.commit({ ...ctx.state, budgets }, { op: opBankImport(deviceName()), undo: false });
     // The bank transactions must reach the server before the inbox lets go of them.
     await syncNow(ctx);
+  } else if (done.length && allAdded.some((t) => findBankTx(b, t.transaction_id))) {
+    // Undo after this ack would lose the row.
+    ctx.clearHistory?.();
   }
   await api("POST", "/bank/ack", { ids: done, release, held });
   if (legacy.length) await deviceSet("bankHeld", legacyLeft);

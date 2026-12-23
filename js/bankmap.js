@@ -67,6 +67,8 @@ export function linkTarget(budget, plaidAccountId) {
 }
 
 export const findBankTx = (budget, plaidId) => (budget.transactions || []).find((t) => t.bankId === plaidId);
+/** Held card halves not yet in the budget. Derived, so Undo of a hand match puts the row straight back. */
+export const stillWaiting = (budget, items) => (items || []).filter((it) => !findBankTx(budget, it.id));
 
 export function payeeFromPlaid(t) {
   let s = String(t.merchant_name || t.name || "").replace(/\s+/g, " ").trim();

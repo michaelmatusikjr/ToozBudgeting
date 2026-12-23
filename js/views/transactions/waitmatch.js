@@ -1,15 +1,15 @@
 // Transactions: card-payment halves the bank sent whose other side hasn't arrived yet, and a way to pick the other account by hand.
 import { h, openSheet, btnRow, toast } from "../../ui.js";
 import { fmt } from "../../util.js";
-import { applyBankBatch } from "../../bankmap.js";
+import { applyBankBatch, stillWaiting } from "../../bankmap.js";
 import { art } from "../../art.js";
 
 /** Collapsed by default, like Pending at the bank. */
 export function waitingSection(ctx) {
-  const items = ctx.ui.holdPay || [];
+  const budget = ctx.budget();
+  const items = stillWaiting(budget, ctx.ui.holdPay);
   if (!items.length) return null;
   const open = !!ctx.ui.waitOpen;
-  const budget = ctx.budget();
   const nameOf = (id) => [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === id)?.name || "Account";
   const sec = h("section", { class: "tx-unclr-sec" + (open ? " open" : "") },
     h("button", { class: "tx-unclr-head", type: "button", "aria-expanded": String(open), onclick: () => { ctx.ui.waitOpen = !open; ctx.render(); } },
@@ -41,7 +41,6 @@ function openPickOther(ctx, it) {
         if (!t) { sheet.close(); return; }
         ctx.updateBudget((b) => applyBankBatch(b, { v: 1, itemId: it.itemId, institution: "", accounts: [], added: [t], modified: [], removed: [] }, { pairWith: { [t.transaction_id]: sel.value } }).budget,
           { op: { action: "transaction-edited", label: "Matched a card payment by hand" } });
-        ctx.ui.holdPay = (ctx.ui.holdPay || []).filter((x) => x.id !== it.id);
         sheet.close();
         toast("Payment added");
       } }));

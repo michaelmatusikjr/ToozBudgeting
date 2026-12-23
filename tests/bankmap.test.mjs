@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { freshBudgetShell, addAccount, addCreditCard, addCategory, addTransaction, reconcileAccount, normalizeBudget, setPayeeCategory } from "../js/mutate.js";
 import { accountBalances, inflowsOf } from "../js/calc.js";
 import {
-  applyBankBatch, setBankLink, bankSettings, bankTxId, findBankTx, payeeFromPlaid, BANK_CUTOVER_DEFAULT, setBankSettings, rememberBankAccounts, statsLine, sumStats, heldByAccount, suggestCategory } from "../js/bankmap.js";
+  applyBankBatch, setBankLink, bankSettings, bankTxId, findBankTx, stillWaiting, payeeFromPlaid, BANK_CUTOVER_DEFAULT, setBankSettings, rememberBankAccounts, statsLine, sumStats, heldByAccount, suggestCategory } from "../js/bankmap.js";
 
 function fixture() {
   let b = normalizeBudget(freshBudgetShell("Test", "u1"));
@@ -328,4 +328,15 @@ test("a payee with no default or suggested category comes in with none, even if 
   for (const pfc of ["GENERAL_MERCHANDISE", "FOOD_AND_DRINK_GROCERIES"]) {
     assert.deepEqual(suggestCategory(b, "New Place", { pfc: { primary: pfc, detailed: pfc } }), { categoryId: "", confirmed: false });
   }
+});
+
+test("a hand-matched half leaves Waiting for match, and Undo brings it straight back", () => {
+  const { b, card } = fixture();
+  const half = T("bp9", "p-chk", 250, { name: "CHASE CREDIT CRD AUTOPAY", pfc: { primary: "LOAN_PAYMENTS", detailed: "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT" } });
+  const held = applyBankBatch(b, batch({ added: [half] }), { today: "2026-11-30" });
+  const list = held.stats.holdList;
+  assert.equal(stillWaiting(held.budget, list).length, 1);
+  const matched = applyBankBatch(held.budget, batch({ added: [half] }), { today: "2026-11-30", pairWith: { bp9: card } });
+  assert.equal(stillWaiting(matched.budget, list).length, 0);
+  assert.equal(stillWaiting(held.budget, list).length, 1); // Undo restores the earlier budget
 });
