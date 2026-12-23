@@ -19,14 +19,10 @@ function el(tag, cls, ...kids) {
   return e;
 }
 
-// Lives on <body> so a re-render mid-sync can't drop it; follows whichever header is on screen.
+// A child of the header, so the browser moves them together (rubber-band bounce included); measuring it lags behind.
 function place(t) {
-  const head = document.querySelector(".gd-top, .topbar");
-  const r = head?.getBoundingClientRect();
-  const s = t.el.style;
-  s.top = `${Math.max(0, r?.bottom ?? 0)}px`;
-  s.left = `${r?.left ?? 0}px`;
-  s.width = `${r?.width ?? document.documentElement.clientWidth}px`;
+  const head = document.querySelector(".gd-top, .topbar") || document.body;
+  if (t.el.parentElement !== head) head.append(t.el); // a re-render replaced the header
   t.raf = requestAnimationFrame(() => place(t));
 }
 
@@ -49,7 +45,6 @@ export function syncThread() {
   pill.setAttribute("role", "status");
   const t = { el: el("div", "sync-thread", el("div", "st-line"), el("div", "st-run", el("i")), pill) };
   cur = t;
-  document.body.append(t.el);
   place(t);
   return {
     pull({ fill, armed }) {

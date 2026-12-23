@@ -49,6 +49,7 @@ Dec 14, 1.24.6: picked transactions get an accent tint and outline on every row 
 ## Pull down to sync (1.31.0, Dec 14)
 - Mickey picked pull down plus a computer icon. `js/pullsync.js`: pulling down from the top of any page (touch, signed in, nothing open, not on a touch-action: none element) or the header's ↻ (shown only for hover + fine pointer) runs household sync, then asks the bank now (`requestSync`) and brings transactions in (`pullBank`), then toasts the result. Both Sync now buttons (Household, Bank sync) are gone; their hints say how to sync.
 - 2.3.0 (Dec 23, Mickey picked "Gold thread"): the spinning chip and result toast are replaced by `js/syncthread.js`, a line under `.topbar` or the Guide's `.gd-top` with a result pill; the "what changed" bubble still shows. Options page: project files `pull-sync/choices.html`.
+- 2.6.2: the thread is a child of the header (not a measured fixed element, which lagged the iOS bounce); the Guide sets `overscroll-behavior-y: none`.
 - Not yet tried on a real iPhone: the smoke check runs signed out, so it doesn't exercise the pull.
 
 ## Dec 15: First steps after setup (1.34.1)

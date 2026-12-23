@@ -518,8 +518,9 @@
 .hdr-sync.spin .hdr-sync-ico { animation: sync-spin .8s linear infinite; }
 @keyframes sync-spin { to { transform: rotate(360deg); } }
 /* The thread straddles the header's edge; its dark shadow keeps the gold readable on light and dark themes alike. */
-.sync-thread { position: fixed; z-index: 60; height: 0; pointer-events: none; --thread: #f0b429; transition: opacity .35s ease; }
+.sync-thread { position: absolute; top: 100%; left: 0; right: 0; z-index: 60; height: 0; pointer-events: none; --thread: #f0b429; transition: opacity .35s ease; }
 .sync-thread.gone { opacity: 0; }
+body > .sync-thread { position: fixed; top: env(safe-area-inset-top); }
 .st-line { position: absolute; left: 0; right: 0; top: -2px; height: 3px; background: linear-gradient(90deg, transparent, var(--thread) 10%, var(--thread) 90%, transparent); box-shadow: 0 1px 3px rgba(0,0,0,.45); transform: scaleX(var(--fill, 0)); opacity: var(--fill, 0); }
 .sync-thread.armed .st-line, .sync-thread.ok .st-line, .sync-thread.bad .st-line { top: -3px; height: 5px; }
 .sync-thread.ok { --thread: #22b866; }

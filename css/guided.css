@@ -2,7 +2,9 @@
 .gd { --pad: 20px; --day: var(--bg-2); --day-line: var(--line); --serif: ui-serif, "New York", Georgia, serif; isolation: isolate; color: var(--ink); position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); }
 .gd button { font: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gd-top, .gd-tabs, .gd-pills, .gd-scene { padding-inline: max(14px, calc((100% - 620px) / 2)); }
-.gd-top { display: flex; justify-content: space-between; align-items: center; min-height: 58px; }
+.gd-top { display: flex; justify-content: space-between; align-items: center; min-height: 58px; position: relative; z-index: 2; }
+/* The Guide's header never moves, so a pull must not bounce the page under it. */
+html:has(.gd) { overscroll-behavior-y: none; }
 .gd .gd-home { background: none; color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 1.35rem; min-height: 44px; padding: 0; }
 .gd .gd-find { background: var(--surface); color: var(--ink); border-radius: 99px; min-height: 44px; padding: 0 20px; font-weight: 600; box-shadow: var(--card-shadow); }
 .gd-tabs { display: flex; flex-wrap: wrap; gap: 4px; }

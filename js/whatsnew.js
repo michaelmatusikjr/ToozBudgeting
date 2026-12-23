@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.6.2",
+    slides: [{ title: "Steadier sync line", body: "The gold sync line now stays attached to the header while you pull, on every screen. The Guide no longer bounces when pulled." }],
+  },
+  {
     version: "2.6.1",
     slides: [{ title: "Guide: matching sheets", body: "Sheets, pickers and search opened over the Guide now match your chosen look." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.3.0",
     slides: [{ title: "A new look for syncing", body: "Pulling down now draws a gold thread under the header. A glint runs along it while syncing, then it turns green, or red with what went wrong. The computer’s sync button shows it too." }],
-  },
-  {
-    version: "2.2.4",
-    slides: [{ title: "Guide: fewer bottom buttons", body: "The bottom of the Guide tab now has just Full app and Settings." }],
   },
 ];
 
