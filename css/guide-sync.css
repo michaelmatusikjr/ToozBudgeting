@@ -1,4 +1,4 @@
-/* Sync animation per Guide look; --fill is the pull, 0 to 1. */
+/* Sync animation per Guide look. */
 .gd .st-run i { animation-duration: 1.4s; }
 
 /* In the Guide it opens its own row under the title, so it never covers Search, the tabs or a card. */

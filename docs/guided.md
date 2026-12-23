@@ -28,3 +28,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.7.0: each look draws its own sync animation: `css/guide-sync.css` restyles the parts of `js/syncthread.js`; a new look needs a block there.
 - Dec 23 overlap fix: in the Guide the thread is an in-flow row of `.gd-top` (top of `css/guide-sync.css`), not an overlay.
 - 2.9.0 (Dec 23, Mickey): review cards show up to three of the payee’s most used categories as pills (`.gd-cats`), leaving out the one on the Approve button.
+- 2.11.0 (Dec 23, Mickey): accounts are listed busiest first, on the Guide and the Accounts screen (`js/accountorder.js`: transactions in the last 90 days, then all time). Not part of the Guide test: keep it on removal.

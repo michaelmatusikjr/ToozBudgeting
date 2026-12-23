@@ -11,4 +11,4 @@
 
 ## Activity log wording
 
-- **2.10.1 (Dec 23, server 2.11.1).** `js/activitytext.js` writes each entry from the saved before/after (names, from → to), so older entries read clearly too. `js/activitydiff.js` lists the fields it shows: **a new saved field needs a line there, or a change to it reads as nothing and is hidden.** The server keeps other items changed in the same save in `_also`; older multi-item entries only have one item’s detail.
+- **2.11.1 (Dec 23, server 2.11.1).** `js/activitytext.js` writes each entry from the saved before/after (names, from → to), so older entries read clearly too. `js/activitydiff.js` lists the fields it shows: **a new saved field needs a line there, or a change to it reads as nothing and is hidden.** The server keeps other items changed in the same save in `_also`; older multi-item entries only have one item’s detail.

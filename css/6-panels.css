@@ -1,4 +1,4 @@
-/* Styles 6 of 7 (load in order): Alerts panel, desktop sidebar, shortcuts, approvals, cleared marks, swipes and edit sheet. */
+/* Styles 6 of 7: Alerts panel, desktop sidebar. */
 /* notification panel */
 .btn.gold, .notif-detail .btn.gold {
   background: var(--gold);
