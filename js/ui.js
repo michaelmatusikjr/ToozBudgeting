@@ -108,7 +108,7 @@ export function toast(message, { action, label, short, ms = 4200 } = {}) {
   el.querySelector(".chg-see")?.addEventListener("click", () => el.remove()); // the list says the same
   swipeAway(el, () => el.remove());
   host.append(el);
-  popIn([el], { small: true });
+  if (!document.body.dataset.look) popIn([el], { small: true }); // each Guide look has its own entrance
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { if (host.contains(el)) el.remove(); }, extra ? ms * 2 : ms); // a bubble has more to read
 }
