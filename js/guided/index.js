@@ -1,4 +1,4 @@
-// The Guided tab (test): a blank page of cards over the same budget. Off unless turned on in Settings › Device; see docs/guided.md.
+// The Guide tab (test): cards over the same budget; see docs/guided.md.
 import { h, btn, clear } from "../ui.js";
 import { monthKey } from "../util.js";
 import { deviceGet, deviceSet } from "../store.js";
