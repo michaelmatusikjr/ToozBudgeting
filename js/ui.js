@@ -503,7 +503,7 @@ function swallowNextClick() {
   window.addEventListener("click", eat, true);
 }
 
-export function openPad({ title = "Amount", value = 0, onCommit, onChange, allowNegative = false, sign, onToggleSign, fieldEl } = {}) {
+export function openPad({ title = "Amount", value = 0, onCommit, onChange, allowNegative = false, sign, onToggleSign, fieldEl, onDiscard } = {}) {
   closePad();
   // Cash-register entry (util.js amountEntryValue): the last two digits typed are the cents.
   let expr = amountDigits(value);
@@ -583,7 +583,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
         signBtn,
         display,
         preview,
-        h("button", { type: "button", class: "dock-x", text: "✕", "aria-label": "Discard", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); swallowNextClick(); closePad(); } }),
+        h("button", { type: "button", class: "dock-x", text: "✕", "aria-label": "Discard", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); swallowNextClick(); closePad(); onDiscard?.(); } }),
       ),
     ),
   );
@@ -637,7 +637,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
     if (el) { el.classList.add("pressed"); setTimeout(() => el.classList.remove("pressed"), 110); }
     if (val === "SKIP") return;
     if (val === "DONE") { commit(false); return; }
-    if (val === "ESC") { closePad(); return; }
+    if (val === "ESC") { closePad(); onDiscard?.(); return; }
     if (val === "CLEAR") { clearAll(); return; }
     if (val === "BACK") { replace = false; expr = expr.slice(0, -1); changed(); return; }
     press(val);

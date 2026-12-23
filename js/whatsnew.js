@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.17.0",
+    slides: [{ title: "Guide: moving money, and a way out", body: "Move money, Put money here, Take money out, Cover it and Fund the goal now ask from where, to where and how much, then show one card with the new balances. Split between several opens the full sheet. Purchases and money moves have Back and Cancel on every step; Cancel saves nothing." }],
+  },
+  {
     version: "2.16.0",
-    slides: [{ title: "Guide: moving money", body: "Move money, Put money here, Take money out, Cover it and Fund the goal now ask from where, to where and how much, then show one card with the new balances. Split between several opens the full sheet." }],
+    slides: [{ title: "Name your store locations", body: "You're asked to name each new location. Open one from its payee or from Saved locations in Settings to rename it, see it in Maps or remove it." }],
   },
   {
     version: "2.15.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.11.0",
     slides: [{ title: "Busiest accounts first", body: "Accounts, on the Accounts screen and the Guide, are listed by how many transactions they had in the last 90 days." }],
-  },
-  {
-    version: "2.10.0",
-    slides: [{ title: "More category drawings", body: "Many more drawings to pick from, including nail polish and the American flag. Search words like nails, flag, shoes or lessons." }],
   },
 ];
 

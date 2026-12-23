@@ -53,7 +53,7 @@ export function startPurchase(ctx, opts) {
   ctx.guideTo({ id: "buyamt", d });
 }
 
-const pad = (d, done) => openPad({ title: "Amount", value: d.form.amount, onCommit: (n) => { if (Math.abs(n) > 0) { d.form.amount = Math.abs(n); done(); } } });
+const pad = (d, done, onDiscard) => openPad({ title: "Amount", onDiscard, value: d.form.amount, onCommit: (n) => { if (Math.abs(n) > 0) { d.form.amount = Math.abs(n); done(); } } });
 const row = (label, value, run) => h("button", { type: "button", class: "gd-row", onclick: run }, h("span", { text: label }), h("span", { class: "gd-amt", text: value }));
 
 function categoryPart(ctx, s, d) {
@@ -86,7 +86,8 @@ export const PURCHASE = {
       title: "How much?",
       picks: [{ label: f.amount ? fmt(f.amount) : "Enter the amount", small: f.amount ? "Change" : "", wide: true, run: () => pad(p.d, next) }],
       links: f.amount ? [{ label: "Next", button: true, run: next }] : [],
-      opened: () => { if (!f.amount) pad(p.d, next); },
+      // ✕ before there is an amount leaves the whole entry.
+      opened: () => { if (!f.amount) pad(p.d, next, ctx.guideCancel); },
     };
   },
 

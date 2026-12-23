@@ -732,7 +732,27 @@ await tp.close();
     await gd.getByRole("button", { name: "Move", exact: true }).click();
     await gd.getByText("Ready to Assign").first().waitFor({ timeout: 3000 });
     console.log("26-guide-move: moved");
-  } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n")[0]}`); }
+    // Cancel and the keypad's ✕ both leave without saving.
+    await gd.locator(".gd-home").click();
+    const count = () => gp.evaluate(() => Object.entries(localStorage).join("").length);
+    const before = await count();
+    await gd.getByRole("button", { name: "I bought something" }).click({ timeout: 3000 });
+    await gp.locator(".dock-x").dispatchEvent("pointerdown");
+    await gp.waitForTimeout(900); // the keypad eats one click after closing on pointerdown
+    await gd.getByText("What do you need?").waitFor({ timeout: 3000 });
+    await gd.getByRole("button", { name: "I bought something" }).click({ timeout: 3000 });
+    await gp.locator(".dock-key", { hasText: "5" }).first().dispatchEvent("pointerdown");
+    await gp.locator(".dock-key.done").dispatchEvent("pointerdown");
+    await gd.getByText("Where was it?").waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "27-back-cancel.png") });
+    await gd.locator(".gd-pill", { hasText: "Back" }).click();
+    await gd.getByText("How much?").waitFor({ timeout: 3000 });
+    await gd.locator(".gd-pill", { hasText: "Cancel" }).click({ timeout: 3000 });
+    await gd.getByText("What do you need?").waitFor({ timeout: 3000 });
+    if (await count() !== before) throw new Error("cancelling an entry changed stored data");
+    console.log("27-guide-cancel: nothing saved");
+  } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n").slice(0,4).join(" ")}`); await gp.screenshot({ path: join(shots, "fail.png") }); }
   await gp.context().close();
 }
 

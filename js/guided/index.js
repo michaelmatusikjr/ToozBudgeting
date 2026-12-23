@@ -112,6 +112,8 @@ export function renderGuided(root, ctx) {
     show("open");
   };
   ctx.guideTo = open;
+  /** Drops the whole draft; nothing is saved before Save. */
+  ctx.guideCancel = () => { const { d } = stack.at(-1); if (d) ctx.guideCut(stack.findIndex((s) => s.d === d)); };
   ctx.guideDepth = () => stack.length;
   ctx.guideCut = (depth) => { stack = stack.slice(0, depth); show("back"); };
   ctx.guideBack = () => { if (stack.length > 1) stack.pop(); show("back"); };
@@ -151,7 +153,9 @@ export function renderGuided(root, ctx) {
     });
 
     const pill = (label, run) => h("button", { type: "button", class: "gd-pill", text: label, onclick: run });
-    foot.replaceChildren(pill("Full app", () => ctx.go("budget")), pill("Settings", () => { stack = [{ id: "home" }, { id: "settings" }]; show("rise"); }));
+    foot.replaceChildren(...(stack.at(-1).d
+      ? [pill("Back", () => ctx.guideBack()), pill("Cancel", () => ctx.guideCancel())]
+      : [pill("Full app", () => ctx.go("budget")), pill("Settings", () => { stack = [{ id: "home" }, { id: "settings" }]; show("rise"); })]));
 
     if (how) requestAnimationFrame(() => arrive(look, scene, how));
     else scroller.scrollTop = shownScroll;

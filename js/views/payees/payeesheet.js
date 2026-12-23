@@ -4,7 +4,8 @@ import { removePayee } from "../../mutate.js";
 import { spenderOwns } from "../../spender.js";
 import { originalsForCanonical, payeeCategoryState, displayName } from "../../payees.js";
 import { setPayeeMode, payeeCategoryOptions, MODE_HELP } from "./status.js";
-import { forgetPlaces, loadPlaces, placeCounts } from "../../places.js";
+import { forgetPlaces, loadPlaces, spotsByPayee } from "../../places.js";
+import { openSpot, spotRow } from "../../spots.js";
 import { openDisplayName } from "./sheets.js";
 
 const MODES = [["none", "None"], ["default", "Default"], ["suggested", "Suggested"]];
@@ -89,11 +90,11 @@ export function openPayeeSheet(ctx, name, onClose) {
 
     const originals = originalsForCanonical(budget, name);
     const count = txCount(budget, name);
-    const spots = placeCounts(budget, loadPlaces(budget.id)).get(name) || 0;
+    const spots = spotsByPayee(budget, loadPlaces(budget.id)).find(([p]) => p === name)?.[1] || [];
+    if (spots.length) host.append(h("div", { class: "pay-sheet-label", text: "Saved locations" }), h("div", { class: "pay-sheet-links" }, ...spots.map((sp) => spotRow(sp, () => openSpot(budget, sp, paint)))));
     host.append(h("div", { class: "pay-sheet-links" },
       linkRow("See transactions", String(count), () => { sheet.close(); ctx.go("transactions", { payee: name }, { label: name, nav: ctx.nav, reopen: () => openPayeeSheet(ctx, name) }); }),
       linkRow(originals.length > 1 ? "Rename or undo combine" : "Rename", originals.length > 1 ? `${originals.length} names` : "", () => { sheet.close(); openDisplayName(ctx, name); }),
-      spots ? linkRow(spots > 1 ? "Forget saved locations" : "Forget saved location", spots > 1 ? `${spots} spots` : "", () => { forgetPlaces(budget, name); paint(); }) : null,
       !count && !ro && !spenderOwns(ctx.account, budget.id) ? linkRow("Remove payee", "", async () => {
         if (!await confirmModal({ title: `Remove ${name}?`, body: "No transactions use it.", yes: "Remove", danger: true })) return;
         forgetPlaces(budget, name);

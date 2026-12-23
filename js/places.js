@@ -1,5 +1,5 @@
-// Places: which payee was typed at which spot, so a new purchase there can fill it in.
-// Spots stay on this device: they are never synced or sent anywhere.
+// Places: which payee is at which spot.
+// Spots stay on this device: never synced or sent.
 import { displayName } from "./payees.js";
 
 export const NEAR_METERS = 100;
@@ -17,7 +17,7 @@ function meters(a, b) {
 const usable = (pos) => !!pos && pos.accuracy <= MAX_ACCURACY;
 const near = (spots, pos) => (spots || []).some((s) => meters(s, [pos.lat, pos.lng]) <= NEAR_METERS);
 
-/** The one payee saved near here, or "" when there is none or more than one. */
+/** The only payee saved near here, else "". */
 export function nearbyPayee(budget, places, pos) {
   if (!usable(pos)) return "";
   const names = new Set();
@@ -25,7 +25,7 @@ export function nearbyPayee(budget, places, pos) {
   return names.size === 1 ? [...names][0] : "";
 }
 
-/** `places` with this spot added for `payee`; the same object when there is nothing to learn. */
+/** The same object when there is nothing to learn. */
 export function learnPlace(places, payee, pos) {
   if (!payee || !usable(pos) || near(places[payee], pos)) return places;
   const spot = [Math.round(pos.lat * 1e5) / 1e5, Math.round(pos.lng * 1e5) / 1e5];
@@ -42,7 +42,6 @@ export function savePlaces(budgetId, places) {
   try { localStorage.setItem(KEY + budgetId, JSON.stringify(places)); } catch { /* storage full or blocked: nothing learned */ }
 }
 
-/** How many spots each shown payee name has on this device. */
 export function placeCounts(budget, places) {
   const n = new Map();
   for (const [name, spots] of Object.entries(places || {})) {
@@ -52,13 +51,45 @@ export function placeCounts(budget, places) {
   return n;
 }
 
+export function spotsByPayee(budget, places) {
+  const by = new Map();
+  for (const [key, spots] of Object.entries(places || {})) {
+    const payee = displayName(budget, key);
+    for (const [lat, lng, name = ""] of spots) {
+      if (!by.has(payee)) by.set(payee, []);
+      by.get(payee).push({ key, payee, lat, lng, name, label: name || `Location ${by.get(payee).length + 1}` });
+    }
+  }
+  return [...by].sort(([a], [b]) => a.localeCompare(b));
+}
+
+export function newSpot(budget, was, next, payee) {
+  if (next === was) return null;
+  const [lat, lng] = next[payee][next[payee].length - 1];
+  return (spotsByPayee(budget, next).find(([p]) => p === displayName(budget, payee))?.[1] || []).find((s) => s.key === payee && s.lat === lat && s.lng === lng) || null;
+}
+
+export function changeSpot(places, spot, to) {
+  const list = (places[spot.key] || []).flatMap((s) => (s[0] === spot.lat && s[1] === spot.lng ? (to ? [to] : []) : [s]));
+  const next = { ...places, [spot.key]: list };
+  if (!list.length) delete next[spot.key];
+  return next;
+}
+
+export function renameSpot(budget, spot, name) {
+  const clean = String(name || "").trim().slice(0, 40);
+  savePlaces(budget.id, changeSpot(loadPlaces(budget.id), spot, clean ? [spot.lat, spot.lng, clean] : [spot.lat, spot.lng]));
+}
+
+export const removeSpot = (budget, spot) => savePlaces(budget.id, changeSpot(loadPlaces(budget.id), spot, null));
+
 export function forgetPlaces(budget, payee) {
   const places = loadPlaces(budget.id);
   for (const n of savedNames(budget, places, payee)) delete places[n];
   savePlaces(budget.id, places);
 }
 
-/** Where the phone is now, or null if it can't say or location is off. */
+/** null when unknown or off. */
 export function whereAmI() {
   return new Promise((resolve) => {
     if (!globalThis.navigator?.geolocation) return resolve(null);

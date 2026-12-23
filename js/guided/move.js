@@ -35,7 +35,7 @@ function next(ctx, d) {
   return ctx.guideTo({ id: d.amount ? "mvcheck" : "mvamt", d });
 }
 
-const pad = (d, done) => openPad({ title: "Amount", value: d.amount, onCommit: (n) => { if (Math.abs(n) > 0) { d.amount = round2(Math.abs(n)); done(); } } });
+const pad = (d, done, onDiscard) => openPad({ title: "Amount", onDiscard, value: d.amount, onCommit: (n) => { if (Math.abs(n) > 0) { d.amount = round2(Math.abs(n)); done(); } } });
 const row = (label, value, run) => h("button", { type: "button", class: "gd-row", onclick: run }, h("span", { text: label }), h("span", { class: "gd-amt", text: value }));
 
 const nameOf = (budget, id) => (id === RTA_ID ? "Ready to Assign" : catName(budget, id));
@@ -81,7 +81,7 @@ export const MOVES = {
       title: "How much?",
       picks: [{ label: d.amount ? fmt(d.amount) : "Enter the amount", wide: true, run: () => pad(d, done) }],
       links: d.amount ? [{ label: "Next", button: true, run: done }] : [],
-      opened: () => { if (!d.amount) pad(d, done); },
+      opened: () => { if (!d.amount) pad(d, done, ctx.guideCancel); },
     };
   },
 
