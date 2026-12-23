@@ -57,6 +57,7 @@ async function saveSpot(ctx, here, budget, name, add) {
   if (next === was && !payeesNear(budget, was, pos).includes(name)) { toast("Your location is too rough right now. Try again outside."); return false; }
   savePlaces(budget.id, next);
   const added = newSpot(budget, was, next, name);
+  if (!added) toast(`${name} already has this location`);
   here.refresh(pos);
   if (add && add !== budget) ctx.updateBudget(() => add, { op: { action: "payee-added", label: `Added the payee ${name}` } });
   return { added };

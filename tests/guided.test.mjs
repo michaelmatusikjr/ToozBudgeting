@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 import { GUIDE_LOOKS, lookById } from "../js/guided/looks.js";
-import { changeSpot, placeCounts, spotsByPayee } from "../js/places.js";
+import { changeSpot, placeCounts, placesAt, renamedPlaces, sharePlace, sharedWith, spotsByPayee } from "../js/places.js";
 import { readFileSync } from "node:fs";
 import { addPayee, removePayee } from "../js/mutate.js";
 import { prunePayees } from "../js/payees.js";
@@ -117,4 +117,19 @@ test("spots are numbered until named, and one can be renamed or removed", () => 
   assert.deepEqual(spots.map((s) => s.label), ["Location 1", "Hwy 380"]);
   assert.deepEqual(changeSpot(places, spots[0], [1, 1, "Main"]).Walmart[0], [1, 1, "Main"]);
   assert.deepEqual(changeSpot(changeSpot(places, spots[0], null), spots[1], null), {});
+});
+
+test("a location shared by two payees renames for both and leaves one when removed from the other", () => {
+  const b = { payees: [] };
+  let places = { Shell: [[1, 1]], Subway: [[1.0001, 1]] };
+  const spot = () => spotsByPayee(b, places).find(([p]) => p === "Subway")[1][0];
+  const [at] = placesAt(b, places, spot());
+  assert.deepEqual(at.payees, ["Shell"]);
+  assert.equal(placesAt(b, { ...places, Far: [[2, 2]] }, spot()).length, 1);
+  places = sharePlace(b, places, spot(), at.spot, "Town Center");
+  assert.deepEqual(places, { Shell: [[1, 1, "Town Center"]], Subway: [[1, 1, "Town Center"]] });
+  assert.deepEqual(sharedWith(b, places, spot()), ["Shell"]);
+  places = renamedPlaces(b, places, spot(), "Plaza");
+  assert.equal(places.Shell[0][2], "Plaza");
+  assert.deepEqual(changeSpot(places, spot(), null), { Shell: [[1, 1, "Plaza"]] });
 });
