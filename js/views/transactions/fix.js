@@ -1,12 +1,12 @@
-// Transactions: duplicates, Fix transactions and bulk category/account changes.
-import { h, setText, btn, openSheet, toast, clear, secHead, searchableSel } from "../../ui.js";
-import { isCard, RTA, todayKey } from "../../util.js";
+// Transactions: duplicates and bulk category/account changes.
+import { h, setText, btn, openSheet, toast, clear, secHead } from "../../ui.js";
+import { isCard, todayKey } from "../../util.js";
 import { displayName } from "../../payees.js";
-import { isLocked, setTxCategory, categoryCanChange, updateTransaction, resolveDuplicatePair, confirmCategories } from "../../mutate.js";
-import { opApprove, opCategorize } from "../../op.js";
-import { needsAttention } from "./filters.js";
-import { FIXED_CATEGORY, amountLabel, availableIn, categorySelect, catOptionsForAccount, withAvailable } from "./fields.js";
-import { friendlyDate } from "../../friendly.js";
+import { isLocked, setTxCategory, categoryCanChange, updateTransaction, resolveDuplicatePair } from "../../mutate.js";
+import { opCategorize } from "../../op.js";
+import { FIXED_CATEGORY, amountLabel, availableIn, categorySelect } from "./fields.js";
+export { openFixTransactions } from "./review.js";
+export { isSuggestedCategory } from "./reviewdraft.js";
 
 function liveDuplicatePairs(budget) {
   return (budget.pendingDuplicates || []).filter((p) => budget.transactions.some((t) => t.id === p.newTxId) && budget.transactions.some((t) => t.id === p.existingTxId));
@@ -78,142 +78,6 @@ export function openDupes(ctx) {
             btn("Keep both", { kind: "ghost", onClick: () => resolve("both") }),
           ),
         );
-      };
-      paint();
-    },
-  });
-}
-
-function fixDateLabel(date) {
-  if (!date) return "";
-  return friendlyDate(date);
-}
-
-function fixAccountSelect(budget, tx) {
-  const sel = h("select", { class: "input" });
-  sel.append(h("option", { value: "", text: "Select an account..." }));
-  const cash = (budget.accounts || []).filter((a) => !a.archived || a.id === tx.accountId);
-  const cards = (budget.creditCards || []).filter((c) => !c.archived || c.id === tx.accountId);
-  if (cash.length) {
-    const og = h("optgroup", { label: "Cash & bank accounts" });
-    for (const a of cash) og.append(h("option", { value: a.id, plain: a.name }));
-    sel.append(og);
-  }
-  if (cards.length) {
-    const og = h("optgroup", { label: "Credit cards" });
-    for (const c of cards) og.append(h("option", { value: c.id, plain: c.name }));
-    sel.append(og);
-  }
-  sel.value = tx.accountId || "";
-  return sel;
-}
-
-/** A category the app guessed (from the payee) that nobody has confirmed yet. */
-export function isSuggestedCategory(tx) {
-  return !!tx && tx.type === "expense" && !tx.splits && !!tx.categoryId && tx.categoryConfirmed === false;
-}
-
-function fixLede(rows) {
-  const suggested = rows.filter(isSuggestedCategory).length;
-  if (rows.some((tx) => !tx.accountId)) return "Pick what's missing for each one. Tap the check mark to keep a suggested category, or tap the category to change it.";
-  if (suggested) return "Tap the check mark to keep a suggested category, or tap the category to change it.";
-  return "Pick a category for each one.";
-}
-
-export function openFixTransactions(ctx) {
-  const sheet = openSheet({
-    title: "⚠️ Fix transactions",
-    body: (host) => {
-      const done = (message) => {
-        ctx.render();
-        if (!(ctx.budget().transactions || []).some(needsAttention)) {
-          sheet.close();
-          toast(message || "All caught up");
-          return;
-        }
-        paint();
-      };
-      const confirm = (ids) => {
-        if (ctx.readOnly()) { toast("View only — this budget can’t be edited"); return; }
-        const budget = ctx.budget();
-        const first = (budget.transactions || []).find((t) => t.id === ids[0]);
-        ctx.updateBudget((b) => confirmCategories(b, ids), { op: opApprove(budget, first) });
-        done(ids.length > 1 ? `Confirmed ${ids.length} categories` : "Category confirmed");
-      };
-      const paint = () => {
-        const budget = ctx.budget();
-        const rows = (budget.transactions || []).filter(needsAttention);
-        const suggested = rows.filter(isSuggestedCategory);
-        clear(host);
-        if (!rows.length) {
-          host.append(h("p", { class: "tx-fix-empty", text: "All transactions have an account and category." }));
-          host.append(btn("Done", { block: true, onClick: () => sheet.close() }));
-          return;
-        }
-        host.append(h("p", { class: "tx-fix-lede", text: fixLede(rows) }));
-        if (suggested.length > 1 && !ctx.readOnly()) {
-          host.append(btn(`✓ Confirm all ${suggested.length} suggestions`, { kind: "ghost", block: true, onClick: () => confirm(suggested.map((t) => t.id)) }));
-        }
-        for (const tx of rows) {
-          const row = h("div", { class: "tx-fix-row" });
-          const payee = displayName(budget, tx.originalPayee || tx.payee) || "—";
-          row.append(h("div", { class: "tx-fix-head" },
-            h("span", { text: `${payee} — ${amountLabel(budget, tx)} ` }),
-            h("span", { class: "tx-fix-date", text: `(${fixDateLabel(tx.date)})` }),
-          ));
-          const needAccount = !tx.accountId;
-          const needCategory = !tx.splits && (!tx.categoryId || tx.categoryConfirmed === false);
-          if (needAccount) {
-            const sel = fixAccountSelect(budget, tx);
-            sel.disabled = !!ctx.readOnly();
-            sel.addEventListener("change", () => {
-              if (!sel.value || ctx.readOnly()) return;
-              ctx.updateBudget((b) => updateTransaction(b, tx.id, { accountId: sel.value }));
-              done();
-            });
-            row.append(sel);
-          }
-          if (needCategory) {
-            const available = availableIn(budget, (tx.date || todayKey()).slice(0, 7));
-            const pick = searchableSel({
-              noKeyboard: true,
-              value: tx.categoryId || "",
-              placeholder: "Pick a category",
-              disabled: !!ctx.readOnly(),
-              noteOnTrigger: true,
-              // The picker covers the sheet, so it repeats which transaction it is for.
-              heading: [
-                h("div", { class: "ssel-head-cap", text: "Category for" }),
-                h("div", { class: "ssel-head-row" }, h("strong", { class: "ssel-head-payee", text: payee }), h("strong", { class: "ssel-head-amt", text: amountLabel(budget, tx) })),
-                h("div", { class: "ssel-head-date", text: fixDateLabel(tx.date) }),
-              ],
-              options: withAvailable(catOptionsForAccount(budget, tx.accountId, [{ value: RTA, label: "Ready to Assign" }]).filter((o) => o.value), available),
-              onChange: (v) => {
-                if (!v || ctx.readOnly()) { paint(); return; }
-                // Picking the suggestion itself keeps it: there is no change to save, only the confirmation.
-                if (v === tx.categoryId) { confirm([tx.id]); return; }
-                const before = ctx.budget();
-                if (setTxCategory(before, tx.id, v) === before) {
-                  toast(isLocked(before, tx)
-                    ? "This transaction is reconciled, so it can't become a card payment. To change that, open it and tap Unreconcile first."
-                    : FIXED_CATEGORY);
-                  paint();
-                  return;
-                }
-                ctx.updateBudget((b) => setTxCategory(b, tx.id, v), { op: opCategorize(budget, tx, v === RTA ? null : v) });
-                done("Category saved");
-              },
-            });
-            const wrap = h("div", { class: "tx-fix-cat" }, pick);
-            if (isSuggestedCategory(tx) && !ctx.readOnly()) {
-              const name = (budget.categories || []).find((c) => c.id === tx.categoryId)?.name || "this category";
-              wrap.append(h("button", { type: "button", class: "tx-fix-ok", text: "✓", "aria-label": `Keep ${name}`, title: `Keep ${name}`, onclick: () => confirm([tx.id]) }));
-            }
-            row.append(wrap);
-          }
-          host.append(row);
-        }
-        host.append(btn("Done", { block: true, onClick: () => sheet.close() }));
       };
       paint();
     },

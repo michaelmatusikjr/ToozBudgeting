@@ -270,11 +270,15 @@ await step("27-fix-picker", async () => {
 });
 await step("28-fix-confirm", async () => {
   await page.keyboard.press("Escape");
-  const before = await page.locator(".tx-fix-ok").count();
+  const before = await page.locator(".tx-fix-row").count();
   await page.locator(".tx-fix-ok").first().click();
+  await page.locator(".tx-fix-ok.on").waitFor({ timeout: 3000 });
+  if ((await page.locator(".tx-fix-row").count()) !== before) throw new Error("the check saved before Save was tapped");
+  await page.screenshot({ path: join(shots, "28a-fix-picked.png") });
+  await page.getByRole("button", { name: "Save 1", exact: true }).click();
   await page.waitForTimeout(400);
-  const after = await page.locator(".tx-fix-ok").count();
-  if (after !== before - 1) throw new Error(`the check kept ${before - after} of ${before} suggestions, expected 1`);
+  const after = await page.locator(".tx-fix-row").count();
+  if (after !== before - 1) throw new Error(`Save cleared ${before - after} of ${before} rows, expected 1`);
 });
 await page.keyboard.press("Escape");
 await step("28b-fix-from-alert", async () => {

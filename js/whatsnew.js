@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.76.0",
+    slides: [{ title: "Review, then save", body: "In Fix transactions, nothing changes until you tap Save. Category lists now start with what you usually pick for that payee, then what you use most." }],
+  },
+  {
     version: "1.75.0",
     slides: [{ title: "Drawings for categories", body: "Open a category, go to Settings and tap Choose a drawing. Search words like car or gift. Your emoji comes back if you remove the drawing." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.72.1",
     slides: [{ title: "Fix categories from the alert", body: "Review transactions in Alerts now opens Fix transactions, where you can pick each missing category." }],
-  },
-  {
-    version: "1.72.0",
-    slides: [{ title: "Edit categories", body: "A new screen for moving categories and groups, and adding either one. Find it under + on the Budget, or hold a category. Cancel puts the order back." }],
   },
 ];
 

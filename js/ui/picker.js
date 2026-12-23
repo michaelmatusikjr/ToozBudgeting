@@ -8,7 +8,7 @@ let openNow = null;
 const onComputer = () => !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
 
 // ---------- picker ----------
-/** options: [{ value, label, note?, noteClass?, group?, disabled? }]; onPick runs only for a different value. */
+/** options: [{ value, label, note?, noteClass?, group?, find? (extra search words), disabled? }]; onPick runs only for a different value. */
 export function openPicker({ title, options = [], value, onPick, heading, placeholder = "Search", returnFocus, noKeyboard } = {}) {
   if (openNow) return openNow;
   options = options.filter((o) => o.value !== "" || !/(\.\.\.|…)$/.test(o.label)); // a "Select..." prompt isn't a choice
@@ -22,7 +22,7 @@ export function openPicker({ title, options = [], value, onPick, heading, placeh
 
   const matches = () => {
     const ql = q.trim().toLowerCase();
-    return ql ? options.filter((o) => o.label.toLowerCase().includes(ql) || (o.group || "").toLowerCase().includes(ql)) : options;
+    return ql ? options.filter((o) => o.label.toLowerCase().includes(ql) || (o.group || "").toLowerCase().includes(ql) || (o.find || "").toLowerCase().includes(ql)) : options;
   };
   const choose = (o) => {
     if (!o || o.disabled) return;

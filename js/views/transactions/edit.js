@@ -7,6 +7,7 @@ import { addTransaction, deleteTransactions, isLocked, updateTransaction, replac
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
 import { learnPlace, loadPlaces, nearbyPayee, savePlaces, whereAmI } from "../../places.js";
 import { mergeLink } from "./mergelink.js";
+import { orderCategoryOptions, seemsCardPayment } from "./catorder.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
 export function openTx(ctx, existing, opts = {}) {
@@ -244,7 +245,7 @@ export function openTx(ctx, existing, opts = {}) {
               noKeyboard: true,
               value: sp.categoryId,
               placeholder: "Search...",
-              options: withAvailable(splitCatOptions(budget), available()),
+              options: () => ordered(splitCatOptions(budget)),
               onChange: (v) => { sp.categoryId = v; refreshActions(); },
             })),
             h("div", { class: "tx-split-ed-amt" }, amountInput({
@@ -302,6 +303,13 @@ export function openTx(ctx, existing, opts = {}) {
       };
 
       const available = () => availableIn(budget, (form.date || todayKey()).slice(0, 7));
+      const ordered = (options) => {
+        const free = available();
+        return orderCategoryOptions(budget, withAvailable(options, free), {
+          payee: form.payee, available: free,
+          cardPayment: seemsCardPayment({ type: form.type, categoryId: form.categoryId, payee: form.payee, bankName: existing?.bankName }),
+        });
+      };
       const paint = () => {
         const isPayment = isPaymentCategory(budget, form.categoryId);
         const isTransfer = !!form.isTransfer;
@@ -398,7 +406,7 @@ export function openTx(ctx, existing, opts = {}) {
             placeholder: "Search categories...",
             disabled: locked && !form.categoryId,
             autoOpen: openCat,
-            options: withAvailable(catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "Ready to Assign" }]), available()),
+            options: () => ordered(catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "Ready to Assign" }])),
             onChange: (v) => {
               // New money sent to Ready to Assign is usually income; the − button records money taken out.
               if (v === RTA && form.categoryId !== RTA && !editing) form.isRefund = true;

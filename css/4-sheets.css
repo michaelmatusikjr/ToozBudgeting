@@ -325,6 +325,8 @@
 .tx-fix-cat { margin-top: 8px; display: flex; gap: 8px; align-items: stretch; }
 .tx-fix-cat > .ssel { flex: 1; min-width: 0; }
 .tx-fix-ok { flex-shrink: 0; min-width: var(--tap); min-height: var(--tap); border-radius: 8px; border: 1.5px solid var(--green-border); background: var(--green-bg); color: var(--green-ink); font-size: 20px; font-weight: 700; cursor: pointer; }
+.tx-fix-ok.on { background: var(--green-ink); border-color: var(--green-ink); color: var(--green-bg); }
+.tx-fix-save { position: sticky; bottom: 0; background: var(--surface); padding: 8px 0 2px; }
 .tx-attn.slim { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--tap); padding: 8px 12px; font-size: 14px; font-weight: 600; }
 .tx-attn-go { flex-shrink: 0; font-weight: 700; }
 .ssel-trigger .ssel-value { flex: 1; min-width: 0; }

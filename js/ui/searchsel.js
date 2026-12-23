@@ -3,7 +3,9 @@ import { h, append, clear, field } from "../ui.js";
 import { openPicker } from "./picker.js";
 
 export function searchableSel({ label, value, onChange, options = [], placeholder = "Search...", disabled, autoOpen, noKeyboard, noteOnTrigger, heading } = {}) {
-  const selected = () => options.find((o) => o.value === value);
+  // A function is asked again at each open, for choices that depend on what was typed since the last paint.
+  const list = () => (typeof options === "function" ? options() : options);
+  const selected = () => list().find((o) => o.value === value);
   const trigger = h("button", {
     type: "button",
     class: "input ssel-trigger",
@@ -22,7 +24,7 @@ export function searchableSel({ label, value, onChange, options = [], placeholde
   };
   const open = () => openPicker({
     title: label || (/^search/i.test(placeholder) ? "Choose" : placeholder),
-    options,
+    options: list(),
     value,
     heading,
     placeholder,
