@@ -1,4 +1,4 @@
-// Activity entry detail: the item as the app shows it, before and after, with what changed struck out or highlighted.
+// Activity entry detail.
 import { h, openSheet } from "../ui.js";
 import { hasIcon, iconSvg } from "../icons/library.js";
 import { positionOnly } from "../activitydiff.js";

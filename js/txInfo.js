@@ -1,4 +1,4 @@
-/** View details, the pure part: a transaction's fields, its payee's names, and what an edit changed (plain text). */
+/** A transaction’s fields and payee names. */
 import { fmt, RTA } from "./util.js";
 import { displayName } from "./payees.js";
 import { isLocked } from "./mutate.js";
@@ -33,10 +33,7 @@ export function signedAmount(budget, tx) {
   return `${plus ? "+" : "−"}${fmt(Math.abs(v))}`;
 }
 
-/**
- * The payee's names for this transaction: what's shown now, the original name it had before payees were merged (only
- * when it differs), and the bank's own name (only when it differs from both).
- */
+/** Shown name, plus the pre-merge and bank names only where they differ. */
 export function payeeNames(budget, tx) {
   const original = tx.originalPayee || tx.payee || "";
   const shown = displayName(budget, original) || tx.payee || "";

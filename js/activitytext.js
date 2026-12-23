@@ -1,4 +1,4 @@
-// Pure: the sentence an activity entry shows, built from what was saved so it names the thing and says from what to what.
+// What an activity entry says.
 import { fmt } from "./util.js";
 import { namer } from "./txInfo.js";
 import { friendlyDate } from "./friendly.js";

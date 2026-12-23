@@ -1,4 +1,4 @@
-// Pure: lines up the before and after of an activity entry as the labelled fields the app shows.
+// Before and after as fields.
 import { fmt, monthLabelShort } from "./util.js";
 import { namer } from "./txInfo.js";
 import { describeGoal, userNote } from "./goalnotes.js";

@@ -1,4 +1,4 @@
-// Pure: the rows of a bank sync's activity entry that have something to show.
+// Bank sync rows to show.
 import { parse } from "./activitydiff.js";
 
 export function bankRowsOf(ev) {
