@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.2.1",
+    slides: [{ title: "See a transaction before editing", body: "Tapping a transaction on a category’s sheet now shows its details first, with an Edit button." }],
+  },
+  {
     version: "2.2.0",
     slides: [{ title: "Guide: detail cards", body: "Tapping a transaction, account, payee, group or search result on the Guide tab now opens a Guide card with its details and one Edit button." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.78.0",
     slides: [{ title: "Guide tab: one at a time", body: "Needs you now deals one card at a time. Fix it or swipe it away for later. Tapped notifications open there, and Plan my money can fund later months." }],
-  },
-  {
-    version: "1.77.4",
-    slides: [{ title: "Save closes Fix transactions", body: "Tapping Save now closes the card. The check mark only approves a suggested category and never clears one. Money sent to Ready to Assign now shows its new amount." }],
   },
 ];
 

@@ -87,8 +87,10 @@ function mergedSection(ctx, budget, tx) {
   return h("section", { class: "txd-sec" }, h("h3", { class: "txd-h", text: "Merged from" }), host);
 }
 
-/** Open the details sheet. onEdit: optional, shows an Edit button. */
-export function openTxDetails(ctx, tx, { onEdit } = {}) {
+/** onEdit shows an Edit button. onClose: closed, not handed on to another sheet. */
+export function openTxDetails(ctx, tx, { onEdit, onClose } = {}) {
+  let handedOn = false;
+  const handOn = () => { handedOn = true; sheet.close(); };
   const budget = ctx.budget();
   const names = payeeNames(budget, tx);
   const sb = tx.subtype === "starting_balance";
@@ -96,11 +98,12 @@ export function openTxDetails(ctx, tx, { onEdit } = {}) {
   const canHistory = !!ctx.account?.token && canManageBudgetAccess(ctx.account, budget.id);
   const sheet = openSheet({
     title,
+    onClose: () => { if (!handedOn) onClose?.(); },
     body: (host) => {
       if (!sb && names.shown && !ctx.readOnly()) {
         // Renaming here is the same sheet as in Payees, so the merge name changes everywhere; the details reopen on the saved transaction.
-        const reopen = () => { const fresh = (ctx.budget()?.transactions || []).find((t) => t.id === tx.id); if (fresh) openTxDetails(ctx, fresh, { onEdit }); };
-        append(host, h("button", { class: "txd-payee", type: "button", "aria-label": "Edit payee name", onclick: () => { sheet.close(); openDisplayName(ctx, names.shown, reopen); } },
+        const reopen = () => { const fresh = (ctx.budget()?.transactions || []).find((t) => t.id === tx.id); if (fresh) openTxDetails(ctx, fresh, { onEdit, onClose }); };
+        append(host, h("button", { class: "txd-payee", type: "button", "aria-label": "Edit payee name", onclick: () => { handOn(); openDisplayName(ctx, names.shown, reopen); } },
           h("span", { text: names.shown }), art("edit")));
       }
       const rows = detailRows(budget, tx);
@@ -122,7 +125,7 @@ export function openTxDetails(ctx, tx, { onEdit } = {}) {
         loadHistory(ctx, budget, tx, hist);
       }
       const btns = [btn("Close", { kind: "ghost", onClick: () => sheet.close() })];
-      if (onEdit) btns.unshift(btn(ctx.readOnly() ? "View" : "Edit", { onClick: () => { sheet.close(); onEdit(); } }));
+      if (onEdit) btns.unshift(btn(ctx.readOnly() ? "View" : "Edit", { onClick: () => { handOn(); onEdit(); } }));
       append(host, h("div", { class: "txd-btns" }, ...btns));
     },
   });

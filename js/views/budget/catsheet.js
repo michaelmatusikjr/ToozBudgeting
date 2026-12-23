@@ -8,6 +8,7 @@ import { goalFor } from "../../goalhistory.js";
 import { displayName } from "../../payees.js";
 import { friendlyDate } from "../../friendly.js";
 import { openTx } from "../transactions.js";
+import { openTxDetails } from "../txDetails.js";
 import { noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
 import { goalNeedOf } from "../../fundone.js";
@@ -60,13 +61,20 @@ export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
     return box;
   };
 
+  // A tapped transaction is shown first, with Edit; over the Guide that's its card.
+  const view = (tx, from) => {
+    sheet.close();
+    if (ctx.nav === "guided") ctx.guideTo({ id: "tx", tx: tx.id }, from);
+    else openTxDetails(ctx, tx, { onEdit: () => openTx(ctx, tx, { onClose: reopen }), onClose: reopen });
+  };
+
   const activityPane = () => {
     const budget = ctx.budget();
     const rows = monthRows(budget, cat.id, month);
     const box = h("div");
     if (!rows.length) box.append(h("p", { class: "cat-sheet-line muted", text: `Nothing in ${monthLabel(month)} yet.` }));
     for (const { tx, amount } of rows) {
-      box.append(h("button", { type: "button", class: "cat-tx", onclick: () => { sheet.close(); openTx(ctx, tx, { onClose: reopen }); } },
+      box.append(h("button", { type: "button", class: "cat-tx", onclick: (e) => view(tx, e.currentTarget.getBoundingClientRect()) },
         h("span", { class: "cat-tx-who" }, h("b", { text: displayName(budget, tx.originalPayee || tx.payee) || "No payee" }), h("small", { class: "muted", text: friendlyDate(tx.date) })),
         h("span", { class: `cat-tx-amt${amount > 0 ? " in" : ""}`, text: fmtSigned(amount) })));
     }
