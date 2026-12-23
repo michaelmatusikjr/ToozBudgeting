@@ -82,6 +82,21 @@ export async function pushUnsubscribe(env, req, s) {
   return { ok: true, subscribed: false };
 }
 
+/** A notification to one person's signed-in devices, unless they paused them. Never throws. */
+export async function notifyPerson(env, hid, userId, { hash, ...payload }, fetchImpl) {
+  try {
+    if (!pushReady(env)) return 0;
+    if ((await householdPrefs(env, hid)).get(userId)?.pausedUntil > now()) return 0;
+    const subs = (await env.DB.prepare(`SELECT * FROM push_subs p WHERE p.user_id = ? AND p.household_id = ?
+        AND EXISTS (SELECT 1 FROM sessions x WHERE x.user_id = p.user_id AND x.household_id = p.household_id AND x.expires_at > ?)`)
+      .bind(userId, hid, now()).all()).results || [];
+    return await sendAll(env, subs.map((sub) => [sub, { ...payload, url: appUrl(env) + hash }]), fetchImpl);
+  } catch (e) {
+    console.log("notify_error", String(e?.message || e).slice(0, 200));
+    return 0;
+  }
+}
+
 /** POST /push/test: a sample notification to this person's devices. */
 export async function pushTest(env, s, fetchImpl) {
   if (!pushReady(env)) throw new HttpError(503, "Notifications aren’t set up on the server yet");

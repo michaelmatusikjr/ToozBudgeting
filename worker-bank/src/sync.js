@@ -16,6 +16,7 @@ import { HttpError, now, readJson } from "./http.js";
 import { requireAction } from "./auth.js";
 import { SYNC_KINDS, canReadRecord, canWriteRecord, canCreateBudget, recordBudgetId, OWNER_ONLY_BUDGET_FIELDS } from "./roles.js";
 import { cleanOp, insertActivity } from "./activity.js";
+import { checkNewAsks, askedTransactions, notifyAsks } from "./asks.js";
 
 const MAX_PUSH_BYTES = 1500 * 1024;
 const MAX_PUSH_RECORDS = 1000;
@@ -110,12 +111,17 @@ export async function push(env, req, session) {
     for (const row of rows) for (const k of [row.id, row.budget_id]) if (k) liveSources.add(k);
   }
 
+  const badAsks = await checkNewAsks(env, session, cleaned, previousById);
+  const asked = cleaned.some((c) => c.kind === "transaction" && previousById.get(c.id) && previousById.get(c.id).created_by !== session.user.id)
+    ? await askedTransactions(env, session) : null;
+
   const byId = new Map();
   const denied = [];
   const creates = new Set(); // budget ids this push is creating
   for (const c of cleaned) {
     const bid = recordBudgetId(c);
     const stored = previousById.get(c.id);
+    if (badAsks.has(c.id)) { denied.push(c.id); continue; }
     if (stored && (stored.kind !== c.kind || (recordBudgetId(stored) !== bid && (!recordBudgetId(stored) || liveSources.has(recordBudgetId(stored)))))) { denied.push(c.id); continue; }
     const isCreate = c.kind === "budget" && !c.deleted && !existingLive.has(c.id) && (!bid || !existingLive.has(bid));
     if (isCreate) {
@@ -123,7 +129,7 @@ export async function push(env, req, session) {
       if (bid) creates.add(bid);
     } else if (creates.has(bid) && canCreateBudget(session)) {
       // Same-push child records of a budget this person is creating.
-    } else if (!canWriteRecord(session, c, stored || null)) {
+    } else if (!canWriteRecord(session, c, stored || null, asked)) {
       denied.push(c.id);
       continue;
     }
@@ -199,7 +205,9 @@ export async function push(env, req, session) {
     if (row.t === s.sentT && row.dev === s.dev && !s.overridden) { applied++; landed.push(s); }
     else differs.push(row.id);
   }
-  if (landed.length) await insertActivity(env, session, landed, previousById);
+  const changes = landed.filter((r) => r.kind !== "ask");
+  if (changes.length) await insertActivity(env, session, changes, previousById);
+  await notifyAsks(env, session, landed, previousById);
   const current = [];
   if (differs.length) {
     const rows = (await env.DB.prepare("SELECT * FROM records WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))").bind(hid, JSON.stringify(differs.slice(0, 2000))).all()).results || [];

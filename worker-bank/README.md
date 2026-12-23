@@ -64,6 +64,7 @@ The free Plaid Trial allows **10 Items (bank logins) for the life of the account
 | POST | `/household/invites` | owner | Invite an email with a role (14 days), or make a link invite (`link: true`, 7 days) |
 | DELETE | `/household/invites/:id` | owner | Cancel an invite |
 | GET | `/budgets/deleted` | session | Deleted budgets this person owned, to restore |
+| GET | `/budgets/:id/askable` | budget access | Who else can be asked to do a task (2.9.0, record kind `ask`) |
 | GET, PUT | `/budgets/:id/access` | budget owner | Who can see or edit this budget |
 | GET | `/budgets/:id/activity` | budget access | Who changed what (`.csv` to download) |
 | POST | `/sync/push` | budget owner or member | Upload changed records |

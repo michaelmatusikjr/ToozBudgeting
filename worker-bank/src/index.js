@@ -15,6 +15,7 @@ import { HttpError, corsHeaders, json } from "./http.js";
 import { peekInvite } from "./auth.js";
 import { authSession, signInGoogle, signInRedirect, redeemCode, signOut, meView, updateMe, listMembers, listHouseholdLog, createInvite, revokeInvite, updateMember, removeMember, renameHousehold, signInStart, inviteInfo, listBudgetAccess, setBudgetAccess, isDbLimit, dbLimitError } from "./auth.js";
 import { push, pull } from "./sync.js";
+import { askable } from "./asks.js";
 import { listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
 import { pushPrefs } from "./pushprefs.js";
 import { pushKey, pushStatus, pushSubscribe, pushUnsubscribe, pushTest } from "./notify.js";
@@ -65,6 +66,7 @@ export function makeHandler({ fetchImpl } = {}) {
       else if (path === "/household/invites" && m === "POST") out = await createInvite(env, req, s);
       else if (/^\/household\/invites\/[^/]+$/.test(path) && m === "DELETE") out = await revokeInvite(env, s, decodeURIComponent(path.split("/")[3]));
       else if (path === "/budgets/deleted" && m === "GET") out = await listDeletedBudgets(env, s);
+      else if (/^\/budgets\/[^/]+\/askable$/.test(path) && m === "GET") out = await askable(env, s, decodeURIComponent(path.split("/")[2]));
       else if (/^\/budgets\/[^/]+\/access$/.test(path) && m === "GET") out = await listBudgetAccess(env, s, decodeURIComponent(path.split("/")[2]));
       else if (/^\/budgets\/[^/]+\/access$/.test(path) && m === "PUT") out = await setBudgetAccess(env, req, s, decodeURIComponent(path.split("/")[2]));
       else if (/^\/budgets\/[^/]+\/activity\.csv$/.test(path) && m === "GET") {

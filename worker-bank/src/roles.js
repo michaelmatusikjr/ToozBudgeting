@@ -16,7 +16,7 @@ const HOUSEHOLD_ACTIONS = {
 
 export const SYNC_KINDS = new Set([
   "budget", "account", "creditCard", "categoryGroup", "category", "transaction", "payee",
-  "assignment", "assignmentCell", "inflow", "ledgerIncome", "note", "reminder",
+  "assignment", "assignmentCell", "inflow", "ledgerIncome", "note", "reminder", "ask",
 ]);
 
 /** Fields on a budget header that only household Owners may change. The server keeps the stored value otherwise. */
@@ -72,13 +72,39 @@ export function canReadRecord(sessionOrMember, rec) {
   return budgetRole(sessionOrMember, recordBudgetId(rec)) != null;
 }
 
-/** stored: the server's copy of the record (with created_by), or null when the push creates it. */
-export function canWriteRecord(sessionOrMember, rec, stored = null) {
+const meOf = (s) => s?.user?.id || s?.userId || null;
+
+/** An ask belongs to the two people in it (and budget owners); who they are never changes. */
+function canWriteAsk(sessionOrMember, role, rec, stored) {
+  const me = meOf(sessionOrMember);
+  const old = stored ? bodyOf({ body: stored.body }) || {} : null;
+  if (rec.deleted) return role === "owner" || (!!me && old?.from === me);
+  const next = bodyOf(rec) || {};
+  if (!old) return !!me && next.from === me;
+  if (next.from !== old.from || next.to !== old.to || next.key !== old.key) return false;
+  return role === "owner" || me === old.from || me === old.to;
+}
+
+/** The same transaction with only its category set differently. */
+function onlyCategory(rec, stored) {
+  const rest = (b) => {
+    const t = typeof b === "string" ? JSON.parse(b) : b;
+    return JSON.stringify(Object.keys(t).filter((k) => k !== "categoryId" && k !== "categoryConfirmed").sort().map((k) => [k, t[k]]));
+  };
+  try { return !rec.deleted && !stored.deleted && rest(rec.body) === rest(stored.body); } catch { return false; }
+}
+
+/**
+ * stored: the server's copy of the record (with created_by), or null when the push creates it.
+ * asked: keys of the transactions this person has an open ask about.
+ */
+export function canWriteRecord(sessionOrMember, rec, stored = null, asked = null) {
   if (!SYNC_KINDS.has(rec.kind)) return false;
   const role = budgetRole(sessionOrMember, recordBudgetId(rec));
+  if (rec.kind === "ask") return !!role && canWriteAsk(sessionOrMember, role, rec, stored);
   if (role === "spender") {
-    const me = sessionOrMember?.user?.id || sessionOrMember?.userId || null;
-    if (rec.kind === "transaction") return !stored || (!!me && stored.created_by === me);
+    const me = meOf(sessionOrMember);
+    if (rec.kind === "transaction") return !stored || (!!me && stored.created_by === me) || (!!asked?.has(rec.id) && onlyCategory(rec, stored));
     if (rec.kind === "payee") return !stored;
     return false;
   }
