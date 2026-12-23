@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "1.76.2",
+    version: "1.77.1",
     slides: [{ title: "Undo brings waiting payments back", body: "If you undo a match you made under Waiting for match, the payment now reappears in that list right away." }],
+  },
+  {
+    version: "1.77.0",
+    slides: [{ title: "Try the Guide tab", body: "A test screen of big cards that gets you where you need to go, and shows what is left at a store you have saved. Turn it on in Settings, then Device." }],
   },
   {
     version: "1.76.1",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.74.0",
     slides: [{ title: "One screen for funding goals", body: "Auto-Assign and the goal rings now open the same screen. It picks where the money comes from, and you can change it. The Fund link under the month is gone." }],
-  },
-  {
-    version: "1.73.1",
-    slides: [{ title: "Alerts always reachable", body: "All alerts stays in the computer sidebar, and under + whenever there is any alert." }],
   },
 ];
 

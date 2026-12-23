@@ -62,7 +62,7 @@ export function flushPendingBankSync() {
   });
 }
 
-function runAlertAction(ctx, n) {
+export function runAlertAction(ctx, n) {
   if (n.kind === "unconfirmed") {
     openFixTransactions(ctx);
     return;

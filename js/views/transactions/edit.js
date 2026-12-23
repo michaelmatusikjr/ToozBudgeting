@@ -30,9 +30,11 @@ export function openTx(ctx, existing, opts = {}) {
   const quick = !editing && !existing?.draft && !opts.approval;
   let more = false;
   let filled = "", shownCat = ""; // the category the payee filled in, and the one on screen
+  // A new purchase can start with a payee or category already chosen.
+  const start = existing ? {} : { payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeDefaultCategory(budget, opts.payee) || payeeSuggestedCategory(budget, opts.payee) : "") };
   const form = {
     date: existing?.date || todayKey(),
-    payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : "",
+    payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : start.payee,
     note: existing?.note || "",
     amount: existing ? Math.abs(Number(existing.amount) || 0) : 0,
     // "+" means money in: refunds and income.
@@ -44,7 +46,7 @@ export function openTx(ctx, existing, opts = {}) {
         if (existing.paymentFromAccountId) return makePayFrom(existing.paymentFromAccountId);
         if (existing.categoryId) return existing.categoryId;
       }
-      return existing?.categoryId || "";
+      return existing?.categoryId || start.categoryId || "";
     })(),
     transferAccountId: existing?.transferAccountId || "",
     isTransfer: !!existing?.transferAccountId || existing?.type === "transfer",

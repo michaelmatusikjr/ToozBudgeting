@@ -1,0 +1,129 @@
+// The Guided tab (test): a blank page of cards over the same budget. Off unless turned on in Settings › Device; see docs/guided.md.
+import { h, btn, clear } from "../ui.js";
+import { monthKey } from "../util.js";
+import { deviceGet, deviceSet } from "../store.js";
+import { loadPlaces, whereAmI } from "../places.js";
+import { openSearch } from "../search/screen.js";
+import { openTx } from "../views/transactions.js";
+import { screenFor, todoCount } from "./screens.js";
+import { payeesNear } from "./data.js";
+import { arrive } from "./motion.js";
+
+const KEY = "guidedTab";
+const FRESH_MS = 2 * 60 * 1000; // a spot older than this may be a different store
+
+let stack = [{ id: "home" }];
+let pos = null, posAt = 0, asking = null;
+let shownScroll = 0, shownKey = "", budgetId = "";
+
+export async function initGuided(ctx) {
+  ctx.ui.guided = !!(await deviceGet(KEY));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !ctx.ui.guided || ctx.nav !== "guided") return;
+    // Coming back to the app is a new errand: start over, and look again for a store.
+    if (Date.now() - posAt > FRESH_MS && !document.querySelector(".scrim, .srch")) { stack = [{ id: "home" }]; ctx.render(); }
+  });
+}
+
+/** The Settings › Device card that turns the tab on and off. */
+export function guidedSetting(ctx) {
+  const on = !!ctx.ui.guided;
+  return h("div", { class: "set-card" },
+    h("p", { class: "hint", text: "A test screen: a few big cards that take you where you need to go. It uses your same budget. When on, the app opens to it on this device." }),
+    btn(on ? "Turn off the Guide tab" : "Turn on the Guide tab", { block: true, kind: on ? "ghost" : "primary", onClick: async () => {
+      ctx.ui.guided = !on;
+      await deviceSet(KEY, !on);
+      stack = [{ id: "home" }];
+      if (on) ctx.render(); else ctx.go("guided");
+    } }));
+}
+
+export function renderGuided(root, ctx) {
+  const budget = ctx.budget();
+  if (budget.id !== budgetId) { budgetId = budget.id; stack = [{ id: "home" }]; }
+  ctx.month = monthKey();
+  const stage = h("main", { class: "gd-stage" });
+  const tabs = h("nav", { class: "gd-tabs", "aria-label": "Cards you've opened" });
+  const foot = h("nav", { class: "gd-pills", "aria-label": "Quick access" });
+  const page = h("div", { class: "gd" },
+    h("header", { class: "gd-top" },
+      h("button", { type: "button", class: "gd-home", text: "Tooz", "aria-label": "Start over", onclick: () => { stack = [{ id: "home" }]; show("back"); } }),
+      h("button", { type: "button", class: "gd-find", text: "Search", onclick: () => ctx.guideAway(() => openSearch(ctx)) })),
+    tabs, stage, foot);
+  const back = { label: "Guide", nav: "guided", reopen: () => {} };
+  ctx.guideGo = (nav) => ctx.go(nav, undefined, back);
+  /** For actions that may leave the tab themselves: keep a way back. */
+  ctx.guideAway = (run) => {
+    run();
+    if (ctx.nav !== "guided") { ctx.ui.backTo = back; ctx.render(); }
+  };
+
+  const here = {
+    get near() { return pos && Date.now() - posAt < FRESH_MS ? payeesNear(budget, loadPlaces(budget.id), pos) : []; },
+    async locate(fresh) {
+      if (!fresh && Date.now() - posAt < FRESH_MS) return pos;
+      asking ||= whereAmI().then((p) => { asking = null; pos = p; posAt = Date.now(); return p; });
+      return asking;
+    },
+    refresh(p) { pos = p; posAt = Date.now(); stack = [{ id: "home" }]; show("rise"); },
+  };
+
+  const open = (to, from) => {
+    if (to.id === "home") { stack = [{ id: "home" }]; show("back"); return; }
+    stack.push(to);
+    show("open", from);
+  };
+  const act = (item) => (e) => { if (item.to) open(item.to, e.currentTarget.getBoundingClientRect()); else item.run(); };
+
+  function show(how, from) {
+    let view = screenFor(ctx, stack[stack.length - 1], here);
+    while (!view && stack.length > 1) { stack.pop(); view = screenFor(ctx, stack[stack.length - 1], here); }
+    const picks = (view.picks || []).filter(Boolean);
+    const links = (view.links || []).filter(Boolean);
+    const scene = h("div", { class: "gd-scene" },
+      h("section", { class: "gd-lead" },
+        view.kicker ? h("p", { class: "gd-kicker", text: view.kicker }) : null,
+        h("h1", { class: view.warn ? "warn" : "", text: view.title }),
+        view.say ? h("p", { class: "gd-say", text: view.say }) : null,
+        ...(view.body || [])),
+      picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
+        h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}`, onclick: act(p) },
+          h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
+      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", text: l.label, onclick: act(l) }))) : null);
+    const key = stack.map((s) => Object.values(s).join(":")).join("/");
+    clear(stage);
+    stage.append(scene);
+
+    clear(tabs);
+    tabs.hidden = stack.length < 2;
+    stack.forEach((step, i) => {
+      const label = i === stack.length - 1 ? view.tab : screenFor(ctx, step, here)?.tab;
+      tabs.append(h("button", { type: "button", class: "gd-tab", "aria-current": i === stack.length - 1 ? "page" : null, text: label || "Back", onclick: () => { if (i < stack.length - 1) { stack = stack.slice(0, i + 1); show("back"); } } }));
+    });
+
+    const n = todoCount(ctx);
+    const pill = (label, run) => h("button", { type: "button", class: "gd-pill", text: label, onclick: run });
+    foot.replaceChildren(...[
+      !ctx.readOnly() && pill("Add", () => openTx(ctx, null)),
+      n > 0 && pill(`Fix ${n}`, () => { stack = [{ id: "home" }, { id: "todo" }]; show("rise"); }),
+      pill("Transactions", () => ctx.guideGo("transactions")),
+      pill("Full app", () => ctx.go("budget")),
+    ].filter(Boolean));
+
+    if (how) requestAnimationFrame(() => arrive(stage, scene, how, from));
+    else scene.scrollTop = shownScroll;
+    scene.addEventListener("scroll", () => { shownScroll = scene.scrollTop; }, { passive: true });
+    shownKey = key;
+  }
+
+  root.append(page);
+  // A repaint of the same card (a save, a sync) must not replay the motion or move the scroll.
+  const fresh = !shownKey || !stage.isConnected || !ctx.ui.guidedPainted;
+  ctx.ui.guidedPainted = true;
+  show(fresh ? "rise" : null);
+
+  // Only ask where we are once a spot has been saved, so the permission prompt never comes out of nowhere.
+  if (Object.keys(loadPlaces(budget.id)).length && Date.now() - posAt >= FRESH_MS) {
+    here.locate(true).then(() => { if (page.isConnected && stack.length === 1 && here.near.length && !document.querySelector(".scrim, .srch")) show("rise"); });
+  }
+}

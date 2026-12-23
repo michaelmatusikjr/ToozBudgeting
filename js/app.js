@@ -37,6 +37,7 @@ import { bindHideToggle } from "./hideamounts.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
 import { budgetHeadline } from "./views/budget/headline.js";
+import { initGuided, renderGuided } from "./guided/index.js";
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 const appRoot = document.getElementById("app");
 let root = appRoot;
@@ -208,6 +209,7 @@ function applyHash() {
   const parts = location.hash.replace(/^#/, "").split("/").filter(Boolean);
   const [nav, a, b] = parts;
   if (nav === "budget" || nav === "transactions" || nav === "accounts" || nav === "payees" || nav === "insights" || nav === "settings") ctx.nav = nav === "transactions" ? "transactions" : nav;
+  if (nav === "guided") ctx.nav = "guided";
   if (nav === "tx") ctx.nav = "transactions";
   if (nav === "tx" && a && b === "approve") ctx.ui.pendingTxApprove = a;
   if (nav === "banksync") { ctx.nav = "budget"; ctx.ui.pendingBankSync = a ? decodeURIComponent(a) : ""; }
@@ -321,6 +323,13 @@ async function paintInner() {
     return;
   }
 
+  if (ctx.nav === "guided" && !ctx.ui.guided) ctx.nav = "budget";
+  if (ctx.nav === "guided") {
+    renderGuided(root, ctx);
+    flushPendingTxApprove();
+    return;
+  }
+  ctx.ui.guidedPainted = false;
   const shell = h("div", { class: "shell" });
   const side = h("nav", { class: "side", "aria-label": "Primary" });
   const main = h("div", { class: "main" });
@@ -373,6 +382,7 @@ async function paintInner() {
     ["transactions", "tx", "Transactions"],
     ["settings", "settings", "Settings"],
   ];
+  if (ctx.ui.guided) items.unshift(["guided", "tip", "Guide"]);
   const openCount = (budget.transactions || []).filter(needsApproval).length;
   const navBtn = (id, emoji, label) => {
     const current = ctx.nav === id || (id === "settings" && ctx.nav === "payees");
@@ -513,6 +523,9 @@ async function boot() {
   themeClock = startThemeClock(loadThemeSettings);
   await themeClock.refresh();
   ctx.ui.showReconciled = !!(await deviceGet("showReconciled"));
+  await initGuided(ctx);
+  // With the Guide tab on, a plain launch (no link to somewhere) opens on it.
+  if (ctx.ui.guided && !location.hash) ctx.nav = "guided";
   applyHash();
   subscribe(() => {});
   if (redirected) await ctx.accountSignedIn(redirected);
