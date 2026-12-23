@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.5.1",
+    slides: [{ title: "Test notification says more", body: "It now lists where it was sent and whether this device received it." }],
+  },
+  {
     version: "2.5.0",
     slides: [{ title: "Alerts tab", body: "Settings has a new Alerts tab. Turn bank syncs and household requests on or off separately, pause everything, or choose budgets. The Guide’s Alerts card matches." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.2.1",
     slides: [{ title: "See a transaction before editing", body: "Tapping a transaction on a category’s sheet now shows its details first, with an Edit button." }],
-  },
-  {
-    version: "2.2.0",
-    slides: [{ title: "Guide: detail cards", body: "Tapping a transaction, account, payee, group or search result on the Guide tab now opens a Guide card with its details and one Edit button." }],
   },
 ];
 

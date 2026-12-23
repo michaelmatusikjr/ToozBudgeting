@@ -91,7 +91,7 @@ export function makeHandler({ fetchImpl } = {}) {
       else if (path === "/push/subscribe" && m === "POST") out = await pushSubscribe(env, req, s);
       else if (path === "/push/unsubscribe" && m === "POST") out = await pushUnsubscribe(env, req, s);
       else if (path === "/push/prefs" && m === "POST") out = await pushPrefs(env, req, s);
-      else if (path === "/push/test" && m === "POST") out = await pushTest(env, s, env.PUSH_FETCH);
+      else if (path === "/push/test" && m === "POST") out = await pushTest(env, req, s, env.PUSH_FETCH);
       else throw new HttpError(404, "Not found");
       return json(out, 200, cors);
     } catch (e) {
