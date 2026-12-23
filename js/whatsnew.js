@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.14.0",
+    slides: [{ title: "Payees with a location", body: "Payees has a Has location filter for spots saved on this phone. A payee with more than one spot shows how many." }],
+  },
+  {
     version: "2.13.2",
     slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.8.1",
     slides: [{ title: "Sync no longer covers the Guide", body: "On the Guide tab, the sync animation and its message now open their own space under the title instead of covering Search, the tabs or your card." }],
-  },
-  {
-    version: "2.8.0",
-    slides: [{ title: "Old devices drop off", body: "A device that hasn’t opened ToozBudget for 60 days stops getting notifications, after one last notice 3 days ahead. Opening the app there signs it back up if its switch is still on." }],
   },
 ];
 

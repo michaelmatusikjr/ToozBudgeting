@@ -33,3 +33,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.13.0 (Dec 23, Mickey): Reconcile sits beside Edit on the account card (he picked "Button on the account"; the full app already had it on the account page).
 - 2.13.1 (Dec 23): rows with no payee on the Reconcile screen are named Card payment, Transfer or No payee (not part of the Guide test).
 - 2.13.2 (Dec 23, Mickey): the docked keypad over the Guide matches the look: `--pad-*` colors and key shapes under `body[data-look]` in `css/guide-looks.css`.
+- 2.14.0 (Dec 23, Mickey): Has location filter on Payees; spots per payee (up to 10) are counted on the payee sheet (`placeCounts`).

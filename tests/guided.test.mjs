@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 import { GUIDE_LOOKS, lookById } from "../js/guided/looks.js";
+import { placeCounts } from "../js/places.js";
 import { readFileSync } from "node:fs";
 import { addPayee, removePayee } from "../js/mutate.js";
 import { prunePayees } from "../js/payees.js";
@@ -99,4 +100,11 @@ test("a payee added at a store stays until it is removed, and a known name is re
   assert.equal(made.name, "Corner Nails");
   assert.equal(prunePayees(made.budget.payees, made.budget.transactions).length, 1);
   assert.equal(removePayee(made.budget, "Corner Nails").payees.length, 0);
+});
+
+test("saved spots are counted under the name each payee is shown as", () => {
+  const b = { payees: [{ name: "WM SUPERCENTER", canonicalName: "Walmart" }] };
+  const n = placeCounts(b, { "WM SUPERCENTER": [[1, 1]], Walmart: [[2, 2], [3, 3]], Cafe: [] });
+  assert.equal(n.get("Walmart"), 3);
+  assert.equal(n.has("Cafe"), false);
 });

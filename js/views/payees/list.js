@@ -3,6 +3,7 @@ import { h, btn, openSheet, bindLongPress } from "../../ui.js";
 import { displayName, originalsForCanonical, buildMergeGroups, payeeDirectory } from "../../payees.js";
 import { openMerge, openSuggestions } from "./sheets.js";
 import { openPayeeSheet } from "./payeesheet.js";
+import { loadPlaces, placeCounts } from "../../places.js";
 import { PAYEE_FILTERS, payeeStatus, countByMode } from "./status.js";
 
 export function openPayeesSheet(ctx) {
@@ -30,13 +31,16 @@ export function openPayeesSheet(ctx) {
       if (!n) continue;
       counts[n] = (counts[n] || 0) + 1;
     }
-    const shown = names.filter((n) => counts[n]);
+    const added = new Set((budget.payees || []).filter((p) => p.added).map((p) => displayName(budget, p.name)));
+    const spots = placeCounts(budget, loadPlaces(budget.id));
+    const shown = names.filter((n) => counts[n] || added.has(n));
     for (const n of [...selected]) if (!shown.includes(n)) selected.delete(n);
     const groups = buildMergeGroups(shown, budget.rejectedMerges || [], budget.mergeExcludeWords || ["TST*"]);
     const status = new Map(shown.map((n) => [n, payeeStatus(budget, n)]));
-    const tally = countByMode(status.values());
-    const filter = PAYEE_FILTERS.some(([k]) => k === ui.payeeFilter) ? ui.payeeFilter : "all";
-    const visible = filter === "all" ? shown : shown.filter((n) => status.get(n).mode === filter);
+    const tally = { ...countByMode(status.values()), location: shown.filter((n) => spots.has(n)).length };
+    const filters = [...PAYEE_FILTERS, ["location", "Has location"]];
+    const filter = filters.some(([k]) => k === ui.payeeFilter) ? ui.payeeFilter : "all";
+    const visible = filter === "all" ? shown : shown.filter((n) => (filter === "location" ? spots.has(n) : status.get(n).mode === filter));
     const parts = [];
 
     if (groups.length && !selecting) {
@@ -49,7 +53,7 @@ export function openPayeesSheet(ctx) {
       parts.push(h("div", { class: "pay-empty" }, h("div", { class: "pay-empty-ico", text: "👥" }), h("div", { text: "No payees yet" })));
     } else {
       const chips = h("div", { class: "pay-filters", role: "group", "aria-label": "Show payees" });
-      for (const [key, label] of PAYEE_FILTERS) {
+      for (const [key, label] of filters) {
         const on = key === filter;
         chips.append(h("button", {
           type: "button", class: `pay-filter${on ? " on" : ""}`, "aria-pressed": String(on), text: `${label} ${tally[key]}`,
