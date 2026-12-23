@@ -1,4 +1,4 @@
-// A category's target month by month: a change counts from its month on, and earlier months keep the target they had.
+// Category targets by month.
 import { describeGoal } from "./goalnotes.js";
 import { monthKey, monthLabelShort } from "./util.js";
 

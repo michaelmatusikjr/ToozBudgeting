@@ -1,4 +1,4 @@
-// With the Guide tab on, a tapped notification is handled there: which budget to open and which card goes first.
+// Notification taps with the Guide tab on.
 export function pushTarget(state, parts) {
   const [nav, a] = parts;
   const has = (id) => state.budgets?.some((b) => b.id === id);

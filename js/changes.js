@@ -1,4 +1,4 @@
-// Which categories' Available changed between two versions of a budget.
+// Which Available amounts changed.
 import { available, globalFree, inflowsOf } from "./calc.js";
 import { fmt } from "./util.js";
 

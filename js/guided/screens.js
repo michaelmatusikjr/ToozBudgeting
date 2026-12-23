@@ -1,4 +1,4 @@
-// Guided tab screens: each returns the white card to read and the gold cards to choose from.
+// Guided tab screens: a white card and gold choices.
 import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
 import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey } from "../util.js";
@@ -9,7 +9,7 @@ import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { canWait } from "../notify.js";
 import { learnPlace, loadPlaces, savePlaces } from "../places.js";
-import { openTx } from "../views/transactions.js";
+import { PURCHASE, startPurchase } from "./purchase.js";
 import { openCover, openHistory } from "../views/budget.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote, openAddCategory } from "../views/budget/category.js";
@@ -37,7 +37,7 @@ function info(ctx) {
 }
 
 const catPick = (s, c) => ({ label: c.name, small: left(s.avail(c.id)), warn: short(s.avail(c.id)), to: { id: "cat", cat: c.id } });
-const buy = (ctx, opts) => openTx(ctx, null, opts);
+const buy = (ctx, opts) => startPurchase(ctx, opts);
 
 /** What the review would deal out: how many are urgent, and how many there are in all. */
 function todo(ctx, s) {
@@ -122,6 +122,7 @@ export const SCREENS = {
   ...FUTURE,
   ...CARDS,
   ...SETTING_CARDS,
+  ...PURCHASE,
   home(ctx, s, p, here) {
     if (here.near.length === 1) return storeCard(ctx, s, here.near[0], []);
     if (here.near.length > 1) return { ...SCREENS.stores(ctx, s, p, here), tab: "Start" };

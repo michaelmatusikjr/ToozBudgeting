@@ -1,4 +1,4 @@
-// Row actions for a mouse: what a phone reaches by swiping a row, as a right-click menu.
+// Row actions for a mouse.
 import { hoverUi, openContextMenu } from "./ui.js";
 
 const isDelete = (a) => a.danger || a.name === "delete";
