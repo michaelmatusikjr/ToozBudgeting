@@ -4,8 +4,8 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.18.2",
-    slides: [{ title: "Guide: matching pop-ups", body: "On the Guide tab, the Saved, Undo and changed-amount pop-ups now match your chosen look, each with its own entrance." }],
+    version: "2.19.0",
+    slides: [{ title: "Guide: a shorter check card", body: "Check and save is now one line each for amount, category, account, date and note, and fits without scrolling. Tap a line to change it. Money in or out is the +/− button on the amount keypad." }],
   },
   {
     version: "2.18.1",

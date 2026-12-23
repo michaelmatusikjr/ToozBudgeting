@@ -109,6 +109,7 @@ export const MOVES = {
     const change = (id) => ctx.guideTo({ id, d, again: true });
     return {
       tab: "Check",
+      tight: true,
       kicker: d.cover ? "Cover it" : "Move money",
       title: fmt(d.amount),
       body: [
