@@ -1,5 +1,5 @@
-/* Guided tab (test): white is to read, gold is to choose, dark pills get around, on a blank page. */
-.gd { --gd-gold: #e8a93a; --gd-ink: #241c0c; position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); }
+/* Guided tab (test): cards are to read, accent cards to choose, header-colored pills get around. Theme tokens only. */
+.gd { --gd-choice: var(--accent); position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); }
 .gd button { font: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gd-top, .gd-tabs, .gd-pills, .gd-scene { padding-inline: max(14px, calc((100% - 620px) / 2)); }
 .gd-top { display: flex; justify-content: space-between; align-items: center; min-height: 58px; }
@@ -7,7 +7,7 @@
 .gd .gd-find { background: var(--surface); color: var(--ink); border-radius: 99px; min-height: 44px; padding: 0 20px; font-weight: 600; box-shadow: var(--card-shadow); }
 .gd-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .gd-tabs[hidden] { display: none; }
-.gd .gd-tab { background: #333; color: #fff; border-radius: 11px 11px 0 0; min-height: 40px; padding: 0 13px; font-size: .9rem; }
+.gd .gd-tab { background: var(--navy); color: var(--on-navy); border-radius: 11px 11px 0 0; min-height: 40px; padding: 0 13px; font-size: .9rem; }
 .gd .gd-tab[aria-current] { background: var(--surface); color: var(--ink); font-weight: 600; }
 .gd-stage { flex: 1; min-height: 0; position: relative; }
 .gd-scene { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
@@ -19,17 +19,17 @@
 .gd-kicker { color: var(--muted); font-weight: 600; margin: 0 0 4px; }
 .gd-say { margin: 10px 0 0; color: var(--muted); }
 .gd-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: -20px 8px 0; position: relative; }
-.gd .gd-pick { display: flex; flex-direction: column; justify-content: flex-end; text-align: left; min-height: 84px; padding: 12px 14px; border-radius: 16px; background: var(--gd-gold); color: var(--gd-ink); font-weight: 650; line-height: 1.25; box-shadow: var(--shadow); overflow-wrap: anywhere; transition: transform .2s; }
+.gd .gd-pick { display: flex; flex-direction: column; justify-content: flex-end; text-align: left; min-height: 84px; padding: 12px 14px; border-radius: 16px; background: var(--gd-choice); color: var(--accent-ink); font-weight: 650; line-height: 1.25; box-shadow: var(--shadow); overflow-wrap: anywhere; transition: transform .2s; }
 .gd-pick small { display: block; font-size: .86rem; font-weight: 500; margin-top: 4px; }
-.gd-pick small.warn { color: #8a1c10; }
+.gd-pick small.warn { align-self: flex-start; padding: 1px 9px; border-radius: 99px; background: var(--surface); color: var(--danger); }
 .gd-pick.wide, .gd-pick:last-child:nth-child(odd) { grid-column: span 2; }
 .gd .gd-pick:active, .gd .gd-pill:active { transform: scale(.97); }
 .gd-links { display: flex; flex-direction: column; align-items: center; margin-top: 14px; }
-.gd .gd-links button { background: none; color: var(--ink); min-height: 44px; text-decoration: underline; text-decoration-color: var(--gd-gold); text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 600; }
+.gd .gd-links button { background: none; color: var(--ink); min-height: 44px; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 600; }
 .gd-lead .gd-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; color: var(--ink); padding: 10px 0; min-height: 52px; border-top: 1px solid var(--line); }
 .gd-lead h1 + .gd-row { margin-top: 14px; }
 .gd-row small { display: block; color: var(--muted); }
 .gd-amt { white-space: nowrap; font-weight: 600; }
 .gd-pills { display: flex; gap: 7px; overflow-x: auto; justify-content: safe center; padding-top: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); scrollbar-width: none; }
-.gd .gd-pill { flex: none; background: #333; color: #fff; border-radius: 99px; min-height: 44px; padding: 0 16px; font-weight: 600; font-size: .92rem; }
+.gd .gd-pill { flex: none; background: var(--navy); color: var(--on-navy); border-radius: 99px; min-height: 44px; padding: 0 16px; font-weight: 600; font-size: .92rem; }
 .gd-ghost { position: absolute; border-radius: 17px; pointer-events: none; z-index: 2; box-shadow: var(--shadow); }

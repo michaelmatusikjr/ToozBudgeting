@@ -21,7 +21,7 @@ export function arrive(stage, scene, how, from) {
     ghost.setAttribute("aria-hidden", "true");
     stage.append(ghost);
     const done = () => ghost.remove();
-    ghost.animate([px(from, getComputedStyle(stage).getPropertyValue("--gd-gold")), px(lead.getBoundingClientRect(), getComputedStyle(lead).backgroundColor)], { duration: 420, easing: "cubic-bezier(.35,.1,.1,1)", fill: "both" }).finished.then(done, done);
+    ghost.animate([px(from, getComputedStyle(stage).getPropertyValue("--gd-choice")), px(lead.getBoundingClientRect(), getComputedStyle(lead).backgroundColor)], { duration: 420, easing: "cubic-bezier(.35,.1,.1,1)", fill: "both" }).finished.then(done, done);
     setTimeout(done, 800);
     go(lead, [{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 500, easing: "linear" });
     deal(scene, 230);

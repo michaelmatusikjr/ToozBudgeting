@@ -8,3 +8,5 @@ Mickey asked (Dec 23) for a test "guided budget": the card idea from the church 
 
 ## Removing it
 Delete `js/guided/`, `css/guided.css`, `tests/guided.test.mjs` and this file; drop their lines in `sw.js` and `index.html`; in `js/app.js` remove the `guided` lines (import, `applyHash`, the early branch in `paintInner`, the bar item, `initGuided` in `boot`); remove the "Guide tab (test)" line and import in `js/views/settings/page.js`. `opts.payee`/`opts.categoryId` in `openTx` and the `runAlertAction` export can stay or go.
+
+- 1.77.2 (Dec 23): colors come from the selected theme (Mickey), not the church site's gold.

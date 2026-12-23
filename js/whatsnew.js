@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.77.2",
+    slides: [{ title: "Guide tab colors", body: "The Guide tab now uses your selected theme colors." }],
+  },
+  {
     version: "1.77.1",
     slides: [{ title: "Undo brings waiting payments back", body: "If you undo a match you made under Waiting for match, the payment now reappears in that list right away." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.74.1",
     slides: [{ title: "A quieter month header", body: "The count of goals still short is gone from under the month. Money assigned in future months stays." }],
-  },
-  {
-    version: "1.74.0",
-    slides: [{ title: "One screen for funding goals", body: "Auto-Assign and the goal rings now open the same screen. It picks where the money comes from, and you can change it. The Fund link under the month is gone." }],
   },
 ];
 
