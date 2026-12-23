@@ -1,5 +1,7 @@
 // Guide settings: six topic cards over the same settings; bigger jobs open their regular sheet or Settings section.
-import { h } from "../ui.js";
+import { h, toast } from "../ui.js";
+import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js";
+import { openPushPrefs } from "../views/settings/pushprefs.js";
 import { APP_VERSION } from "../util.js";
 import { deviceGet } from "../store.js";
 import { requestPermission, scheduleLocal } from "../notify.js";
@@ -15,11 +17,11 @@ import { openCustomTheme } from "../views/settings/appearance.js";
 import { download, factoryReset, importFile, newBudget } from "../views/settings/data.js";
 import { runResult } from "../search/screen.js";
 
-// Device settings are stored asynchronously; a card paints what was last read and repaints if it changed.
+// Device settings and the alert sign-up are read asynchronously; a card paints what was last read and repaints if it changed.
 let known = null;
 function read(ctx) {
-  Promise.all([deviceGet("theme"), deviceGet("customTheme"), lookSettings()]).then(([theme, custom, looks]) => {
-    const next = { theme: resolveTheme(theme || "standard"), custom, looks };
+  Promise.all([deviceGet("theme"), deviceGet("customTheme"), lookSettings(), bankPushStatus().catch(() => null)]).then(([theme, custom, looks, push]) => {
+    const next = { theme: resolveTheme(theme || "standard"), custom, looks, push };
     if (JSON.stringify(next) === JSON.stringify(known)) return;
     known = next;
     if (ctx.nav === "guided") ctx.render();
@@ -62,12 +64,28 @@ export const SETTING_CARDS = {
     ]);
   },
 
-  setalerts: (ctx) => card("Alerts", "Alerts", [
-    { label: "This phone", small: alerts(), run: async () => {
-      if (perm() === "default") { await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render(); } else full(ctx, "device", "This phone");
-    } },
-    ctx.account?.token && { label: "Bank alerts", small: "Pause, choose, test", run: () => full(ctx, "banks", "Bank alerts") },
-  ], isIOS() && !isStandalone() ? { say: "On iPhone, add ToozBudget to the Home Screen first." } : {}),
+  // The alert switches themselves are on this card; Settings has no one section that holds them all.
+  setalerts(ctx) {
+    const st = read(ctx)?.push;
+    const on = st?.kind === "on" || st?.kind === "error";
+    const note = st && !["on", "off"].includes(st.kind) ? st.text : null;
+    return card("Alerts", "Alerts", [
+      (on || st?.kind === "off") && { label: "New bank transactions", small: on ? "On" : "Off", run: async () => {
+        const r = on ? await disableBankPush() : await enableBankPush();
+        if (!r.ok) toast(r.message || "Couldn’t change notifications");
+        ctx.render();
+      } },
+      st?.kind === "on" && { label: "Pause or choose budgets", run: () => openPushPrefs(ctx) },
+      st?.kind === "on" && { label: "Send a test", run: async () => {
+        const r = await testBankPush();
+        toast(r.ok ? "Sent. It should arrive in a few seconds." : (r.message || "No devices got it. Turn alerts off and on again."));
+      } },
+      st?.kind === "signed-out" && { label: "Sign in", small: "For bank alerts", run: () => full(ctx, "account", "") },
+      perm() === "default" && { label: "Allow on this phone", small: "Reminders", run: async () => {
+        await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render();
+      } },
+    ], { say: note || `Notifications on this phone: ${alerts()}.` });
+  },
 
   setpeople(ctx) {
     const inside = !!ctx.account?.token;

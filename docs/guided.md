@@ -21,3 +21,4 @@ Delete `js/guided/`, `css/guided.css`, `tests/guided.test.mjs` and this file; dr
 - 2.2.3 (Dec 23, Mickey): pull-to-sync waits until the Guide card is scrolled to its top (`scrolledDown` in `js/pullsync.js`); the 7-day list has sticky date headers (`.gd-day`).
 - 2.2.4 (Dec 23, Mickey): bottom pills are Full app and Settings only. Add, Fix and Transactions are reached from the menu card (I bought something, Needs you, What happened?) and search.
 - 2.4.0 (Dec 23): Guide settings in `js/guided/settings.js` (Mickey picked six topics, About at the bottom of the main card). Search results for settings open these cards. `full()` opens a regular Settings section for bigger jobs. Removal also means the `openCustomTheme` export.
+- 2.4.1 (Dec 23, Mickey): the Alerts card holds the bank alert switches; before, it opened the Device tab, which shows nothing about alerts once they are allowed.

@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.4.1",
+    slides: [{ title: "Guide: alerts", body: "The alert switches are now right on the Guide’s Alerts card." }],
+  },
+  {
     version: "2.4.0",
     slides: [{ title: "Guide: settings", body: "Settings on the Guide tab is now six topic cards, with About at the bottom." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.0.2",
     slides: [{ title: "Now called ToozBudget", body: "The app has a shorter name. The name under the Home Screen icon changes only if you remove the app and add it again." }],
-  },
-  {
-    version: "2.0.1",
-    slides: [{ title: "One name everywhere", body: "The short name Tooz was replaced with the full app name." }],
   },
 ];
 
