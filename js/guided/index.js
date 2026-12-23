@@ -124,6 +124,9 @@ export function renderGuided(root, ctx) {
           h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
       links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: l.button ? "gd-all" : "", text: l.label, onclick: act(l) }))) : null]).filter(Boolean));
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
+    const inner = !!view.body?.length && !picks.length;
+    if (inner) scene.classList.add("inner");
+    const scroller = inner ? scene.querySelector(".gd-lead") : scene;
     clear(stage);
     stage.append(scene);
 
@@ -138,8 +141,8 @@ export function renderGuided(root, ctx) {
     foot.replaceChildren(pill("Full app", () => ctx.go("budget")), pill("Settings", () => { stack = [{ id: "home" }, { id: "settings" }]; show("rise"); }));
 
     if (how) requestAnimationFrame(() => arrive(stage, scene, how, from));
-    else scene.scrollTop = shownScroll;
-    scene.addEventListener("scroll", () => { shownScroll = scene.scrollTop; }, { passive: true });
+    else scroller.scrollTop = shownScroll;
+    scroller.addEventListener("scroll", () => { shownScroll = scroller.scrollTop; }, { passive: true });
     shownKey = key;
   }
 

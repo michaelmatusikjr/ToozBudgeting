@@ -68,7 +68,7 @@ function ownsDrag(el) {
 
 // The Guide scrolls inside its own box.
 function scrolledDown(el) {
-  if (document.querySelector(".gd-scene")?.scrollTop > 0) return true;
+  if ([...document.querySelectorAll(".gd-scene, .gd-scene.inner > .gd-lead")].some((n) => n.scrollTop > 0)) return true;
   for (; el && el !== document.body; el = el.parentElement) if (el.scrollTop > 0) return true;
   return false;
 }
