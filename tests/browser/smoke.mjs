@@ -700,20 +700,16 @@ await tp.close();
     await gp.screenshot({ path: join(shots, "25b-store.png") });
     await gd.locator(".gd-pick").first().click();
     await gd.getByRole("button", { name: "Save", exact: true }).waitFor({ timeout: 3000 });
+    await gp.setViewportSize({ width: 390, height: 750 });
     for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
       await gp.evaluate(async (look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
       await gp.waitForTimeout(900);
       await gp.screenshot({ path: join(shots, `25c-check-${id}.png`) });
-      const low = await gp.evaluate(() => {
-        const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-        return [...document.querySelectorAll('.gd .tx-sign-half.on, .gd-cats [aria-pressed="true"]')].map((el) => {
-          const s = getComputedStyle(el), [a, b] = [lum(s.color), lum(s.backgroundColor)].sort((x, y) => y - x);
-          return { text: el.textContent, ratio: Math.round((a + 0.05) / (b + 0.05) * 10) / 10 };
-        }).filter((x) => x.ratio < 4.5);
-      });
-      if (low.length) errors.push(`25 ${id}: hard to read ${JSON.stringify(low)}`);
+      const over = await gp.evaluate(() => { const el = document.querySelector(".gd-scene.tight > .gd-lead"); return el.scrollHeight - el.clientHeight; });
+      if (over > 1) errors.push(`25 ${id}: the check card scrolls by ${over}px`);
     }
     await gd.getByRole("button", { name: "Save", exact: true }).click();
+    await gp.setViewportSize({ width: 390, height: 844 });
     await gd.getByText("What do you need?").waitFor({ timeout: 3000 });
     // The saved purchase opens from its Guide card into the same questions, filled in.
     await gd.getByRole("button", { name: /^What happened/ }).click();

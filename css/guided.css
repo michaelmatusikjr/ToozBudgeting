@@ -70,9 +70,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) { .gd *, .gd::before, .gd::after, .gd *::before, .gd *::after { animation: none !important; transition: none !important; } }
 .gd-cats { display: flex; flex-wrap: wrap; gap: 8px; }
 .gd .gd-cats button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: none; color: var(--ink); border: 1.5px solid var(--accent); font-weight: 600; overflow-wrap: anywhere; }
-.gd .gd-cats button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
 .gd-lead :is(.ssel, .input) { margin-top: 8px; width: 100%; }
-.gd-lead .tx-sign-seg { margin-top: 10px; align-self: flex-start; display: inline-flex; }
 /* Stores near you: small pin buttons, so they never read as menu tiles. Each look shapes them. */
 .gd-stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; margin: 16px 8px 14px; }
 .gd-stores p { width: 100%; margin: 0; text-align: center; font-size: .85rem; font-weight: 600; color: var(--muted); }
@@ -81,3 +79,18 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-store i { position: relative; display: block; width: 62px; height: 62px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent), var(--shadow); }
 .gd-store i::after { content: ""; position: absolute; inset: 18px; background: var(--ink); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .gd .gd-store:active i { transform: scale(.95); }
+/* Check cards fit a phone without scrolling. */
+.gd-scene.tight.inner > .gd-lead { padding-bottom: 8px; }
+.gd-scene.tight > .gd-lead::before { height: 12px; }
+.tight .gd-kicker { margin: 0; }
+.tight .gd-lead h1 { margin-bottom: 6px; }
+.gd .gd-retitle { background: none; color: inherit; padding: 0; min-height: 44px; font: inherit; text-align: inherit; overflow-wrap: anywhere; }
+.tight .gd-lead .gd-row { min-height: 46px; padding: 6px 0; }
+.tight .gd-row > .gd-amt { white-space: normal; text-align: right; min-width: 0; }
+.tight .gd-sub { margin-top: 8px; }
+.tight .gd-fact { padding: 6px 0; }
+.tight .gd-edit { margin: 8px 0 0; }
+.gd-mores { display: flex; justify-content: center; gap: 24px; }
+.gd-date { position: relative; }
+.gd-date input { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.gd-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }

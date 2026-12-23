@@ -112,6 +112,7 @@ export function renderGuided(root, ctx) {
     show("open");
   };
   ctx.guideTo = open;
+  ctx.guideFocus = (sel) => stage.ownerDocument.querySelector(sel)?.focus();
   /** Drops the whole draft; nothing is saved before Save. */
   ctx.guideCancel = () => { const { d } = stack.at(-1); if (d) ctx.guideCut(stack.findIndex((s) => s.d === d)); };
   ctx.guideDepth = () => stack.length;
@@ -131,7 +132,7 @@ export function renderGuided(root, ctx) {
     const scene = h("div", { class: "gd-scene" }, ...(view.deck ? [view.deck()] : [
       h("section", { class: `gd-lead${view.body?.length ? " listy" : ""}` },
         view.kicker ? h("p", { class: "gd-kicker", text: view.kicker }) : null,
-        h("h1", { class: view.warn ? "warn" : "", text: view.title }),
+        h("h1", { class: view.warn ? "warn" : "" }, view.retitle ? h("button", { type: "button", class: "gd-retitle", text: `${view.title} ›`, onclick: view.retitle }) : view.title),
         view.say ? h("p", { class: "gd-say", text: view.say }) : null,
         ...(view.body || [])),
       view.stores?.length ? h("div", { class: "gd-stores", role: "group", "aria-label": "Stores near you" }, h("p", { text: "You're here" }), ...view.stores.map((p) =>
@@ -143,6 +144,7 @@ export function renderGuided(root, ctx) {
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     const inner = !!view.body?.length && !picks.length;
     if (inner) scene.classList.add("inner");
+    if (view.tight) scene.classList.add("tight");
     const scroller = inner ? scene.querySelector(".gd-lead") : scene;
     clear(stage);
     stage.append(scene);

@@ -1,5 +1,7 @@
 // Guide purchase entry, one question per card.
-import { h, btn, openPad, textInput, toast, searchableSel, isTouchUi } from "../ui.js";
+import { h, btn, openPad, textInput, toast, isTouchUi } from "../ui.js";
+import { openPicker } from "../ui/picker.js";
+import { friendlyDate } from "../friendly.js";
 import { fmt, todayKey, RTA } from "../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../payees.js";
 import { isLocked, deleteTransactions } from "../mutate.js";
@@ -8,7 +10,7 @@ import { whereAmI } from "../places.js";
 import { withUndo } from "../views/budget/move.js";
 import { openTx } from "../views/transactions.js";
 import { saveTx } from "../views/transactions/savetx.js";
-import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, missingText, payeeNames, signToggle, withAvailable } from "../views/transactions/fields.js";
+import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { payeeCategories, recentPayees } from "./data.js";
 
@@ -54,9 +56,13 @@ export function startPurchase(ctx, opts) {
 }
 
 const pad = (d, done, onDiscard) => openPad({ title: "Amount", onDiscard, value: d.form.amount, onCommit: (n) => { if (Math.abs(n) > 0) { d.form.amount = Math.abs(n); done(); } } });
-const row = (label, value, run) => h("button", { type: "button", class: "gd-row", onclick: run }, h("span", { text: label }), h("span", { class: "gd-amt", text: value }));
+/** The check card's amount: the keypad's +/− button says money in or out. */
+const signedPad = (d, done) => openPad({ title: "Amount", value: d.form.amount, sign: d.form.isRefund ? "+" : "−",
+  onToggleSign: () => { d.form.isRefund = !d.form.isRefund; done(); }, onCommit: (n) => { if (Math.abs(n) > 0) { d.form.amount = Math.abs(n); done(); } } });
+const inner = (label, value) => [h("span", { text: label }), h("span", { class: "gd-amt", text: `${value} ›` })];
+const row = (label, value, run) => h("button", { type: "button", class: "gd-row", onclick: run }, ...inner(label, value));
 
-function categoryPart(ctx, s, d) {
+function categoryRow(ctx, s, d) {
   const f = d.form;
   const budget = s.budget;
   const free = availableIn(budget, (f.date || todayKey()).slice(0, 7));
@@ -67,13 +73,9 @@ function categoryPart(ctx, s, d) {
     f.categoryId = v; f.categoryConfirmed = true; d.filled = "";
     ctx.render();
   };
-  const ids = [...new Set([f.categoryId, ...payeeCategories(budget, f.payee)])].filter((id) => s.cats.some((c) => c.id === id)).slice(0, 3);
-  return [
-    h("p", { class: "gd-sub", text: "Category" }),
-    ids.length ? h("div", { class: "gd-cats" }, ...ids.map((id) => h("button", { type: "button", "aria-pressed": String(id === f.categoryId), onclick: () => set(id) },
-      `${s.cats.find((c) => c.id === id).name} · ${fmt(s.avail(id))}`))) : null,
-    searchableSel({ noKeyboard: true, value: ids.includes(f.categoryId) || !f.categoryId ? undefined : f.categoryId, placeholder: ids.length ? "Another category" : "Choose a category", options, onChange: set }),
-  ];
+  const cat = s.cats.find((c) => c.id === f.categoryId);
+  const shown = cat ? `${cat.name} · ${fmt(s.avail(cat.id))}` : options().find((o) => o.value && o.value === f.categoryId)?.label || "Choose";
+  return row("Category", shown, () => openPicker({ title: "Category", options: options(), value: f.categoryId, noKeyboard: true, onPick: set }));
 }
 
 export const PURCHASE = {
@@ -140,10 +142,16 @@ export const PURCHASE = {
       if (!formCanSave(f, budget)) { toast(missingText(f, budget)); return; }
       saveTx(ctx, { budget, existing: d.existing, form: { ...f }, spot: d.spot, onSaved: () => queueMicrotask(leave) });
     };
-    const date = h("input", { class: "input", type: "date", value: f.date, "aria-label": "Date" });
+    const date = h("input", { type: "date", value: f.date, "aria-label": "Date" });
     date.addEventListener("change", () => { f.date = date.value || f.date; repaint(); });
     const note = h("input", { class: "input", type: "text", value: f.note, placeholder: "Add a note...", "aria-label": "Note" });
     note.addEventListener("input", () => { f.note = note.value; });
+    const accounts = accountSelectOptions(budget, f.accountId);
+    const setAccount = (v) => {
+      f.accountId = v;
+      if (!catOptionsForAccount(budget, v, [{ value: RTA }]).some((o) => o.value === f.categoryId)) f.categoryId = "";
+      repaint();
+    };
     const full = () => {
       // The draft would be stale after the full form saves, so this card closes first.
       if (editing) { leave(); openTx(ctx, d.existing); return; }
@@ -152,24 +160,24 @@ export const PURCHASE = {
     };
     return {
       tab: "Check",
+      tight: true,
       kicker: editing ? "Edit" : "Check and save",
       title: f.payee || "No payee",
+      retitle: () => ctx.guideTo({ id: "buypayee", d, again: true }),
       body: [
-        row("Amount", fmt(f.amount), () => pad(d, repaint)),
-        row("Store", f.payee || "None", () => ctx.guideTo({ id: "buypayee", d, again: true })),
-        signToggle(f.isRefund, (v) => { f.isRefund = v; repaint(); }),
-        ...categoryPart(ctx, s, d),
-        h("p", { class: "gd-sub", text: "Account and date" }),
-        searchableSel({ value: f.accountId, placeholder: "Pick an account", options: accountSelectOptions(budget, f.accountId),
-          onChange: (v) => { f.accountId = v; if (!catOptionsForAccount(budget, v, [{ value: RTA }]).some((o) => o.value === f.categoryId)) f.categoryId = ""; repaint(); } }),
-        date, note,
+        row("Amount", `${f.isRefund ? "+" : "−"}${fmt(f.amount)}`, () => signedPad(d, repaint)),
+        categoryRow(ctx, s, d),
+        row("From", accounts.find((o) => o.value && o.value === f.accountId)?.label || "Choose", () => openPicker({ title: "Account", options: accounts, value: f.accountId, onPick: setAccount })),
+        h("label", { class: "gd-row gd-date" }, ...inner("Date", f.date === todayKey() ? "Today" : friendlyDate(f.date)), date),
+        d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; repaint(); ctx.guideFocus(".gd-lead input[type=text]"); }),
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
-        h("button", { type: "button", class: "gd-more", text: "Split or transfer", onclick: full }),
-        editing ? h("button", { type: "button", class: "gd-more", text: "Delete", onclick: () => {
-          withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [d.existing.id]), { op: opDeleteTx(d.existing) }));
-          leave();
-        } }) : null,
-      ].filter(Boolean),
+        h("div", { class: "gd-mores" },
+          h("button", { type: "button", class: "gd-more", text: "Split or transfer", onclick: full }),
+          editing ? h("button", { type: "button", class: "gd-more", text: "Delete", onclick: () => {
+            withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [d.existing.id]), { op: opDeleteTx(d.existing) }));
+            leave();
+          } }) : null),
+      ],
     };
   },
 };

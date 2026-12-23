@@ -153,5 +153,3 @@ body[data-look="stack"] .dock-key.done { background: linear-gradient(120deg, #17
 [data-look="stack"] .gd-store i { width: 88px; border-radius: 14px; background: linear-gradient(120deg, #4763d9, #32359a); box-shadow: 0 8px 16px #0008; }
 [data-look="stack"] .gd-store:nth-of-type(even) i { background: linear-gradient(120deg, #178a67, #0b666e); }
 [data-look="stack"] .gd-store i::after { inset: 18px 31px; background: #fff; }
-/* The dark looks fill a picked button with a light color, so its label is dark. */
-.gd:is([data-look="bank"], [data-look="glass"], [data-look="instrument"], [data-look="stack"]) .gd-lead .tx-sign-half.on { color: #171205; }
