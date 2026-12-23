@@ -17,7 +17,7 @@ import { renderAccounts } from "./views/accounts.js";
 import { openPayeesSheet } from "./views/payees.js";
 import { renderSettings } from "./views/settings.js";
 import { registerSW, setBusyCheck } from "./pwa.js";
-import { scheduleLocal, collectReminders, needsApproval } from "./notify.js";
+import { scheduleLocal, needsApproval } from "./notify.js";
 import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js";
 import { bankOnOpen, bankPulling } from "./banksync.js";
 import { normalizeBudget } from "./mutate.js";
@@ -25,12 +25,13 @@ import { startThemeClock } from "./theme.js";
 import { migrateTheme } from "./thememigrate.js";
 import { describeStateChange } from "./changeLabel.js";
 import { monthAccessible, globalFree, assignedAhead } from "./calc.js";
-import { checkCommit, spenderOwns } from "./spender.js";
+import { checkCommit, spenderOwns, myUserId } from "./spender.js";
+import { alertsFor, autoClose, askToMe, txKey } from "./asks.js";
 import { account, redeemSignInCode, onAccountChange, signOut, withCode, isViewOnlyBudget } from "./account.js";
 import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
-import { flushPendingTxApprove, flushPendingOverrun, flushPendingBankSync, alertCard, renderNotifPanel, renderShortcuts } from "./app/panels.js";
+import { flushPendingTxApprove, flushPendingOverrun, flushPendingBankSync, flushPendingAsk, alertCard, renderNotifPanel, renderShortcuts } from "./app/panels.js";
 import { trackHeight } from "./app/layout.js";
 import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindHideToggle } from "./hideamounts.js";
@@ -63,13 +64,18 @@ export const ctx = {
   },
   readOnly() { return isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
   /** Read-only for this transaction: View only, or a Spender looking at one they didn't add. */
-  txReadOnly(tx) { return ctx.readOnly() && !spenderOwns(ctx.account, ctx.state?.activeBudgetId, tx); },
+  txReadOnly(tx) { return ctx.readOnly() && !spenderOwns(ctx.account, ctx.state?.activeBudgetId, tx) && !askToMe(ctx.budget(), txKey(tx?.id), myUserId(ctx.account)); },
   clearHistory() { undoStack.length = 0; redoStack.length = 0; },
   async commit(next, { undo = true, op } = {}) {
     if (!next) return;
     const checked = checkCommit(ctx.account, ctx.state, next);
     if (checked.refused) { toast(checked.refused); ctx.render(); return; }
     next = checked.next;
+    // Doing what someone asked for answers it (bank imports resolve things by themselves).
+    if (op?.action !== "bank-import" && ctx.state?.budgets && next.budgets !== ctx.state.budgets) {
+      const me = myUserId(ctx.account);
+      next = { ...next, budgets: next.budgets.map((b) => autoClose(ctx.state.budgets.find((p) => p.id === b.id), b, me)) };
+    }
     const was = ctx.budget();
     if (undo && ctx.state?.setupComplete) {
       op = { action: "edit", label: "", ...op, id: op?.id || uid() }; // the id lets Undo remove this activity entry
@@ -214,6 +220,7 @@ function applyHash() {
   if (nav === "guided") ctx.nav = "guided";
   if (nav === "tx") ctx.nav = "transactions";
   if (nav === "tx" && a && b === "approve") ctx.ui.pendingTxApprove = a;
+  if (nav === "ask" && a && b) { ctx.nav = "budget"; ctx.ui.pendingAsk = { budgetId: decodeURIComponent(a), key: decodeURIComponent(b) }; }
   if (nav === "banksync") { ctx.nav = "budget"; ctx.ui.pendingBankSync = a ? decodeURIComponent(a) : ""; }
   if (nav === "overrun" && a) { ctx.nav = "budget"; ctx.ui.pendingOverrun = a; }
   if (nav === "budget" && /^\d{4}-\d{2}$/.test(a)) ctx.month = a;
@@ -336,7 +343,7 @@ async function paintInner() {
   const side = h("nav", { class: "side", "aria-label": "Primary" });
   const main = h("div", { class: "main" });
   const budget = ctx.budget();
-  const notes = collectReminders(budget, ctx.month);
+  const notes = alertsFor(budget, ctx.month, myUserId(ctx.account));
   const free = globalFree(budget, ctx.month);
   const ahead = assignedAhead(budget, ctx.month);
   const rtaColor = free < -0.005 ? "var(--rta-neg)" : Math.abs(free) < 0.005 ? "var(--on-navy-soft)" : "var(--good-on-navy)";
@@ -429,6 +436,7 @@ async function paintInner() {
   flushPendingTxApprove();
   flushPendingOverrun();
   flushPendingBankSync();
+  flushPendingAsk();
 }
 
 let gPending = false;
@@ -566,6 +574,7 @@ async function boot() {
   });
   // A new-transaction notification arrived while the app is open: fetch it now.
   navigator.serviceWorker?.addEventListener?.("message", (e) => {
+    if (e.data?.type === "ask" && ctx.account?.token) syncNow(ctx).catch(() => {});
     if (e.data?.type === "bank-tx" && document.visibilityState === "visible" && ctx.budget() && ctx.state?.activeUserId) bankOnOpen(ctx, { force: true });
   });
   void syncNow;

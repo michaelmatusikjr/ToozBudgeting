@@ -1,6 +1,8 @@
 // Transactions: the add/edit transaction sheet.
 import { withUndo } from "../budget/move.js";
 import { h, art, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText, isTouchUi } from "../../ui.js";
+import { askLine } from "../asks.js";
+import { txKey } from "../../asks.js";
 import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
@@ -300,6 +302,8 @@ export function openTx(ctx, existing, opts = {}) {
         } else {
           box.append(h("div", { class: "tx-approval-title", text: "❓ This transaction needs a category" }));
         }
+        const ask = askLine(ctx, txKey(existing.id), { cls: "tx-approval-notnow", then: () => sheet.close() });
+        if (ask) box.append(ask);
         box.append(h("button", { type: "button", class: "tx-approval-notnow", text: "Not now", onclick: () => sheet.close() }));
         return box;
       };

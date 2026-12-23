@@ -150,6 +150,7 @@ export function explode(state, prevMap = memoryRecords) {
       const id = `notes:${b.id}:${mk}`;
       put(rec("note", id, b.id, { month: mk, notes }, prevMap.get(id)));
     }
+    for (const a of b.asks || []) put(rec("ask", "ask:" + a.id, b.id, a, prevMap.get("ask:" + a.id)));
     for (const r of b.reminders || []) put(rec("reminder", "rem:" + r.id, b.id, r, prevMap.get("rem:" + r.id)));
   }
   return out;
@@ -171,6 +172,7 @@ export function assemble(records) {
       transactions: kids.filter((x) => x.kind === "transaction").map((x) => x.body),
       payees: kids.filter((x) => x.kind === "payee").map((x) => x.body),
       reminders: kids.filter((x) => x.kind === "reminder").map((x) => x.body),
+      asks: kids.filter((x) => x.kind === "ask").map((x) => x.body),
       monthlyBudgets: {}, inflows: {}, categoryNotes: {},
     };
     for (const x of kids.filter((k) => k.kind === "assignment")) b.monthlyBudgets[x.body.month] = { ...(x.body.amounts || {}) };

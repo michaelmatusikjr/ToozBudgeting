@@ -20,6 +20,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/insights.md`: the Insights tab (days of buffer, age of money, trend charts) (1.47.0).
 - `docs/category-icons.md`: drawings chosen for categories and the icon library (1.75.0).
 - `docs/search.md`: universal search: two-finger swipe, + menu pill, what it finds and where a tap goes (1.49.0).
+- `docs/asks.md`: handing a fix-now item to a household member (Ask someone), permissions and notifications (1.79.0).
 - `docs/guided.md`: the Guide tab test (cards, store welcome) and how to remove it (1.77.0).
 - `worker-bank/README.md`: Worker setup, API, migrations.
 

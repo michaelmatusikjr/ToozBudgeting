@@ -379,3 +379,10 @@
 .fg-pay .line { display: flex; justify-content: space-between; gap: 12px; }
 .fg-change { width: 100%; padding: 12px 0; background: none; border: 0; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .fg-group { margin: 0; padding: 10px 12px 2px; font-size: 12px; opacity: 0.65; }
+/* Hand-offs (js/views/asks.js). */
+.ask-title { font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+.ask-note { color: var(--muted); margin: 0 0 12px; overflow-wrap: anywhere; }
+.ask-people, .ask-line { display: flex; gap: 8px; }
+.ask-people { flex-direction: column; }
+.ask-line { align-items: center; justify-content: space-between; min-height: 44px; color: var(--muted); }
+.ask-link { background: none; border: 0; min-height: 44px; padding: 0 4px; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; cursor: pointer; }

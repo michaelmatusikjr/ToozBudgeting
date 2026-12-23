@@ -46,3 +46,4 @@
 .gd-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 1.25rem; font-weight: 600; padding-bottom: 12vh; }
 .gd-done.under { visibility: hidden; }
 .gd-ghost { position: absolute; border-radius: 17px; pointer-events: none; z-index: 2; box-shadow: var(--shadow); }
+.gd-asks { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); font-weight: 600; overflow-wrap: anywhere; }

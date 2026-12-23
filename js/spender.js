@@ -1,4 +1,5 @@
 // Spender limits on local changes, so a change the server would refuse never shows here.
+import { askToMe, txKey, onlyCategoryChanged } from "./asks.js";
 
 const roleOf = (account, budgetId) => {
   if (!account?.token) return null;
@@ -15,7 +16,7 @@ export function spenderOwns(account, budgetId, tx) {
   return !!me && tx.addedBy === me;
 }
 
-const SPENDER_KEYS = new Set(["transactions", "payees", "pendingDuplicates", "t"]);
+const SPENDER_KEYS = new Set(["transactions", "payees", "pendingDuplicates", "asks", "t"]);
 
 function stampNew(prevTxs, nextTxs, me) {
   const had = new Set((prevTxs || []).map((t) => t.id));
@@ -45,7 +46,7 @@ function spenderProblem(prev, next, me) {
   for (const [id, t] of before) {
     const n = after.get(id);
     if (n === t) continue;
-    if (t.addedBy !== me) return "other";
+    if (t.addedBy !== me && !(askToMe(prev, txKey(id), me) && onlyCategoryChanged(t, n))) return "other";
   }
   return "";
 }

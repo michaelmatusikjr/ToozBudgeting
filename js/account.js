@@ -170,6 +170,7 @@ export async function signOut() {
 }
 
 export const listMembers = () => api("GET", "/household/members");
+export const listAskable = (budgetId) => api("GET", `/budgets/${encodeURIComponent(budgetId)}/askable`);
 export const listHouseholdLog = () => api("GET", "/household/log");
 export const invite = (email, householdRole, budgetRoles = {}) => api("POST", "/household/invites", invitePayload(email, householdRole, budgetRoles));
 export const revokeInvite = (id) => api("DELETE", `/household/invites/${encodeURIComponent(id)}`);

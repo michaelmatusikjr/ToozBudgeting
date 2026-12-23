@@ -31,6 +31,7 @@ export function normalizeBudget(b) {
       suggestedCategoryId: p.suggestedCategoryId || "", canonicalName: p.canonicalName || p.name,
     })),
     mergeExcludeWords: b.mergeExcludeWords || ["TST*"],
+    asks: b.asks || [],
     pendingDuplicates: b.pendingDuplicates || [],
     rejectedMerges: b.rejectedMerges || [],
     moneyMoveLog: b.moneyMoveLog || [],

@@ -11,6 +11,10 @@ import { openBankSync, bankRowsOf } from "../views/banksyncdetail.js";
 import { listActivity } from "../account.js";
 import { bankOnOpen } from "../banksync.js";
 import { alertSummary, canWait } from "../notify.js";
+import { syncNow } from "../sync.js";
+import { liveTargets } from "../asks.js";
+import { askLine } from "../views/asks.js";
+import { openAnswer } from "./answer.js";
 
 export function flushPendingTxApprove() {
   const id = ctx.ui.pendingTxApprove;
@@ -62,7 +66,32 @@ export function flushPendingBankSync() {
   });
 }
 
+/** A tapped hand-off notice lands on #ask/<budget id>/<item key>. */
+export function flushPendingAsk() {
+  const to = ctx.ui.pendingAsk;
+  if (!to || !ctx.budget() || !ctx.state?.setupComplete) return;
+  ctx.ui.pendingAsk = null;
+  history.replaceState(null, "", `#budget/${ctx.month}`);
+  queueMicrotask(async () => {
+    try { await syncNow(ctx); } catch { /* offline: use what this device has */ }
+    if (ctx.state.budgets.some((b) => b.id === to.budgetId) && ctx.state.activeBudgetId !== to.budgetId) await ctx.commit({ ...ctx.state, activeBudgetId: to.budgetId }, { undo: false });
+    openAnswer(ctx, to.key);
+  });
+}
+
+/** "Ask someone" for each thing an alert covers (an overspend alert covers several categories). */
+function askLines(ctx, n, close) {
+  if (canWait(n) && !n.asked) return [];
+  const live = [...liveTargets(ctx.budget()).values()];
+  const mine = n.kind === "overspend" ? live.filter((t) => t.type === "over" && t.month === n.targetMonth) : live.filter((t) => t.key === n.id);
+  return mine.map((t) => askLine(ctx, t.key, { label: mine.length > 1 ? `Ask someone about ${t.cat.name}` : "Ask someone", before: close }));
+}
+
 export function runAlertAction(ctx, n) {
+  if (n.kind === "ask") {
+    openAnswer(ctx, n.askKey);
+    return;
+  }
   if (n.kind === "unconfirmed") {
     openFixTransactions(ctx);
     return;
@@ -117,7 +146,7 @@ export function runAlertAction(ctx, n) {
   }
 }
 
-const ALERT_GROUP = { merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", reconcile: "Accounts" };
+const ALERT_GROUP = { ask: "Asked of you", merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", reconcile: "Accounts" };
 const LATER = "When you have time";
 const groupOf = (n) => (canWait(n) ? LATER : ALERT_GROUP[n.kind] || "Other");
 /** Alerts in the panel are grouped by what they are about, in the order the first of each appears. */
@@ -206,6 +235,7 @@ export function renderNotifPanel(ctx, notes) {
             onClick: () => { close(); runAlertAction(ctx, n); },
           }));
         }
+        detail.append(...askLines(ctx, n, close).filter(Boolean));
         row.append(detail);
       }
       host.append(row);

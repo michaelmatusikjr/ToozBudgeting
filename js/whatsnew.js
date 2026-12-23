@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.79.0",
+    slides: [{ title: "Ask someone", body: "Hand a fix-now item to someone in your household: a category, overspending, a payment and more. They get a notification, and it waits in their alerts until it is done." }],
+  },
+  {
     version: "1.78.0",
     slides: [{ title: "Guide tab: one at a time", body: "Needs you now deals one card at a time. Fix it or swipe it away for later. Tapped notifications open there, and Plan my money can fund later months." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.75.0",
     slides: [{ title: "Drawings for categories", body: "Open a category, go to Settings and tap Choose a drawing. Search words like car or gift. Your emoji comes back if you remove the drawing." }],
-  },
-  {
-    version: "1.74.4",
-    slides: [{ title: "Clearer reorder history", body: "Activity now says what you moved and where, such as Moved Gifts above Tolls, instead of listing every category that shifted." }],
   },
 ];
 

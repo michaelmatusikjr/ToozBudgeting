@@ -10,6 +10,7 @@ import { payeesNear } from "./data.js";
 import { arrive } from "./motion.js";
 import { pushTarget } from "./push.js";
 import { bankOnOpen } from "../banksync.js";
+import { syncNow } from "../sync.js";
 
 const KEY = "guidedTab";
 const FRESH_MS = 2 * 60 * 1000; // a spot older than this may be a different store
@@ -32,14 +33,15 @@ export function guidedFromPush(ctx, parts) {
   const to = ctx.ui.guided && ctx.state?.setupComplete ? pushTarget(ctx.state, parts) : null;
   if (!to) return false;
   if (to.budgetId && to.budgetId !== ctx.state.activeBudgetId) ctx.commit({ ...ctx.state, activeBudgetId: to.budgetId }, { undo: false });
-  const step = { id: "review", focus: to.focus, loading: !!to.fetch };
+  const step = { id: "review", focus: to.focus, loading: !!(to.fetch || to.sync) };
   budgetId = ctx.budget()?.id || "";
   stack = [{ id: "home" }, step];
   ctx.ui.guidedPainted = false;
   ctx.nav = "guided";
   history.replaceState(null, "", "#guided");
-  if (to.fetch) {
-    Promise.resolve(bankOnOpen(ctx, { force: true })).catch(() => {}).finally(() => { step.loading = false; if (ctx.nav === "guided") ctx.render(); });
+  if (to.fetch || to.sync) {
+    step.wait = to.sync ? "Getting the question…" : "";
+    Promise.resolve(to.sync ? syncNow(ctx) : bankOnOpen(ctx, { force: true })).catch(() => {}).finally(() => { step.loading = false; if (ctx.nav === "guided") ctx.render(); });
   }
   return true;
 }

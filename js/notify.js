@@ -76,7 +76,7 @@ export function needsApproval(tx) {
 }
 
 /** Alerts that can wait: a grey dot on the +. Every other kind is "fix now" and is counted in red. */
-export const canWait = (n) => n.kind === "reconcile" || n.kind === "merge" || n.kind === "overrun";
+export const canWait = (n) => !!n.asked || n.kind === "reconcile" || n.kind === "merge" || n.kind === "overrun";
 
 /** What the + button and the sidebar show. Transactions needing a category are left out: the Transactions tab counts them. */
 export function alertSummary(notes) {

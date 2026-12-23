@@ -7,6 +7,10 @@ export function pushTarget(state, parts) {
     const id = a ? decodeURIComponent(a) : "";
     return { budgetId: has(id) ? id : undefined, fetch: true };
   }
+  if (nav === "ask" && a && parts[2]) {
+    const id = decodeURIComponent(a);
+    return { budgetId: has(id) ? id : undefined, focus: decodeURIComponent(parts[2]), sync: true };
+  }
   if (nav === "overrun" && a) return { focus: `overrun:${a}:` };
   if (nav === "accounts" && a) return { focus: `recon:${a}` };
   if (nav === "budget") return { focus: a ? `over:${a}:` : "" };

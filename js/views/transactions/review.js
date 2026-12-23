@@ -10,6 +10,8 @@ import { needsAttention } from "./filters.js";
 import { FIXED_CATEGORY, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "./fields.js";
 import { categoryUsage, orderCategoryOptions, seemsCardPayment } from "./catorder.js";
 import { applyDraft, pruneDraft, isSuggestedCategory } from "./reviewdraft.js";
+import { askLine } from "../asks.js";
+import { txKey } from "../../asks.js";
 
 const fixDateLabel = (date) => (date ? friendlyDate(date) : "");
 
@@ -151,6 +153,8 @@ export function openFixTransactions(ctx) {
             }
             row.append(wrap);
           }
+          const ask = askLine(ctx, txKey(tx.id), { cls: "ask-link", then: paint });
+          if (ask) row.append(ask);
           host.append(row);
         }
         const n = Object.keys(draft).length;

@@ -6,7 +6,10 @@ import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { isLocked, setTxCategory } from "../mutate.js";
 import { opApprove, opCategorize } from "../op.js";
-import { needsApproval, collectReminders } from "../notify.js";
+import { needsApproval, collectReminders, canWait } from "../notify.js";
+import { askToMe, askByMe } from "../asks.js";
+import { myUserId } from "../spender.js";
+import { askLine, sendBack } from "../views/asks.js";
 import { openTx, openDupes } from "../views/transactions.js";
 import { openCover, withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
@@ -20,7 +23,7 @@ import { orderItems } from "./data.js";
 
 const SWIPE = 90; // px sideways that sends a card away
 
-export function reviewItems(budget, focus) {
+export function reviewItems(budget, focus, me) {
   const txs = (budget.transactions || []).filter(needsApproval)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
     .map((tx) => ({ key: `tx:${tx.id}`, tx }));
@@ -29,7 +32,10 @@ export function reviewItems(budget, focus) {
     .filter((o) => o.short > 0.005));
   const alerts = collectReminders(budget, monthKey()).filter((n) => n.kind !== "unconfirmed" && n.kind !== "overspend")
     .map((n) => ({ key: n.id, alert: n }));
-  return orderItems([...txs, ...over, ...alerts], focus);
+  // What someone asked of me comes first; what I asked of someone else is theirs to do for now.
+  const all = [...txs, ...over, ...alerts].filter((i) => !askByMe(budget, i.key, me));
+  const asked = (i) => (askToMe(budget, i.key, me) ? 0 : 1);
+  return orderItems(all.sort((a, b) => asked(a) - asked(b)), focus);
 }
 
 function alertRun(ctx, n) {
@@ -85,6 +91,17 @@ function txCard(ctx, { tx }) {
   return [...kids, open];
 }
 
+/** A card with its hand-off lines: who asked and why on top, "Ask someone" or "send it back" underneath. */
+function cardParts(ctx, item, repaint) {
+  const ask = askToMe(ctx.budget(), item.key, myUserId(ctx.account));
+  if (!ask) return [...cardBody(ctx, item), item.alert && canWait(item.alert) ? null : askLine(ctx, item.key, { cls: "gd-more", then: repaint })];
+  return [
+    h("p", { class: "gd-asks", text: ask.note ? `${ask.fromName} asks: “${ask.note}”` : `${ask.fromName} asks you to take care of this` }),
+    ...cardBody(ctx, item),
+    h("button", { type: "button", class: "gd-more", text: "I don’t know, send it back", onclick: () => { sendBack(ctx, ask); repaint(); } }),
+  ];
+}
+
 function cardBody(ctx, item) {
   if (item.tx) return txCard(ctx, item);
   if (item.cat) {
@@ -132,13 +149,13 @@ export function reviewDeck(ctx, step, home) {
   const skipped = (step.skipped ||= new Set());
   const deck = h("div", { class: "gd-deck" });
   const paint = () => {
-    const items = step.loading ? [] : reviewItems(ctx.budget(), step.focus).filter((i) => !skipped.has(i.key));
+    const items = step.loading ? [] : reviewItems(ctx.budget(), step.focus, myUserId(ctx.account)).filter((i) => !skipped.has(i.key));
     const done = h("div", { class: `gd-done${items.length > 1 ? " under" : ""}` }, ...(step.loading
-      ? [h("p", { text: "Checking the bank…" })]
+      ? [h("p", { text: step.wait || "Checking the bank…" })]
       : [h("p", { text: "You've reviewed all alerts." }), btn("Back to start", { onClick: home })]));
     if (!items.length) { deck.replaceChildren(done); return; }
     const item = items[0];
-    const card = h("article", { class: "gd-card" }, ...cardBody(ctx, item));
+    const card = h("article", { class: "gd-card" }, ...cardParts(ctx, item, paint).filter(Boolean));
     const away = (dir) => {
       skipped.add(item.key);
       card.style.transition = "transform .25s ease-in, opacity .25s";

@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v1885";
+const CACHE = "tooz-shell-v1890";
 const SHELL = [
   "./",
   "./index.html",
@@ -74,6 +74,9 @@ const SHELL = [
   "./js/views/accounts/page.js",
   "./js/pickbudget.js",
   "./js/push.js",
+  "./js/asks.js",
+  "./js/app/answer.js",
+  "./js/views/asks.js",
   "./js/pullsync.js",
   "./js/search/find.js",
   "./js/search/gesture.js",
@@ -371,6 +374,18 @@ self.addEventListener("push", (event) => {
     try { data = event.data ? event.data.json() : {}; }
     catch { try { data = { body: event.data?.text() || "" }; } catch { data = {}; } }
     if (data.type === "bank-sync" || data.type === "bank-tx") { await showBankSync(data); return; }
+    if (data.type === "ask") {
+      // An open app pulls the question right away.
+      for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage({ type: "ask" });
+      await self.registration.showNotification(String(data.title || "ToozBudgeting").slice(0, 120), {
+        body: String(data.body || "").slice(0, 240),
+        tag: String(data.tag || "ask").slice(0, 128),
+        data: { url: safeUrl(data.url) },
+        icon: "./icons/icon-192.png",
+        badge: "./icons/icon-192.png",
+      });
+      return;
+    }
     let title = "ToozBudgeting";
     let body = "Open your budget.";
     if (data.enc && data.id) {

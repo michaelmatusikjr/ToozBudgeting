@@ -15,6 +15,7 @@ import { openMove } from "../views/budget/movesheet.js";
 import { openAuto, openFundGoal } from "../views/budget/fund.js";
 import { openAccountPage } from "../views/accounts/page.js";
 import { reviewDeck, reviewItems } from "./review.js";
+import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
 import { payeesNear, payeeCategories, recentPayees } from "./data.js";
 
@@ -37,7 +38,7 @@ const buy = (ctx, opts) => openTx(ctx, null, opts);
 
 /** What the review would deal out: how many are urgent, and how many there are in all. */
 function todo(ctx, s) {
-  const items = reviewItems(s.budget);
+  const items = reviewItems(s.budget, undefined, myUserId(ctx.account));
   return { now: items.filter((i) => !i.alert || !canWait(i.alert)).length, all: items.length };
 }
 
