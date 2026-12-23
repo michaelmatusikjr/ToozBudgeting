@@ -165,23 +165,6 @@ await step("22-budget-again", async () => {
 });
 
 // Fund goals sheet with a keep-at-least slider, when the sample month has a goal short (it depends on today's date).
-// The Guide's looks are stylesheets and motion only a browser can run.
-await step("24-guide-looks", async () => {
-  await page.evaluate(async () => { await (await import("./js/store.js")).deviceSet("guidedTab", true); location.hash = ""; });
-  await page.reload({ waitUntil: "networkidle" });
-  const gd = page.locator(".gd");
-  await gd.locator(".gd-pill", { hasText: "Settings" }).click({ timeout: 5000 });
-  await gd.getByRole("button", { name: /^Look/ }).click({ timeout: 3000 });
-  for (const [id, name] of [["bank", "Private bank"], ["glass", "Liquid glass"], ["instrument", "Instrument"], ["stack", "Card stack"], ["atelier", "Atelier"]]) {
-    await gd.locator(".gd-row", { hasText: name }).click({ timeout: 3000 });
-    await page.locator(`.gd[data-look="${id}"]`).waitFor({ timeout: 3000 });
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: join(shots, `24-look-${id}.png`) });
-  }
-  await page.evaluate(async () => { await (await import("./js/store.js")).deviceSet("guidedTab", false); location.hash = "#budget"; });
-  await page.reload({ waitUntil: "networkidle" });
-});
-
 await step("23-fund-goals", async () => {
   await page.waitForTimeout(500);
   if (!(await page.locator("button.bud-goal").count())) { console.log("23-fund-goals: no goal short this month, skipped"); return; }
@@ -613,6 +596,8 @@ await step("34-sign-out-from-settings", async () => {
   if (await page.getByText("Couldn’t open").count()) throw new Error("signing out from Settings showed the error screen");
 });
 
+
+
 // Phone with touch: the bottom bar's + button and its pop-out menu.
 const tp = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 tp.on("pageerror", (e) => errors.push(`page error (touch): ${e.message}`));
@@ -681,6 +666,32 @@ await tStep("53-touch-add-elsewhere", async () => {
   if (!(await tp.locator(".sheet").count())) throw new Error("+ away from Budget didn't open a new transaction");
 });
 await tp.close();
+
+// The Guide's looks are stylesheets and motion only a browser can run. Own browser context, so no other step's data is touched.
+{
+  const gp = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await gp.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
+  gp.on("pageerror", (e) => errors.push(`guide looks page error: ${e.message}`));
+  try {
+    await gp.goto(base, { waitUntil: "networkidle" });
+    await gp.getByRole("button", { name: "Try it on this device" }).click();
+    await gp.locator('input[type="file"]').first().setInputFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(sample)) });
+    await gp.waitForTimeout(1500);
+    await gp.evaluate(async () => { await (await import("./js/store.js")).deviceSet("guidedTab", true); location.hash = ""; });
+    await gp.reload({ waitUntil: "networkidle" });
+    const gd = gp.locator(".gd");
+    await gd.locator(".gd-pill", { hasText: "Settings" }).click({ timeout: 5000 });
+    await gd.getByRole("button", { name: /^Look/ }).click({ timeout: 3000 });
+    for (const [id, name] of [["bank", "Private bank"], ["glass", "Liquid glass"], ["instrument", "Instrument"], ["stack", "Card stack"], ["atelier", "Atelier"]]) {
+      await gd.locator(".gd-row", { hasText: name }).click({ timeout: 3000 });
+      await gp.locator(`.gd[data-look="${id}"]`).waitFor({ timeout: 3000 });
+      await gp.waitForTimeout(1500);
+      await gp.screenshot({ path: join(shots, `24-look-${id}.png`) });
+    }
+    console.log("24-guide-looks: all five opened");
+  } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n")[0]}`); }
+  await gp.context().close();
+}
 
 // First screen and join links, against a stand-in server. Nothing reaches the live one.
 const pw = await browser.newPage({ viewport: { width: 390, height: 844 } });
