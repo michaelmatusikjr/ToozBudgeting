@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.6.1",
+    slides: [{ title: "Guide: matching sheets", body: "Sheets, pickers and search opened over the Guide now match your chosen look." }],
+  },
+  {
     version: "2.6.0",
     slides: [{ title: "Guide: five looks", body: "Choose Atelier, Private bank, Liquid glass, Instrument or Card stack under Settings, then Look, on the Guide tab. Atelier is the new default." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.2.4",
     slides: [{ title: "Guide: fewer bottom buttons", body: "The bottom of the Guide tab now has just Full app and Settings." }],
-  },
-  {
-    version: "2.2.3",
-    slides: [{ title: "Guide scrolling", body: "Scrolling up on a Guide card no longer starts a sync before you reach the top. The last 7 days has date headers that stay in view." }],
   },
 ];
 
