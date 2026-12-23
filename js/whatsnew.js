@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.12.0",
+    version: "2.13.0",
     slides: [{ title: "Guide: Reconcile on the account", body: "An account card on the Guide now has a Reconcile button beside Edit." }],
+  },
+  {
+    version: "2.12.0",
+    slides: [{ title: "Add a store on the spot", body: "On the Guide, \u201cI\u2019m at a store\u201d now has A new store: type its name and this spot is saved for it. A payee with no transactions can be removed from its payee sheet." }],
   },
   {
     version: "2.11.1",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.6.2",
     slides: [{ title: "Steadier sync line", body: "The gold sync line now stays attached to the header while you pull, on every screen. The Guide no longer bounces when pulled." }],
-  },
-  {
-    version: "2.6.1",
-    slides: [{ title: "Guide: matching sheets", body: "Sheets, pickers and search opened over the Guide now match your chosen look." }],
   },
 ];
 

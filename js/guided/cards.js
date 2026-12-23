@@ -83,7 +83,7 @@ export const CARDS = {
 
   payee(ctx, s, p) {
     const mine = (s.budget.transactions || []).filter((t) => t.subtype !== "starting_balance" && displayName(s.budget, t.originalPayee || t.payee) === p.name);
-    if (!mine.length) return null;
+    if (!mine.length && !(s.budget.payees || []).some((r) => r.added && displayName(s.budget, r.name) === p.name)) return null;
     const month = mine.filter((t) => String(t.date).startsWith(todayKey().slice(0, 7)));
     const usual = payeeCategories(s.budget, p.name).map((id) => s.cats.find((c) => c.id === id)).filter(Boolean);
     return {
@@ -92,7 +92,7 @@ export const CARDS = {
       title: p.name,
       body: [big(`${fmt(Math.abs(sumSigned(s.budget, month)))} this month`),
         fact(["Times", String(mine.length)]),
-        fact(["Last", friendlyDate(newest(mine)[0].date)]),
+        mine.length ? fact(["Last", friendlyDate(newest(mine)[0].date)]) : null,
         ...usual.map((c) => row(ctx, { id: "cat", cat: c.id }, c.name, "Usual category", left(s.avail(c.id)))),
         edit("Edit", () => openPayeeSheet(ctx, p.name)),
         ...txRows(ctx, s.budget, mine, LAST, (b, t) => s.cats.find((c) => c.id === t.categoryId)?.name || who(b, t))],

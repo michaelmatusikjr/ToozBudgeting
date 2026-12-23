@@ -1,5 +1,6 @@
 // Guided tab screens: each returns the white card to read and the gold cards to choose from.
-import { h, toast } from "../ui.js";
+import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
+import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey } from "../util.js";
 import { byActivity } from "../accountorder.js";
 import { budgetSnapshot } from "../calc.js";
@@ -42,6 +43,44 @@ const buy = (ctx, opts) => openTx(ctx, null, opts);
 function todo(ctx, s) {
   const items = reviewItems(s.budget, undefined, myUserId(ctx.account));
   return { now: items.filter((i) => !i.alert || !canWait(i.alert)).length, all: items.length };
+}
+
+/** Saves where the phone is as `name`'s spot; `add` is the budget with a new payee to store first. */
+async function saveSpot(ctx, here, budget, name, add) {
+  const pos = await here.locate(true);
+  if (!pos) { toast("Couldn't get your location. Check that it's allowed for this app."); return false; }
+  const was = loadPlaces(budget.id);
+  const next = learnPlace(was, name, pos);
+  if (next === was && !payeesNear(budget, was, pos).includes(name)) { toast("Your location is too rough right now. Try again outside."); return false; }
+  savePlaces(budget.id, next);
+  here.refresh(pos);
+  if (add && add !== budget) ctx.updateBudget(() => add, { op: { action: "payee-added", label: `Added the payee ${name}` } });
+  return true;
+}
+
+function newStore(ctx, here) {
+  const input = textInput({ placeholder: "Store name" });
+  let busy = false;
+  const save = async () => {
+    if (busy) return;
+    const typed = input.value;
+    const made = addPayee(ctx.budget(), typed);
+    if (made.error) { toast(made.error); return; }
+    busy = true;
+    // Added again once the location is in, so a sync that lands in between isn't overwritten.
+    const pos = await here.locate(true);
+    const now = addPayee(ctx.budget(), typed);
+    if (pos && await saveSpot(ctx, here, ctx.budget(), now.name, now.budget)) sheet.close();
+    else if (!pos) toast("Couldn't get your location. Check that it's allowed for this app.");
+    busy = false;
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+  const sheet = openSheet({
+    title: "New store",
+    closeLabel: "Discard",
+    body: (host) => host.append(field("Store name", input), btn("Save this spot", { block: true, onClick: save })),
+  });
+  input.focus();
 }
 
 const storeCard = (ctx, s, name, others) => ({
@@ -102,15 +141,10 @@ export const SCREENS = {
       tab: "Save spot",
       title: "Which store is this?",
       say: "The spot is saved on this phone only. Next time you open the app here, it shows what's left.",
-      picks: recentPayees(s.budget).map((name) => ({ label: name, run: async () => {
-        const pos = await here.locate(true);
-        if (!pos) { toast("Couldn't get your location. Check that it's allowed for this app."); return; }
-        const was = loadPlaces(s.budget.id);
-        const next = learnPlace(was, name, pos);
-        if (next === was && !payeesNear(s.budget, was, pos).includes(name)) { toast("Your location is too rough right now. Try again outside."); return; }
-        savePlaces(s.budget.id, next);
-        here.refresh(pos);
-      } })),
+      picks: [
+        !s.ro && { label: "A new store", small: "Type its name", wide: true, run: () => newStore(ctx, here) },
+        ...recentPayees(s.budget).map((name) => ({ label: name, run: () => saveSpot(ctx, here, s.budget, name) })),
+      ],
     };
   },
 
