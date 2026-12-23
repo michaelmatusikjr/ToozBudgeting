@@ -63,6 +63,21 @@ export function opGoal(budget, cat) {
   return { action: "goal", label: `Changed the goal for ${catName(budget, cat?.id || cat)}` };
 }
 
+// Says where the dragged thing landed; the records alone only show that many positions changed.
+export function opReorder(prev, next, kind, id) {
+  const group = kind === "group";
+  const list = (b) => (group ? b.categoryGroups : b.categories) || [];
+  const item = list(next).find((x) => x.id === id);
+  const was = list(prev).find((x) => x.id === id);
+  const peers = list(next).filter((x) => !x.archived && (group || x.groupId === item?.groupId))
+    .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  const i = peers.findIndex((x) => x.id === id);
+  const where = peers[i + 1] ? ` above ${peers[i + 1].name}` : peers[i - 1] ? ` below ${peers[i - 1].name}` : "";
+  const to = !group && item?.groupId !== was?.groupId
+    ? ` to ${(next.categoryGroups || []).find((g) => g.id === item?.groupId)?.name || "another group"}${where && ","}` : "";
+  return { action: "reorder", label: `Moved ${group ? "the group " : ""}${item?.name || (group ? "" : "a category")}${to}${where}` };
+}
+
 export function opAddTx(tx) {
   const payee = (tx.payee || tx.originalPayee || "").trim();
   const amt = fmt(Math.abs(Number(tx.amount) || 0));

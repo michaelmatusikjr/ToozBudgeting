@@ -31,6 +31,13 @@ export function showValue(budget, key, v) {
   return String(v);
 }
 
+/** True when only the place in the list changed (order or group). */
+export function positionOnly(before, after) {
+  if (!before || !after) return false;
+  const changed = Object.keys({ ...before, ...after }).filter((k) => k !== "updatedAt" && JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+  return changed.length > 0 && changed.every((k) => k === "sort" || k === "groupId");
+}
+
 /** Rows lined up across both cards: { label, before, after, kind: same | changed | added | removed }. */
 export function detailRows(budget, before, after) {
   const rows = [];

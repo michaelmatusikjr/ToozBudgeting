@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.74.4",
+    slides: [{ title: "Clearer reorder history", body: "Activity now says what you moved and where, such as Moved Gifts above Tolls, instead of listing every category that shifted." }],
+  },
+  {
     version: "1.74.3",
     slides: [{ title: "Your emoji, as typed", body: "Category, group, account and payee names now show the emoji you typed, not one of the app's drawings." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.71.0",
     slides: [{ title: "The budget holds still", body: "Goals short and money assigned ahead now share one line under the month. Changing month keeps your place." }],
-  },
-  {
-    version: "1.70.4",
-    slides: [{ title: "Even budget rows", body: "Every category row is now the same height. On a phone, the goal and the amount spent share the second line." }],
   },
 ];
 

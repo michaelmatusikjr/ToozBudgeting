@@ -47,7 +47,7 @@ function namedLabel(d, noun) {
   if (d.removed.length === 1 && !d.added.length && !d.changed.length) return `Deleted ${noun} ${d.removed[0].name || ""}`.trim();
   if (!d.added.length && !d.removed.length && d.changed.length) {
     const keys = new Set(d.changed.flatMap(([a, b]) => changedKeys(a, b)));
-    if ([...keys].every((k) => k === "sortOrder" || k === "order" || k === "groupId")) return `Reordered ${noun === "group" ? "groups" : "categories"}`;
+    if ([...keys].every((k) => k === "sort" || k === "groupId")) return `Reordered ${noun === "group" ? "groups" : "categories"}`;
     if (d.changed.length === 1) {
       const [a, b] = d.changed[0];
       if (a.name !== b.name) return `Renamed ${a.name || noun} to ${b.name}`;

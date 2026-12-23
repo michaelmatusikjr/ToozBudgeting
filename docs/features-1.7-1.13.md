@@ -47,3 +47,5 @@ Mickey's 13-point list. Done in 1.12.0:
 ## 1.14.0 first screen (Dec 12)
 - `js/views/gate/identity.js`: the signed-out screen opens with Sign in (`signInArea`, Google today; any new way to sign in to a synced household goes there), then "Start a budget on this device" (reuses this device's guest), then "Use a device account" (device-only email accounts, no sync).
 - `js/views/gate/wizard.js`: the Welcome step has "Back to sign in" (calls `ctx.logOut()`) when no Google account is signed in, so a phone that started a device budget can still reach the household.
+
+Dec 22 (1.74.4): a drag in Edit categories sends its own activity label (`opReorder` in `js/op.js`); older "Edited the category …" entries that only changed position read as "Reordered categories" (`eventLabel` in `js/activityfmt.js`). No stored data changed.

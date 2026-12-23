@@ -4,6 +4,7 @@ import { fmt, fmtSigned } from "../../util.js";
 import { getGoalMetrics } from "../../calc.js";
 import { goalFor } from "../../goalhistory.js";
 import { addGroup, placeGroup, placeCategory } from "../../mutate.js";
+import { opReorder } from "../../op.js";
 import { applyTxNav } from "../transactions.js";
 
 export function noteOf(budget, month, cat) {
@@ -320,8 +321,10 @@ function startReorderDrag(ctx, e, handle, kind, id) {
     groupsEl.classList.remove("dragging-groups");
     document.documentElement.classList.remove("bud-dragging");
     if (commit && moved && target) {
-      if (kind === "category" && target.groupId) ctx.updateBudget((b) => placeCategory(b, id, target.groupId, target.beforeId));
-      else if (kind === "group") ctx.updateBudget((b) => placeGroup(b, id, target.beforeGroupId));
+      const prev = ctx.budget();
+      const next = kind === "group" ? placeGroup(prev, id, target.beforeGroupId)
+        : target.groupId ? placeCategory(prev, id, target.groupId, target.beforeId) : prev;
+      if (next !== prev) ctx.updateBudget(() => next, { op: opReorder(prev, next, kind, id) });
       else ctx.render();
     } else {
       ctx.render();

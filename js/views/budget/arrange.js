@@ -18,7 +18,7 @@ function finish(ctx, keep) {
   ctx.ui.arrangeStart = null;
   // Only the order is undone: categories and groups added here stay, so Cancel never deletes anything.
   if (!keep && start?.budgetId === ctx.budget().id && restoreOrder(ctx.budget(), start.order) !== ctx.budget()) {
-    ctx.updateBudget((b) => restoreOrder(b, start.order));
+    ctx.updateBudget((b) => restoreOrder(b, start.order), { op: { action: "reorder", label: "Put the category order back" } });
   } else ctx.render();
 }
 
