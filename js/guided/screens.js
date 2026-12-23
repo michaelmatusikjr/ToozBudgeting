@@ -1,6 +1,7 @@
 // Guided tab screens: each returns the white card to read and the gold cards to choose from.
 import { h, toast } from "../ui.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey } from "../util.js";
+import { byActivity } from "../accountorder.js";
 import { budgetSnapshot } from "../calc.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
@@ -173,7 +174,7 @@ export const SCREENS = {
   accounts: (ctx, s) => ({
     tab: "Accounts",
     title: "Which account?",
-    picks: s.accounts.map((a) => {
+    picks: byActivity(s.budget, s.accounts).map((a) => {
       const n = Number(s.snap.balances[a.id] || 0);
       const card = (s.budget.creditCards || []).some((c) => c.id === a.id);
       return { label: a.name, small: fmt(n), warn: !card && short(n), to: { id: "account", acc: a.id } };

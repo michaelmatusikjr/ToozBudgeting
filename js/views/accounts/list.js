@@ -1,6 +1,7 @@
 // Accounts screen: the list, its rows and menus, rename and account actions.
 import { withUndo } from "../budget/move.js";
 import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, btnRow } from "../../ui.js";
+import { byActivity } from "../../accountorder.js";
 import { fmt, isCard, monthKey, ccPayCat } from "../../util.js";
 import { accountBalances, available, lastReconciledDate, daysSince } from "../../calc.js";
 import { renameAccount, archiveAccount, deleteAccount } from "../../mutate.js";
@@ -12,8 +13,8 @@ export function renderAccounts(root, ctx) {
   const budget = ctx.budget();
   const bal = accountBalances(budget);
   const ro = !!ctx.readOnly();
-  const cash = (budget.accounts || []).filter((a) => !a.archived);
-  const cards = (budget.creditCards || []).filter((c) => !c.archived);
+  const cash = byActivity(budget, (budget.accounts || []).filter((a) => !a.archived));
+  const cards = byActivity(budget, (budget.creditCards || []).filter((c) => !c.archived));
   const archived = [
     ...(budget.accounts || []).filter((a) => a.archived).map((a) => ({ ...a, isCard: false })),
     ...(budget.creditCards || []).filter((c) => c.archived).map((c) => ({ ...c, isCard: true })),
