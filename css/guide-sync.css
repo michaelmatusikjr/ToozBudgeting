@@ -1,6 +1,16 @@
 /* Sync animation per Guide look; --fill is the pull, 0 to 1. */
 .gd .st-run i { animation-duration: 1.4s; }
 
+/* In the Guide it opens its own row under the title, so it never covers Search, the tabs or a card. */
+.gd .gd-top { flex-wrap: wrap; align-content: flex-start; min-height: 44px; padding-block: 7px; }
+.gd .gd-top > .sync-thread { position: relative; top: auto; flex-basis: 100%; min-width: 0; height: auto; margin-top: calc(var(--fill, 0) * 10px); padding-bottom: calc(var(--fill, 0) * var(--below, 12px)); }
+.gd .gd-top > .sync-thread.ok, .gd .gd-top > .sync-thread.bad { padding-bottom: 2px; }
+.gd .gd-top > .sync-thread .st-pill { position: relative; top: auto; left: auto; transform: none; margin: var(--below, 12px) auto 0; max-height: 120px; overflow: hidden; }
+.gd .gd-top > .sync-thread .st-pill:empty { display: none; }
+.gd .gd-top > .sync-thread.gone { margin-top: 0; padding-bottom: 0; transition: opacity .3s, margin .3s, padding .3s; }
+.gd .gd-top > .sync-thread.gone .st-pill { max-height: 0; margin-block: 0; padding-block: 0; border-width: 0; transition: max-height .3s, margin .3s, padding .3s; }
+.gd[data-look="stack"] .sync-thread { --below: 40px; }
+
 /* Atelier: a gilt double rule, with a gilt lozenge travelling it. */
 .gd[data-look="atelier"] .sync-thread { --thread: #9a7426; }
 .gd[data-look="atelier"] .sync-thread.ok { --thread: #2c6a47; }

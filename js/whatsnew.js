@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.8.1",
+    slides: [{ title: "Sync no longer covers the Guide", body: "On the Guide tab, the sync animation and its message now open their own space under the title instead of covering Search, the tabs or your card." }],
+  },
+  {
     version: "2.8.0",
     slides: [{ title: "Old devices drop off", body: "A device that hasn’t opened ToozBudget for 60 days stops getting notifications, after one last notice 3 days ahead. Opening the app there signs it back up if its switch is still on." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.4.2",
     slides: [{ title: "Guide: tidier cards", body: "Cards now join their tabs like a folder and stay put while their contents scroll. Date rows are easier to see." }],
-  },
-  {
-    version: "2.4.1",
-    slides: [{ title: "Guide: alerts", body: "The alert switches are now right on the Guide’s Alerts card." }],
   },
 ];
 
