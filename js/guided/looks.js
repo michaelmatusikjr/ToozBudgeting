@@ -1,5 +1,6 @@
 // Guide looks.
 import { deviceGet, deviceSet } from "../store.js";
+import { PROPS, deriveCustom, enforceContrast } from "../theme.js";
 
 const KEY = "guideLook";
 
@@ -26,12 +27,31 @@ export async function setLook(id) {
   await deviceSet(KEY, current.id);
 }
 
+const six = (v) => v.trim().replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+
+/** Sheets, pickers, search and toasts hang off <body>, so the look's colors go there too. */
+function dressBody(on) {
+  const body = document.body;
+  for (const p of PROPS) body.style.removeProperty(p);
+  if (!on) { delete body.dataset.look; return; }
+  body.dataset.look = current.id;
+  // The colors a look doesn't name are worked out from the ones it does; :where lets the stylesheet win.
+  const cs = getComputedStyle(body);
+  const [surface, ink, accent] = ["--surface", "--ink", "--accent"].map((p) => six(cs.getPropertyValue(p)));
+  const { vars } = deriveCustom({ bg: current.bg, surface, ink, accent });
+  let sheet = document.getElementById("guide-vars");
+  if (!sheet) document.head.append(sheet = Object.assign(document.createElement("style"), { id: "guide-vars" }));
+  sheet.textContent = `:where(body[data-look="${current.id}"]){${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";")}}`;
+  enforceContrast(body);
+}
+
 let was = null;
 /** While the Guide is up, the status bar and overscroll take its background; leaving puts the theme's back. */
 export function paintChrome(on) {
   const root = globalThis.document?.documentElement;
   if (!root) return;
   const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
+  dressBody(on);
   if (on) {
     was ||= metas.map((m) => m.content);
     for (const m of metas) m.content = current.bg;

@@ -204,7 +204,7 @@ export function deriveCustom(input = {}) {
   return { bg, surface, ink: fixed["--ink"], accent, band, dark, vars: fixed, picked: { bg, surface, ink: hex(input.ink, THEMES.paper.ink), accent } };
 }
 
-const PROPS = [
+export const PROPS = [
   "--bg", "--bg-2", "--surface", "--ink", "--muted", "--line", "--band",
   "--accent", "--accent-ink", "--brass", "--brass-ink",
   "--danger", "--danger-soft", "--good", "--good-soft",
@@ -230,7 +230,7 @@ function paintMeta(color) {
 }
 
 /** Read the theme's colors as the stylesheet set them, fix any pair that doesn't read, and write back only the fixes. */
-function enforceContrast(root) {
+export function enforceContrast(root) {
   const cs = getComputedStyle(root);
   const vars = {};
   for (const p of PROPS) vars[p] = cs.getPropertyValue(p).trim();
