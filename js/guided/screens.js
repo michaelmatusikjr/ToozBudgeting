@@ -1,6 +1,6 @@
 // Guided tab screens: each returns the white card to read and the gold cards to choose from.
 import { h, toast } from "../ui.js";
-import { fmt, fmtSigned, monthKey, monthLabel, round2 } from "../util.js";
+import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey, addDays } from "../util.js";
 import { budgetSnapshot } from "../calc.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
@@ -17,7 +17,7 @@ import { openAccountPage } from "../views/accounts/page.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
-import { payeesNear, payeeCategories, recentPayees } from "./data.js";
+import { payeesNear, payeeCategories, recentPayees, categoriesByUse } from "./data.js";
 
 const short = (n) => n < -0.005;
 const left = (n) => (short(n) ? `${fmt(-n)} over` : `${fmt(n)} left`);
@@ -34,6 +34,8 @@ function info(ctx) {
 }
 
 const catPick = (s, c) => ({ label: c.name, small: left(s.avail(c.id)), warn: short(s.avail(c.id)), to: { id: "cat", cat: c.id } });
+/** "Used" means purchases in the last 90 days. */
+const byUse = (s) => categoriesByUse(s.budget, addDays(todayKey(), -90));
 const buy = (ctx, opts) => openTx(ctx, null, opts);
 
 /** What the review would deal out: how many are urgent, and how many there are in all. */
@@ -64,7 +66,7 @@ const menu = (ctx, s, here) => {
     title: "What do you need?",
     picks: [
       !s.ro && { label: "I bought something", run: () => buy(ctx) },
-      { label: "Can I spend?", small: "What's left", to: { id: "groups" } },
+      { label: "Can I spend?", small: "What's left", to: { id: "spend" } },
       t.all && { label: "Needs you", small: t.now ? `${t.now} thing${t.now === 1 ? "" : "s"}` : "When you have time", warn: t.now > 0, to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
       { label: "My accounts", to: { id: "accounts" } },
@@ -110,22 +112,21 @@ export const SCREENS = {
     };
   },
 
-  groups: (ctx, s) => ({
+  spend: (ctx, s) => ({
     tab: "Spend",
-    title: "What's it for?",
-    picks: s.groups.map((g) => {
-      const mine = s.cats.filter((c) => c.groupId === g.id);
-      const over = mine.filter((c) => !c.creditCardId && short(s.avail(c.id))).length;
-      return { label: g.name, small: over ? `${over} over` : `${fmt(mine.reduce((n, c) => n + s.avail(c.id), 0))} left`, warn: over > 0, to: { id: "group", group: g.id } };
-    }),
-    links: [!s.ro && { label: "Add a category", run: () => openAddCategory(ctx) }],
+    title: "Can I spend?",
+    picks: byUse(s).slice(0, 6).map((c) => catPick(s, c)),
+    links: [{ label: "Show all categories", button: true, to: { id: "all" } }],
   }),
 
-  group(ctx, s, p) {
-    const g = s.groups.find((x) => x.id === p.group);
-    if (!g) return null;
-    return { tab: g.name, title: g.name, picks: s.cats.filter((c) => c.groupId === g.id).map((c) => catPick(s, c)) };
-  },
+  all: (ctx, s) => ({
+    tab: "All",
+    title: "All categories",
+    say: "Most used first.",
+    // Card payment money is asked about too, just never ahead of spending.
+    picks: [...byUse(s), ...s.cats.filter((c) => c.creditCardId)].map((c) => catPick(s, c)),
+    links: [!s.ro && { label: "Add a category", run: () => openAddCategory(ctx) }],
+  }),
 
   cat(ctx, s, p) {
     const c = s.cats.find((x) => x.id === p.cat);

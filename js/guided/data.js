@@ -13,14 +13,27 @@ export function payeesNear(budget, places, pos) {
 
 const nameOf = (budget, t) => displayName(budget, t.originalPayee || t.payee);
 
-/** The card a notification was about goes first. A focus ending in ":" matches by its start. */
+/** Spending categories, most bought from since `since` first. */
+export function categoriesByUse(budget, since) {
+  const cats = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId);
+  const groups = (budget.categoryGroups || []).map((g) => g.id);
+  cats.sort((a, b) => groups.indexOf(a.groupId) - groups.indexOf(b.groupId));
+  const counts = new Map();
+  for (const t of budget.transactions || []) {
+    if (t.type !== "expense" || String(t.date) < since) continue;
+    for (const p of t.splits || [t]) counts.set(p.categoryId, (counts.get(p.categoryId) || 0) + 1);
+  }
+  return cats.sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0));
+}
+
+/** A focus ending in ":" matches by its start. */
 export function orderItems(items, focus) {
   if (!focus) return items;
   const hit = (i) => (focus.endsWith(":") ? i.key.startsWith(focus) : i.key === focus);
   return [...items.filter(hit), ...items.filter((i) => !hit(i))];
 }
 
-/** Up to `max` categories for this payee: its own setting first, then the ones its purchases used most. */
+/** The payee's own category, then its most used. */
 export function payeeCategories(budget, payee, max = 3) {
   const live = new Set((budget.categories || []).filter((c) => !c.archived && !c.creditCardId).map((c) => c.id));
   const counts = new Map();
@@ -33,7 +46,7 @@ export function payeeCategories(budget, payee, max = 3) {
   return [...new Set([set, ...ids])].filter((id) => live.has(id)).slice(0, max);
 }
 
-/** The payees bought from most lately, to pick from when saving the spot you're standing on. */
+/** To pick from when saving a spot. */
 export function recentPayees(budget, max = 12) {
   const names = [];
   const rows = (budget.transactions || []).filter((t) => t.type === "expense" && !t.transferAccountId && t.subtype !== "starting_balance")

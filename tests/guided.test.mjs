@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeesNear, payeeCategories, recentPayees, orderItems } from "../js/guided/data.js";
+import { payeesNear, payeeCategories, recentPayees, orderItems, categoriesByUse } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 
 const budget = {
@@ -42,4 +42,11 @@ test("a notification picks its budget and card, and other links stay in the full
   assert.deepEqual(pushTarget(state, ["tx", "t", "approve"]), { budgetId: "a", focus: "tx:t" });
   assert.deepEqual(pushTarget(state, ["banksync", "b"]), { budgetId: "b", fetch: true });
   assert.equal(pushTarget(state, ["settings"]), null);
+});
+
+test("Can I spend lists the categories bought from most lately first", () => {
+  const b = { categoryGroups: [{ id: "x" }], categories: [{ id: "a", groupId: "x" }, { id: "b", groupId: "x" }, { id: "c", groupId: "x", creditCardId: "k" }], transactions: [
+    { type: "expense", categoryId: "a", date: "2026-01-01" }, { type: "expense", categoryId: "a", date: "2026-01-02" },
+    { type: "expense", categoryId: "b", date: "2026-12-01" }, { type: "expense", categoryId: "c", date: "2026-12-01" }] };
+  assert.deepEqual(categoriesByUse(b, "2026-09-01").map((c) => c.id), ["b", "a"]);
 });

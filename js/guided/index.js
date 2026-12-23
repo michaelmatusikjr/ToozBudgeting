@@ -111,7 +111,7 @@ export function renderGuided(root, ctx) {
       picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
         h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}`, onclick: act(p) },
           h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
-      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", text: l.label, onclick: act(l) }))) : null]).filter(Boolean));
+      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: l.button ? "gd-all" : "", text: l.label, onclick: act(l) }))) : null]).filter(Boolean));
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     clear(stage);
     stage.append(scene);

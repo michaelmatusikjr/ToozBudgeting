@@ -12,3 +12,4 @@ Delete `js/guided/`, `css/guided.css`, `tests/guided.test.mjs` and this file; dr
 - 1.77.2 (Dec 23): colors come from the selected theme (Mickey), not the church site's gold.
 - 1.78.0 (Dec 23): review deck (`review.js`; set-aside cards return on the next review), later-month funding (`future.js`), and tapped notifications open the review when the tab is on (`sw.js` marks them `~n`; `push.js` picks the card). Removal also means that `~n` mark in `sw.js`, the `tapped` lines in `applyHash`, and the `openFunding` export.
 - 1.79.0 (Dec 23): review cards show hand-offs (`docs/asks.md`). Removal also means the `ask` branch in `push.js`.
+- 1.80.0 (Dec 23): Can I spend shows the six categories with the most purchases in 90 days, then Show all (Mickey picked this; no group pills).

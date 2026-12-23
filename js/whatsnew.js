@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.80.0",
+    slides: [{ title: "Can I spend?", body: "In the Guide tab, your six most used categories are listed right away, with Show all categories underneath." }],
+  },
+  {
     version: "1.79.0",
     slides: [{ title: "Ask someone", body: "Hand a fix-now item to someone in your household: a category, overspending, a payment and more. They get a notification, and it waits in their alerts until it is done." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.76.0",
     slides: [{ title: "Review, then save", body: "In Fix transactions, nothing changes until you tap Save. Category lists now start with what you usually pick for that payee, then what you use most." }],
-  },
-  {
-    version: "1.75.0",
-    slides: [{ title: "Drawings for categories", body: "Open a category, go to Settings and tap Choose a drawing. Search words like car or gift. Your emoji comes back if you remove the drawing." }],
   },
 ];
 
