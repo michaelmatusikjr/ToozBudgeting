@@ -103,3 +103,37 @@ body[data-look="instrument"] .btn { border-radius: 10px; box-shadow: 0 3px 0 #00
 body[data-look="instrument"] .btn:active { transform: translateY(2px); box-shadow: none; }
 body[data-look="stack"] .sheet { border-radius: 24px 24px 0 0; box-shadow: 0 -6px 24px #000c, inset 0 1px 0 #ffffff33; }
 body[data-look="stack"] .btn { border-radius: 16px; }
+/* Keypads. */
+body[data-look="atelier"] { --pad-bg: #e9e2d4; --pad-key-bg: #fbf7ee; --pad-key-ink: #26221c; --pad-back-bg: #d8ceb9; --pad-back-ink: #26221c; }
+body[data-look="bank"] { --pad-bg: #6d5c34; --pad-key-bg: #121110; --pad-key-ink: #efe9dc; --pad-back-bg: #1d1b18; --pad-back-ink: #d9bd7c; }
+body[data-look="glass"] { --pad-bg: #171a45; --pad-key-bg: #ffffff24; --pad-key-ink: #fff; --pad-back-bg: #ffffff14; --pad-back-ink: #e4e4ff; }
+body[data-look="instrument"] { --pad-bg: #cfd0d4; --pad-key-bg: #eeeff1; --pad-key-ink: #26272b; --pad-back-bg: #b9bbc1; --pad-back-ink: #26272b; }
+body[data-look="stack"] { --pad-bg: #000; --pad-key-bg: #2c2c2e; --pad-key-ink: #fff; --pad-back-bg: #48484d; --pad-back-ink: #fff; }
+body[data-look="atelier"] .dock-pad, body[data-look="bank"] .dock-pad { font-family: var(--serif); }
+body[data-look="atelier"] .dock-grid, body[data-look="atelier"] .dock-keys { gap: 6px; }
+body[data-look="atelier"] .dock-grid { padding: 8px; }
+body[data-look="atelier"] .dock-key { height: 52px; border-radius: 6px; font-weight: 500; box-shadow: 0 2px 6px #4a3b1f26; }
+body[data-look="atelier"] .dock-key.op { font-weight: 500; box-shadow: inset 0 0 0 1px #c9a96155; }
+body[data-look="bank"] .dock-pad { box-shadow: 0 -1px 0 var(--accent); }
+body[data-look="bank"] .dock-key { font-weight: 400; }
+body[data-look="bank"] .dock-key.op { background: #1d1b18; color: #d9bd7c; }
+body[data-look="bank"] .dock-key.done { background: #c6a45c; color: #171205; font-weight: 600; letter-spacing: .06em; }
+body[data-look="glass"] .dock-grid, body[data-look="glass"] .dock-keys { gap: 8px; }
+body[data-look="glass"] .dock-grid { padding: 10px; }
+body[data-look="glass"] .dock-key { height: 50px; border-radius: 18px; box-shadow: inset 0 1px 0 #ffffff55, inset 0 0 0 1px #ffffff1f; }
+body[data-look="glass"] .dock-key.op { background: #b79cff; color: #170d3a; }
+body[data-look="glass"] .dock-key.done { background: #fff; color: #1a1440; }
+body[data-look="instrument"] .dock-pad { font-family: var(--display); }
+body[data-look="instrument"] .dock-mirror { background: #1d211d; border: 6px solid #cfd0d4; }
+body[data-look="instrument"] .dock-mirror :is(.dock-label, .dock-raw, .dock-preview) { color: #c9f7c0; }
+body[data-look="instrument"] .dock-raw.is-zero { color: #93bd8c; }
+body[data-look="instrument"] .dock-grid, body[data-look="instrument"] .dock-keys { gap: 9px; }
+body[data-look="instrument"] .dock-grid { padding: 6px 10px 12px; }
+body[data-look="instrument"] .dock-key { height: 50px; border-radius: 10px; box-shadow: 0 4px 0 #9d9fa6, inset 0 1px 0 #fff; }
+body[data-look="instrument"] .dock-key.op { background: #c2410c; color: #fff; box-shadow: 0 4px 0 #8a2c06; }
+body[data-look="instrument"] .dock-key.pressed { transform: translateY(3px); box-shadow: none; }
+body[data-look="stack"] .dock-grid, body[data-look="stack"] .dock-keys { gap: 8px; }
+body[data-look="stack"] .dock-grid { padding: 10px; }
+body[data-look="stack"] .dock-key { height: 50px; border-radius: 16px; }
+body[data-look="stack"] .dock-key.op { background: linear-gradient(120deg, #4763d9, #32359a); color: #fff; }
+body[data-look="stack"] .dock-key.done { background: linear-gradient(120deg, #178a67, #0b666e); color: #fff; }
