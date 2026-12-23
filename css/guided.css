@@ -97,3 +97,8 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd .gd-edit .btn:disabled { opacity: .45; }
 .gd-fact .gd-wrap { flex: 1; min-width: 0; }
 .gd-lead > .input { margin-top: 10px; }
+.gd-check { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--accent); display: grid; place-items: center; font-size: .8rem; font-weight: 700; }
+.gd-check.on { background: var(--accent); color: var(--accent-ink); }
+.gd-dupe { border-top: 1px solid var(--line); padding-bottom: 8px; margin-top: 8px; }
+.gd-lead .gd-dupe .gd-row { border-top: 0; }
+.gd .gd-dupe .btn { min-height: 48px; }

@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.24.0",
+    version: "2.25.0",
     slides: [{ title: "Guide: your budgets", body: "Switch, create, rename, share, archive and delete budgets on Guide cards." }],
+  },
+  {
+    version: "2.24.0",
+    slides: [{ title: "Guide: your transactions", body: "Open What happened?, then All transactions. Filter the list, change several at once, sort out duplicates and match card payments without leaving the Guide." }],
   },
   {
     version: "2.23.0",
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.18.1",
     slides: [{ title: "Easier to read buttons", body: "In the darker Guide looks, the picked Out or In button and category now have dark lettering." }],
-  },
-  {
-    version: "2.18.0",
-    slides: [{ title: "Guide: moving money, and a way out", body: "Move money, Put money here, Take money out, Cover it and Fund the goal now ask from where, to where and how much, then show one card with the new balances. Split between several opens the full sheet. Purchases and money moves have Back and Cancel on every step; Cancel saves nothing." }],
   },
 ];
 

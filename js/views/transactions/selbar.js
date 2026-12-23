@@ -1,8 +1,7 @@
 // Transactions: the selection toolbar.
-import { withUndo } from "../budget/move.js";
-import { h, toast, confirmDialog } from "../../ui.js";
-import { deleteTransactions, isLocked, confirmCategories, setTransactionsCleared } from "../../mutate.js";
-import { opApprove, opDeleteTx } from "../../op.js";
+import { h } from "../../ui.js";
+import { isLocked } from "../../mutate.js";
+import { bulkCleared, bulkConfirm, bulkDelete } from "./bulk.js";
 import { openTx } from "./edit.js";
 import { openBulkAccount, openBulkCat } from "./fix.js";
 
@@ -53,31 +52,20 @@ export function selectionBar(ctx, { budget, rows, selected, endSelection }) {
       if (tx) openTx(ctx, tx); else ctx.render();
     }),
     confirm: () => toolBtn("confirm", "Confirm", () => {
-      ctx.updateBudget((b) => confirmCategories(b, [...selected]), { op: opApprove(budget, first()) });
+      bulkConfirm(ctx, [...selected]);
       selected.clear();
-      toast("Categories confirmed");
     }),
     category: () => toolBtn("tag", "Category", () => openBulkCat(ctx)),
     account: () => toolBtn("account", "Account", () => openBulkAccount(ctx)),
     clear: () => toolBtn("clear", "Clear", () => setCleared(true)),
     // Reconciled rows stay cleared.
     unclear: () => toolBtn("unclear", "Unclear", () => setCleared(false)),
-    delete: () => toolBtn("trash", "Delete", () => confirmDialog({
-      title: "Delete Transactions?",
-      message: `Delete ${selected.size} transaction${selected.size !== 1 ? "s" : ""}? Locked (reconciled) transactions will be skipped.`,
-      confirm: "Yes, delete",
-      danger: true,
-      onConfirm: () => {
-        withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [...selected]), { op: opDeleteTx(first(), selected.size) }));
-        selected.clear();
-      },
-    }), true),
+    delete: () => toolBtn("trash", "Delete", () => bulkDelete(ctx, [...selected], () => selected.clear()), true),
   };
   function setCleared(on) {
-    const ids = [...selected].filter((id) => on || !isLocked(budget, txs.find((t) => t.id === id)));
+    const ids = [...selected];
     selected.clear();
-    ctx.updateBudget((b) => setTransactionsCleared(b, ids, on));
-    toast(on ? "Marked as cleared" : "Marked as uncleared");
+    bulkCleared(ctx, ids, on);
   }
   const tools = selectionTools(budget, selected).map((name) => run[name]());
 
