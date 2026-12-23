@@ -1,5 +1,5 @@
 // Guide accounts.
-import { row, primary, link } from "./list.js";
+import { row, primary, link } from "./parts.js";
 import { h, openPad, textInput, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { fmt } from "../util.js";
@@ -98,7 +98,7 @@ export const ACCOUNTS = {
         const used = (s.budget.transactions || []).some((t) => t.accountId === a.id);
         return [
           row(a.name, s.ro ? "" : "Restore", () => { if (!s.ro) requestAccountAction(ctx, a, card, "archive"); }),
-          used || s.ro ? null : link(`Delete ${a.name}`, () => requestAccountAction(ctx, a, card, "delete")),
+          used || s.ro ? null : link([`Delete ${a.name}`, () => requestAccountAction(ctx, a, card, "delete")]),
         ].filter(Boolean);
       }),
     };

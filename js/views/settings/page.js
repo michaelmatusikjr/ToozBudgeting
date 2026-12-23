@@ -221,21 +221,21 @@ function unsyncedWarning() {
 }
 
 function logOutButton(ctx, user, signedIn) {
-  return btn(signedIn ? "Sign out of this device" : "Back to sign in", {
-    kind: "ghost danger",
-    block: true,
-    onClick: () => confirmDialog({
-      title: signedIn ? "Sign out?" : "Back to sign in?",
-      message: signedIn
-        ? unsyncedWarning() + "This device stops syncing with your household. The budget stays on this device until you sign in again."
-        : "The budget stays on this device. Choose Try it on this device on the first screen to come back to it.",
-      confirm: signedIn ? "Sign out" : "Back to sign in",
-      danger: true,
-      onConfirm: async () => {
-        if (signedIn) { await signOut(); ctx.accountSignedOut(); }
-        else ctx.logOut();
-      },
-    }),
+  return btn(signedIn ? "Sign out of this device" : "Back to sign in", { kind: "ghost danger", block: true, onClick: () => confirmSignOut(ctx, signedIn) });
+}
+
+export function confirmSignOut(ctx, signedIn) {
+  confirmDialog({
+    title: signedIn ? "Sign out?" : "Back to sign in?",
+    message: signedIn
+      ? unsyncedWarning() + "This device stops syncing with your household. The budget stays on this device until you sign in again."
+      : "The budget stays on this device. Choose Try it on this device on the first screen to come back to it.",
+    confirm: signedIn ? "Sign out" : "Back to sign in",
+    danger: true,
+    onConfirm: async () => {
+      if (signedIn) { await signOut(); ctx.accountSignedOut(); }
+      else ctx.logOut();
+    },
   });
 }
 

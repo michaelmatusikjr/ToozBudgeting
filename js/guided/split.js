@@ -1,5 +1,5 @@
 // Guide splits and transfers.
-import { row, link } from "./list.js";
+import { row, link } from "./parts.js";
 import { h, btn, openPad, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { friendlyDate } from "../friendly.js";
@@ -48,7 +48,7 @@ export const SPLITS = {
         row("Add a category", "", add),
         h("div", { class: "gd-fact" }, h("span", { text: left < -0.004 ? "Too much by" : "Left to assign" }), h("b", { text: fmt(Math.abs(left)) })),
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", disabled: !ready, onClick: save })),
-        link("Transfer instead", () => ctx.guideTo({ id: "xfer", d })),
+        link(["Transfer instead", () => ctx.guideTo({ id: "xfer", d })]),
       ],
     };
   },
@@ -66,7 +66,7 @@ export const SPLITS = {
         row("Category", name, () => pickCategory(ctx, s, d, line.categoryId, (v) => { line.categoryId = v; ctx.render(); })),
         row("Amount", fmt(line.amount), () => pad(name, line.amount || Math.max(0, splitLeft(d)), (n) => { line.amount = n; ctx.render(); })),
         h("div", { class: "gd-edit" }, btn("Done", { block: true, kind: "primary", onClick: () => ctx.guideBack() })),
-        link("Remove this line", () => { d.lines.splice(d.lines.indexOf(line), 1); ctx.guideBack(); }),
+        link(["Remove this line", () => { d.lines.splice(d.lines.indexOf(line), 1); ctx.guideBack(); }]),
       ],
     };
   },

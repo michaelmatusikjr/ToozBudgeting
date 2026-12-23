@@ -47,4 +47,5 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.20.1 (Dec 23, Mickey): Guide pop-ups and long-press menus match the look (`body[data-look]` in `css/guide-looks.css`; `toast()` skips the shared pop there). The full app is unchanged.
 - 2.21.0 (Dec 23, Mickey): the check card has "Save this location", off for every purchase. "Split or transfer" opens the full form with `advanced` (no keypad, More open) and returns to the card unless saved.
 - 2.22.0 (Dec 23, Mickey picked "A line per category" and "Simple list"): splits and transfers are Guide cards (`js/guided/split.js`), and a payee's Edit is too (`js/guided/payee.js`, from the payee and store cards). Payee changes save as they are made, with Undo.
-- 2.23.0 (Dec 23): accounts are Guide cards (`js/guided/account.js`); Reconcile and the harder archive/delete cases still open the full sheets. New list cards use `js/guided/list.js`.
+- 2.23.0 (Dec 23): People is Guide cards (`js/guided/people.js`; shared `parts.js`, and `load.js` for server data). Invites ask one question per card.
+- 2.24.0 (Dec 23): accounts are Guide cards (`js/guided/account.js`); Reconcile and the harder archive/delete cases still open the full sheets. New list cards use `js/guided/parts.js`.

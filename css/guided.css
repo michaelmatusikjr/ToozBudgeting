@@ -95,3 +95,5 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-date input { position: absolute; inset: 0; width: 100%; opacity: 0; }
 .gd-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gd .gd-edit .btn:disabled { opacity: .45; }
+.gd-fact .gd-wrap { flex: 1; min-width: 0; }
+.gd-lead > .input { margin-top: 10px; }

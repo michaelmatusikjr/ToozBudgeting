@@ -1,6 +1,6 @@
-// Guide payee editing.
-import { row, link, primary } from "./list.js";
+// Guide payee editing: a short list, one card per thing to change.
 import { h, confirmModal, textInput, toast } from "../ui.js";
+import { row, link, primary, say, sub } from "./parts.js";
 import { openPicker } from "../ui/picker.js";
 import { displayName, originalsForCanonical, payeeCategoryState, payeeDirectory, isAccountPayee } from "../payees.js";
 import { removePayee, setCanonical, unmergeOriginal } from "../mutate.js";
@@ -8,8 +8,6 @@ import { forgetPlaces, loadPlaces, removeSpot, renameSpot, spotsByPayee } from "
 import { setPayeeMode, payeeCategoryOptions, payeeStatus, MODE_HELP } from "../views/payees/status.js";
 import { spenderOwns } from "../spender.js";
 import { withUndo } from "../views/budget/move.js";
-
-const say = (text) => h("p", { class: "gd-say", text });
 
 const mine = (budget, name) => (budget.transactions || []).filter((t) => t.subtype !== "starting_balance" && displayName(budget, t.originalPayee || t.payee) === name);
 const known = (budget, name) => mine(budget, name).length > 0 || payeeDirectory(budget).includes(name);
@@ -55,11 +53,11 @@ export const PAYEES = {
         s.ro ? null : row("Merge with another", "", to("pmerge")),
         row("Transactions", String(count), () => (count ? ctx.guideTo({ id: "found", go: { ids: mine(s.budget, name).map((t) => t.id), label: name } }) : toast("No transactions yet."))),
         primary("Done", () => ctx.guideBack()),
-        !count && !s.ro && !spenderOwns(ctx.account, s.budget.id) ? link("Remove payee", async () => {
+        !count && !s.ro && !spenderOwns(ctx.account, s.budget.id) ? link(["Remove payee", async () => {
           if (!await confirmModal({ title: `Remove ${name}?`, body: "No transactions use it.", yes: "Remove", danger: true })) return;
           forgetPlaces(ctx.budget(), name);
           withUndo(ctx, `Removed ${name}`, () => ctx.updateBudget((b) => removePayee(b, name), { op: { action: "payee-deleted", label: `Deleted the payee ${name}` } }));
-        }) : null,
+        }]) : null,
       ].filter(Boolean),
     };
   }),
@@ -84,7 +82,7 @@ export const PAYEES = {
       kicker: name,
       title: "Name",
       body: [input, primary("Save", save),
-        others.length ? h("p", { class: "gd-sub", text: "Also shown under this name" }) : null,
+        others.length ? sub("Also shown under this name") : null,
         ...others.map((o) => row(o, "Separate", () => withUndo(ctx, `${o} is separate again`, () => ctx.updateBudget((b) => unmergeOriginal(b, o))))),
       ].filter(Boolean),
     };
@@ -138,11 +136,11 @@ export const PAYEES = {
       body: [input, primary("Save name", save),
         // The coordinates leave the phone only when this is tapped.
         h("a", { class: "gd-row", target: "_blank", rel: "noopener noreferrer", href: `https://maps.apple.com/?ll=${spot.lat},${spot.lng}&q=${encodeURIComponent(spot.label)}` }, h("span", { text: "Open in Maps" }), h("span", { class: "gd-amt", text: "›" })),
-        link("Remove location", async () => {
+        link(["Remove location", async () => {
           if (!await confirmModal({ title: `Remove ${spot.label}?`, body: `${name} won't be suggested there any more.`, yes: "Remove", danger: true })) return;
           removeSpot(s.budget, spot);
           ctx.guideBack();
-        })],
+        }])],
     };
   },
 

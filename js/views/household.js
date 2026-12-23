@@ -68,8 +68,8 @@ export async function householdSection(ctx) {
 }
 
 const SYNC_HINT = "To sync now, pull down from the top of any page, or click the sync button at the top on a computer.";
-const OWNER_HINT = "Account owner: every budget, plus people and banks";
-const PICK_HINT = "Only the budgets picked below";
+export const OWNER_HINT = "Account owner: every budget, plus people and banks";
+export const PICK_HINT = "Only the budgets picked below";
 
 function ownerSelect(isOwner) {
   const sel = h("select", { class: "input", "aria-label": "Role" },
@@ -109,6 +109,15 @@ function budgetPicker(budgets, roles, ownerSel) {
   return { el: wrap, values: () => Object.fromEntries(Object.entries(sels).map(([id, s]) => [id, s.value])) };
 }
 
+export async function saveRole(member, householdRole, budgetRoles) {
+  if ((householdRole === "owner") !== (householdRoleOf(member) === "owner")) await setMember(member.userId, { householdRole });
+  if (householdRole === "owner") return;
+  for (const [budgetId, role] of Object.entries(budgetRoles)) {
+    const was = member.budgetRoles?.[budgetId] || "none";
+    if (role !== was) await setBudgetAccess(budgetId, { [member.userId]: role === "none" ? null : role });
+  }
+}
+
 function roleSheet(ctx, a, member, paint) {
   const isOwner = householdRoleOf(member) === "owner";
   const sel = ownerSelect(isOwner);
@@ -118,13 +127,7 @@ function roleSheet(ctx, a, member, paint) {
     host.append(field("Role", sel), picker.el, btn("Save", { block: true, onClick: async (e) => {
       const b = e.currentTarget; b.disabled = true;
       try {
-        if ((sel.value === "owner") !== isOwner) await setMember(member.userId, { householdRole: sel.value });
-        if (sel.value !== "owner") {
-          for (const [budgetId, role] of Object.entries(picker.values())) {
-            const was = member.budgetRoles?.[budgetId] || "none";
-            if (role !== was) await setBudgetAccess(budgetId, { [member.userId]: role === "none" ? null : role });
-          }
-        }
+        await saveRole(member, sel.value, picker.values());
         toast("Saved");
         sheet.close();
         paint();
@@ -153,7 +156,7 @@ function personSheet(ctx, a, m, { canSee, owner, isMe, paint }) {
   } });
 }
 
-function logLine(row, members) {
+export function logLine(row, members) {
   const who = (members || []).find((m) => m.userId === row.userId)?.name || "Someone";
   const target = row.targetUser || "";
   const named = (members || []).find((m) => m.userId === target)?.name || target;
