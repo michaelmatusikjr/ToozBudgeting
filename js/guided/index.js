@@ -5,7 +5,7 @@ import { deviceGet, deviceSet } from "../store.js";
 import { loadPlaces, whereAmI } from "../places.js";
 import { openSearch } from "../search/screen.js";
 import { openTx } from "../views/transactions.js";
-import { screenFor, todoCount } from "./screens.js";
+import { screenFor } from "./screens.js";
 import { payeesNear } from "./data.js";
 import { arrive } from "./motion.js";
 import { pushTarget } from "./push.js";
@@ -134,14 +134,8 @@ export function renderGuided(root, ctx) {
       tabs.append(h("button", { type: "button", class: "gd-tab", "aria-current": i === stack.length - 1 ? "page" : null, text: label || "Back", onclick: () => { if (i < stack.length - 1) { stack = stack.slice(0, i + 1); show("back"); } } }));
     });
 
-    const n = todoCount(ctx);
     const pill = (label, run) => h("button", { type: "button", class: "gd-pill", text: label, onclick: run });
-    foot.replaceChildren(...[
-      !ctx.readOnly() && pill("Add", () => openTx(ctx, null)),
-      n > 0 && stack.at(-1).id !== "review" && pill(`Fix ${n}`, () => { stack = [{ id: "home" }, { id: "review" }]; show("rise"); }),
-      pill("Transactions", () => ctx.guideGo("transactions")),
-      pill("Full app", () => ctx.go("budget")),
-    ].filter(Boolean));
+    foot.replaceChildren(pill("Full app", () => ctx.go("budget")), pill("Settings", () => ctx.guideGo("settings")));
 
     if (how) requestAnimationFrame(() => arrive(stage, scene, how, from));
     else scene.scrollTop = shownScroll;

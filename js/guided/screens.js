@@ -201,5 +201,3 @@ export const SCREENS = {
 export function screenFor(ctx, step, here) {
   return SCREENS[step.id]?.(ctx, info(ctx), step, here) || null;
 }
-
-export const todoCount = (ctx) => todo(ctx, info(ctx)).now;

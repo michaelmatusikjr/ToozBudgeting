@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.2.4",
+    slides: [{ title: "Guide: fewer bottom buttons", body: "The bottom of the Guide tab now has just Full app and Settings." }],
+  },
+  {
     version: "2.2.3",
     slides: [{ title: "Guide scrolling", body: "Scrolling up on a Guide card no longer starts a sync before you reach the top. The last 7 days has date headers that stay in view." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.80.1",
     slides: [{ title: "Your frequent categories", body: "Can I spend? now lists the categories you use more than twice a month, most used first, up to 12." }],
-  },
-  {
-    version: "1.80.0",
-    slides: [{ title: "Can I spend?", body: "In the Guide tab, your six most used categories are listed right away, with Show all categories underneath." }],
   },
 ];
 
