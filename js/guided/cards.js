@@ -10,6 +10,7 @@ import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
 import { openGroup } from "../views/budget/sheets.js";
 import { openAccountPage } from "../views/accounts/page.js";
+import { openReconcile } from "../views/accounts/reconcile.js";
 import { openPayeeSheet } from "../views/payees/payeesheet.js";
 import { sumSigned } from "../search/find.js";
 import { runResult } from "../search/screen.js";
@@ -73,7 +74,9 @@ export const CARDS = {
         fact(["Reconciled", rec ? friendlyDate(rec) : "Never"]),
         fact(["Not cleared yet", String(open)]),
         pay ? fact(["Set aside to pay it", fmt(s.avail(pay.id))]) : null,
-        edit("Edit", () => openAccountPage(ctx, a, card)),
+        h("div", { class: "gd-actions" },
+          s.ro ? null : edit("Reconcile", () => openReconcile(ctx, a, card, n)),
+          edit("Edit", () => openAccountPage(ctx, a, card))),
         ...txRows(ctx, s.budget, mine, LAST)],
     };
   },
