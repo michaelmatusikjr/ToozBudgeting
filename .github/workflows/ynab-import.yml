@@ -20,7 +20,7 @@ on:
         description: 'First day to bring in (the 1st of a month)'
         default: '2026-09-01'
       name:
-        description: 'Name of the new budget in Tooz (empty: plan name and start month)'
+        description: 'Name of the new budget in ToozBudgeting (empty: plan name and start month)'
         required: false
         default: ''
       allow_mismatch:

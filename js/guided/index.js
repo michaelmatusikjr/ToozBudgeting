@@ -68,7 +68,7 @@ export function renderGuided(root, ctx) {
   const foot = h("nav", { class: "gd-pills", "aria-label": "Quick access" });
   const page = h("div", { class: "gd" },
     h("header", { class: "gd-top" },
-      h("button", { type: "button", class: "gd-home", text: "Tooz", "aria-label": "Start over", onclick: () => { stack = [{ id: "home" }]; show("back"); } }),
+      h("button", { type: "button", class: "gd-home", text: "ToozBudgeting", "aria-label": "Start over", onclick: () => { stack = [{ id: "home" }]; show("back"); } }),
       h("button", { type: "button", class: "gd-find", text: "Search", onclick: () => ctx.guideAway(() => openSearch(ctx)) })),
     tabs, stage, foot);
   const back = { label: "Guide", nav: "guided", reopen: () => {} };

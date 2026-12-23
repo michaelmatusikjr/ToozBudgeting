@@ -1,6 +1,6 @@
 {
   "name": "ToozBudgeting",
-  "short_name": "Tooz",
+  "short_name": "ToozBudgeting",
   "description": "A calm zero-based budget that stays on this device.",
   "start_url": "./",
   "scope": "./",

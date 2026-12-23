@@ -410,7 +410,7 @@ async function paintInner() {
     h("button", { class: "ico-btn", type: "button", "aria-label": "Undo", title: ctx.undoLabel() ? `Undo: ${ctx.undoLabel()}` : "Undo", disabled: !undoStack.length, onclick: () => ctx.undo() }, art("undo")),
     h("button", { class: "ico-btn", type: "button", "aria-label": "Redo", title: ctx.undoLabel(true) ? `Redo: ${ctx.undoLabel(true)}` : "Redo", disabled: !redoStack.length, onclick: () => ctx.redo() }, art("redo")),
   );
-  side.append(h("div", { class: "side-brand", text: "Tooz" }));
+  side.append(h("div", { class: "side-brand", text: "ToozBudgeting" }));
   // The sidebar's + is touch only (a mouse has the Budget button row and N); the bottom bar always has it, for alerts.
   for (const [id, emoji, label] of items) {
     const mk = () => (id === "settings" ? bindHideToggle(navBtn(id, emoji, label)) : id === "budget" ? bindBudgetSwitch(navBtn(id, emoji, label), ctx) : navBtn(id, emoji, label));

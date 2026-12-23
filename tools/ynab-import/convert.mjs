@@ -41,7 +41,7 @@ export function convertYnab(y, { start, prefix, name, now = new Date().toISOStri
   const isCard = (id) => imported.get(id) === "card";
 
   // Categories. YNAB's internal group holds Ready to Assign and Uncategorized. Hidden ones stay out (Mickey doesn't want
-  // them in Tooz), unless one still holds money or has a transaction from the start on: those go to "Hidden Categories",
+  // them in ToozBudgeting), unless one still holds money or has a transaction from the start on: those go to "Hidden Categories",
   // so the budget still matches YNAB. A group left with no categories stays out too.
   const usedCats = new Set();
   for (const t of live) { usedCats.add(t.category_id); for (const s of t.subtransactions || []) if (!s.deleted) usedCats.add(s.category_id); }
@@ -79,7 +79,7 @@ export function convertYnab(y, { start, prefix, name, now = new Date().toISOStri
       const cat = { id: nid(c.id), groupId, name: c.name, rollover: "rollover", archived: false, sort: sort++ };
       const cardId = cardOf;
       if (cardId && !payCatOfCard.has(cardId)) { cat.creditCardId = nid(cardId); payCatOfCard.set(cardId, cat.id); }
-      // Monthly targets only: a dated goal changes how Tooz rolls money over, and YNAB doesn't.
+      // Monthly targets only: a dated goal changes how ToozBudgeting rolls money over, and YNAB doesn't.
       if ((c.goal_type === "MF" || c.goal_type === "NEED") && c.goal_target) cat.goal = { type: "monthly", target: dollars(c.goal_target) };
       categories.push(cat);
       catIds.add(c.id);
