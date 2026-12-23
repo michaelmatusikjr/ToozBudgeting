@@ -22,6 +22,7 @@ import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
 import { CARDS } from "./cards.js";
+import { HISTORY } from "./history.js";
 import { SETTING_CARDS } from "./settings.js";
 import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
 
@@ -129,6 +130,7 @@ const menu = (ctx, s, here) => {
 export const SCREENS = {
   ...FUTURE,
   ...CARDS,
+  ...HISTORY,
   ...SETTING_CARDS,
   ...PURCHASE,
   ...MOVES,
@@ -184,7 +186,8 @@ export const SCREENS = {
         edit && { label: "Put money here", run: () => startMove(ctx, { to: c.id }) },
         edit && !c.creditCardId && { label: "Fund a later month", to: { id: "catmonths", cat: c.id } },
         edit && av > 0.005 && { label: "Take money out", run: () => startMove(ctx, { from: c.id }) },
-        { label: "Look closer", small: "Activity and history", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
+        { label: "History", small: "Month by month", to: { id: "cathist", cat: c.id } },
+        { label: "Look closer", small: "All activity", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
       ],
     };
   },
@@ -201,7 +204,7 @@ export const SCREENS = {
       !s.ro && { label: "Move money", run: () => startMove(ctx) },
       !s.ro && { label: "Fund a later month", to: { id: "months" } },
       { label: "Assign by hand", small: "The full budget", run: () => ctx.guideGo("budget") },
-      { label: "Past months", run: () => openHistory(ctx) },
+      { label: "Past months", to: { id: "past" } },
       { label: "How am I doing?", small: "Days of buffer, age of money", run: () => openHistory(ctx, "insights") },
     ],
   }),
@@ -231,7 +234,11 @@ export const SCREENS = {
           h("b", { text: who(t) }),
           h("span", { class: "gd-amt", text: fmtSigned(signed(t)) })),
       ]).filter(Boolean),
-      links: [{ label: "All transactions", run: () => ctx.guideGo("transactions") }],
+      links: [
+        { label: "Past months", to: { id: "past" } },
+        ctx.account?.token && { label: "Who changed what", to: { id: "activity" } },
+        { label: "All transactions", run: () => ctx.guideGo("transactions") },
+      ],
     };
   },
 };

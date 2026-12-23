@@ -13,7 +13,6 @@ import { LOOKS, lookSettings, setBudgetLook } from "../budgetlook.js";
 import { hasBudgetAccess } from "../account.js";
 import { openWhatsNew } from "../whatsnew.js";
 import { openImport } from "../views/transactions/import.js";
-import { openActivity } from "../views/activity.js";
 import { openBankSheet } from "../views/bank.js";
 import { openCustomTheme } from "../views/settings/appearance.js";
 import { download, factoryReset, importFile, newBudget } from "../views/settings/data.js";
@@ -109,7 +108,7 @@ export const SETTING_CARDS = {
     { label: "Rename, share, archive", run: () => full(ctx, "budgets", "") },
     { label: "Payees", run: () => ctx.guideGo("payees") },
     { label: "Saved locations", run: () => openSavedLocations(ctx) },
-    ctx.account?.token && { label: "Activity history", run: () => ctx.guideAway(() => openActivity(ctx, {})) },
+    ctx.account?.token && { label: "Activity history", to: { id: "activity" } },
   ]),
 
   setswitch: (ctx, s) => card("Switch", "Which budget?", myBudgets(ctx).map((b) => ({
