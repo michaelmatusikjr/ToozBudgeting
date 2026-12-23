@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.23.0",
+    slides: [{ title: "Guide: your household", body: "People is now all Guide cards: your name, household members, roles, invites, removing someone and signing out." }],
+  },
+  {
     version: "2.22.0",
     slides: [{ title: "Guide: splits, transfers and payees", body: "Split a purchase a line per category, or make it a transfer, without leaving the Guide. A payee's Edit now changes its name, category and locations, and merges it, there too." },
       { title: "One location switch", body: "A new transaction has one Save this location switch, off until you turn it on." }],
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.17.0",
     slides: [{ title: "Stores on Start", body: "Stores near you show as pin buttons on the Guide\u2019s Start card. On a store\u2019s card, tap a category to enter the amount with the store and category filled in." }],
-  },
-  {
-    version: "2.16.1",
-    slides: [{ title: "Card stack scrolling", body: "Scrolling no longer brings the card under your finger to the front. It comes up when you tap it." }],
   },
 ];
 

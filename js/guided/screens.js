@@ -23,6 +23,7 @@ import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
 import { CARDS } from "./cards.js";
 import { SETTING_CARDS } from "./settings.js";
+import { PEOPLE } from "./people.js";
 import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
 
 const short = (n) => n < -0.005;
@@ -130,6 +131,7 @@ export const SCREENS = {
   ...FUTURE,
   ...CARDS,
   ...SETTING_CARDS,
+  ...PEOPLE,
   ...PURCHASE,
   ...MOVES,
   ...SPLITS,
