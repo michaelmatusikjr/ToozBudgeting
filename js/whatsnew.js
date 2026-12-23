@@ -4,8 +4,16 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.17.0",
+    version: "2.18.0",
     slides: [{ title: "Guide: moving money, and a way out", body: "Move money, Put money here, Take money out, Cover it and Fund the goal now ask from where, to where and how much, then show one card with the new balances. Split between several opens the full sheet. Purchases and money moves have Back and Cancel on every step; Cancel saves nothing." }],
+  },
+  {
+    version: "2.17.0",
+    slides: [{ title: "Stores on Start", body: "Stores near you show as pin buttons on the Guide\u2019s Start card. On a store\u2019s card, tap a category to enter the amount with the store and category filled in." }],
+  },
+  {
+    version: "2.16.1",
+    slides: [{ title: "Card stack scrolling", body: "Scrolling no longer brings the card under your finger to the front. It comes up when you tap it." }],
   },
   {
     version: "2.16.0",
@@ -34,14 +42,6 @@ const RELEASES = [
   {
     version: "2.12.0",
     slides: [{ title: "Add a store on the spot", body: "On the Guide, \u201cI\u2019m at a store\u201d now has A new store: type its name and this spot is saved for it. A payee with no transactions can be removed from its payee sheet." }],
-  },
-  {
-    version: "2.11.1",
-    slides: [{ title: "Activity says what changed", body: "Each entry names the item and shows what it changed from and to, including drawings. Bank syncs list what came in, and entries where nothing visible changed are gone." }],
-  },
-  {
-    version: "2.11.0",
-    slides: [{ title: "Busiest accounts first", body: "Accounts, on the Accounts screen and the Guide, are listed by how many transactions they had in the last 90 days." }],
   },
 ];
 

@@ -3,7 +3,7 @@
 Mickey asked (Dec 23) for a test "guided budget": the card idea from the church site concept, over the same budget. Off by default; Settings › Device › Guide tab turns it on for this device (`guidedTab` in the device store). When on, a Guide button joins the bottom bar and a plain launch opens on it. It takes over the whole screen; Full app leaves it.
 
 - One white card to read, gold cards to choose, tabs for the cards behind, quick-access pills along the bottom. Every change goes through the app's usual sheets, so there is no second copy of any money logic.
-- Store welcome: at a spot saved in `js/places.js` (device only) the first card shows what's left in the categories that payee spends from. Spots are learned when a purchase is typed there, or by "I'm at a store: remember this spot". Location is only asked for once a spot exists.
+- Store welcome: at a spot saved in `js/places.js` (device only) Start shows a pin button per store; its card shows what's left in the categories that payee spends from. Spots are learned when a purchase is typed there, or by "I'm at a store: remember this spot". Location is only asked for once a spot exists.
 - Code: `js/guided/` (screens are data in `screens.js`), `css/guided.css`, `css/guide-looks.css`, `tests/guided.test.mjs`.
 
 ## Removing it
@@ -36,5 +36,7 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.14.0 (Dec 23, Mickey): Has location filter on Payees; spots per payee (up to 10) are counted on the payee sheet (`placeCounts`).
 - 2.15.0 (Dec 23, Mickey picked "One question at a time"): purchases are entered on Guide cards (`js/guided/purchase.js`): amount (the usual keypad), store, then check and save. The same check card edits a saved spending or income; splits, transfers, card payments and locked ones keep the full form. Both save through `js/views/transactions/savetx.js`, which stays if the tab is removed, as do the `amount`, `isRefund`, `accountId`, `date` and `note` options of `openTx`.
 - 2.16.0 (Dec 23, Mickey): locations have names (a spot is `[lat, lng, name?]`, on the device only), asked for after every save. `js/spots.js`: name sheet, one location (rename, Open in Maps, remove), Saved locations grouped by payee (Settings › Budgets and the Guide's Budgets card).
-- 2.17.0 (Dec 23): money moves are question cards in the same style (`js/guided/move.js`). Fund my goals, Fund its goals and splitting across several categories keep the full sheets.
+- 2.16.1 (Dec 23, Mickey): Card stack keeps its order while scrolling (a press transform was lifting the touched card); only a tap raises one.
+- 2.17.0 (Dec 23, Mickey): Start no longer opens on the store. Nearby stores are pin buttons (`.gd-stores`), shaped per look (Mickey picked the round ones, then asked for each look's shape). A category on the store card starts Guide entry with payee and category set.
+- 2.18.0 (Dec 23): money moves are question cards in the same style (`js/guided/move.js`). Fund my goals, Fund its goals and splitting across several categories keep the full sheets.
 - Every step of a purchase or money move has Back and Cancel where the Full app and Settings pills were (Mickey, Dec 23); the keypad ✕ on the first amount cancels too.
