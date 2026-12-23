@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories } from "../js/guided/data.js";
+import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 
 const budget = {
@@ -63,4 +63,16 @@ test("with little history the bar is lower, and with no frequent category the pa
     transactions: ["2026-12-10", "2026-12-11", "2026-12-12"].map((date) => ({ type: "expense", categoryId: "b", date })) };
   assert.deepEqual(frequentCategories(b, "2026-12-20").map((c) => c.id), ["b"]);
   assert.deepEqual(frequentCategories({ ...b, transactions: [] }, "2026-12-20").map((c) => c.id), ["a", "b"]);
+});
+
+test("recent covers 7 days and shows a two-sided move once", () => {
+  const b = { creditCards: [{ id: "card" }], transactions: [
+    { id: "old", type: "expense", date: "2026-12-16" },
+    { id: "in", type: "income", date: "2026-12-17" },
+    { id: "p1", type: "payment", accountId: "bank", paymentLinkId: "p2", date: "2026-12-20" },
+    { id: "p2", type: "payment", accountId: "card", paymentLinkId: "p1", date: "2026-12-20" },
+    { id: "t1", type: "transfer", amount: -5, transferLinkId: "x", date: "2026-12-23" },
+    { id: "t2", type: "transfer", amount: 5, transferLinkId: "x", date: "2026-12-23" },
+  ] };
+  assert.deepEqual(lastWeek(b, "2026-12-23").map((t) => t.id), ["t1", "p1", "in"]);
 });

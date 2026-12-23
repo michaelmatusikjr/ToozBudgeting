@@ -49,6 +49,18 @@ export function frequentCategories(budget, today) {
   return often.length ? often.slice(0, FREQUENT_MAX) : ranked.slice(0, 6);
 }
 
+/** Everything dated in the 7 days up to `today`, newest first; a two-sided move shows once, from the side money left. */
+export function lastWeek(budget, today) {
+  const since = addDays(today, -6);
+  const cards = new Set((budget.creditCards || []).map((c) => c.id));
+  const rows = (budget.transactions || []).map((t, i) => [t, i])
+    .filter(([t]) => t.subtype !== "starting_balance" && String(t.date) >= since && String(t.date) <= today);
+  const shown = new Set(rows.map(([t]) => t.id));
+  const second = (t) => (t.type === "payment" && cards.has(t.accountId) && shown.has(t.paymentLinkId))
+    || (t.type === "transfer" && Number(t.amount) > 0 && rows.some(([o]) => o.id !== t.id && o.transferLinkId && o.transferLinkId === t.transferLinkId));
+  return rows.filter(([t]) => !second(t)).sort(([a, i], [b, j]) => String(b.date).localeCompare(String(a.date)) || j - i).map(([t]) => t);
+}
+
 /** A focus ending in ":" matches by its start. */
 export function orderItems(items, focus) {
   if (!focus) return items;

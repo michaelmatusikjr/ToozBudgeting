@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.1.0",
+    slides: [{ title: "Guide: search and the last week", body: "Searching from the Guide tab opens a category or your accounts as Guide cards. What happened? now shows the last 7 days." }],
+  },
+  {
     version: "2.0.2",
     slides: [{ title: "Now called ToozBudget", body: "The app has a shorter name. The name under the Home Screen icon changes only if you remove the app and add it again." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.77.3",
     slides: [{ title: "One tap to close", body: "With the keypad open, tapping the close button now closes the whole card. Cards that use the keypad stay at the top of the screen." }],
-  },
-  {
-    version: "1.77.2",
-    slides: [{ title: "Guide tab colors", body: "The Guide tab now uses your selected theme colors." }],
   },
 ];
 

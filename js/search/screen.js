@@ -84,6 +84,11 @@ function rowEl(r, pick, sub) {
 export function openSearch(ctx, { instant } = {}) {
   if (current) { current.focus(); return; }
   closeAllModals();
+  const fromGuide = ctx.nav === "guided";
+  const open = (go) => {
+    if (!fromGuide) runResult(ctx, go);
+    else if (!ctx.guideOpen(go)) ctx.guideAway(() => runResult(ctx, go));
+  };
   const input = h("input", {
     class: "srch-input", type: "search", placeholder: "Search", autocomplete: "off", autocapitalize: "off", spellcheck: "false",
     enterkeyhint: "search", "aria-label": "Search the budget",
@@ -95,7 +100,7 @@ export function openSearch(ctx, { instant } = {}) {
     list);
   document.body.append(root);
 
-  const pick = (r) => { close(true); setTimeout(() => runResult(ctx, r.go), 40); };
+  const pick = (r) => { close(true); setTimeout(() => open(r.go), 40); };
   const paint = () => {
     list.replaceChildren();
     card.replaceChildren();

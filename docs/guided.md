@@ -15,3 +15,4 @@ Delete `js/guided/`, `css/guided.css`, `tests/guided.test.mjs` and this file; dr
 - 1.80.0 (Dec 23): Can I spend shows the six categories with the most purchases in 90 days, then Show all (Mickey picked this; no group pills).
 - 1.80.1 (Dec 23, Mickey): no fixed six. Used more than twice a month (90 days, or the history there is), at most 12, ties in the arranged order; top 6 if none pass. Cutoffs are `FREQUENT_PER_MONTH` and `FREQUENT_MAX` in `js/guided/data.js`.
 - 2.0.0 (Dec 23): version number raised for the Guide tab; no code change. The tab stays off by default.
+- 2.1.0 (Dec 23): search opened on the Guide tab opens Guide cards where one exists (category, Accounts; `ctx.guideOpen`); Recent covers 7 days, a two-sided move once. Removing the tab also means the `fromGuide` lines in `js/search/screen.js`.

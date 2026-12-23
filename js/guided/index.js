@@ -80,6 +80,16 @@ export function renderGuided(root, ctx) {
     if (ctx.nav !== "guided") { ctx.ui.backTo = back; ctx.render(); }
   };
 
+  /** A search result that has a card of its own opens it here. False leaves it to the full app. */
+  ctx.guideOpen = (go) => {
+    const live = go.act === "category" && ctx.budget().categories.some((c) => c.id === go.id && !c.archived);
+    const step = live ? { id: "cat", cat: go.id } : go.act === "screen" && go.nav === "accounts" ? { id: "accounts" } : null;
+    if (!step) return false;
+    stack = [{ id: "home" }, step];
+    show("rise");
+    return true;
+  };
+
   const here = {
     get near() { return pos && Date.now() - posAt < FRESH_MS ? payeesNear(budget, loadPlaces(budget.id), pos) : []; },
     async locate(fresh) {

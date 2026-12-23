@@ -17,7 +17,7 @@ import { openAccountPage } from "../views/accounts/page.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
-import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories } from "./data.js";
+import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
 
 const short = (n) => n < -0.005;
 const left = (n) => (short(n) ? `${fmt(-n)} over` : `${fmt(n)} left`);
@@ -179,14 +179,15 @@ export const SCREENS = {
   }),
 
   recent(ctx, s) {
-    const rows = (s.budget.transactions || []).map((t, i) => [t, i]).filter(([t]) => t.subtype !== "starting_balance" && !t.transferAccountId && t.type !== "payment" && t.type !== "transfer")
-      .sort(([a, i], [b, j]) => String(b.date).localeCompare(String(a.date)) || j - i).slice(0, 6).map(([t]) => t);
+    const rows = lastWeek(s.budget, todayKey());
+    const who = (t) => displayName(s.budget, t.originalPayee || t.payee) || (t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
+    const signed = (t) => (t.type === "income" ? Math.abs(t.amount) : t.type === "transfer" || t.type === "adjustment" ? Number(t.amount) : t.type === "payment" ? -Math.abs(t.amount) : -t.amount);
     return {
       tab: "Recent",
-      title: rows.length ? "The last few" : "Nothing yet",
+      title: rows.length ? "The last 7 days" : "Nothing in 7 days",
       body: rows.map((t) => h("button", { type: "button", class: "gd-row", onclick: () => openTx(ctx, t) },
-        h("span", {}, h("b", { text: displayName(s.budget, t.originalPayee || t.payee) || "No payee" }), h("small", { text: friendlyDate(t.date) })),
-        h("span", { class: "gd-amt", text: fmtSigned(t.type === "income" ? Math.abs(t.amount) : -t.amount) }))),
+        h("span", {}, h("b", { text: who(t) }), h("small", { text: friendlyDate(t.date) })),
+        h("span", { class: "gd-amt", text: fmtSigned(signed(t)) }))),
       links: [{ label: "All transactions", run: () => ctx.guideGo("transactions") }],
     };
   },
