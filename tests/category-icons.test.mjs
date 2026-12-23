@@ -16,3 +16,8 @@ test("a chosen drawing is kept on the category through editing and reloading", (
   b = setCategory(res.budget, { ...res.cat, name: "Truck Payment" });
   assert.equal(normalizeBudget(JSON.parse(JSON.stringify(b))).categories[0].icon, "truck");
 });
+
+test("nail polish and the American flag turn up under the words someone would type", () => {
+  for (const q of ["fingernail", "nail", "manicure"]) assert.ok(searchIcons(q).includes("nail-polish"), q);
+  for (const q of ["american flag", "flag", "usa"]) assert.ok(searchIcons(q).includes("american-flag"), q);
+});

@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.9.1",
+    version: "2.10.1",
     slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
+  },
+  {
+    version: "2.10.0",
+    slides: [{ title: "More category drawings", body: "Many more drawings to pick from, including nail polish and the American flag. Search words like nails, flag, shoes or lessons." }],
   },
   {
     version: "2.9.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.5.2",
     slides: [{ title: "Simpler test notification", body: "Sending a test no longer lists where it went." }],
-  },
-  {
-    version: "2.5.1",
-    slides: [{ title: "Test notification says more", body: "It now lists where it was sent and whether this device received it." }],
   },
 ];
 

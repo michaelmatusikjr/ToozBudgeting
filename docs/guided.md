@@ -28,4 +28,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.7.0: each look draws its own sync animation: `css/guide-sync.css` restyles the parts of `js/syncthread.js`; a new look needs a block there.
 - Dec 23 overlap fix: in the Guide the thread is an in-flow row of `.gd-top` (top of `css/guide-sync.css`), not an overlay.
 - 2.9.0 (Dec 23, Mickey): review cards show up to three of the payee’s most used categories as pills (`.gd-cats`), leaving out the one on the Approve button.
-- 2.9.1 (Dec 23, Mickey): the docked keypad over the Guide matches the look: `--pad-*` colors and key shapes under `body[data-look]` in `css/guide-looks.css`.
+- 2.10.1 (Dec 23, Mickey): the docked keypad over the Guide matches the look: `--pad-*` colors and key shapes under `body[data-look]` in `css/guide-looks.css`.
