@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.13.1",
+    slides: [{ title: "Names on Reconcile", body: "Card payments and transfers on the Reconcile screen now say what they are instead of showing a dash." }],
+  },
+  {
     version: "2.13.0",
     slides: [{ title: "Guide: Reconcile on the account", body: "An account card on the Guide now has a Reconcile button beside Edit." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.7.0",
     slides: [{ title: "Each Guide look syncs its own way", body: "Pulling down on the Guide now draws a gilt rule in Atelier, closing hairlines in Private bank, a filling glass tube in Liquid glass, meter lamps in Instrument and fanning cards in Card stack." }],
-  },
-  {
-    version: "2.6.2",
-    slides: [{ title: "Steadier sync line", body: "The gold sync line now stays attached to the header while you pull, on every screen. The Guide no longer bounces when pulled." }],
   },
 ];
 
