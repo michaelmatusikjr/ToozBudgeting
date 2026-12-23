@@ -8,6 +8,7 @@ import { fmt } from "../util.js";
 import { listActivity, downloadActivityCsv, listMembers, canManageBudgetAccess } from "../account.js";
 import { activityEmoji, activityWhen, activityLine } from "../activityfmt.js";
 import { moveEntryOf, moveRows } from "../movelog.js";
+import { describeEvent } from "../activitytext.js";
 import { openEventDetail } from "./activitydetail.js";
 import { bankRowsOf, openBankSync } from "./banksyncdetail.js";
 import { friendlyDate, friendlyError } from "../friendly.js";
@@ -187,22 +188,24 @@ export function openActivity(ctx, scope) {
           } }));
         }
         if (savedAt) kids.push(h("p", { class: "hint", text: `You’re offline. This is the activity from ${activityWhen(savedAt)}.` }));
-        if (!events.length) kids.push(h("p", { class: "hint", text: "No activity matches these filters." }));
+        const budgetOf = (ev) => (ctx.budget()?.id === ev.budgetId ? ctx.budget() : (ctx.state?.budgets || []).find((x) => x.id === ev.budgetId)) || {};
+        // Entries where only bookkeeping changed (older versions logged them) would read as "nothing happened".
+        const shown = events.filter((ev) => !describeEvent(ev, budgetOf(ev)).hidden);
+        if (!shown.length) kids.push(h("p", { class: "hint", text: "No activity matches these filters." }));
         const list = h("div", { class: "act-list" });
-        for (const ev of events) {
+        for (const ev of shown) {
           const row = h("button", { type: "button", class: "act-row line" });
           row.append(
             h("span", { class: "act-emoji", text: activityEmoji(ev.action, ev.source) }),
             h("span", { class: "act-text" },
-              h("span", { class: "act-line", text: activityLine(ev) }),
+              h("span", { class: "act-line", text: activityLine(ev, budgetOf(ev)) }),
               ev.budgetName && allowed.length > 1
                 ? h("span", { class: "act-budget", style: `--bh:${budgetHue(ev.budgetId)}`, plain: ev.budgetName }) : null),
           );
           const move = moveEntryOf(ev.after);
           if (move) {
             // A money move expands in place into each category, month and amount.
-            const b = ctx.budget()?.id === ev.budgetId ? ctx.budget() : (ctx.state?.budgets || []).find((x) => x.id === ev.budgetId);
-            const rows = moveRows(b, move);
+            const rows = moveRows(budgetOf(ev), move);
             const oneFrom = rows.length > 1 && rows.every((r) => r.from === rows[0].from) ? rows[0].from : "";
             const line = (r) => h("div", { class: "act-sub-row" },
               h("span", { class: "act-sub-name", text: oneFrom ? r.to : `${r.from} → ${r.to}` }), h("span", { class: "money", text: fmt(r.amount) }));
@@ -220,7 +223,7 @@ export function openActivity(ctx, scope) {
             });
             list.append(row, sub);
           } else {
-            row.addEventListener("click", () => (bankRowsOf(ev) ? openBankSync(ctx, ev) : openEventDetail(ctx, ev, activityLine(ev))));
+            row.addEventListener("click", () => (bankRowsOf(ev) ? openBankSync(ctx, ev) : openEventDetail(ctx, ev, activityLine(ev, budgetOf(ev)))));
             list.append(row);
           }
         }

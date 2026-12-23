@@ -1,6 +1,6 @@
 // Per-transaction rows for a bank sync's activity entry, stored in the event's `after` so the app can list each one.
 const MAX_ROWS = 200;
-const WATCH = ["payee", "amount", "date", "categoryId", "accountId", "note", "cleared", "pending", "bankPending"];
+const WATCH = ["payee", "amount", "date", "categoryId", "accountId", "note", "cleared", "pending", "bankPending", "type", "transferAccountId"];
 
 const kindOf = (action) => /-added$/.test(action) ? "added" : /-deleted$/.test(action) ? "removed" : "updated";
 
