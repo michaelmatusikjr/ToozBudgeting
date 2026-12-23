@@ -1,6 +1,6 @@
 // Settings › Alerts tab.
-import { h, btn, toast } from "../../ui.js";
-import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../../push.js";
+import { h, btn, openSheet, toast } from "../../ui.js";
+import { bankPushStatus, enableBankPush, disableBankPush, testBankPush, testReport } from "../../push.js";
 import { requestPermission, scheduleLocal } from "../../notify.js";
 import { isIOS, isStandalone } from "../../pwa.js";
 import { budgetsLabel, currentPrefs, openPause, openPushBudgets, pauseLabel, savePrefs, toggleRow } from "./pushprefs.js";
@@ -13,16 +13,16 @@ const SIGNED_OUT = {
   unsupported: "This browser can’t show notifications.",
 };
 
-/** The "this phone" switch: { on, can, text, ready }. `ready` means the server can reach this phone. */
+/** The "this phone" switch: { on, can, text }. */
 export async function phoneState(ctx) {
   if (!ctx.account?.token) {
     const p = perm();
     const text = isIOS() && !isStandalone() ? "On iPhone, add ToozBudget to the Home Screen first." : SIGNED_OUT[p];
-    return { on: p === "granted", can: p === "default", text, ready: false };
+    return { on: p === "granted", can: p === "default", text };
   }
   const st = await bankPushStatus().catch(() => ({ kind: "error", text: "Couldn’t check notifications." }));
   const on = st.kind === "on" || st.kind === "error";
-  return { on, can: on || st.kind === "off", text: st.text, ready: st.kind === "on" };
+  return { on, can: on || st.kind === "off", text: st.text };
 }
 
 export async function setPhone(ctx, on) {
@@ -36,8 +36,10 @@ export async function setPhone(ctx, on) {
 }
 
 export async function sendTest() {
+  toast("Sending…");
   const r = await testBankPush();
-  toast(r.ok ? "Sent. It should arrive in a few seconds." : (r.message || "No devices got it. Turn notifications off and on again."));
+  if (!r.ok) { toast(r.message); return; }
+  openSheet({ title: "Test notification", body: (host) => host.append(...testReport(r).map((text) => h("p", { class: "hint", text }))) });
 }
 
 const row = (label, value, run) => h("button", { type: "button", class: "set-row set-row-btn", onclick: run },
@@ -58,6 +60,6 @@ export async function alertsSections(ctx) {
       row("Pause everything", pauseLabel(prefs), () => openPause(ctx)),
       row("Bank syncs for", budgetsLabel(ctx, prefs), () => openPushBudgets(ctx)))],
   );
-  if (phone.ready) out.push(["", btn("Send a test notification", { block: true, kind: "ghost", onClick: sendTest })]);
+  out.push(["", btn("Send a test notification", { block: true, kind: "ghost", onClick: sendTest })]);
   return out;
 }

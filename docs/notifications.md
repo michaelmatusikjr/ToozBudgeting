@@ -43,3 +43,4 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 - 2026-12-22 (1.73.1): the list had no way in when the only alerts were transactions needing a category. All alerts now shows for any alert, and always in the sidebar.
 
 - 2026-12-23 (2.5.0, Worker 2.10.0): notification settings moved to Settings › Alerts (see docs/settings.md). `bank: false` skips bank-sync pushes; `asks: false` skips hand-off pushes and shows that person as notifications off when asking.
+- 2026-12-23 (2.5.1, Worker 2.10.1): Send a test returns each sign-up's push service and result; sw.js tells the open app the test arrived, which separates a blocked network from a system that hides the pop-up. Each test has its own tag (a repeated tag replaced the old notice with no pop-up).
