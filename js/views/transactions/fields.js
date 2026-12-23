@@ -114,7 +114,9 @@ export function splitCatOptions(budget) {
 }
 
 export function payeeNames(budget) {
-  return [...new Set((budget.transactions || []).map((t) => displayName(budget, t.originalPayee || t.payee)).filter((n) => n && !isAccountPayee(budget, n)))];
+  const used = (budget.transactions || []).map((t) => displayName(budget, t.originalPayee || t.payee));
+  const added = (budget.payees || []).filter((p) => p.added).map((p) => displayName(budget, p.name));
+  return [...new Set([...used, ...added].filter((n) => n && !isAccountPayee(budget, n)))];
 }
 
 /** Money out or money in, as two labeled halves, so neither looks like a delete button. */

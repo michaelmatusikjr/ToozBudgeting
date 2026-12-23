@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.12.0",
+    slides: [{ title: "Add a store on the spot", body: "On the Guide, \u201cI\u2019m at a store\u201d now has A new store: type its name and this spot is saved for it. A payee with no transactions can be removed from its payee sheet." }],
+  },
+  {
     version: "2.11.1",
     slides: [{ title: "Activity says what changed", body: "Each entry names the item and shows what it changed from and to, including drawings. Bank syncs list what came in, and entries where nothing visible changed are gone." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.6.1",
     slides: [{ title: "Guide: matching sheets", body: "Sheets, pickers and search opened over the Guide now match your chosen look." }],
-  },
-  {
-    version: "2.6.0",
-    slides: [{ title: "Guide: five looks", body: "Choose Atelier, Private bank, Liquid glass, Instrument or Card stack under Settings, then Look, on the Guide tab. Atelier is the new default." }],
   },
 ];
 

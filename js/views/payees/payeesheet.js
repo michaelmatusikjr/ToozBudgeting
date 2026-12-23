@@ -1,5 +1,7 @@
 // Payees: the sheet for one payee: its category for new transactions, its name, its transactions.
-import { h, openSheet, searchableSel } from "../../ui.js";
+import { confirmModal, h, openSheet, searchableSel } from "../../ui.js";
+import { removePayee } from "../../mutate.js";
+import { spenderOwns } from "../../spender.js";
 import { originalsForCanonical, payeeCategoryState, displayName } from "../../payees.js";
 import { setPayeeMode, payeeCategoryOptions, MODE_HELP } from "./status.js";
 import { forgetPlaces, hasPlace } from "../../places.js";
@@ -91,6 +93,12 @@ export function openPayeeSheet(ctx, name, onClose) {
       linkRow("See transactions", String(count), () => { sheet.close(); ctx.go("transactions", { payee: name }, { label: name, nav: ctx.nav, reopen: () => openPayeeSheet(ctx, name) }); }),
       linkRow(originals.length > 1 ? "Rename or undo combine" : "Rename", originals.length > 1 ? `${originals.length} names` : "", () => { sheet.close(); openDisplayName(ctx, name); }),
       hasPlace(budget, name) ? linkRow("Forget saved location", "", () => { forgetPlaces(budget, name); paint(); }) : null,
+      !count && !ro && !spenderOwns(ctx.account, budget.id) ? linkRow("Remove payee", "", async () => {
+        if (!await confirmModal({ title: `Remove ${name}?`, body: "No transactions use it.", yes: "Remove", danger: true })) return;
+        forgetPlaces(budget, name);
+        sheet.close();
+        ctx.updateBudget((b) => removePayee(b, name), { op: { action: "payee-deleted", label: `Deleted the payee ${name}` } });
+      }) : null,
     ));
   };
   sheet = openSheet({ title: name, closeLabel: "Done", body: () => {}, onClose });

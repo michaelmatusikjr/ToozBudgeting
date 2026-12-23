@@ -283,7 +283,7 @@ export function ensurePayee(list, originalName, defaultCategoryId = "", suggeste
 
 export function prunePayees(list, transactions) {
   const used = new Set((transactions || []).map((tx) => tx.originalPayee));
-  return (list || []).filter((p) => used.has(p.name));
+  return (list || []).filter((p) => p.added || used.has(p.name));
 }
 
 export function findFuzzyDuplicates(newTx, existing) {

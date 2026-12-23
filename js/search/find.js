@@ -139,6 +139,7 @@ export function searchAll(budget, raw, { members = [], isOwner = false, today } 
 
   const uses = new Map();
   for (const tx of txs) { const n = txName(budget, tx); if (n) uses.set(n, (uses.get(n) || 0) + 1); }
+  for (const p of budget.payees || []) if (p.added && !uses.has(displayName(budget, p.name))) uses.set(displayName(budget, p.name), 0);
   // A payee also matches by any original name merged into it ("Reformed Baptist Church of McKinney" finds RBCM).
   const viaOriginal = (n) => originalsForCanonical(budget, n).map((o) => [score(o, q), o]).sort((a, b) => b[0] - a[0])[0] || [0, ""];
   const payees = [...uses.keys()].filter((n) => !isAccountPayee(budget, n)).map((n) => {
