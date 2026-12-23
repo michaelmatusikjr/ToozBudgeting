@@ -43,3 +43,7 @@ When a card-payment half's other account can't be resolved (bank side: no card f
 
 ## Dec 22 (app 1.67.2): no guessed categories
 Mickey: a bank charge whose payee has no default or suggested category comes in with none. Plaid category hints (which filed most shops under Furniture/household) were removed. Charges imported before keep their suggestion.
+
+## Dec 23 (1.76.1): Waiting for match row layout
+
+The waiting rows have no date, so they use their own two-column grid (`.tx-wait`). The shared `.tx-list > .tx` grid starts with a 46px date column, and rows without named areas get squeezed into it.

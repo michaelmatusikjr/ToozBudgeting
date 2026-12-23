@@ -18,10 +18,10 @@ export function waitingSection(ctx) {
       art(open ? "chevU" : "chevD"),
     ));
   if (open) {
-    sec.append(h("div", { class: "tx-list" }, ...items.map((it) => h("button", { class: "tx", type: "button", onclick: () => openPickOther(ctx, it) },
-      h("span", { class: "tx-main" }, h("span", { class: "tx-payee", plain: it.name }),
-        h("span", { class: "tx-sub", plain: `${nameOf(it.accountId)} · needs the ${it.card ? "bank" : "card"} side · tap to choose` })),
+    sec.append(h("div", { class: "tx-list" }, ...items.map((it) => h("button", { class: "tx tx-wait", type: "button", onclick: () => openPickOther(ctx, it) },
+      h("span", { class: "tx-payee" }, h("span", { class: "tx-payee-name", plain: it.name })),
       h("span", { class: "tx-amt", text: fmt(it.amount) }),
+      h("span", { class: "tx-bot tx-wait-sub", plain: `${nameOf(it.accountId)} · needs the ${it.card ? "bank" : "card"} side · tap to choose` }),
     ))));
   }
   return sec;

@@ -431,6 +431,9 @@ html.bud-dragging, html.bud-dragging body { -webkit-user-select: none; user-sele
 .tx-unclr-count { flex: none; min-width: 26px; padding: 2px 8px; border-radius: 999px; background: var(--brass); color: var(--surface); font-weight: 700; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
 .tx-unclr-sec > .tx-list { border-top: 1px solid color-mix(in srgb, var(--brass) 35%, var(--line)); padding: 0 6px 4px; }
 .tx-unclr-sec .tx { background: transparent; }
+/* These rows have no date, so they need their own columns: the shared grid's first one is a narrow date column. */
+.tx-unclr-sec .tx-list > .tx.tx-wait { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "payee amt" "bot bot"; }
+.tx-wait-sub { font-size: 12px; color: var(--ink-2); }
 /* The section clips at its border and its list has 6px side padding, so the lifted card (and the buttons under it) stays inside. */
 .tx-unclr-sec .tx-list > .tx.swiping::after { left: -4px; right: -4px; }
 .tx-unclr-sec .tx-list > .tx > .swipe-under { left: -6px; right: -6px; }

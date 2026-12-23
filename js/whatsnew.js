@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.76.1",
+    slides: [{ title: "Readable waiting payments", body: "Rows under Waiting for match now use the full width, so the payee and details are no longer squeezed into a narrow column." }],
+  },
+  {
     version: "1.76.0",
     slides: [{ title: "Review, then save", body: "In Fix transactions, nothing changes until you tap Save. Category lists now start with what you usually pick for that payee, then what you use most." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.73.0",
     slides: [{ title: "Alerts moved to the +", body: "The bell is gone. A count on + shows what needs fixing; tap it to see the list. On a computer the list and the sync button are in the sidebar." }],
-  },
-  {
-    version: "1.72.1",
-    slides: [{ title: "Fix categories from the alert", body: "Review transactions in Alerts now opens Fix transactions, where you can pick each missing category." }],
   },
 ];
 
