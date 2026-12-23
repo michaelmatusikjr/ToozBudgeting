@@ -4,8 +4,14 @@ import b from "./set2.js";
 import c from "./set3.js";
 import d from "./set4.js";
 import e from "./set5.js";
+import f from "./set6.js";
+import g from "./set7.js";
+import h from "./set8.js";
+import i from "./set9.js";
+import j from "./set10.js";
+import own from "./custom.js";
 
-const ALL = { ...a, ...b, ...c, ...d, ...e };
+const ALL = { ...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i, ...j, ...own };
 
 export const hasIcon = (name) => Object.hasOwn(ALL, name || "");
 
