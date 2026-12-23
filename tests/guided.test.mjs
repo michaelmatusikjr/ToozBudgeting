@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeesNear, payeeCategories, recentPayees, orderItems, categoriesByUse } from "../js/guided/data.js";
+import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 
 const budget = {
@@ -44,9 +44,23 @@ test("a notification picks its budget and card, and other links stay in the full
   assert.equal(pushTarget(state, ["settings"]), null);
 });
 
-test("Can I spend lists the categories bought from most lately first", () => {
-  const b = { categoryGroups: [{ id: "x" }], categories: [{ id: "a", groupId: "x" }, { id: "b", groupId: "x" }, { id: "c", groupId: "x", creditCardId: "k" }], transactions: [
-    { type: "expense", categoryId: "a", date: "2026-01-01" }, { type: "expense", categoryId: "a", date: "2026-01-02" },
-    { type: "expense", categoryId: "b", date: "2026-12-01" }, { type: "expense", categoryId: "c", date: "2026-12-01" }] };
-  assert.deepEqual(categoriesByUse(b, "2026-09-01").map((c) => c.id), ["b", "a"]);
+test("Can I spend lists categories used over twice a month, most first, ties as arranged, at most 12", () => {
+  const ids = Array.from({ length: 14 }, (_, i) => `c${i}`);
+  const buy = (id, n) => Array.from({ length: n }, () => ({ type: "expense", categoryId: id, date: "2026-12-01" }));
+  const b = {
+    categoryGroups: [{ id: "x" }],
+    categories: ids.map((id, i) => ({ id, groupId: "x", sort: 14 - i })),
+    transactions: [{ type: "expense", categoryId: "none", date: "2026-01-01" }, ...ids.flatMap((id) => buy(id, id === "c0" ? 6 : id === "c1" ? 20 : 7))],
+  };
+  const got = frequentCategories(b, "2026-12-20").map((c) => c.id);
+  assert.equal(got.length, 12);
+  assert.deepEqual(got.slice(0, 3), ["c1", "c13", "c12"]);
+  assert.ok(!got.includes("c0"));
+});
+
+test("with little history the bar is lower, and with no frequent category the page still lists some", () => {
+  const b = { categoryGroups: [{ id: "x" }], categories: [{ id: "a", groupId: "x" }, { id: "b", groupId: "x" }],
+    transactions: ["2026-12-10", "2026-12-11", "2026-12-12"].map((date) => ({ type: "expense", categoryId: "b", date })) };
+  assert.deepEqual(frequentCategories(b, "2026-12-20").map((c) => c.id), ["b"]);
+  assert.deepEqual(frequentCategories({ ...b, transactions: [] }, "2026-12-20").map((c) => c.id), ["a", "b"]);
 });

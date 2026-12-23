@@ -1,6 +1,6 @@
 // Guided tab screens: each returns the white card to read and the gold cards to choose from.
 import { h, toast } from "../ui.js";
-import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey, addDays } from "../util.js";
+import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey } from "../util.js";
 import { budgetSnapshot } from "../calc.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
@@ -17,7 +17,7 @@ import { openAccountPage } from "../views/accounts/page.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
-import { payeesNear, payeeCategories, recentPayees, categoriesByUse } from "./data.js";
+import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories } from "./data.js";
 
 const short = (n) => n < -0.005;
 const left = (n) => (short(n) ? `${fmt(-n)} over` : `${fmt(n)} left`);
@@ -34,8 +34,6 @@ function info(ctx) {
 }
 
 const catPick = (s, c) => ({ label: c.name, small: left(s.avail(c.id)), warn: short(s.avail(c.id)), to: { id: "cat", cat: c.id } });
-/** "Used" means purchases in the last 90 days. */
-const byUse = (s) => categoriesByUse(s.budget, addDays(todayKey(), -90));
 const buy = (ctx, opts) => openTx(ctx, null, opts);
 
 /** What the review would deal out: how many are urgent, and how many there are in all. */
@@ -115,7 +113,7 @@ export const SCREENS = {
   spend: (ctx, s) => ({
     tab: "Spend",
     title: "Can I spend?",
-    picks: byUse(s).slice(0, 6).map((c) => catPick(s, c)),
+    picks: frequentCategories(s.budget, todayKey()).map((c) => catPick(s, c)),
     links: [{ label: "Show all categories", button: true, to: { id: "all" } }],
   }),
 
@@ -124,7 +122,7 @@ export const SCREENS = {
     title: "All categories",
     say: "Most used first.",
     // Card payment money is asked about too, just never ahead of spending.
-    picks: [...byUse(s), ...s.cats.filter((c) => c.creditCardId)].map((c) => catPick(s, c)),
+    picks: [...categoriesByUse(s.budget, todayKey()), ...s.cats.filter((c) => c.creditCardId)].map((c) => catPick(s, c)),
     links: [!s.ro && { label: "Add a category", run: () => openAddCategory(ctx) }],
   }),
 

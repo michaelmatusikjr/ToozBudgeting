@@ -1,6 +1,7 @@
 // Guided tab, pure part: which payees are saved near a spot and which categories each one spends from.
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../payees.js";
 import { nearbyPayee } from "../places.js";
+import { addDays } from "../util.js";
 
 export function payeesNear(budget, places, pos) {
   const names = new Set();
@@ -13,17 +14,39 @@ export function payeesNear(budget, places, pos) {
 
 const nameOf = (budget, t) => displayName(budget, t.originalPayee || t.payee);
 
-/** Spending categories, most bought from since `since` first. */
-export function categoriesByUse(budget, since) {
-  const cats = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId);
-  const groups = (budget.categoryGroups || []).map((g) => g.id);
-  cats.sort((a, b) => groups.indexOf(a.groupId) - groups.indexOf(b.groupId));
+export const FREQUENT_PER_MONTH = 2; // uses
+export const FREQUENT_MAX = 12;
+const DAYS = 90;
+const bySort = (a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0);
+
+function useCounts(budget, today) {
+  const groups = [...(budget.categoryGroups || [])].sort(bySort).map((g) => g.id);
+  const cats = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId)
+    .sort((a, b) => groups.indexOf(a.groupId) - groups.indexOf(b.groupId) || bySort(a, b));
+  const since = addDays(today, -DAYS);
   const counts = new Map();
+  let first = today;
   for (const t of budget.transactions || []) {
-    if (t.type !== "expense" || String(t.date) < since) continue;
+    if (t.type !== "expense") continue;
+    if (String(t.date) < first) first = String(t.date);
+    if (String(t.date) < since) continue;
     for (const p of t.splits || [t]) counts.set(p.categoryId, (counts.get(p.categoryId) || 0) + 1);
   }
+  return { cats, counts, first };
+}
+
+export function categoriesByUse(budget, today) {
+  const { cats, counts } = useCounts(budget, today);
   return cats.sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0));
+}
+
+/** Over the monthly bar, else the top 6. */
+export function frequentCategories(budget, today) {
+  const { counts, first } = useCounts(budget, today);
+  const ranked = categoriesByUse(budget, today);
+  const days = Math.min(DAYS, Math.max(30, Math.round((Date.parse(today) - Date.parse(first)) / 864e5)));
+  const often = ranked.filter((c) => (counts.get(c.id) || 0) > (FREQUENT_PER_MONTH * days) / 30);
+  return often.length ? often.slice(0, FREQUENT_MAX) : ranked.slice(0, 6);
 }
 
 /** A focus ending in ":" matches by its start. */

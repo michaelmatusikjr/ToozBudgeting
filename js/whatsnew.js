@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.80.1",
+    slides: [{ title: "Your frequent categories", body: "Can I spend? now lists the categories you use more than twice a month, most used first, up to 12." }],
+  },
+  {
     version: "1.80.0",
     slides: [{ title: "Can I spend?", body: "In the Guide tab, your six most used categories are listed right away, with Show all categories underneath." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.76.1",
     slides: [{ title: "Readable waiting payments", body: "Rows under Waiting for match now use the full width, so the payee and details are no longer squeezed into a narrow column." }],
-  },
-  {
-    version: "1.76.0",
-    slides: [{ title: "Review, then save", body: "In Fix transactions, nothing changes until you tap Save. Category lists now start with what you usually pick for that payee, then what you use most." }],
   },
 ];
 
