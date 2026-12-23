@@ -2,11 +2,9 @@
 import { h, btn, openSheet, field, textInput, toast, bindContextMenu, openContextMenu, btnRow } from "../../ui.js";
 import { exportData, importData } from "../../store.js";
 import { freshBudgetShell, copyCategories } from "../../mutate.js";
-import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../../push.js";
 import { canManageBudgetAccess, downloadActivityCsv } from "../../account.js";
 import { openManageAccess } from "../access.js";
 import { openActivity } from "../activity.js";
-import { openPushPrefs } from "./pushprefs.js";
 import { formatTime } from "../../time.js";
 
 export function line(label, action, onClick, kind = "quiet") {
@@ -241,37 +239,4 @@ export function factoryReset(ctx) {
       );
     },
   });
-}
-
-/** Settings › Banks › Bank alerts: "New bank transactions" (closed-app Web Push from the bank server, per device). */
-export async function bankPushControl(ctx) {
-  const st = await bankPushStatus();
-  const on = st.kind === "on" || st.kind === "error";
-  const can = on || st.kind === "off";
-  const toggle = h("input", { type: "checkbox", class: "tx-xfer-input", checked: on, disabled: !can, "aria-label": "New bank transactions" });
-  toggle.addEventListener("change", async () => {
-    toggle.disabled = true;
-    const r = toggle.checked ? await enableBankPush() : await disableBankPush();
-    if (!r.ok) toast(r.message || "Couldn’t change notifications");
-    else toast(toggle.checked ? "You’ll get a notification for each new transaction" : "Transaction notifications are off");
-    ctx.render();
-  });
-  const wrap = h("div", { class: "bank-push" },
-    h("label", { class: `tx-xfer theme-night-toggle${on ? " on" : ""}` },
-      h("span", { class: "theme-night-label" },
-        h("span", { text: "New bank transactions" }),
-        h("span", { class: "muted", text: st.text }),
-      ),
-      toggle,
-      h("span", { class: "tx-xfer-track", "aria-hidden": "true" }, h("span", { class: "tx-xfer-knob" })),
-    ),
-  );
-  if (st.kind === "on") {
-    wrap.append(btn("Pause or choose budgets", { block: true, kind: "ghost", onClick: () => openPushPrefs(ctx) }));
-    wrap.append(btn("Send a test notification", { block: true, kind: "ghost", onClick: async () => {
-      const r = await testBankPush();
-      toast(r.ok ? "Sent. It should arrive in a few seconds." : (r.message || "No devices got it. Turn notifications off and on again."));
-    } }));
-  }
-  return wrap;
 }

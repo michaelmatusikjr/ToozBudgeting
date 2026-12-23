@@ -96,8 +96,6 @@
 .tx-list > .tx.sel { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* Settings › Notifications › New bank transactions */
-.bank-push { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
-.bank-push .theme-night-toggle { margin: 0; padding-top: 0; border-top: 0; }
 .sw-details { background: var(--purple); color: var(--on-purple); }
 
 /* View details (Transactions, swipe right) */
@@ -135,6 +133,8 @@ input[type="checkbox"], input[type="radio"], input[type="range"], progress { acc
 /* Settings rows: a label (with an optional ⓘ) on the left, a value or control on the right. */
 .set-rows { padding-top: 4px; padding-bottom: 4px; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 0; font-size: 15px; color: var(--ink); }
+.set-row-btn { width: 100%; background: none; border: 0; font-family: inherit; text-align: left; cursor: pointer; }
+.set-switches .theme-night-toggle { margin: 0; padding: 8px 0; border-top: 0; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
 .set-row-l { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .set-row-v { color: var(--muted); font-size: 14px; text-align: right; min-width: 0; overflow-wrap: anywhere; }

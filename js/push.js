@@ -23,19 +23,19 @@ async function swRegistration() {
 }
 
 /**
- * State of "New bank transactions" on this device:
+ * State of notifications on this device:
  * { kind: "on" | "off" | "ios" | "unsupported" | "blocked" | "signed-out" | "error", text }
  */
 export async function bankPushStatus() {
-  if (!(await account())?.token) return { kind: "signed-out", text: "Sign in to get a notification for each new bank transaction." };
+  if (!(await account())?.token) return { kind: "signed-out", text: "Sign in to get bank syncs and household requests." };
   if (isIOS() && !isStandalone()) return { kind: "ios", text: "On iPhone, add ToozBudget to the Home Screen first (iOS 16.4 or later)." };
   if (!pushSupported()) return { kind: "unsupported", text: "This browser can’t receive notifications when the app is closed." };
   if (Notification.permission === "denied") return { kind: "blocked", text: "Notifications are blocked for this app. Allow them in system settings." };
   const on = !!(await deviceGet("bankPush"))?.on;
-  if (!on) return { kind: "off", text: "Get a notification for each new bank transaction, even with the app closed." };
+  if (!on) return { kind: "off", text: "Off. Turn on to get notifications, even with the app closed." };
   const sub = await (await swRegistration())?.pushManager?.getSubscription?.();
   if (!sub) return { kind: "error", text: "This device lost its notification sign-up. Turn it off and on again." };
-  return { kind: "on", text: "On. One notification per new transaction; the app icon shows how many are new." };
+  return { kind: "on", text: "On for this phone." };
 }
 
 function plain(e) {

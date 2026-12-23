@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.5.0",
+    slides: [{ title: "Alerts tab", body: "Settings has a new Alerts tab. Turn bank syncs and household requests on or off separately, pause everything, or choose budgets. The Guide’s Alerts card matches." }],
+  },
+  {
     version: "2.4.2",
     slides: [{ title: "Guide: tidier cards", body: "Cards now join their tabs like a folder and stay put while their contents scroll. Date rows are easier to see." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.2.0",
     slides: [{ title: "Guide: detail cards", body: "Tapping a transaction, account, payee, group or search result on the Guide tab now opens a Guide card with its details and one Edit button." }],
-  },
-  {
-    version: "2.1.0",
-    slides: [{ title: "Guide: search and the last week", body: "Searching from the Guide tab opens a category or your accounts as Guide cards. What happened? now shows the last 7 days." }],
   },
 ];
 

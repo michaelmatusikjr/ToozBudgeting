@@ -67,7 +67,9 @@ export function runResult(ctx, go) {
     }
     case "txList": goTx(ctx, go); break;
     case "screen": ctx.go(go.nav); break;
-    case "setting": ctx.go("settings"); scrollToSection(go.section); break;
+    case "setting":
+      if (go.section === "Notifications") ctx.ui.settingsTab = "alerts";
+      ctx.go("settings"); scrollToSection(go.section); break;
     default: break;
   }
 }

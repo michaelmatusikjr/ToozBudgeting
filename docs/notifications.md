@@ -41,3 +41,5 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 
 - 2026-12-22 (app 1.73.0): Mickey picked "alerts on the +" (option C). The header bell is gone. The + shows a red count of fix-now alerts (a grey dot if only later ones); its menu lists up to 3 with a row opening the full Alerts sheet. Transactions needing a category are not counted there, since the Transactions tab badge counts them. Off Budget, + still adds in one tap unless something needs fixing. Desktop sidebar holds the same list and the sync button.
 - 2026-12-22 (1.73.1): the list had no way in when the only alerts were transactions needing a category. All alerts now shows for any alert, and always in the sidebar.
+
+- 2026-12-23 (2.5.0, Worker 2.10.0): notification settings moved to Settings › Alerts (see docs/settings.md). `bank: false` skips bank-sync pushes; `asks: false` skips hand-off pushes and shows that person as notifications off when asking.

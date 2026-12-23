@@ -576,6 +576,12 @@ await step("33q-payee-reset-list", async () => {
   await page.getByRole("button", { name: /^Words to strip from payee names: \d+/ }).click();
   await page.locator(".reset-row").first().waitFor({ timeout: 3000 });
 });
+await step("33q-settings-alerts", async () => {
+  await page.evaluate(() => { location.hash = "#budget"; });
+  await page.evaluate(() => { location.hash = "#settings"; });
+  await page.getByRole("tab", { name: "Alerts" }).click({ timeout: 3000 });
+  await page.getByRole("checkbox", { name: "Notifications", exact: true }).waitFor({ state: "attached", timeout: 3000 });
+});
 await step("33r-back-to-account-tab", async () => {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);

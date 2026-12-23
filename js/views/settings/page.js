@@ -2,7 +2,6 @@
 import { h, art, btn, textInput, toast, confirmDialog, secHead, infoBtn } from "../../ui.js";
 import { APP_VERSION } from "../../util.js";
 import { deviceGet, deviceSet } from "../../store.js";
-import { requestPermission, scheduleLocal } from "../../notify.js";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../../pwa.js";
 import { openImport } from "../transactions/import.js";
 import { openWhatsNew } from "../../whatsnew.js";
@@ -11,19 +10,19 @@ import { openActivity } from "../activity.js";
 import { bankSection, openBankSheet } from "../bank.js";
 import { householdSection, avatar } from "../household.js";
 import { payeeSettingsCard } from "../payees.js";
+import { alertsSections } from "./alerts.js";
 import { appearanceSection } from "./appearance.js";
 import { guidedSetting } from "../../guided/index.js";
-import { bankPushControl, budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
+import { budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
 import { syncStatus } from "../../sync.js";
 
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();
   const user = (ctx.state.users || []).find((u) => u.userId === ctx.state.activeUserId);
   const theme = (await deviceGet("theme")) || "system";
-  const perm = "Notification" in window ? Notification.permission : "unsupported";
   const signedIn = !!ctx.account?.token;
   const me = ctx.account?.me?.user || {};
-  const TABS = [["account", "person", "You"], ["budgets", "coins", "Budgets"], ["banks", "accounts", "Banks"], ["device", "settings", "Device"]];
+  const TABS = [["account", "person", "You"], ["budgets", "coins", "Budgets"], ["banks", "accounts", "Banks"], ["alerts", "bell", "Alerts"], ["device", "settings", "Device"]];
   if (ctx.ui.openBank) ctx.ui.settingsTab = "banks";
   let tab = ctx.ui.settingsTab;
   if (!TABS.some(([id]) => id === tab)) {
@@ -64,29 +63,22 @@ export async function renderSettings(root, ctx) {
 
   if (tab === "banks") {
     pane.append(setSec("Bank sync", h("div", { class: "set-card set-bank" }, ...(await bankSection(ctx)))));
-    if (signedIn) pane.append(setSec("Bank alerts", h("div", { class: "set-card" }, await bankPushControl(ctx))));
     if (ctx.ui.openBank) {
       ctx.ui.openBank = false;
       setTimeout(() => openBankSheet(ctx), 0);
     }
   }
 
+  if (tab === "alerts") for (const [title, body] of await alertsSections(ctx)) pane.append(setSec(title, body));
+
   if (tab === "device") {
     pane.append(await appearanceSection(ctx, theme));
     pane.append(setSec("Guide tab (test)", guidedSetting(ctx)));
-    const canAllow = perm !== "granted";
-    const canInst = canInstall() || (isIOS() && !isStandalone());
-    if (canAllow || canInst) {
-      const kids = [];
-      if (canInst) kids.push(btn("Install app", { block: true, kind: "ghost", onClick: async () => {
+    if (canInstall() || (isIOS() && !isStandalone())) {
+      pane.append(setSec("This phone", h("div", { class: "set-card" }, btn("Install app", { block: true, kind: "ghost", onClick: async () => {
         const res = await promptInstall();
         if (res.reason === "ios") toast("On iPhone: Share, then Add to Home Screen.");
-      } }));
-      if (canAllow) kids.push(btn("Allow notifications", { block: true, kind: "ghost", disabled: perm === "unsupported", onClick: async () => { await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render(); } }));
-      pane.append(setSec(["This phone", { info: [
-        `Notification permission on this device: ${perm}.`,
-        isIOS() && !isStandalone() ? "On iPhone, add ToozBudget to the Home Screen first (iOS 16.4 or later); notifications can't show until then." : null,
-      ] }], h("div", { class: "set-card" }, ...kids)));
+      } }))));
     }
     pane.append(setSec("About", h("div", { class: "set-card set-rows" },
       h("div", { class: "set-row" }, h("span", { text: `ToozBudget · v${APP_VERSION}` }), h("button", { type: "button", class: "set-whatsnew", text: "What's new", onclick: () => openWhatsNew() })),

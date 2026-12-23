@@ -1,10 +1,9 @@
 // Guide settings: six topic cards over the same settings; bigger jobs open their regular sheet or Settings section.
 import { h, toast } from "../ui.js";
-import { bankPushStatus, enableBankPush, disableBankPush, testBankPush } from "../push.js";
-import { openPushPrefs } from "../views/settings/pushprefs.js";
+import { phoneState, sendTest, setPhone } from "../views/settings/alerts.js";
+import { budgetsLabel, currentPrefs, openPause, openPushBudgets, pauseLabel, savePrefs } from "../views/settings/pushprefs.js";
 import { APP_VERSION } from "../util.js";
 import { deviceGet } from "../store.js";
-import { requestPermission, scheduleLocal } from "../notify.js";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js";
 import { THEMES, resolveTheme } from "../theme.js";
 import { LOOKS, lookSettings, setBudgetLook } from "../budgetlook.js";
@@ -20,8 +19,8 @@ import { runResult } from "../search/screen.js";
 // Device settings and the alert sign-up are read asynchronously; a card paints what was last read and repaints if it changed.
 let known = null;
 function read(ctx) {
-  Promise.all([deviceGet("theme"), deviceGet("customTheme"), lookSettings(), bankPushStatus().catch(() => null)]).then(([theme, custom, looks, push]) => {
-    const next = { theme: resolveTheme(theme || "standard"), custom, looks, push };
+  Promise.all([deviceGet("theme"), deviceGet("customTheme"), lookSettings(), phoneState(ctx)]).then(([theme, custom, looks, phone]) => {
+    const next = { theme: resolveTheme(theme || "standard"), custom, looks, phone };
     if (JSON.stringify(next) === JSON.stringify(known)) return;
     known = next;
     if (ctx.nav === "guided") ctx.render();
@@ -64,27 +63,20 @@ export const SETTING_CARDS = {
     ]);
   },
 
-  // The alert switches themselves are on this card; Settings has no one section that holds them all.
   setalerts(ctx) {
-    const st = read(ctx)?.push;
-    const on = st?.kind === "on" || st?.kind === "error";
-    const note = st && !["on", "off"].includes(st.kind) ? st.text : null;
-    return card("Alerts", "Alerts", [
-      (on || st?.kind === "off") && { label: "New bank transactions", small: on ? "On" : "Off", run: async () => {
-        const r = on ? await disableBankPush() : await enableBankPush();
-        if (!r.ok) toast(r.message || "Couldn’t change notifications");
-        ctx.render();
-      } },
-      st?.kind === "on" && { label: "Pause or choose budgets", run: () => openPushPrefs(ctx) },
-      st?.kind === "on" && { label: "Send a test", run: async () => {
-        const r = await testBankPush();
-        toast(r.ok ? "Sent. It should arrive in a few seconds." : (r.message || "No devices got it. Turn alerts off and on again."));
-      } },
-      st?.kind === "signed-out" && { label: "Sign in", small: "For bank alerts", run: () => full(ctx, "account", "") },
-      perm() === "default" && { label: "Allow on this phone", small: "Reminders", run: async () => {
-        await requestPermission(); scheduleLocal(ctx.budget(), ctx.month); ctx.render();
-      } },
-    ], { say: note || `Notifications on this phone: ${alerts()}.` });
+    const st = read(ctx)?.phone;
+    const inside = !!ctx.account?.token;
+    const prefs = inside ? currentPrefs(ctx) : null;
+    const flag = (v) => (v ? "On" : "Off");
+    return card("Alerts", "Notifications", [
+      prefs && { label: "Bank syncs", small: flag(prefs.bank !== false), run: () => savePrefs(ctx, { bank: prefs.bank === false }) },
+      prefs && { label: "Household requests", small: flag(prefs.asks !== false), run: () => savePrefs(ctx, { asks: prefs.asks === false }) },
+      prefs && { label: "Pause", small: pauseLabel(prefs), run: () => openPause(ctx) },
+      prefs && { label: "Budgets", small: budgetsLabel(ctx, prefs), run: () => openPushBudgets(ctx) },
+      st && { label: "This phone", small: flag(st.on), run: () => (st.can ? setPhone(ctx, !st.on) : toast(st.text)) },
+      st?.ready && { label: "Send a test", run: sendTest },
+      !inside && { label: "Sign in", small: "For bank syncs and requests", run: () => full(ctx, "account", "") },
+    ], { say: st?.text || "" });
   },
 
   setpeople(ctx) {

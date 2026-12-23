@@ -3,6 +3,7 @@ import { HttpError } from "./http.js";
 import { requireAction } from "./auth.js";
 import { budgetRole } from "./roles.js";
 import { notifyPerson } from "./notify.js";
+import { householdPrefs } from "./pushprefs.js";
 
 const parse = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };
 
@@ -26,7 +27,8 @@ export async function askable(env, session, budgetId) {
   people.delete(session.user.id);
   const subs = (await env.DB.prepare("SELECT DISTINCT user_id FROM push_subs WHERE household_id = ?").bind(session.householdId).all()).results || [];
   const on = new Set(subs.map((r) => r.user_id));
-  return { people: [...people].map(([userId, p]) => ({ userId, ...p, push: on.has(userId) })) };
+  const prefs = await householdPrefs(env, session.householdId);
+  return { people: [...people].map(([userId, p]) => ({ userId, ...p, push: on.has(userId) && prefs.get(userId)?.asks !== false })) };
 }
 
 // A new ask must name someone who can open the budget; names come from the server. Returns the ids to refuse.

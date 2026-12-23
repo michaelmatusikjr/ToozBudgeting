@@ -1,7 +1,7 @@
 /**
  * Closed-app notifications for bank syncs (Web Push, VAPID + aes128gcm, see webpush.js).
  *
- * Each person turns it on per device (Settings › Notifications). After a bank sync puts changes in the household's
+ * Each person turns it on per device (Settings › Alerts). After a bank sync puts changes in the household's
  * inbox, everyone subscribed gets ONE notification per budget they may see: how many transactions it added and how
  * many it updated. Who may see a budget follows the roles: household Owners see every budget; other people only
  * budgets they have access to.
@@ -86,7 +86,8 @@ export async function pushUnsubscribe(env, req, s) {
 export async function notifyPerson(env, hid, userId, { hash, ...payload }, fetchImpl) {
   try {
     if (!pushReady(env)) return 0;
-    if ((await householdPrefs(env, hid)).get(userId)?.pausedUntil > now()) return 0;
+    const prefs = (await householdPrefs(env, hid)).get(userId);
+    if (prefs?.asks === false || prefs?.pausedUntil > now()) return 0;
     const subs = (await env.DB.prepare(`SELECT * FROM push_subs p WHERE p.user_id = ? AND p.household_id = ?
         AND EXISTS (SELECT 1 FROM sessions x WHERE x.user_id = p.user_id AND x.household_id = p.household_id AND x.expires_at > ?)`)
       .bind(userId, hid, now()).all()).results || [];
@@ -103,7 +104,7 @@ export async function pushTest(env, s, fetchImpl) {
   const subs = (await env.DB.prepare("SELECT * FROM push_subs WHERE user_id = ? AND household_id = ?").bind(s.user.id, s.householdId).all()).results || [];
   const sent = await sendAll(env, subs.map((sub) => [sub, {
     type: "bank-sync", count: 0, tag: "tz-test",
-    title: "Notifications are on", body: "You’ll get one after each bank sync.", url: appUrl(env) + "#transactions",
+    title: "Notifications are on", body: "This device can receive them.", url: appUrl(env) + "#transactions",
   }]), fetchImpl);
   return { ok: true, sent };
 }
