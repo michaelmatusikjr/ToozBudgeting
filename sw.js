@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v2005";
+const CACHE = "tooz-shell-v2006";
 const SHELL = [
   "./",
   "./index.html",
@@ -377,12 +377,7 @@ self.addEventListener("push", (event) => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; }
     catch { try { data = { body: event.data?.text() || "" }; } catch { data = {}; } }
-    if (data.type === "bank-sync" || data.type === "bank-tx") {
-      await showBankSync(data);
-      // The open app says whether a test got here, apart from whether the system then showed it.
-      if (String(data.tag).startsWith("tz-test")) for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage({ type: "push-test" });
-      return;
-    }
+    if (data.type === "bank-sync" || data.type === "bank-tx") { await showBankSync(data); return; }
     if (data.type === "ask") {
       // An open app pulls the question right away.
       for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage({ type: "ask" });

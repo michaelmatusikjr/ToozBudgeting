@@ -98,22 +98,16 @@ export async function notifyPerson(env, hid, userId, { hash, ...payload }, fetch
   }
 }
 
-const SERVICES = [["apple", ".apple.com"], ["windows", ".windows.com"], ["mozilla", "mozilla.com"], ["google", "googleapis.com"]];
-const serviceOf = (endpoint) => { const host = new URL(endpoint).hostname; return SERVICES.find(([, end]) => host.endsWith(end))?.[0] || "other"; };
-
-/** POST /push/test { endpoint? }: a sample notification to this person's devices; says which were accepted. */
-export async function pushTest(env, req, s, fetchImpl) {
+/** POST /push/test: a sample notification to this person's devices. */
+export async function pushTest(env, s, fetchImpl) {
   if (!pushReady(env)) throw new HttpError(503, "Notifications aren’t set up on the server yet");
   const subs = (await env.DB.prepare("SELECT * FROM push_subs WHERE user_id = ? AND household_id = ?").bind(s.user.id, s.householdId).all()).results || [];
-  const b = await readJson(req).catch(() => null);
-  const here = isStr(b?.endpoint, 1024, 10) ? await endpointId(b.endpoint) : "";
-  const accepted = new Set();
-  // A new tag each time: a repeated one silently replaces the earlier notice, with no pop-up.
   const sent = await sendAll(env, subs.map((sub) => [sub, {
+    // A new tag each time: a repeated one silently replaces the earlier notice, with no pop-up.
     type: "bank-sync", count: 0, tag: `tz-test:${now()}`,
     title: "Notifications are on", body: "This device can receive them.", url: appUrl(env) + "#transactions",
-  }]), fetchImpl, accepted);
-  return { ok: true, sent, devices: subs.map((x) => ({ service: serviceOf(x.endpoint), ok: accepted.has(x.id), here: x.id === here })) };
+  }]), fetchImpl);
+  return { ok: true, sent };
 }
 
 function appUrl(env) {
@@ -153,7 +147,7 @@ export function maySee(member, access, budgetIds) {
 }
 
 /** Send [sub, payload] pairs. Dead devices are removed; failing ones counted. Returns how many were accepted. */
-async function sendAll(env, pairs, fetchImpl, accepted) {
+async function sendAll(env, pairs, fetchImpl) {
   if (!pairs.length) return 0;
   const vapid = await importVapidKeys(String(env.VAPID_PUBLIC_KEY), String(env.VAPID_PRIVATE_KEY));
   const subject = String(env.VAPID_SUBJECT || appUrl(env));
@@ -167,7 +161,7 @@ async function sendAll(env, pairs, fetchImpl, accepted) {
   const gone = new Set(), failed = new Set(), ok = new Set();
   let sent = 0;
   for (const [sub, r] of results) {
-    if (r.ok) { sent++; ok.add(sub.id); accepted?.add(sub.id); } else if (r.gone) gone.add(sub.id); else failed.add(sub.id);
+    if (r.ok) { sent++; ok.add(sub.id); } else if (r.gone) gone.add(sub.id); else failed.add(sub.id);
   }
   const stmts = [];
   for (const id of gone) stmts.push(env.DB.prepare("DELETE FROM push_subs WHERE id = ?").bind(id));

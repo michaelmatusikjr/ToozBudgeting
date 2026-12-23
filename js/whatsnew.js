@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.5.2",
+    slides: [{ title: "Simpler test notification", body: "Sending a test no longer lists where it went." }],
+  },
+  {
     version: "2.5.1",
     slides: [{ title: "Test notification says more", body: "It now lists where it was sent and whether this device received it." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.2.2",
     slides: [{ title: "Simpler category history", body: "A category's History tab now lists each month in a plain table with Assigned and Spent. Tapping a month no longer moves the budget." }],
-  },
-  {
-    version: "2.2.1",
-    slides: [{ title: "See a transaction before editing", body: "Tapping a transaction on a category’s sheet now shows its details first, with an Edit button." }],
   },
 ];
 

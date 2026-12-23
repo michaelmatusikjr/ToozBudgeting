@@ -74,7 +74,7 @@ export const SETTING_CARDS = {
       prefs && { label: "Pause", small: pauseLabel(prefs), run: () => openPause(ctx) },
       prefs && { label: "Budgets", small: budgetsLabel(ctx, prefs), run: () => openPushBudgets(ctx) },
       st && { label: "This phone", small: flag(st.on), run: () => (st.can ? setPhone(ctx, !st.on) : toast(st.text)) },
-      inside && { label: "Send a test", run: sendTest },
+      st?.ready && { label: "Send a test", run: sendTest },
       !inside && { label: "Sign in", small: "For bank syncs and requests", run: () => full(ctx, "account", "") },
     ], { say: st?.text || "" });
   },
