@@ -1,4 +1,4 @@
-// Transactions: the filter sheet (one labeled row per filter) that the ⚙️ button opens.
+// Transactions: the filter sheet.
 import { h, btn, openSheet, field, searchableSel, amountInput } from "../../ui.js";
 import { UNCONFIRMED_FILTER, blankTxFilters, filterTxRows } from "./filters.js";
 import { payeeNames } from "./fields.js";

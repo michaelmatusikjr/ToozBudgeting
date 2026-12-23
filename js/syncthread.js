@@ -1,4 +1,4 @@
-// The gold thread under the header: what pulling to sync and the sync button look like.
+// The sync line under the header, for pulls and the sync button.
 
 export const ARM = 64; // px of pull, after resistance
 const MAX = 96;

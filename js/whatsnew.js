@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.7.0",
+    slides: [{ title: "Each Guide look syncs its own way", body: "Pulling down on the Guide now draws a gilt rule in Atelier, closing hairlines in Private bank, a filling glass tube in Liquid glass, meter lamps in Instrument and fanning cards in Card stack." }],
+  },
+  {
     version: "2.6.2",
     slides: [{ title: "Steadier sync line", body: "The gold sync line now stays attached to the header while you pull, on every screen. The Guide no longer bounces when pulled." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.4.0",
     slides: [{ title: "Guide: settings", body: "Settings on the Guide tab is now six topic cards, with About at the bottom." }],
-  },
-  {
-    version: "2.3.0",
-    slides: [{ title: "A new look for syncing", body: "Pulling down now draws a gold thread under the header. A glint runs along it while syncing, then it turns green, or red with what went wrong. The computer’s sync button shows it too." }],
   },
 ];
 

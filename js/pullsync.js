@@ -1,4 +1,4 @@
-// Pull down from the top of any page (touch) or the header's ↻ (computer) to sync the household budget and the bank.
+// Sync household and bank: pull down (touch) or the header ↻ (computer).
 import { h, toast } from "./ui.js";
 import { syncNow } from "./sync.js";
 import { bankAccess, requestSync, pullBank, plainBankError } from "./banksync.js";

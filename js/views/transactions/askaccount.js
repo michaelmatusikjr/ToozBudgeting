@@ -1,4 +1,4 @@
-// Transactions: asks which bank account paid a card payment that has no bank side, then adds a placeholder for it.
+// Transactions: asks which account paid a card payment.
 import { h, openSheet, btnRow, toast } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { ensurePaymentPartner, updateTransaction } from "../../mutate/transactions.js";
