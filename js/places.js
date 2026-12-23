@@ -69,6 +69,29 @@ export function newSpot(budget, was, next, payee) {
   return (spotsByPayee(budget, next).find(([p]) => p === displayName(budget, payee))?.[1] || []).find((s) => s.key === payee && s.lat === lat && s.lng === lng) || null;
 }
 
+// Shared location: same coordinates and name. Unnamed spots never link.
+const linked = (a, b) => !!a.name && a.lat === b.lat && a.lng === b.lng && a.name === b.name;
+const allSpots = (budget, places) => spotsByPayee(budget, places).flatMap(([, spots]) => spots);
+
+/** [{ spot, payees }] of other payees here, one per shared location. */
+export function placesAt(budget, places, spot) {
+  const found = [];
+  for (const s of allSpots(budget, places)) {
+    if (s.payee === spot.payee || meters([s.lat, s.lng], [spot.lat, spot.lng]) > NEAR_METERS) continue;
+    const same = found.find((f) => linked(f.spot, s));
+    if (same) same.payees.push(s.payee);
+    else found.push({ spot: s, payees: [s.payee] });
+  }
+  return found;
+}
+
+export function sharePlace(budget, places, spot, other, name) {
+  const to = name ? [other.lat, other.lng, name] : [other.lat, other.lng];
+  return changeSpot(other.name ? places : changeSpot(places, other, to), spot, to);
+}
+
+export const sharedWith = (budget, places, spot) => [...new Set(allSpots(budget, places).filter((s) => linked(s, spot) && s.payee !== spot.payee).map((s) => s.payee))];
+
 export function changeSpot(places, spot, to) {
   const list = (places[spot.key] || []).flatMap((s) => (s[0] === spot.lat && s[1] === spot.lng ? (to ? [to] : []) : [s]));
   const next = { ...places, [spot.key]: list };
@@ -76,10 +99,13 @@ export function changeSpot(places, spot, to) {
   return next;
 }
 
-export function renameSpot(budget, spot, name) {
+export function renamedPlaces(budget, places, spot, name) {
   const clean = String(name || "").trim().slice(0, 40);
-  savePlaces(budget.id, changeSpot(loadPlaces(budget.id), spot, clean ? [spot.lat, spot.lng, clean] : [spot.lat, spot.lng]));
+  const to = clean ? [spot.lat, spot.lng, clean] : [spot.lat, spot.lng];
+  return allSpots(budget, places).filter((s) => linked(s, spot)).reduce((next, s) => changeSpot(next, s, to), changeSpot(places, spot, to));
 }
+
+export const renameSpot = (budget, spot, name) => savePlaces(budget.id, renamedPlaces(budget, loadPlaces(budget.id), spot, name));
 
 export const removeSpot = (budget, spot) => savePlaces(budget.id, changeSpot(loadPlaces(budget.id), spot, null));
 

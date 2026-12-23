@@ -3,6 +3,7 @@ import { h, btn, openSheet, field, textInput, toast, moneyButton, amountInput, b
 import { fmt, todayKey, monthKey, monthLabel, round2 } from "../../util.js";
 import { accountBalances, globalFree, spentByMonthCat } from "../../calc.js";
 import { addTransaction, closeAccountBalance, finishAccountClose } from "../../mutate.js";
+import { byActivity } from "../../accountorder.js";
 
 function accountSources(budget) {
   const today = monthKey();
@@ -214,7 +215,7 @@ export function openTransfer(ctx, fromId, onDone, preset) {
         label: "To",
         value: to,
         placeholder: "Search accounts...",
-        options: [{ value: "", label: "Select account..." }, ...accounts.filter((a) => !a.archived && a.id !== fromId).map((a) => ({ value: a.id, label: a.name }))],
+        options: [{ value: "", label: "Select account..." }, ...byActivity(budget, accounts).filter((a) => !a.archived && a.id !== fromId).map((a) => ({ value: a.id, label: a.name }))],
         onChange: (v) => { to = v; paintOver(); },
       });
       const dateEl = h("input", { class: "input", type: "date", value: date });

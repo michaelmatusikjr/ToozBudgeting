@@ -4,6 +4,7 @@ import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, RTA } from "../../util.j
 import { displayName, isAccountPayee } from "../../payees.js";
 import { needsApproval } from "../../notify.js";
 import { budgetSnapshot } from "../../calc.js";
+import { byActivity } from "../../accountorder.js";
 import { openTx } from "./edit.js";
 import { openAskAccount } from "./askaccount.js";
 
@@ -65,10 +66,10 @@ export function hasUsableAccount(budget) {
 
 export function accountSelectOptions(budget, includeId) {
   const opts = [{ value: "", label: "Select..." }];
-  for (const a of budget.accounts || []) {
+  for (const a of byActivity(budget, budget.accounts || [])) {
     if (!a.archived || a.id === includeId) opts.push({ value: a.id, label: a.name, group: "Cash & Bank Accounts" });
   }
-  for (const c of budget.creditCards || []) {
+  for (const c of byActivity(budget, budget.creditCards || [])) {
     if (!c.archived || c.id === includeId) opts.push({ value: c.id, label: c.name, group: "Credit Cards" });
   }
   return opts;
@@ -92,11 +93,11 @@ export function catOptionsForAccount(budget, accountId, extraTop = []) {
 
 export function transferSelectOptions(budget, accountId) {
   const opts = [{ value: "", label: "None" }];
-  for (const a of budget.accounts || []) {
+  for (const a of byActivity(budget, budget.accounts || [])) {
     if (a.archived || a.id === accountId) continue;
     opts.push({ value: a.id, label: a.name, group: "Cash & Bank Accounts" });
   }
-  for (const c of budget.creditCards || []) {
+  for (const c of byActivity(budget, budget.creditCards || [])) {
     if (c.archived || c.id === accountId) continue;
     opts.push({ value: c.id, label: c.name, group: "Credit Cards" });
   }

@@ -4,8 +4,16 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.19.1",
+    version: "2.20.1",
     slides: [{ title: "Guide: matching pop-ups", body: "On the Guide tab, the Saved, Undo and changed-amount pop-ups now match your chosen look, each with its own entrance." }],
+  },
+  {
+    version: "2.20.0",
+    slides: [{ title: "Same place?", body: "Saving a location where another payee already has one now asks if it\u2019s the same place. Say yes to share its name, or name it separately." }],
+  },
+  {
+    version: "2.19.1",
+    slides: [{ title: "Busiest accounts first in dropdowns", body: "Account dropdowns list your busiest accounts first, in the Guide and the full app." }],
   },
   {
     version: "2.19.0",
@@ -34,14 +42,6 @@ const RELEASES = [
   {
     version: "2.15.0",
     slides: [{ title: "Guide: one question at a time", body: "I bought something now asks how much, then where, then shows one card to check and save. Edit on a spending or income card opens the same card. Splits and transfers still use the full form." }],
-  },
-  {
-    version: "2.14.0",
-    slides: [{ title: "Payees with a location", body: "Payees has a Has location filter for spots saved on this phone. A payee with more than one spot shows how many." }],
-  },
-  {
-    version: "2.13.2",
-    slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
   },
 ];
 

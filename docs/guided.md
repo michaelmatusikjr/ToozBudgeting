@@ -42,4 +42,6 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - Every step of a purchase or money move has Back and Cancel where the Full app and Settings pills were (Mickey, Dec 23); the keypad ✕ on the first amount cancels too.
 - 2.18.1 (Dec 23, Mickey): picked buttons on the check card take dark text in the dark looks; the smoke check measures their contrast in all five.
 - 2.19.0 (Dec 23, Mickey picked "Simple list"): the check card is one row per fact and must fit a 390x750 screen in every look (the smoke check measures it).
-- 2.19.1 (Dec 23, Mickey): Guide pop-ups and long-press menus match the look (`body[data-look]` in `css/guide-looks.css`; `toast()` skips the shared pop there). The full app is unchanged.
+- 2.19.1 (Dec 23): account dropdowns, in the Guide and the full app, list busiest first within banks and cards (`js/accountorder.js`). Not part of the Guide test.
+- 2.20.0 (Dec 23, Mickey): a new location within `NEAR_METERS` (100 m) of another payee's asks "same place?". Yes copies its coordinates and name; payees with identical coordinates and name share it (rename changes all, remove only that payee). Unnamed spots never link.
+- 2.20.1 (Dec 23, Mickey): Guide pop-ups and long-press menus match the look (`body[data-look]` in `css/guide-looks.css`; `toast()` skips the shared pop there). The full app is unchanged.
