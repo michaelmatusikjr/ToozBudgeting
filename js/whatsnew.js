@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.20.0",
+    slides: [{ title: "Same place?", body: "Saving a location where another payee already has one now asks if it\u2019s the same place. Say yes to share its name, or name it separately." }],
+  },
+  {
     version: "2.19.1",
     slides: [{ title: "Busiest accounts first in dropdowns", body: "Account dropdowns list your busiest accounts first, in the Guide and the full app." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.14.0",
     slides: [{ title: "Payees with a location", body: "Payees has a Has location filter for spots saved on this phone. A payee with more than one spot shows how many." }],
-  },
-  {
-    version: "2.13.2",
-    slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
   },
 ];
 
