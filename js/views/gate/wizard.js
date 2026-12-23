@@ -199,7 +199,7 @@ export function renderWizard(root, ctx) {
     for (const a of draft.accounts) {
       body.append(h("div", { class: "wiz-item" },
         h("div", {},
-          h("div", { class: "wiz-item-name", text: a.name }),
+          h("div", { class: "wiz-item-name", plain: a.name }),
           h("div", { class: "wiz-item-meta", text: `${a.type} · ${fmt(a.balance)}` }),
         ),
         h("button", { class: "wiz-x", type: "button", "aria-label": "Remove", text: "×", onclick: () => { draft.accounts = draft.accounts.filter((x) => x.id !== a.id); paint(); } }),
@@ -244,7 +244,7 @@ export function renderWizard(root, ctx) {
     for (const c of draft.cards) {
       body.append(h("div", { class: "wiz-item" },
         h("div", {},
-          h("div", { class: "wiz-item-name", text: c.name }),
+          h("div", { class: "wiz-item-name", plain: c.name }),
           h("div", { class: "wiz-item-meta", text: c.balance > 0 ? `${fmt(c.balance)} owed` : "No existing balance" }),
         ),
         h("button", { class: "wiz-x", type: "button", "aria-label": "Remove", text: "×", onclick: () => { draft.cards = draft.cards.filter((x) => x.id !== c.id); paint(); } }),
@@ -386,7 +386,7 @@ export function renderWizard(root, ctx) {
         h("div", { class: "wiz-hero-emoji", text: "🎉" }),
         h("div", { class: "wiz-hero-title", text: "You're all set!" }),
         h("p", { class: "wiz-hero-lede" },
-          h("strong", { text: draft.name }),
+          h("strong", { plain: draft.name }),
           ` is ready. ${accN} account${accN !== 1 ? "s" : ""} · ${ccN} credit card${ccN !== 1 ? "s" : ""}`,
         ),
         accN > 0 ? tipBanner(`<strong>${fmt(total)}</strong> added to Ready to Assign.`) : null,

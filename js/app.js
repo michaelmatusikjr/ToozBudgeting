@@ -8,6 +8,7 @@ import { installUnlock } from "./app/unlock.js";
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, monthLabel, monthLabelShort } from "./util.js";
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
 import { h, art, clear, toast, closeAllModals, btn, hoverUi } from "./ui.js";
+import { keepOwnNames } from "./art.js";
 import { renderIdentity, renderWizard, renderLoading, renderPicker } from "./views/gate.js";
 import { pickerStep, skipPicker, pickerKey } from "./pickbudget.js";
 import { renderBudget, openHistory } from "./views/budget.js";
@@ -240,6 +241,7 @@ installUnlock();
 document.addEventListener("pointerdown", (e) => { lastTap = e.target instanceof Element ? e.target : null; }, true);
 async function paint() {
   try {
+    keepOwnNames(ctx.state);
     // Settings builds asynchronously; painting it in place would blank the page for a moment and jump the scroll to
     // the top. Repainting the same page builds off-screen, then swaps it in and keeps the scroll position.
     const stay = ctx.nav === "settings" && lastPaintedNav === "settings" && appRoot.childNodes.length && ctx.state.activeUserId;

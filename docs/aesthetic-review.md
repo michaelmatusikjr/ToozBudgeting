@@ -46,3 +46,5 @@ Bigger ideas: Ready to Assign that counts down and celebrates $0, month in revie
 - **1.69.1 (Dec 22).** Mickey: no category dropdown brings up the keyboard by itself on the phone (computers still focus Search). A native category `<select>` needs `data-no-keyboard`; `searchableSel` takes `noKeyboard: true`. Account and payee lists are unchanged.
 - **1.69.3 (Dec 22).** Category settings no longer focuses the name on touch (`openSheet({ noKeyboard })`). It happened because a sheet with its own Cancel drops the corner close button, so focus fell to the first field.
 - **1.70.1 (Dec 22).** Category settings pins Cancel and Save (`.btn-row.pin-actions`); the sticky rule for a last-child row missed it because Remove or reset follows.
+
+- **Your own emoji stay (1.74.3, Dec 22).** The drawings replace emoji only in the app's labels. `keepOwnNames` (`js/art.js`, run on each paint) lists budget, group, category, account and payee names that start with a mapped emoji, and `artLabel` leaves any label starting with one of them alone.

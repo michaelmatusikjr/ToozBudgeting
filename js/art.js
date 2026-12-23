@@ -91,6 +91,25 @@ const EMOJI = {
 };
 const LEAD = new RegExp(`^\\s*(${Object.keys(EMOJI).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\uFE0F?\\s*`, "u");
 
+// Names the user typed keep their own emoji; only the app's labels are drawn. Matched by prefix because a title or
+// line often starts with a name and goes on ("🔧 Repairs history").
+let ownNames = [];
+export function keepOwnNames(state) {
+  const found = new Set();
+  const add = (v) => {
+    const s = String(v || "").trim();
+    const m = LEAD.exec(s);
+    if (m && m[0].length < s.length) found.add(s);
+  };
+  for (const b of state?.budgets || []) {
+    add(b.name);
+    for (const list of [b.categoryGroups, b.categories, b.accounts]) for (const x of list || []) add(x.name);
+    for (const p of b.payees || []) { add(p.name); add(p.canonicalName); add(p.displayName); }
+    for (const t of b.transactions || []) { add(t.payee); add(t.originalPayee); }
+  }
+  ownNames = [...found];
+}
+
 /** A label with its leading emoji taken off (for places that can only hold text, like <option>). */
 export function stripEmoji(label) {
   const [a, t] = artLabel(label);
@@ -114,7 +133,7 @@ export function artForEmoji(e, rest = "") {
 export function artLabel(label) {
   const s = String(label ?? "").replace(/\u26D3\uFE0F?\u200D\u{1F4A5}/u, "\u{1F4A5}"); // ⛓️‍💥 broken link
   const m = LEAD.exec(s);
-  if (!m) return [s];
+  if (!m || ownNames.some((n) => s.trimStart().startsWith(n))) return [s];
   const rest = s.slice(m[0].length);
   const name = artForEmoji(m[1], rest);
   return name ? [art(name), rest] : [s];
