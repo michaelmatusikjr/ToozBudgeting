@@ -58,7 +58,7 @@ function adjustForContrast(d, changed) {
   return [...moved];
 }
 
-function openCustomTheme(ctx, current, saved) {
+export function openCustomTheme(ctx, current, saved) {
   // A built-in theme left unchanged is saved as itself, not as a copy of its colors.
   let preset = PRESETS.includes(current) ? current : "";
   const draft = customFrom((preset ? THEMES[preset] : saved) || {});

@@ -140,6 +140,9 @@ export const CARDS = {
   },
 };
 
+// Search results for settings, by their Settings section.
+const SETTING_STEPS = { Appearance: "setlook", Household: "setpeople", Notifications: "setalerts", Payees: "setbudgets", "This budget": "setbudgets", "Remove or reset": "setbackup", "This device": "settings" };
+
 /** The card a search result opens, or null when it belongs on a regular screen. */
 export function cardFor(budget, go) {
   if (go.act === "tx") return { id: "tx", tx: go.id };
@@ -151,6 +154,7 @@ export function cardFor(budget, go) {
     const c = budget.categories.find((x) => x.id === go.id);
     return c ? { id: c.archived ? "archived" : "cat", cat: c.id } : null;
   }
-  if (go.act === "screen" && go.nav === "accounts") return { id: "accounts" };
+  if (go.act === "screen" && ["accounts", "settings"].includes(go.nav)) return { id: go.nav };
+  if (go.act === "setting" && SETTING_STEPS[go.section]) return { id: SETTING_STEPS[go.section] };
   return null;
 }

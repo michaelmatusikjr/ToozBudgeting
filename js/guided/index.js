@@ -135,7 +135,7 @@ export function renderGuided(root, ctx) {
     });
 
     const pill = (label, run) => h("button", { type: "button", class: "gd-pill", text: label, onclick: run });
-    foot.replaceChildren(pill("Full app", () => ctx.go("budget")), pill("Settings", () => ctx.guideGo("settings")));
+    foot.replaceChildren(pill("Full app", () => ctx.go("budget")), pill("Settings", () => { stack = [{ id: "home" }, { id: "settings" }]; show("rise"); }));
 
     if (how) requestAnimationFrame(() => arrive(stage, scene, how, from));
     else scene.scrollTop = shownScroll;

@@ -17,6 +17,7 @@ import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
 import { CARDS } from "./cards.js";
+import { SETTING_CARDS } from "./settings.js";
 import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
 
 const short = (n) => n < -0.005;
@@ -80,6 +81,7 @@ const menu = (ctx, s, here) => {
 export const SCREENS = {
   ...FUTURE,
   ...CARDS,
+  ...SETTING_CARDS,
   home(ctx, s, p, here) {
     if (here.near.length === 1) return storeCard(ctx, s, here.near[0], []);
     if (here.near.length > 1) return { ...SCREENS.stores(ctx, s, p, here), tab: "Start" };
