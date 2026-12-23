@@ -37,6 +37,8 @@ function info(ctx) {
   return { budget, month, snap, cats, groups, avail, accounts, ro: !!ctx.readOnly() };
 }
 
+// From a store, a category goes straight to the amount.
+const buyHere = (ctx, s, name, c) => (s.ro ? catPick(s, c) : { ...catPick(s, c), to: null, run: () => startPurchase(ctx, { payee: name, categoryId: c.id }) });
 const catPick = (s, c) => ({ label: c.name, small: left(s.avail(c.id)), warn: short(s.avail(c.id)), to: { id: "cat", cat: c.id } });
 const buy = (ctx, opts) => startPurchase(ctx, opts);
 
@@ -89,19 +91,16 @@ function newStore(ctx, here) {
   input.focus();
 }
 
-const storeCard = (ctx, s, name, others) => ({
+const storeCard = (ctx, s, name) => ({
   tab: name,
-  kicker: "You're here",
+  kicker: s.near.includes(name) ? "You're here" : "Store",
   title: name,
   say: payeeCategories(s.budget, name).length ? null : "Nothing bought here yet, so no category to show.",
   picks: [
-    ...payeeCategories(s.budget, name).map((id) => catPick(s, s.cats.find((c) => c.id === id))),
-    !s.ro && { label: "Add a purchase here", wide: true, run: () => buy(ctx, { payee: name }) },
+    ...payeeCategories(s.budget, name).map((id) => buyHere(ctx, s, name, s.cats.find((c) => c.id === id))),
+    !s.ro && { label: "Add a purchase here", wide: true, run: () => startPurchase(ctx, { payee: name }) },
   ],
-  links: [
-    others.length && { label: "A different store", to: { id: "stores" } },
-    { label: "Something else", to: { id: "menu" } },
-  ],
+  links: [{ label: "Something else", to: { id: "home" } }],
 });
 
 const menu = (ctx, s, here) => {
@@ -109,6 +108,7 @@ const menu = (ctx, s, here) => {
   return {
     tab: "Start",
     title: "What do you need?",
+    stores: here.near.map((name) => ({ label: name, to: { id: "store", name } })),
     picks: [
       !s.ro && { label: "I bought something", run: () => buy(ctx) },
       { label: "Can I spend?", small: "What's left", to: { id: "spend" } },
@@ -118,7 +118,6 @@ const menu = (ctx, s, here) => {
       { label: "What happened?", small: "Recent spending", to: { id: "recent" } },
     ],
     links: [
-      here.near.length === 1 && { label: `Back to ${here.near[0]}`, to: { id: "home" } },
       { label: "I'm at a store: remember this spot", to: { id: "remember" } },
     ],
   };
@@ -129,25 +128,14 @@ export const SCREENS = {
   ...CARDS,
   ...SETTING_CARDS,
   ...PURCHASE,
-  home(ctx, s, p, here) {
-    if (here.near.length === 1) return storeCard(ctx, s, here.near[0], []);
-    if (here.near.length > 1) return { ...SCREENS.stores(ctx, s, p, here), tab: "Start" };
-    return menu(ctx, s, here);
-  },
-  menu: (ctx, s, p, here) => ({ ...menu(ctx, s, here), tab: "Menu" }),
-  stores: (ctx, s, p, here) => ({
-    tab: "Stores",
-    title: "Which store are you at?",
-    picks: here.near.map((name) => ({ label: name, to: { id: "store", name } })),
-    links: [{ label: "None of these", to: { id: "menu" } }],
-  }),
-  store: (ctx, s, p, here) => storeCard(ctx, s, p.name, here.near.filter((n) => n !== p.name)),
+  home: (ctx, s, p, here) => menu(ctx, s, here),
+  store: (ctx, s, p, here) => storeCard(ctx, { ...s, near: here.near }, p.name),
 
   remember(ctx, s, p, here) {
     return {
       tab: "Save spot",
       title: "Which store is this?",
-      say: "The spot is saved on this phone only. Next time you open the app here, it shows what's left.",
+      say: "The spot is saved on this phone only. Next time you're here, the store shows on Start.",
       picks: [
         !s.ro && { label: "A new store", small: "Type its name", wide: true, run: () => newStore(ctx, here) },
         ...recentPayees(s.budget).map((name) => ({ label: name, run: async () => nameIt(ctx, await saveSpot(ctx, here, s.budget, name)) })),

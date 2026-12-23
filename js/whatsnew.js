@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.17.0",
+    slides: [{ title: "Stores on Start", body: "Stores near you show as pin buttons on the Guide\u2019s Start card. On a store\u2019s card, tap a category to enter the amount with the store and category filled in." }],
+  },
+  {
     version: "2.16.1",
     slides: [{ title: "Card stack scrolling", body: "Scrolling no longer brings the card under your finger to the front. It comes up when you tap it." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.11.1",
     slides: [{ title: "Activity says what changed", body: "Each entry names the item and shows what it changed from and to, including drawings. Bank syncs list what came in, and entries where nothing visible changed are gone." }],
-  },
-  {
-    version: "2.11.0",
-    slides: [{ title: "Busiest accounts first", body: "Accounts, on the Accounts screen and the Guide, are listed by how many transactions they had in the last 90 days." }],
   },
 ];
 

@@ -130,6 +130,8 @@ export function renderGuided(root, ctx) {
         h("h1", { class: view.warn ? "warn" : "", text: view.title }),
         view.say ? h("p", { class: "gd-say", text: view.say }) : null,
         ...(view.body || [])),
+      view.stores?.length ? h("div", { class: "gd-stores", role: "group", "aria-label": "Stores near you" }, h("p", { text: "You're here" }), ...view.stores.map((p) =>
+        h("button", { type: "button", class: "gd-store", onclick: act(p) }, h("i", { "aria-hidden": "true" }), h("span", { text: p.label })))) : null,
       picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
         h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}`, onclick: act(p) },
           h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
