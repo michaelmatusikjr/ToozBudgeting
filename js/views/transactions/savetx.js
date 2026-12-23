@@ -5,7 +5,8 @@ import { todayKey, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeUseCount } from "../../payees.js";
 import { addTransaction, replaceTransaction, renamePayee, renameBankPayee } from "../../mutate.js";
 import { opAddTx, opEditTx, opTransfer } from "../../op.js";
-import { learnPlace, loadPlaces, savePlaces } from "../../places.js";
+import { askSpotName } from "../../spots.js";
+import { learnPlace, loadPlaces, newSpot, savePlaces } from "../../places.js";
 import { formCanSave } from "./fields.js";
 
 export async function saveTx(ctx, { budget, existing, form, spot, onSaved }) {
@@ -33,7 +34,14 @@ export async function saveTx(ctx, { budget, existing, form, spot, onSaved }) {
   const saveOp = renameAll ? { action: "transaction-edited", label: `Renamed payee ${oldPayee} to ${newPayee} on ${others + 1} transaction${others ? "s" : ""}` }
     : payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
   if (spot && !payload.transferAccountId && newPayee && form.date === todayKey() && !ctx.readOnly()) {
-    spot.then((pos) => savePlaces(cur.id, learnPlace(loadPlaces(cur.id), newPayee, pos)));
+    spot.then((pos) => {
+      const was = loadPlaces(cur.id);
+      const next = learnPlace(was, newPayee, pos);
+      savePlaces(cur.id, next);
+      const added = newSpot(cur, was, next, newPayee);
+      // Once the entry screen is out of the way.
+      if (added) setTimeout(() => askSpotName(cur, added), 350);
+    });
   }
   withUndo(ctx, "Saved", () => ctx.updateBudget((b) => {
     const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);

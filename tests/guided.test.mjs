@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 import { GUIDE_LOOKS, lookById } from "../js/guided/looks.js";
-import { placeCounts } from "../js/places.js";
+import { changeSpot, placeCounts, spotsByPayee } from "../js/places.js";
 import { readFileSync } from "node:fs";
 import { addPayee, removePayee } from "../js/mutate.js";
 import { prunePayees } from "../js/payees.js";
@@ -107,4 +107,14 @@ test("saved spots are counted under the name each payee is shown as", () => {
   const n = placeCounts(b, { "WM SUPERCENTER": [[1, 1]], Walmart: [[2, 2], [3, 3]], Cafe: [] });
   assert.equal(n.get("Walmart"), 3);
   assert.equal(n.has("Cafe"), false);
+});
+
+test("spots are numbered until named, and one can be renamed or removed", () => {
+  const b = { payees: [] };
+  const places = { Walmart: [[1, 1], [2, 2, "Hwy 380"]] };
+  const [[payee, spots]] = spotsByPayee(b, places);
+  assert.equal(payee, "Walmart");
+  assert.deepEqual(spots.map((s) => s.label), ["Location 1", "Hwy 380"]);
+  assert.deepEqual(changeSpot(places, spots[0], [1, 1, "Main"]).Walmart[0], [1, 1, "Main"]);
+  assert.deepEqual(changeSpot(changeSpot(places, spots[0], null), spots[1], null), {});
 });

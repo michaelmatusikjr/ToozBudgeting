@@ -1,5 +1,5 @@
 // Writes CODEMAP.md: one entry per app and server file with its size, its purpose (the file's first
-// comment line, cut to 66 characters) and where to look: its `// ---------- name ----------` (or `/* … */`) section
+// comment line, cut to 64 characters) and where to look: its `// ---------- name ----------` (or `/* … */`) section
 // markers with line numbers, or, in a file without markers, its first 5 export names.
 // Kept under its 25 KB limit on purpose: find a function elsewhere with grep -n.
 // Run from the repo root: node tools/codemap.mjs. Regenerate at every release (CLAUDE.md › Release).
@@ -48,7 +48,7 @@ for (const f of files) {
   });
   const items = secs.length ? secs : exps.length > 5 ? [...exps.slice(0, 5), `(+${exps.length - 5} more)`] : exps;
   let why = purpose(lines);
-  if (why.length > 66) why = why.slice(0, 63).replace(/\s+\S*$/, '') + '…';
+  if (why.length > 64) why = why.slice(0, 61).replace(/\s+\S*$/, '') + '…';
   const kb = (Buffer.byteLength(text) / 1024).toFixed(0);
   if (SETS.test(f)) { out.push(`- js/icons/set1.js to set${sets}.js: drawing data (Phosphor, MIT).`); continue; }
   out.push(`- ${f} (${kb} KB) ${why}`.trimEnd());

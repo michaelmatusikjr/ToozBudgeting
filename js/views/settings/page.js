@@ -10,6 +10,7 @@ import { openActivity } from "../activity.js";
 import { bankSection, openBankSheet } from "../bank.js";
 import { householdSection, avatar } from "../household.js";
 import { payeeSettingsCard } from "../payees.js";
+import { openSavedLocations } from "../../spots.js";
 import { alertsSections } from "./alerts.js";
 import { appearanceSection } from "./appearance.js";
 import { guidedSetting } from "../../guided/index.js";
@@ -119,6 +120,7 @@ async function budgetsTab(ctx, pane, budget, signedIn) {
     for (const row of deleted) pane.append(deletedCard(row));
   }
   if (budget) pane.append(setSec(`Payees in ${budget.name}`, payeeSettingsCard(ctx)));
+  if (budget) pane.append(setSec("Locations on this phone", h("div", { class: "set-card" }, btn("Saved locations", { kind: "ghost", block: true, onClick: () => openSavedLocations(ctx) }))));
   if (signedIn) pane.append(setSec("Activity", h("div", { class: "set-card" }, btn("📜 Open activity history", { kind: "ghost", block: true, onClick: () => openActivity(ctx, {}) }))));
   if (budget && !ctx.readOnly()) pane.append(setSec("Import transactions", btn("📥 Import a bank CSV file", { kind: "ghost", block: true, onClick: () => openImport(ctx) })));
   pane.append(secHead("Backup and restore", { info: [

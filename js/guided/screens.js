@@ -8,8 +8,9 @@ import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { canWait } from "../notify.js";
-import { learnPlace, loadPlaces, savePlaces } from "../places.js";
+import { learnPlace, loadPlaces, newSpot, savePlaces } from "../places.js";
 import { PURCHASE, startPurchase } from "./purchase.js";
+import { askSpotName } from "../spots.js";
 import { openCover, openHistory } from "../views/budget.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote, openAddCategory } from "../views/budget/category.js";
@@ -53,10 +54,14 @@ async function saveSpot(ctx, here, budget, name, add) {
   const next = learnPlace(was, name, pos);
   if (next === was && !payeesNear(budget, was, pos).includes(name)) { toast("Your location is too rough right now. Try again outside."); return false; }
   savePlaces(budget.id, next);
+  const added = newSpot(budget, was, next, name);
   here.refresh(pos);
   if (add && add !== budget) ctx.updateBudget(() => add, { op: { action: "payee-added", label: `Added the payee ${name}` } });
-  return true;
+  return { added };
 }
+
+/** After whatever sheet asked for the spot has closed. */
+const nameIt = (ctx, saved) => saved?.added && askSpotName(ctx.budget(), saved.added);
 
 function newStore(ctx, here) {
   const input = textInput({ placeholder: "Store name" });
@@ -70,7 +75,8 @@ function newStore(ctx, here) {
     // Added again once the location is in, so a sync that lands in between isn't overwritten.
     const pos = await here.locate(true);
     const now = addPayee(ctx.budget(), typed);
-    if (pos && await saveSpot(ctx, here, ctx.budget(), now.name, now.budget)) sheet.close();
+    const saved = pos && await saveSpot(ctx, here, ctx.budget(), now.name, now.budget);
+    if (saved) { sheet.close(); nameIt(ctx, saved); }
     else if (!pos) toast("Couldn't get your location. Check that it's allowed for this app.");
     busy = false;
   };
@@ -144,7 +150,7 @@ export const SCREENS = {
       say: "The spot is saved on this phone only. Next time you open the app here, it shows what's left.",
       picks: [
         !s.ro && { label: "A new store", small: "Type its name", wide: true, run: () => newStore(ctx, here) },
-        ...recentPayees(s.budget).map((name) => ({ label: name, run: () => saveSpot(ctx, here, s.budget, name) })),
+        ...recentPayees(s.budget).map((name) => ({ label: name, run: async () => nameIt(ctx, await saveSpot(ctx, here, s.budget, name)) })),
       ],
     };
   },
