@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.20.0",
+    slides: [{ title: "Locations are saved only when you turn it on", body: "A new purchase no longer saves where you are. Turn on Save this location, in the Guide or the full app, to keep it. Saved locations stay; remove them under Settings, Saved locations." }],
+  },
+  {
     version: "2.19.0",
     slides: [{ title: "Guide: a shorter check card", body: "Check and save is now one line each for amount, category, account, date and note, and fits without scrolling. Tap a line to change it. Money in or out is the +/− button on the amount keypad." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.13.2",
     slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
-  },
-  {
-    version: "2.13.1",
-    slides: [{ title: "Names on Reconcile", body: "Card payments and transfers on the Reconcile screen now say what they are instead of showing a dash." }],
   },
 ];
 

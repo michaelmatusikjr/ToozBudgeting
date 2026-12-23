@@ -669,7 +669,7 @@ await tp.close();
 
 // The Guide's looks are stylesheets and motion only a browser can run. Own browser context, so no other step's data is touched.
 {
-  const gp = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  const gp = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
   await gp.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
   gp.on("pageerror", (e) => errors.push(`guide looks page error: ${e.message}`));
   try {
@@ -701,6 +701,7 @@ await tp.close();
     await gd.locator(".gd-pick").first().click();
     await gd.getByRole("button", { name: "Save", exact: true }).waitFor({ timeout: 3000 });
     await gp.setViewportSize({ width: 390, height: 750 });
+    if (!(await gd.getByRole("button", { name: /^Save this location\s*Off/ }).count())) errors.push("25: a new purchase must start with location saving off");
     for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
       await gp.evaluate(async (look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
       await gp.waitForTimeout(900);

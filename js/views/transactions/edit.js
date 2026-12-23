@@ -61,7 +61,7 @@ export function openTx(ctx, existing, opts = {}) {
   };
   // Only a new purchase typed on a phone asks where it is.
   const spot = quick && !existing && isTouchUi() ? whereAmI() : null;
-  let nearby = "", late = false, located = false, noSpot = false;
+  let nearby = "", late = false, located = false, noSpot = false, keepSpot = false; // stored only when turned on
   const sheet = openSheet({
     title: existing?.draft ? "Enter the other side" : (editing ? "Edit Transaction" : "New Transaction"),
     closeLabel: "Discard",
@@ -91,7 +91,7 @@ export function openTx(ctx, existing, opts = {}) {
         }
       };
 
-      const save = () => saveTx(ctx, { budget, existing, form, spot: noSpot ? null : spot, onSaved: () => sheet.close() });
+      const save = () => saveTx(ctx, { budget, existing, form, spot: keepSpot && !noSpot ? spot : null, onSaved: () => sheet.close() });
 
       const cancelSplit = () => {
         form.categoryId = form.preSplitCategoryId || (form.splits?.[0]?.categoryId || "");
@@ -185,6 +185,10 @@ export function openTx(ctx, existing, opts = {}) {
           wrap.append(h("p", { class: "tx-near" },
             noSpot ? "Not using location for this one. " : filledHere ? "Filled in because you're nearby. " : "",
             h("button", { type: "button", text: noSpot ? "Use it" : "Don't use location", onclick: toggle })));
+        }
+        if (spot && !noSpot) {
+          wrap.append(h("p", { class: "tx-near" }, h("button", { type: "button", "aria-pressed": String(keepSpot), text: `Save this location: ${keepSpot ? "On" : "Off"}`,
+            onclick: () => { keepSpot = !keepSpot; paint(); } })));
         }
         const ml = mergeLink(ctx, () => form.payee, () => { form.payee = displayName(ctx.budget(), String(form.payee || "").trim()); paint(); });
         if (ml && !ctx.readOnly()) wrap.append(ml);

@@ -51,7 +51,6 @@ export function editDraft(budget, t) {
 export function startPurchase(ctx, opts) {
   if (ctx.txReadOnly(null) || !defaultAccountId(ctx.budget())) { openTx(ctx, null, opts); return; }
   const d = newDraft(ctx.budget(), opts);
-  d.spot = isTouchUi() ? whereAmI() : null; // asked now, so the fix is ready by Save
   ctx.guideTo({ id: "buyamt", d });
 }
 
@@ -152,6 +151,8 @@ export const PURCHASE = {
       if (!catOptionsForAccount(budget, v, [{ value: RTA }]).some((o) => o.value === f.categoryId)) f.categoryId = "";
       repaint();
     };
+    // Off for every new purchase: a location is stored only when this is turned on.
+    const keep = () => { d.spot = d.spot ? null : whereAmI(); repaint(); };
     const full = () => {
       // The draft would be stale after the full form saves, so this card closes first.
       if (editing) { leave(); openTx(ctx, d.existing); return; }
@@ -170,6 +171,7 @@ export const PURCHASE = {
         row("From", accounts.find((o) => o.value && o.value === f.accountId)?.label || "Choose", () => openPicker({ title: "Account", options: accounts, value: f.accountId, onPick: setAccount })),
         h("label", { class: "gd-row gd-date" }, ...inner("Date", f.date === todayKey() ? "Today" : friendlyDate(f.date)), date),
         d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; repaint(); ctx.guideFocus(".gd-lead input[type=text]"); }),
+        !editing && isTouchUi() ? row("Save this location", d.spot ? "On" : "Off", keep) : null,
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
         h("div", { class: "gd-mores" },
           h("button", { type: "button", class: "gd-more", text: "Split or transfer", onclick: full }),

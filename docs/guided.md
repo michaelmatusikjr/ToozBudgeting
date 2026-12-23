@@ -3,7 +3,7 @@
 Mickey asked (Dec 23) for a test "guided budget": the card idea from the church site concept, over the same budget. Off by default; Settings › Device › Guide tab turns it on for this device (`guidedTab` in the device store). When on, a Guide button joins the bottom bar and a plain launch opens on it. It takes over the whole screen; Full app leaves it.
 
 - One white card to read, gold cards to choose, tabs for the cards behind, quick-access pills along the bottom. Every change goes through the app's usual sheets, so there is no second copy of any money logic.
-- Store welcome: at a spot saved in `js/places.js` (device only) Start shows a pin button per store; its card shows what's left in the categories that payee spends from. Spots are learned when a purchase is typed there, or by "I'm at a store: remember this spot". Location is only asked for once a spot exists.
+- Store welcome: at a spot saved in `js/places.js` (device only) Start shows a pin button per store; its card shows what's left in the categories that payee spends from. Spots are learned only by turning on "Save this location" on a new purchase, or by "I'm at a store: remember this spot". Location is only asked for once a spot exists.
 - Code: `js/guided/` (screens are data in `screens.js`), `css/guided.css`, `css/guide-looks.css`, `tests/guided.test.mjs`.
 
 ## Removing it
