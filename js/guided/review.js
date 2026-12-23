@@ -1,4 +1,4 @@
-// Guided review: everything that needs you, one card at a time. Swiping a card away only hides it until the next review.
+// Guided review: what needs you, one card at a time.
 import { h, btn, toast, searchableSel } from "../ui.js";
 import { fmt, monthKey, monthLabel, todayKey, RTA } from "../util.js";
 import { available, overspentMonths } from "../calc.js";

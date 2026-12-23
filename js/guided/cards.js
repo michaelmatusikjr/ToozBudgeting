@@ -1,4 +1,4 @@
-// Guide detail cards: one thing's facts, what's related to it, and one Edit that opens the regular screen.
+// Guide detail cards: facts, related things and Edit.
 import { h, btn } from "../ui.js";
 import { fmt, todayKey } from "../util.js";
 import { lastReconciledDate } from "../calc.js";
@@ -6,6 +6,7 @@ import { detailRows, signedAmount } from "../txInfo.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { openTx } from "../views/transactions.js";
+import { editDraft } from "./purchase.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
 import { openGroup } from "../views/budget/sheets.js";
@@ -53,7 +54,10 @@ export const CARDS = {
       kicker: "Transaction",
       title: name,
       body: [big(signedAmount(s.budget, t)), ...facts.map(fact),
-        edit(ctx.txReadOnly(t) ? "View" : "Edit", () => openTx(ctx, t))],
+        edit(ctx.txReadOnly(t) ? "View" : "Edit", () => {
+          const d = !ctx.txReadOnly(t) && editDraft(s.budget, t);
+          if (d) ctx.guideTo({ id: "buycheck", d }); else openTx(ctx, t);
+        })],
     };
   },
 

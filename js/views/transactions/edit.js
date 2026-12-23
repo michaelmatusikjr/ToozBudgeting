@@ -8,6 +8,7 @@ import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCoun
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
 import { learnPlace, loadPlaces, nearbyPayee, savePlaces, whereAmI } from "../../places.js";
+import { saveTx } from "./savetx.js";
 import { mergeLink } from "./mergelink.js";
 import { orderCategoryOptions, seemsCardPayment } from "./catorder.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
@@ -33,15 +34,15 @@ export function openTx(ctx, existing, opts = {}) {
   let more = false;
   let filled = "", shownCat = ""; // the category the payee filled in, and the one on screen
   // A new purchase can start with a payee or category already chosen.
-  const start = existing ? {} : { payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeDefaultCategory(budget, opts.payee) || payeeSuggestedCategory(budget, opts.payee) : "") };
+  const start = existing ? {} : { amount: opts.amount || 0, accountId: opts.accountId, date: opts.date, note: opts.note, isRefund: !!opts.isRefund, payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeDefaultCategory(budget, opts.payee) || payeeSuggestedCategory(budget, opts.payee) : "") };
   const form = {
-    date: existing?.date || todayKey(),
+    date: existing?.date || start.date || todayKey(),
     payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : start.payee,
-    note: existing?.note || "",
-    amount: existing ? Math.abs(Number(existing.amount) || 0) : 0,
+    note: existing?.note || start.note || "",
+    amount: existing ? Math.abs(Number(existing.amount) || 0) : start.amount,
     // "+" means money in: refunds and income.
-    isRefund: existing?.type === "income" || (existing?.type === "expense" && Number(existing.amount) < 0),
-    accountId: existing?.accountId || (existing ? "" : defaultAccountId(budget)),
+    isRefund: existing ? existing.type === "income" || (existing.type === "expense" && Number(existing.amount) < 0) : start.isRefund,
+    accountId: existing?.accountId || (existing ? "" : start.accountId || defaultAccountId(budget)),
     categoryId: (() => {
       if (existing?.type === "income") return RTA;
       if (existing?.type === "payment") {
@@ -90,46 +91,7 @@ export function openTx(ctx, existing, opts = {}) {
         }
       };
 
-      const save = async () => {
-        if (!formCanSave(form, budget)) return;
-        if (form.splits?.length) {
-          const sum = form.splits.reduce((s, sp) => s + Math.abs(Number(sp.amount) || 0), 0);
-          if (Math.abs(sum - Math.abs(form.amount)) > 0.02) { toast("Splits have to add up to the amount"); return; }
-          if (form.splits.some((sp) => !sp.categoryId)) { toast("Each split needs a category"); return; }
-        }
-        const rtaType = form.isRefund ? "income" : "expense";
-        if (!form.isTransfer) form.transferAccountId = "";
-        const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? rtaType : (form.type === "income" ? "expense" : form.type)) };
-        const cur = ctx.budget();
-        const oldPayee = editing ? displayName(cur, existing.originalPayee || existing.payee) : "";
-        const newPayee = toTitleCase(String(form.payee || "").trim());
-        const others = editing && !payload.transferAccountId && newPayee && oldPayee && newPayee !== oldPayee ? payeeUseCount(cur, oldPayee, existing.id) : 0;
-        // A bank import's payee is its merge name: renaming it renames the merge so future imports follow.
-        const bankRename = !!(editing && existing.bankName && !payload.transferAccountId && newPayee && oldPayee && newPayee !== oldPayee);
-        const renameAll = bankRename || (others > 0 && await confirmModal({
-          title: `Change ${oldPayee} everywhere?`,
-          body: `${others} other transaction${others === 1 ? " has" : "s have"} the payee ${oldPayee}. Change ${others === 1 ? "it" : "them"} to ${newPayee} too?`,
-          yes: `Change all ${others + 1}`, no: "Just this one",
-        }));
-        const saveOp = renameAll ? { action: "transaction-edited", label: `Renamed payee ${oldPayee} to ${newPayee} on ${others + 1} transaction${others ? "s" : ""}` }
-          : payload.transferAccountId ? opTransfer(budget, payload, editing) : (editing ? opEditTx(payload) : opAddTx(payload));
-        if (spot && !noSpot && !payload.transferAccountId && newPayee && form.date === todayKey() && !ctx.readOnly()) {
-          spot.then((pos) => savePlaces(cur.id, learnPlace(loadPlaces(cur.id), newPayee, pos)));
-        }
-        withUndo(ctx, "Saved", () => ctx.updateBudget((b) => {
-          const res = editing ? replaceTransaction(b, existing.id, payload) : addTransaction(b, payload);
-          if (res.error) { toast(res.error); return null; }
-          if (bankRename) res.budget = renameBankPayee(res.budget, existing.id, existing, newPayee);
-          else if (renameAll) res.budget = renamePayee(res.budget, oldPayee, newPayee);
-          if (!editing) {
-            const had = new Set((b.transactions || []).map((t) => t.id));
-            ctx.ui.flashTxId = (res.budget.transactions || []).find((t) => !had.has(t.id))?.id || null;
-          }
-          sheet.close();
-
-          return res.budget;
-        }, { op: saveOp }));
-      };
+      const save = () => saveTx(ctx, { budget, existing, form, spot: noSpot ? null : spot, onSaved: () => sheet.close() });
 
       const cancelSplit = () => {
         form.categoryId = form.preSplitCategoryId || (form.splits?.[0]?.categoryId || "");

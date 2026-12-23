@@ -1,4 +1,4 @@
-// Guided funding of later months: pick a month, then fund its goals or put money in one category.
+// Guided funding of later months.
 import { toast, openAmountPad } from "../ui.js";
 import { fmt, monthKey, monthLabel, nextMonth, round2 } from "../util.js";
 import { budgetSnapshot, monthAccessible } from "../calc.js";

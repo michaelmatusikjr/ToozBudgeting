@@ -1,4 +1,4 @@
-// Activity → a bank sync: the transactions it added, then the ones it updated (and removed), each tappable to edit.
+// Bank sync details sheet.
 import { h, openSheet } from "../ui.js";
 import { fmt } from "../util.js";
 import { namer, payeeNames } from "../txInfo.js";

@@ -689,6 +689,32 @@ await tp.close();
       await gp.screenshot({ path: join(shots, `24-look-${id}.png`) });
     }
     console.log("24-guide-looks: all five opened");
+    // A purchase typed one question at a time: amount, store, check, save. Then every look's check card.
+    await gd.locator(".gd-home").click();
+    await gd.getByRole("button", { name: "I bought something" }).click({ timeout: 3000 });
+    for (const k of ["8", "7", "5"]) await gp.locator(".dock-key", { hasText: k }).first().dispatchEvent("pointerdown");
+    await gp.screenshot({ path: join(shots, "25a-amount.png") });
+    await gp.locator(".dock-key.done").dispatchEvent("pointerdown");
+    await gd.getByText("Where was it?").waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "25b-store.png") });
+    await gd.locator(".gd-pick").first().click();
+    await gd.getByRole("button", { name: "Save", exact: true }).waitFor({ timeout: 3000 });
+    for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
+      await gp.evaluate(async (look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
+      await gp.waitForTimeout(900);
+      await gp.screenshot({ path: join(shots, `25c-check-${id}.png`) });
+    }
+    await gd.getByRole("button", { name: "Save", exact: true }).click();
+    await gd.getByText("What do you need?").waitFor({ timeout: 3000 });
+    // The saved purchase opens from its Guide card into the same questions, filled in.
+    await gd.getByRole("button", { name: /^What happened/ }).click();
+    await gd.locator(".gd-row", { hasText: "8.75" }).first().click({ timeout: 3000 });
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren()); // the Saved pop-up sits over Edit
+    await gd.getByRole("button", { name: "Edit", exact: true }).click({ timeout: 3000 });
+    await gd.getByText("$8.75").first().waitFor({ timeout: 3000 });
+    await gp.screenshot({ path: join(shots, "25d-edit.png") });
+    console.log("25-guide-purchase: saved and reopened");
   } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n")[0]}`); }
   await gp.context().close();
 }

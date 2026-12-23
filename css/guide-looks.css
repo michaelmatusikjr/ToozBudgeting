@@ -54,6 +54,7 @@
 [data-look="instrument"] .gd-lead { --ink: #c9f7c0; --muted: #93bd8c; --line: #c9f7c025; --danger: #ffaca2; --accent: #7ee070; background: #1d211d; color: var(--ink); border: 7px solid #cfd0d4; border-radius: 14px; box-shadow: inset 0 4px 14px #000a, 0 1px 0 #fff; font-family: var(--display); --pad: 14px; }
 [data-look="instrument"] .gd-lead h1 { font-size: 1.45rem; }
 [data-look="instrument"] .gd-lead .btn { background: #eeeff1; color: #26272b; }
+[data-look="instrument"] .gd-lead .input { background: #2c332c; color: var(--ink); }
 [data-look="instrument"] .gd-lead small.warn, [data-look="instrument"] .gd-asks { background: #2c332c; }
 [data-look="instrument"] .gd-card { border: 7px solid #cfd0d4; border-radius: 16px; }
 [data-look="instrument"] .gd-picks { margin: 16px 2px 8px; gap: 14px; }

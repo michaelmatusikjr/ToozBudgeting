@@ -4,8 +4,16 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.14.1",
+    version: "2.16.1",
     slides: [{ title: "Card stack scrolling", body: "Scrolling no longer brings the card under your finger to the front. It comes up when you tap it." }],
+  },
+  {
+    version: "2.16.0",
+    slides: [{ title: "Name your store locations", body: "You're asked to name each new location. Open one from its payee or from Saved locations in Settings to rename it, see it in Maps or remove it." }],
+  },
+  {
+    version: "2.15.0",
+    slides: [{ title: "Guide: one question at a time", body: "I bought something now asks how much, then where, then shows one card to check and save. Edit on a spending or income card opens the same card. Splits and transfers still use the full form." }],
   },
   {
     version: "2.14.0",
@@ -34,14 +42,6 @@ const RELEASES = [
   {
     version: "2.11.0",
     slides: [{ title: "Busiest accounts first", body: "Accounts, on the Accounts screen and the Guide, are listed by how many transactions they had in the last 90 days." }],
-  },
-  {
-    version: "2.10.0",
-    slides: [{ title: "More category drawings", body: "Many more drawings to pick from, including nail polish and the American flag. Search words like nails, flag, shoes or lessons." }],
-  },
-  {
-    version: "2.9.0",
-    slides: [{ title: "Guide: category pills", body: "A review card shows up to three categories you have used for that payee. Tap one to file it." }],
   },
 ];
 

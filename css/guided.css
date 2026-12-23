@@ -70,3 +70,6 @@ html:has(.gd) { overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) { .gd *, .gd::before, .gd::after, .gd *::before, .gd *::after { animation: none !important; transition: none !important; } }
 .gd-cats { display: flex; flex-wrap: wrap; gap: 8px; }
 .gd .gd-cats button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: none; color: var(--ink); border: 1.5px solid var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+.gd .gd-cats button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+.gd-lead :is(.ssel, .input) { margin-top: 8px; width: 100%; }
+.gd-lead .tx-sign-seg { margin-top: 10px; align-self: flex-start; display: inline-flex; }

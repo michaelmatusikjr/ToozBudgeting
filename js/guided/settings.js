@@ -1,5 +1,6 @@
 // Guide settings: six topic cards.
 // Same settings; bigger jobs open their regular sheet or Settings section.
+import { openSavedLocations } from "../spots.js";
 import { h, toast } from "../ui.js";
 import { phoneState, sendTest, setPhone } from "../views/settings/alerts.js";
 import { budgetsLabel, currentPrefs, openPause, openPushBudgets, pauseLabel, savePrefs } from "../views/settings/pushprefs.js";
@@ -107,6 +108,7 @@ export const SETTING_CARDS = {
     !s.ro && { label: "New budget", run: () => newBudget(ctx) },
     { label: "Rename, share, archive", run: () => full(ctx, "budgets", "") },
     { label: "Payees", run: () => ctx.guideGo("payees") },
+    { label: "Saved locations", run: () => openSavedLocations(ctx) },
     ctx.account?.token && { label: "Activity history", run: () => ctx.guideAway(() => openActivity(ctx, {})) },
   ]),
 

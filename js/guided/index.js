@@ -28,7 +28,8 @@ export async function initGuided(ctx) {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || !ctx.ui.guided || ctx.nav !== "guided") return;
     // Coming back to the app is a new errand: start over, and look again for a store.
-    if (Date.now() - posAt > FRESH_MS && !document.querySelector(".scrim, .srch")) { stack = [{ id: "home" }]; ctx.render(); }
+    // A half-entered purchase survives a trip to another app.
+    if (Date.now() - posAt > FRESH_MS && !stack.at(-1).d && !document.querySelector(".scrim, .srch, .dock-host")) { stack = [{ id: "home" }]; ctx.render(); }
   });
 }
 
@@ -111,6 +112,7 @@ export function renderGuided(root, ctx) {
     show("open");
   };
   ctx.guideTo = open;
+  ctx.guideBack = () => { if (stack.length > 1) stack.pop(); show("back"); };
   const act = (item) => (e) => {
     if (!item.to) { item.run(); return; }
     const button = e.currentTarget;
@@ -153,6 +155,7 @@ export function renderGuided(root, ctx) {
     else scroller.scrollTop = shownScroll;
     scroller.addEventListener("scroll", () => { shownScroll = scroller.scrollTop; }, { passive: true });
     shownKey = key;
+    if (how) view.opened?.();
   }
 
   root.append(page);
