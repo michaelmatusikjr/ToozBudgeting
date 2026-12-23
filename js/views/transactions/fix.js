@@ -5,6 +5,7 @@ import { displayName } from "../../payees.js";
 import { isLocked, setTxCategory, categoryCanChange, updateTransaction, resolveDuplicatePair } from "../../mutate.js";
 import { opCategorize } from "../../op.js";
 import { FIXED_CATEGORY, amountLabel, availableIn, categorySelect } from "./fields.js";
+import { byActivity } from "../../accountorder.js";
 export { openFixTransactions } from "./review.js";
 export { isSuggestedCategory } from "./reviewdraft.js";
 
@@ -115,7 +116,7 @@ export function openBulkAccount(ctx) {
     title: "Set account",
     body: (host) => {
       const sel = h("select", { class: "input" });
-      for (const a of [...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived)) {
+      for (const a of byActivity(budget, [...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived))) {
         sel.append(h("option", { value: a.id, plain: a.name }));
       }
       host.append(h("p", { class: "hint", text: "Locked (reconciled) transactions are skipped." }), sel, btn("Apply", { block: true, onClick: () => {

@@ -5,7 +5,11 @@ import { APP_VERSION } from "./util.js";
 const RELEASES = [
   {
     version: "2.20.0",
-    slides: [{ title: "Locations are saved only when you turn it on", body: "A new purchase no longer saves where you are. Turn on Save this location, in the Guide or the full app, to keep it. Saved locations stay; remove them under Settings, Saved locations." }],
+    slides: [{ title: "Locations are saved only when you turn it on", body: "A new purchase no longer saves where you are. Turn on Save this location, in the Guide or the full app, to keep it. Saved locations stay; remove them under Settings, Saved locations. In the Guide, Split or transfer now opens the form without the keypad over it." }],
+  },
+  {
+    version: "2.19.1",
+    slides: [{ title: "Busiest accounts first in dropdowns", body: "Account dropdowns list your busiest accounts first, in the Guide and the full app." }],
   },
   {
     version: "2.19.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.14.0",
     slides: [{ title: "Payees with a location", body: "Payees has a Has location filter for spots saved on this phone. A payee with more than one spot shows how many." }],
-  },
-  {
-    version: "2.13.2",
-    slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
   },
 ];
 

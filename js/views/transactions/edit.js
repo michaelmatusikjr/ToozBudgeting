@@ -31,7 +31,7 @@ export function openTx(ctx, existing, opts = {}) {
   const locked = editing && isLocked(budget, existing);
   // A new purchase leads with amount, payee and category; the rest waits under "More".
   const quick = !editing && !existing?.draft && !opts.approval;
-  let more = false;
+  let more = !!opts.advanced; // opened to split or transfer
   let filled = "", shownCat = ""; // the category the payee filled in, and the one on screen
   // A new purchase can start with a payee or category already chosen.
   const start = existing ? {} : { amount: opts.amount || 0, accountId: opts.accountId, date: opts.date, note: opts.note, isRefund: !!opts.isRefund, payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeDefaultCategory(budget, opts.payee) || payeeSuggestedCategory(budget, opts.payee) : "") };
@@ -61,7 +61,7 @@ export function openTx(ctx, existing, opts = {}) {
   };
   // Only a new purchase typed on a phone asks where it is.
   const spot = quick && !existing && isTouchUi() ? whereAmI() : null;
-  let nearby = "", late = false, located = false, noSpot = false, keepSpot = false; // stored only when turned on
+  let nearby = "", late = false, located = false, noSpot = false, keepSpot = !!opts.keepSpot; // stored only when turned on
   const sheet = openSheet({
     title: existing?.draft ? "Enter the other side" : (editing ? "Edit Transaction" : "New Transaction"),
     closeLabel: "Discard",
@@ -91,7 +91,7 @@ export function openTx(ctx, existing, opts = {}) {
         }
       };
 
-      const save = () => saveTx(ctx, { budget, existing, form, spot: keepSpot && !noSpot ? spot : null, onSaved: () => sheet.close() });
+      const save = () => saveTx(ctx, { budget, existing, form, spot: keepSpot && !noSpot ? spot : null, onSaved: () => { sheet.close(); opts.onSaved?.(); } });
 
       const cancelSplit = () => {
         form.categoryId = form.preSplitCategoryId || (form.splits?.[0]?.categoryId || "");
@@ -479,5 +479,6 @@ export function openTx(ctx, existing, opts = {}) {
   });
   sheet.content.parentElement?.classList.add("tx-sheet");
   // On a phone, focusing the amount opens the keypad.
-  if (!existing && isTouchUi()) setTimeout(() => sheet.content.querySelector("input.amount-input")?.focus(), 0);
+  if (opts.advanced) setTimeout(() => sheet.content.querySelector(".tx-xfer")?.scrollIntoView({ block: "center" }), 0);
+  else if (!existing && isTouchUi()) setTimeout(() => sheet.content.querySelector("input.amount-input")?.focus(), 0);
 }

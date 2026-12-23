@@ -156,8 +156,7 @@ export const PURCHASE = {
     const full = () => {
       // The draft would be stale after the full form saves, so this card closes first.
       if (editing) { leave(); openTx(ctx, d.existing); return; }
-      openTx(ctx, null, { payee: f.payee, categoryId: f.categoryId, amount: f.amount, isRefund: f.isRefund, accountId: f.accountId, date: f.date, note: f.note });
-      ctx.guideStart();
+      openTx(ctx, null, { payee: f.payee, categoryId: f.categoryId, amount: f.amount, isRefund: f.isRefund, accountId: f.accountId, date: f.date, note: f.note, advanced: true, keepSpot: !!d.spot, onSaved: () => queueMicrotask(leave) });
     };
     return {
       tab: "Check",

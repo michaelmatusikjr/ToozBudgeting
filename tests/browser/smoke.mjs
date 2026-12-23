@@ -702,6 +702,18 @@ await tp.close();
     await gd.getByRole("button", { name: "Save", exact: true }).waitFor({ timeout: 3000 });
     await gp.setViewportSize({ width: 390, height: 750 });
     if (!(await gd.getByRole("button", { name: /^Save this location\s*Off/ }).count())) errors.push("25: a new purchase must start with location saving off");
+    // Split or transfer: the full form, filled in, no keypad over it, the split and transfer rows in view.
+    await gd.getByRole("button", { name: "Split or transfer" }).click();
+    await gp.locator(".tx-xfer").waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "25e-split.png") });
+    if (await gp.locator(".dock-host").count()) errors.push("25: the keypad covers Split or transfer");
+    if (!(await gp.locator(".amount-input").first().inputValue()).includes("8.75")) errors.push("25: the amount did not carry over");
+    await gp.locator(".sheet-close").first().click();
+    await gp.waitForTimeout(900);
+    const discard = gp.getByRole("button", { name: /^(Discard|Yes)/ }).last();
+    if (await gp.locator(".scrim").count()) await discard.click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Save", exact: true }).waitFor({ timeout: 3000 });
     for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
       await gp.evaluate(async (look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
       await gp.waitForTimeout(900);

@@ -42,3 +42,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - Every step of a purchase or money move has Back and Cancel where the Full app and Settings pills were (Mickey, Dec 23); the keypad ✕ on the first amount cancels too.
 - 2.18.1 (Dec 23, Mickey): picked buttons on the check card take dark text in the dark looks; the smoke check measures their contrast in all five.
 - 2.19.0 (Dec 23, Mickey picked "Simple list"): the check card is one row per fact and must fit a 390x750 screen in every look (the smoke check measures it).
+- 2.19.1 (Dec 23): account dropdowns, in the Guide and the full app, list busiest first within banks and cards (`js/accountorder.js`). Not part of the Guide test.

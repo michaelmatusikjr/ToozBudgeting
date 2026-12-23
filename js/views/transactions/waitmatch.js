@@ -3,6 +3,7 @@ import { h, openSheet, btnRow, toast } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { applyBankBatch, stillWaiting } from "../../bankmap.js";
 import { art } from "../../art.js";
+import { byActivity } from "../../accountorder.js";
 
 /** Collapsed by default, like Pending at the bank. */
 export function waitingSection(ctx) {
@@ -29,7 +30,7 @@ export function waitingSection(ctx) {
 
 function openPickOther(ctx, it) {
   const budget = ctx.budget();
-  const opts = it.card ? (budget.accounts || []).filter((a) => !a.archived) : (budget.creditCards || []).filter((c) => !c.archived);
+  const opts = byActivity(budget, (it.card ? budget.accounts || [] : budget.creditCards || []).filter((a) => !a.archived));
   const sel = h("select", { class: "input" }, ...opts.map((a) => h("option", { value: a.id, plain: a.name })));
   const sheet = openSheet({
     title: it.card ? "Which account paid this?" : "Which card was paid?",
