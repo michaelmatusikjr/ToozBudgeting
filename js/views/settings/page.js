@@ -12,6 +12,7 @@ import { bankSection, openBankSheet } from "../bank.js";
 import { householdSection, avatar } from "../household.js";
 import { payeeSettingsCard } from "../payees.js";
 import { appearanceSection } from "./appearance.js";
+import { guidedSetting } from "../../guided/index.js";
 import { bankPushControl, budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
 import { syncStatus } from "../../sync.js";
 
@@ -72,6 +73,7 @@ export async function renderSettings(root, ctx) {
 
   if (tab === "device") {
     pane.append(await appearanceSection(ctx, theme));
+    pane.append(setSec("Guide tab (test)", guidedSetting(ctx)));
     const canAllow = perm !== "granted";
     const canInst = canInstall() || (isIOS() && !isStandalone());
     if (canAllow || canInst) {

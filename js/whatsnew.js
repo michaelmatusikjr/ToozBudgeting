@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.77.0",
+    slides: [{ title: "Try the Guide tab", body: "A test screen of big cards that gets you where you need to go, and shows what is left at a store you have saved. Turn it on in Settings, then Device." }],
+  },
+  {
     version: "1.76.1",
     slides: [{ title: "Readable waiting payments", body: "Rows under Waiting for match now use the full width, so the payee and details are no longer squeezed into a narrow column." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.73.1",
     slides: [{ title: "Alerts always reachable", body: "All alerts stays in the computer sidebar, and under + whenever there is any alert." }],
-  },
-  {
-    version: "1.73.0",
-    slides: [{ title: "Alerts moved to the +", body: "The bell is gone. A count on + shows what needs fixing; tap it to see the list. On a computer the list and the sync button are in the sidebar." }],
   },
 ];
 
