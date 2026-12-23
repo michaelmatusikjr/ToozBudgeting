@@ -45,7 +45,8 @@ export function categorySpec(name) {
 
 /** The chart and month list for one category, drawn into a sheet; `after` adds the sheet's own figures under the chart. */
 export function categoryHistoryPanel(ctx, host, cat, after) {
-  historyPanel(ctx, host, categoryHistoryData(ctx.budget(), [cat.id]), categorySpec(cat.name), { after });
+  const spec = { ...categorySpec(cat.name), listTitle: null, table: [["assigned", "Assigned"], ["spent", "Spent"]] };
+  historyPanel(ctx, host, categoryHistoryData(ctx.budget(), [cat.id]), spec, { after });
 }
 
 /** Archived categories stay in so past months still add up. */

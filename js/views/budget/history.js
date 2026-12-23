@@ -206,7 +206,15 @@ export const BUDGET_SPEC = {
   }),
 };
 
-/** Range and Month/Year tabs, the chart, its legend and one card per month. The tab choices are shared by every history and saved on this device. */
+/** A read-only month table, for a spec that lists its columns in `table`. */
+function historyTable(rows, columns, today) {
+  return h("table", { class: "hist-table" },
+    h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Month" }), ...columns.map(([, text]) => h("th", { scope: "col", text })))),
+    h("tbody", {}, ...rows.map((row) => h("tr", { class: row.month === today ? "today" : null },
+      h("th", { scope: "row", text: monthLabel(row.month) }), ...columns.map(([key]) => h("td", { text: fmt(row[key]) }))))));
+}
+
+/** Range and Month/Year tabs, the chart, its legend and one card per month (or a table). The tab choices are shared by every history and saved on this device. */
 export function historyPanel(ctx, host, series, spec = BUDGET_SPEC, { before = null, after = null } = {}) {
   const today = monthKey();
   const ranges = HISTORY_RANGES.map(([v]) => v);
@@ -241,7 +249,9 @@ export function historyPanel(ctx, host, series, spec = BUDGET_SPEC, { before = n
     }
     after?.(host);
     if (spec.listTitle) host.append(h("div", { class: "cat-sheet-k", text: spec.listTitle }));
-    for (const row of [...view({ range, by: "month" })].reverse()) {
+    const listed = [...view({ range, by: "month" })].reverse();
+    if (spec.table) { host.append(historyTable(listed, spec.table, today)); return; }
+    for (const row of listed) {
       const isToday = row.month === today;
       const c = spec.card(row);
       host.append(h("button", {

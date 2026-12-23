@@ -131,6 +131,12 @@
 .hist-card-h { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14px; }
 .hist-free { font-variant-numeric: tabular-nums; }
 .hist-card-meta { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.hist-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.hist-table th, .hist-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.hist-table th:first-child { text-align: left; }
+.hist-table thead th { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.hist-table tr.today { background: var(--green-bg); font-weight: 700; }
+.hist-table tr.today th { font-weight: 700; }
 .mlog-entry { border-bottom: 1px solid var(--line); padding: 10px 0; }
 .mlog-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .mlog-type { font-weight: 700; font-size: 13px; }
