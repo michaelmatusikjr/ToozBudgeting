@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.13.1",
+    version: "2.13.2",
     slides: [{ title: "Guide: matching keypad", body: "The number keypad on the Guide tab now matches your chosen look." }],
+  },
+  {
+    version: "2.13.1",
+    slides: [{ title: "Names on Reconcile", body: "Card payments and transfers on the Reconcile screen now say what they are instead of showing a dash." }],
   },
   {
     version: "2.13.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.8.0",
     slides: [{ title: "Old devices drop off", body: "A device that hasn’t opened ToozBudget for 60 days stops getting notifications, after one last notice 3 days ahead. Opening the app there signs it back up if its switch is still on." }],
-  },
-  {
-    version: "2.7.0",
-    slides: [{ title: "Each Guide look syncs its own way", body: "Pulling down on the Guide now draws a gilt rule in Atelier, closing hairlines in Private bank, a filling glass tube in Liquid glass, meter lamps in Instrument and fanning cards in Card stack." }],
   },
 ];
 
