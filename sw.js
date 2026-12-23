@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v2014";
+const CACHE = "tooz-shell-v2015";
 const SHELL = [
   "./",
   "./index.html",
@@ -61,6 +61,12 @@ const SHELL = [
   "./js/icons/set3.js",
   "./js/icons/set4.js",
   "./js/icons/set5.js",
+  "./js/icons/set6.js",
+  "./js/icons/set7.js",
+  "./js/icons/set8.js",
+  "./js/icons/set9.js",
+  "./js/icons/set10.js",
+  "./js/icons/custom.js",
   "./js/ui/iconpicker.js",
   "./js/ui/iconfield.js",
   "./js/mutate/accounts.js",
