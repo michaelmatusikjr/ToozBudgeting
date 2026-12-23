@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.14.0",
+    version: "2.15.0",
     slides: [{ title: "Guide: one question at a time", body: "I bought something now asks how much, then where, then shows one card to check and save. Edit on a spending or income card opens the same card. Splits and transfers still use the full form." }],
+  },
+  {
+    version: "2.14.0",
+    slides: [{ title: "Payees with a location", body: "Payees has a Has location filter for spots saved on this phone. A payee with more than one spot shows how many." }],
   },
   {
     version: "2.13.2",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.9.0",
     slides: [{ title: "Guide: category pills", body: "A review card shows up to three categories you have used for that payee. Tap one to file it." }],
-  },
-  {
-    version: "2.8.1",
-    slides: [{ title: "Sync no longer covers the Guide", body: "On the Guide tab, the sync animation and its message now open their own space under the title instead of covering Search, the tabs or your card." }],
   },
 ];
 

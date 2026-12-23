@@ -42,7 +42,15 @@ export function savePlaces(budgetId, places) {
   try { localStorage.setItem(KEY + budgetId, JSON.stringify(places)); } catch { /* storage full or blocked: nothing learned */ }
 }
 
-export const hasPlace = (budget, payee) => savedNames(budget, loadPlaces(budget.id), payee).length > 0;
+/** How many spots each shown payee name has on this device. */
+export function placeCounts(budget, places) {
+  const n = new Map();
+  for (const [name, spots] of Object.entries(places || {})) {
+    const shown = displayName(budget, name);
+    if (spots?.length) n.set(shown, (n.get(shown) || 0) + spots.length);
+  }
+  return n;
+}
 
 export function forgetPlaces(budget, payee) {
   const places = loadPlaces(budget.id);
