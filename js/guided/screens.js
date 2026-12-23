@@ -64,12 +64,12 @@ const menu = (ctx, s, here) => {
     tab: "Start",
     title: "What do you need?",
     picks: [
-      !s.ro && { icon: "bag", label: "I bought something", run: () => buy(ctx) },
-      { icon: "money", label: "Can I spend?", small: "What's left", to: { id: "spend" } },
-      t.all && { icon: "bell", label: "Needs you", small: t.now ? `${t.now} thing${t.now === 1 ? "" : "s"}` : "When you have time", warn: t.now > 0, to: { id: "review" } },
-      { icon: "pie", label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
-      { icon: "card", label: "My accounts", to: { id: "accounts" } },
-      { icon: "clock", label: "What happened?", small: "Recent spending", to: { id: "recent" } },
+      !s.ro && { label: "I bought something", run: () => buy(ctx) },
+      { label: "Can I spend?", small: "What's left", to: { id: "spend" } },
+      t.all && { label: "Needs you", small: t.now ? `${t.now} thing${t.now === 1 ? "" : "s"}` : "When you have time", warn: t.now > 0, to: { id: "review" } },
+      { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
+      { label: "My accounts", to: { id: "accounts" } },
+      { label: "What happened?", small: "Recent spending", to: { id: "recent" } },
     ],
     links: [
       here.near.length === 1 && { label: `Back to ${here.near[0]}`, to: { id: "home" } },

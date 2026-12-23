@@ -9,7 +9,6 @@ import { screenFor } from "./screens.js";
 import { payeesNear } from "./data.js";
 import { arrive, leave } from "./motion.js";
 import { currentLook, loadLook, paintChrome } from "./looks.js";
-import { pickIcon } from "./icons.js";
 import { pushTarget } from "./push.js";
 import { cardFor } from "./cards.js";
 import { bankOnOpen } from "../banksync.js";
@@ -62,9 +61,6 @@ export function guidedSetting(ctx) {
       if (on) ctx.render(); else ctx.go("guided");
     } }));
 }
-
-/** Six short choices fit a circle; anything else lays out as panels. */
-const orbits = (view, picks) => picks.length === 6 && !view.body?.length && picks.every((p) => p.label.length <= 22 && (p.small || "").length <= 22);
 
 export function renderGuided(root, ctx) {
   const budget = ctx.budget();
@@ -131,9 +127,9 @@ export function renderGuided(root, ctx) {
         h("h1", { class: view.warn ? "warn" : "", text: view.title }),
         view.say ? h("p", { class: "gd-say", text: view.say }) : null,
         ...(view.body || [])),
-      picks.length ? h("div", { class: `gd-picks${orbits(view, picks) ? " orbit" : ""}` }, ...picks.map((p) =>
+      picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
         h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}`, onclick: act(p) },
-          pickIcon(p.icon), h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
+          h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
       links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: l.button ? "gd-all" : "", text: l.label, onclick: act(l) }))) : null]).filter(Boolean));
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     const inner = !!view.body?.length && !picks.length;
