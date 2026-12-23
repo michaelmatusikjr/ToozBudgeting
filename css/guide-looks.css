@@ -75,6 +75,9 @@
 [data-look="stack"] .gd-picks { display: block; margin: 0; }
 .gd[data-look="stack"] .gd-pick { width: 100%; min-height: 112px; margin-top: -40px; flex-direction: row; align-items: flex-start; justify-content: flex-start; gap: 12px; padding: 18px 18px 52px; border-radius: 18px; font-size: 1.1rem; color: #fff; text-shadow: 0 1px 2px #0006; box-shadow: var(--shadow), inset 0 1px 0 #ffffff55; }
 .gd[data-look="stack"] .gd-pick:first-child { margin-top: 0; }
+/* A finger landing to scroll must not reorder the stack: positioned cards keep their order, and a press moves nothing. */
+.gd[data-look="stack"] .gd-pick { position: relative; }
+.gd[data-look="stack"] .gd-pick:active { transform: none; }
 [data-look="stack"] .gd-pick small { margin: 2px 0 0 auto; text-align: right; }
 .gd[data-look="stack"] .gd-pick:nth-child(6n+1) { background: linear-gradient(120deg, #d9621c, #c92f55); }
 .gd[data-look="stack"] .gd-pick:nth-child(6n+2) { background: linear-gradient(120deg, #178a67, #0b666e); }

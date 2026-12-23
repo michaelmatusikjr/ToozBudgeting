@@ -47,6 +47,7 @@ export function leave(look, page, button, next) {
   if (still() || !button.animate || !button.classList.contains("gd-pick")) { next(); return; }
   if (look === "stack") {
     page.inert = true;
+    button.style.zIndex = "1";
     const a = button.animate([{ transform: "none" }, { transform: "translateY(-34px) scale(1.04)" }], { duration: 220, easing: "ease-out", fill: "forwards" });
     const done = () => { page.inert = false; next(); };
     a.finished.then(done, done);
