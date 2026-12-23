@@ -5,7 +5,7 @@ import { deviceGet, deviceSet } from "../../store.js";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../../pwa.js";
 import { openImport } from "../transactions/import.js";
 import { openWhatsNew } from "../../whatsnew.js";
-import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets, downloadActivityCsv } from "../../account.js";
+import { renderGoogleButton, signOut, hasBudgetAccess, canManageBudgetAccess, listDeletedBudgets } from "../../account.js";
 import { openActivity } from "../activity.js";
 import { bankSection, openBankSheet } from "../bank.js";
 import { householdSection, avatar } from "../household.js";
@@ -14,7 +14,7 @@ import { openSavedLocations } from "../../spots.js";
 import { alertsSections } from "./alerts.js";
 import { appearanceSection } from "./appearance.js";
 import { guidedSetting } from "../../guided/index.js";
-import { budgetCard, download, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
+import { budgetCard, download, exportActivity, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
 import { syncStatus } from "../../sync.js";
 
 export async function renderSettings(root, ctx) {
@@ -143,15 +143,7 @@ function deletedCard(row) {
       days ? h("div", { class: "set-budget-meta", text: days }) : null,
     ),
     h("div", { class: "set-budget-actions" },
-      btn("📤 Export activity", { kind: "ghost small", onClick: async () => {
-        try {
-          const { blob, filename } = await downloadActivityCsv(row.id);
-          const url = URL.createObjectURL(blob);
-          const a = h("a", { href: url, download: filename });
-          document.body.append(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch (e) { toast(e.message); }
-      } }),
+      btn("📤 Export activity", { kind: "ghost small", onClick: () => exportActivity(row.id) }),
     ),
   );
   return card;

@@ -12,6 +12,50 @@ export function line(label, action, onClick, kind = "quiet") {
   return h("div", { class: "line" }, h("span", { text: label }), btn(action, { kind: tone, onClick }));
 }
 
+export const switchBudget = (ctx, id) => ctx.commit({ ...ctx.state, activeBudgetId: id, setupComplete: true });
+export const setArchived = (ctx, id, archived) => ctx.commit({ ...ctx.state, budgets: ctx.state.budgets.map((x) => x.id === id ? { ...x, archived } : x) });
+
+/** Permanent. Callers confirm first; the budget in use is never removed. */
+export function removeBudget(ctx, id) {
+  if (id === ctx.state.activeBudgetId) return;
+  const next = ctx.state.budgets.filter((x) => x.id !== id);
+  ctx.commit({ ...ctx.state, budgets: next, setupComplete: next.some((x) => !x.archived) });
+}
+
+export async function exportActivity(id) {
+  try {
+    const { blob, filename } = await downloadActivityCsv(id);
+    const url = URL.createObjectURL(blob);
+    const a = h("a", { href: url, download: filename });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (e) { toast(e.message); }
+}
+
+const nameTaken = (ctx, name, but) => ctx.state.budgets.some((b) => b.id !== but && b.name.trim().toLowerCase() === name.toLowerCase());
+const taken = (name) => `A budget named "${name}" already exists. Choose a different name.`;
+
+/** Returns why it couldn't, or "" once renamed. */
+export function renameTo(ctx, id, name) {
+  if (nameTaken(ctx, name, id)) return taken(name);
+  if (id === ctx.budget()?.id) ctx.updateBudget((b) => ({ ...b, name }));
+  else ctx.commit({ ...ctx.state, budgets: ctx.state.budgets.map((b) => b.id === id ? { ...b, name } : b) });
+  return "";
+}
+
+/** A new budget, blank or with `copyFrom`'s categories. Returns why it couldn't, or "". */
+export function createBudget(ctx, name, copyFrom) {
+  if (nameTaken(ctx, name)) return taken(name);
+  let b = freshBudgetShell(name, ctx.state.activeUserId);
+  const source = copyFrom && (ctx.state.budgets || []).find((x) => x.id === copyFrom);
+  if (source) {
+    const copied = copyCategories(source);
+    b = { ...b, categoryGroups: copied.groups, categories: copied.categories };
+  }
+  ctx.addBudget(b);
+  return "";
+}
+
 export function budgetCard(ctx, b, archived) {
   const active = b.id === ctx.state.activeBudgetId;
   const ro = !!ctx.readOnly();
@@ -28,14 +72,14 @@ export function budgetCard(ctx, b, archived) {
   if (archived) {
     if (!ro) {
       actions.append(
-        btn("Restore", { kind: "good small", onClick: () => ctx.commit({ ...ctx.state, budgets: ctx.state.budgets.map((x) => x.id === b.id ? { ...x, archived: false } : x) }) }),
+        btn("Restore", { kind: "good small", onClick: () => setArchived(ctx, b.id, false) }),
         btn("Delete", { kind: "ghost danger small", onClick: () => deleteBudget(ctx, b) }),
       );
     }
   } else if (!active && !ro) {
     actions.append(
-      btn("Switch", { kind: "primary small", onClick: () => ctx.commit({ ...ctx.state, activeBudgetId: b.id, setupComplete: true }) }),
-      btn("Archive", { kind: "ghost small", onClick: () => ctx.commit({ ...ctx.state, budgets: ctx.state.budgets.map((x) => x.id === b.id ? { ...x, archived: true } : x) }) }),
+      btn("Switch", { kind: "primary small", onClick: () => switchBudget(ctx, b.id) }),
+      btn("Archive", { kind: "ghost small", onClick: () => setArchived(ctx, b.id, true) }),
     );
   }
   const menu = () => {
@@ -65,20 +109,11 @@ function deleteBudget(ctx, b) {
       host.append(
         h("div", { class: "set-factory-warn", text: `Permanently delete "${b.name}"? All of its accounts, categories, and transaction history will be gone for good.` }),
         h("div", { class: "set-factory-note", text: "Its activity log is kept for 30 days, then removed. Consider exporting a backup first (Budgets tab) if you might want this later." }),
-        btn("📤 Export activity first", { kind: "ghost", block: true, onClick: async () => {
-          try {
-            const { blob, filename } = await downloadActivityCsv(b.id);
-            const url = URL.createObjectURL(blob);
-            const a = h("a", { href: url, download: filename });
-            document.body.append(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-          } catch (e) { toast(e.message); }
-        } }),
+        btn("📤 Export activity first", { kind: "ghost", block: true, onClick: () => exportActivity(b.id) }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Delete permanently", kind: "danger", onClick: () => {
-            const next = ctx.state.budgets.filter((x) => x.id !== b.id);
-            ctx.commit({ ...ctx.state, budgets: next, activeBudgetId: ctx.state.activeBudgetId === b.id ? (next.find((x) => !x.archived)?.id || null) : ctx.state.activeBudgetId, setupComplete: next.some((x) => !x.archived) });
+            removeBudget(ctx, b.id);
             sheet.close();
           } },
         ),
@@ -100,12 +135,8 @@ export function renameBudget(ctx, id) {
         const name = input.value.trim();
         err.textContent = "";
         if (!name) return;
-        if (ctx.state.budgets.some((b) => b.id !== target.id && b.name.trim().toLowerCase() === name.toLowerCase())) {
-          err.textContent = `A budget named "${name}" already exists. Choose a different name.`;
-          return;
-        }
-        if (target.id === ctx.budget()?.id) ctx.updateBudget((b) => ({ ...b, name }));
-        else ctx.commit({ ...ctx.state, budgets: ctx.state.budgets.map((b) => b.id === target.id ? { ...b, name } : b) });
+        const why = renameTo(ctx, target.id, name);
+        if (why) { err.textContent = why; return; }
         sheet.close();
       };
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
@@ -141,20 +172,9 @@ export function newBudget(ctx) {
         const name = input.value.trim();
         err.textContent = "";
         if (!name) return;
-        if (ctx.state.budgets.some((b) => b.name.trim().toLowerCase() === name.toLowerCase())) {
-          err.textContent = `A budget named "${name}" already exists. Choose a different name.`;
-          return;
-        }
         if (!blankStart && !copyFrom) return;
-        let b = freshBudgetShell(name, ctx.state.activeUserId);
-        if (!blankStart) {
-          const source = (ctx.state.budgets || []).find((x) => x.id === copyFrom);
-          if (source) {
-            const copied = copyCategories(source);
-            b = { ...b, categoryGroups: copied.groups, categories: copied.categories };
-          }
-        }
-        ctx.addBudget(b);
+        const why = createBudget(ctx, name, blankStart ? "" : copyFrom);
+        if (why) { err.textContent = why; return; }
         sheet.close();
       };
       host.append(

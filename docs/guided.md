@@ -48,3 +48,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.21.0 (Dec 23, Mickey): the check card has "Save this location", off for every purchase. "Split or transfer" opens the full form with `advanced` (no keypad, More open) and returns to the card unless saved.
 - 2.22.0 (Dec 23, Mickey picked "A line per category" and "Simple list"): splits and transfers are Guide cards (`js/guided/split.js`), and a payee's Edit is too (`js/guided/payee.js`, from the payee and store cards). Payee changes save as they are made, with Undo.
 - 2.23.0 (Dec 23): People is Guide cards (`js/guided/people.js`; shared `parts.js`, and `load.js` for server data). Invites ask one question per card.
+- 2.24.0 (Dec 23): Budgets are Guide cards (`js/guided/budgets.js`); the actions are shared with Settings (`views/settings/data.js`, `saveAccess`).

@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.24.0",
+    slides: [{ title: "Guide: your budgets", body: "Switch, create, rename, share, archive and delete budgets on Guide cards." }],
+  },
+  {
     version: "2.23.0",
     slides: [{ title: "Guide: your household", body: "People is now all Guide cards: your name, household members, roles, invites, removing someone and signing out." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.18.0",
     slides: [{ title: "Guide: moving money, and a way out", body: "Move money, Put money here, Take money out, Cover it and Fund the goal now ask from where, to where and how much, then show one card with the new balances. Split between several opens the full sheet. Purchases and money moves have Back and Cancel on every step; Cancel saves nothing." }],
-  },
-  {
-    version: "2.17.0",
-    slides: [{ title: "Stores on Start", body: "Stores near you show as pin buttons on the Guide\u2019s Start card. On a store\u2019s card, tap a category to enter the amount with the store and category filled in." }],
   },
 ];
 
