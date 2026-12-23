@@ -14,3 +14,4 @@ Delete `js/guided/`, `css/guided.css`, `tests/guided.test.mjs` and this file; dr
 - 1.79.0 (Dec 23): review cards show hand-offs (`docs/asks.md`). Removal also means the `ask` branch in `push.js`.
 - 1.80.0 (Dec 23): Can I spend shows the six categories with the most purchases in 90 days, then Show all (Mickey picked this; no group pills).
 - 1.80.1 (Dec 23, Mickey): no fixed six. Used more than twice a month (90 days, or the history there is), at most 12, ties in the arranged order; top 6 if none pass. Cutoffs are `FREQUENT_PER_MONTH` and `FREQUENT_MAX` in `js/guided/data.js`.
+- 2.0.0 (Dec 23): version number raised for the Guide tab; no code change. The tab stays off by default.

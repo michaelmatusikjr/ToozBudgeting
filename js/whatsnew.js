@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.0.0",
+    slides: [{ title: "Version 2", body: "The Guide tab, a test screen you can turn on in Settings, then Device, is a big enough change to start version 2." }],
+  },
+  {
     version: "1.80.1",
     slides: [{ title: "Your frequent categories", body: "Can I spend? now lists the categories you use more than twice a month, most used first, up to 12." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.77.0",
     slides: [{ title: "Try the Guide tab", body: "A test screen of big cards that gets you where you need to go, and shows what is left at a store you have saved. Turn it on in Settings, then Device." }],
-  },
-  {
-    version: "1.76.1",
-    slides: [{ title: "Readable waiting payments", body: "Rows under Waiting for match now use the full width, so the payee and details are no longer squeezed into a narrow column." }],
   },
 ];
 
