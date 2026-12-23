@@ -510,14 +510,33 @@
 .fs-list li.done .fs-check { color: var(--good); }
 .fs-text { flex: 1; }
 
-/* Sync: the header's ↻ shows only with a mouse or trackpad; on touch, pulling down from the top shows the round chip. */
+/* Sync: the header's ↻ shows only with a mouse or trackpad; both it and pulling down draw the gold thread (syncthread.js). */
 .hdr-sync { display: none; flex-shrink: 0; width: 32px; height: 30px; border: none; border-radius: 10px; background: color-mix(in srgb, var(--on-navy) 15%, transparent); color: var(--on-navy); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .hdr-sync { display: inline-flex; align-items: center; justify-content: center; } }
 .hdr-sync:hover { background: color-mix(in srgb, var(--on-navy) 25%, transparent); }
-.hdr-sync-ico, .pull-sync-ico { display: inline-block; line-height: 1; }
-.hdr-sync.spin .hdr-sync-ico, .pull-sync.spin .pull-sync-ico { animation: sync-spin .8s linear infinite; }
+.hdr-sync-ico { display: inline-block; line-height: 1; }
+.hdr-sync.spin .hdr-sync-ico { animation: sync-spin .8s linear infinite; }
 @keyframes sync-spin { to { transform: rotate(360deg); } }
-.pull-sync { position: fixed; left: 50%; top: calc(var(--top-h, 64px) - 40px); z-index: 60; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--muted); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.18); font-size: 20px; font-weight: 700; pointer-events: none; opacity: var(--p, 0); transform: translateY(var(--d, 0px)) rotate(var(--r, 0deg)) scale(calc(.7 + var(--p, 0) * .3)); transition: color .15s ease, background .15s ease, border-color .15s ease; }
-.pull-sync.armed, .pull-sync.spin { color: var(--on-navy); background: var(--navy); border-color: var(--navy); }
-.pull-sync.spin { opacity: 1; transform: translateY(var(--d, 0px)); transition: transform .2s var(--pop-ease, ease); }
-@media (prefers-reduced-motion: reduce) { .hdr-sync.spin .hdr-sync-ico, .pull-sync.spin .pull-sync-ico { animation-duration: 2s; } }
+/* The thread straddles the header's edge; its dark shadow keeps the gold readable on light and dark themes alike. */
+.sync-thread { position: fixed; z-index: 60; height: 0; pointer-events: none; --thread: #f0b429; transition: opacity .35s ease; }
+.sync-thread.gone { opacity: 0; }
+.st-line { position: absolute; left: 0; right: 0; top: -2px; height: 3px; background: linear-gradient(90deg, transparent, var(--thread) 10%, var(--thread) 90%, transparent); box-shadow: 0 1px 3px rgba(0,0,0,.45); transform: scaleX(var(--fill, 0)); opacity: var(--fill, 0); }
+.sync-thread.armed .st-line, .sync-thread.ok .st-line, .sync-thread.bad .st-line { top: -3px; height: 5px; }
+.sync-thread.ok { --thread: #22b866; }
+.sync-thread.bad { --thread: #e5483d; }
+.st-run { position: absolute; left: 0; right: 0; top: -5px; height: 9px; overflow: hidden; display: none; }
+.st-run i { display: block; width: 34%; height: 100%; background: radial-gradient(closest-side, #fff, var(--thread) 55%, transparent); animation: thread-run 1.25s ease-in-out infinite; }
+.sync-thread.busy .st-run { display: block; }
+.sync-thread.busy .st-line { opacity: .7; }
+@keyframes thread-run { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.st-pill { position: absolute; left: 50%; top: 8px; width: max-content; max-width: min(92%, 420px); display: flex; gap: 8px; padding: 7px 14px; border-radius: 18px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.22); font-size: 13px; font-weight: 700; transform: translateX(-50%); }
+.st-pill:empty { display: none; }
+.sync-thread.ok .st-pill b { color: var(--good); }
+.sync-thread.bad .st-pill b { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) {
+  .hdr-sync.spin .hdr-sync-ico { animation-duration: 2s; }
+  .st-line { transform: none; }
+  .st-run { display: none !important; }
+  .sync-thread.busy .st-line { animation: thread-breathe 2s ease-in-out infinite; }
+}
+@keyframes thread-breathe { 50% { opacity: .3; } }

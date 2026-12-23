@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.3.0",
+    slides: [{ title: "A new look for syncing", body: "Pulling down now draws a gold thread under the header. A glint runs along it while syncing, then it turns green, or red with what went wrong. The computer’s sync button shows it too." }],
+  },
+  {
     version: "2.2.4",
     slides: [{ title: "Guide: fewer bottom buttons", body: "The bottom of the Guide tab now has just Full app and Settings." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.0.0",
     slides: [{ title: "Version 2", body: "The Guide tab, a test screen you can turn on in Settings, then Device, is a big enough change to start version 2." }],
-  },
-  {
-    version: "1.80.1",
-    slides: [{ title: "Your frequent categories", body: "Can I spend? now lists the categories you use more than twice a month, most used first, up to 12." }],
   },
 ];
 
