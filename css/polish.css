@@ -86,3 +86,9 @@ body.hide-amounts .topbar { padding-top: 10px; }
 .theme-fade .topbar, .theme-fade .topbar * { transition-delay: .02s !important; }
 /* withFade (js/theme.js): a theme switch crossfades a screenshot of the page, which works even though the screen is rebuilt. */
 ::view-transition-group(root) { animation-duration: .12s; }
+
+/* Keypad sheets stay up. */
+@media (max-width: 639px) {
+  .scrim.had-pad > .sheet { height: calc(100dvh - var(--kb) - env(safe-area-inset-top) - 8px); max-height: calc(100dvh - var(--kb) - env(safe-area-inset-top) - 8px); }
+  .pad-open .scrim.had-pad > .sheet { max-height: calc(100dvh - var(--pad) - env(safe-area-inset-top) - 8px); }
+}

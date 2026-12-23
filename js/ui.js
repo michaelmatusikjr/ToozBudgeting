@@ -548,7 +548,18 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
     onCommit?.(n);
   };
 
-  const backdrop = h("div", { class: "dock-backdrop", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); commit(true); } });
+  const backdrop = h("div", { class: "dock-backdrop", onpointerdown: (e) => {
+    e.preventDefault(); e.stopPropagation();
+    // A sheet's ✕ or Cancel under the backdrop means leave the sheet, not just the keypad.
+    const leaves = (b) => b && stack.at(-1)?.contains(b) && (b.classList.contains("sheet-close") || /^cancel$/i.test(b.textContent.trim()));
+    const out = document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest("button")).find(leaves);
+    if (!out) { commit(true); return; }
+    const typed = signed(amountEntryValue(expr)) !== (Number(value) || 0);
+    commit(false);
+    if (typed) fieldEl?.dispatchEvent(new Event("change", { bubbles: true })); // so leaving asks first
+    (out.isConnected ? out : [...stack.at(-1).querySelectorAll("button")].find(leaves))?.click();
+    swallowNextClick();
+  } });
   const pad = h("div", { class: "dock-pad", onpointerdown: (e) => e.stopPropagation(), onclick: (e) => e.stopPropagation() });
   const signBtn = (allowNegative || onToggleSign || sign)
     ? h("button", {
@@ -611,6 +622,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
   const host = h("div", { class: "dock-host" }, backdrop, pad);
   document.body.append(host);
   dockedPad = host;
+  stack.at(-1)?.classList.add("had-pad"); // stays full height after the keypad closes
   // Sheets move up to sit above the keypad instead of under it.
   document.documentElement.style.setProperty("--pad", `${pad.offsetHeight}px`);
   document.documentElement.classList.add("pad-open");

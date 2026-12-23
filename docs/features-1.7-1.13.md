@@ -49,3 +49,5 @@ Mickey's 13-point list. Done in 1.12.0:
 - `js/views/gate/wizard.js`: the Welcome step has "Back to sign in" (calls `ctx.logOut()`) when no Google account is signed in, so a phone that started a device budget can still reach the household.
 
 Dec 22 (1.74.4): a drag in Edit categories sends its own activity label (`opReorder` in `js/op.js`); older "Edited the category …" entries that only changed position read as "Reordered categories" (`eventLabel` in `js/activityfmt.js`). No stored data changed.
+
+- 1.77.3 (Dec 23): with the keypad open, a tap on a sheet's ✕ or Cancel leaves the sheet (backdrop in `openPad`); a sheet that has had the keypad stays full height on phones (`.had-pad`).

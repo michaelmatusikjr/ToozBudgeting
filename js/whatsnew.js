@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.77.3",
+    slides: [{ title: "One tap to close", body: "With the keypad open, tapping the close button now closes the whole card. Cards that use the keypad stay at the top of the screen." }],
+  },
+  {
     version: "1.77.2",
     slides: [{ title: "Guide tab colors", body: "The Guide tab now uses your selected theme colors." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.74.2",
     slides: [{ title: "A wider header", body: "On a phone, the month and Ready to Assign now use the whole top row." }],
-  },
-  {
-    version: "1.74.1",
-    slides: [{ title: "A quieter month header", body: "The count of goals still short is gone from under the month. Money assigned in future months stays." }],
   },
 ];
 
