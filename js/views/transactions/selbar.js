@@ -1,4 +1,4 @@
-// Transactions: the selection toolbar, docked over the tab bar so it never covers a row.
+// Transactions: the selection toolbar.
 import { withUndo } from "../budget/move.js";
 import { h, toast, confirmDialog } from "../../ui.js";
 import { deleteTransactions, isLocked, confirmCategories, setTransactionsCleared } from "../../mutate.js";

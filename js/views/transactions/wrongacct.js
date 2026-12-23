@@ -1,4 +1,4 @@
-// Transactions: the "may be on the wrong account" sheet from Alerts: your entry beside the bank's charge, Merge or Keep separate.
+// Transactions: the may-be-on-the-wrong-account sheet.
 import { h, openSheet, btnRow, toast } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { displayName } from "../../payees.js";
