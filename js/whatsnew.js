@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "1.75.0",
+    slides: [{ title: "Drawings for categories", body: "Open a category, go to Settings and tap Choose a drawing. Search words like car or gift. Your emoji comes back if you remove the drawing." }],
+  },
+  {
     version: "1.74.4",
     slides: [{ title: "Clearer reorder history", body: "Activity now says what you moved and where, such as Moved Gifts above Tolls, instead of listing every category that shifted." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.72.0",
     slides: [{ title: "Edit categories", body: "A new screen for moving categories and groups, and adding either one. Find it under + on the Budget, or hold a category. Cancel puts the order back." }],
-  },
-  {
-    version: "1.71.0",
-    slides: [{ title: "The budget holds still", body: "Goals short and money assigned ahead now share one line under the month. Changing month keeps your place." }],
   },
 ];
 

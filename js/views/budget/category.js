@@ -1,6 +1,7 @@
 // Budget screen: the category sheet, its note and Add Category.
 import { withUndo } from "./move.js";
 import { h, btn, openSheet, field, textInput, amountInput, btnRow } from "../../ui.js";
+import { iconField } from "../../ui/iconfield.js";
 import { fmt, monthLabel, monthKey, toTitleCase } from "../../util.js";
 import { setCategory, addCategory, archiveCategory, deleteCategory, setMonthNote } from "../../mutate.js";
 import { opGoal } from "../../op.js";
@@ -22,6 +23,7 @@ export function categoryForm(ctx, cat, host, close) {
   let name = cat.name;
   let nameError = "";
   let groupId = cat.groupId;
+  let icon = cat.icon || "";
   let note = userNote(cat);
   const changes = cat.rolloverChanges || [];
   const applicable = changes.filter((c) => c.month <= month).sort((a, b) => b.month.localeCompare(a.month));
@@ -59,6 +61,7 @@ export function categoryForm(ctx, cat, host, close) {
     const kids = [
       field("Name", nm),
       errLine(nameError),
+      iconField(icon, (v) => { icon = v; }),
       field("Group", group),
     ];
     if (cat.creditCardId) kids.push(h("div", { class: "form-muted", text: "Credit card payment categories can't be moved." }));
@@ -158,7 +161,7 @@ export function categoryForm(ctx, cat, host, close) {
         const goalChanged = withGoal !== cat;
         // The old written change list stays (shown as Earlier changes); new changes go to the month-by-month history.
         const goalChanges = cat.creditCardId ? cat.goalChanges : nextGoalChanges(cat, null, null);
-        ctx.updateBudget((b) => setCategory(b, { ...withGoal, name: titled, groupId, note, goalChanges, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0 }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
+        ctx.updateBudget((b) => setCategory(b, { ...withGoal, ...(icon || cat.icon ? { icon } : {}), name: titled, groupId, note, goalChanges, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0 }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
         close();
       }},
     );
@@ -208,6 +211,7 @@ export function openAddCategory(ctx) {
   let groupId = (budget.categoryGroups || []).find((g) => g.name !== "Credit Card Payments")?.id || budget.categoryGroups[0]?.id || "";
   let rollover = "rollover";
   let rolloverMax = 0;
+  let icon = "";
   const sheet = openSheet({
     title: "New category",
     closeLabel: "Discard",
@@ -233,6 +237,7 @@ export function openAddCategory(ctx) {
         const kids = [
           h("div", { class: "two-col" }, field("Name", nm), field("Group", group)),
           errLine(nameError),
+          iconField(icon, (v) => { icon = v; }),
           field("Rollover behavior", picker),
         ];
         if (rollover === "max") {
@@ -247,7 +252,7 @@ export function openAddCategory(ctx) {
               paint();
               return;
             }
-            const res = addCategory(ctx.budget(), { name, groupId, rollover, rolloverMax: rollover === "max" ? rolloverMax : 0 });
+            const res = addCategory(ctx.budget(), { name, groupId, icon, rollover, rolloverMax: rollover === "max" ? rolloverMax : 0 });
             if (res.error) { nameError = res.error; paint(); return; }
             ctx.updateBudget(() => res.budget);
             sheet.close();

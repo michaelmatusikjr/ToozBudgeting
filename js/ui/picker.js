@@ -1,5 +1,6 @@
 // The one list every dropdown opens: a sheet from the bottom (centered on a computer), with search on long lists.
 import { h, clear, openSheet, art } from "../ui.js";
+import { nameArt } from "../art.js";
 
 const SEARCH_FROM = 6;
 const AUTOFOCUS_ON_PHONE_FROM = 15;
@@ -43,7 +44,7 @@ export function openPicker({ title, options = [], value, onPick, heading, placeh
         type: "button", role: "option", "aria-selected": on ? "true" : "false",
         class: `pick-opt${on ? " on" : ""}`, disabled: !!o.disabled, onclick: () => choose(o),
       },
-      h("span", { class: "pick-label", plain: o.label }),
+      h("span", { class: "pick-label" }, ...nameArt(o.label)),
       o.note ? h("span", { class: `pick-note${o.noteClass ? ` ${o.noteClass}` : ""}`, plain: o.note }) : null,
       h("span", { class: "pick-tick" }, on ? art("tick") : null)));
     }

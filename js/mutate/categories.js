@@ -5,7 +5,7 @@ import { ensurePayee, prunePayees, originalsForCanonical, displayName } from "..
 import { touch } from "./assign.js";
 import { ARCHIVE_RE, dateStamp, uniqueName } from "./accounts.js";
 
-export function addCategory(budget, { name, groupId, rollover, rolloverMax }) {
+export function addCategory(budget, { name, groupId, icon, rollover, rolloverMax }) {
   const titled = toTitleCase(name.trim());
   if (!titled || !groupId) return { budget, error: "Name and group are required." };
   if ((budget.categories || []).some((c) => c.name.toLowerCase() === titled.toLowerCase())) {
@@ -16,6 +16,7 @@ export function addCategory(budget, { name, groupId, rollover, rolloverMax }) {
     id: uid(), groupId, name: titled, rollover: roll, archived: false,
     rolloverMax: roll === "max" ? round2(rolloverMax || 0) : 0,
     sort: nextSort(budget.categories),
+    ...(icon ? { icon } : {}),
   };
   return { budget: touch(budget, { categories: [...budget.categories, cat] }), cat };
 }

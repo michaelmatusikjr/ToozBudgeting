@@ -133,6 +133,20 @@ await step("16-desktop-right-click", async () => {
   if (!/Only one budget|Switch budget/.test(await page.evaluate(() => document.body.innerText))) throw new Error("right-click on the desktop Budget button did nothing");
   await page.setViewportSize({ width: 390, height: 844 });
 });
+await step("17-category-drawing", async () => {
+  await page.evaluate(() => { location.hash = "#budget"; });
+  await page.waitForTimeout(500);
+  await page.locator(".bud-cat-label").first().click();
+  await page.locator(".scrim").getByText("Settings", { exact: true }).click({ timeout: 3000 });
+  await page.locator(".icon-field").click({ timeout: 3000 });
+  await page.locator(".icon-grid").waitFor({ timeout: 3000 });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: join(shots, "17a-picker.png") });
+  await page.getByRole("button", { name: "truck", exact: true }).click();
+  await page.screenshot({ path: join(shots, "17b-form.png") });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.locator(".bud-cat-label .art-lib").first().waitFor({ timeout: 3000 });
+});
 await step("20-new-transaction", async () => {
   await page.evaluate(() => { location.hash = "#transactions"; });
   await page.waitForTimeout(500);

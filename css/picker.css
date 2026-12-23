@@ -43,3 +43,13 @@ select.input:focus-visible, .ssel-trigger:focus-visible { outline: 2px solid var
   .sheet.pick { max-width: 420px; max-height: min(70vh, 560px); border-radius: 16px; padding-bottom: 8px; box-shadow: 0 8px 40px rgba(0,0,0,.25); }
   .pick-opt { min-height: 42px; font-size: 15px; }
 }
+
+/* Category drawings (js/icons/): ink shape over a soft wash of the accent. */
+.art.art-lib { fill: currentColor; margin-right: .35em; }
+.art-lib .w { fill: var(--accent); opacity: .26; }
+.icon-field { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--input-bg); color: inherit; font: inherit; cursor: pointer; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; margin-top: 10px; }
+.icon-grid > p { grid-column: 1 / -1; }
+.icon-opt { height: 52px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; cursor: pointer; }
+.icon-opt.on { border: 2px solid var(--accent); }
+.icon-opt .art.art-lib { width: 26px; height: 26px; margin: 0; }

@@ -3,6 +3,8 @@
  * one solid accent detail. Drawn only from the theme's colors (currentColor and --accent), so they follow every
  * theme, custom ones included. Each drawing: f = the wash, s = the outline, a = the accent detail (24-unit grid).
  */
+import { hasIcon, iconSvg } from "./icons/library.js";
+
 const G = {
   accounts: { s: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M4 20h16M5 17.5h14"/><path d="M6.5 11.5v4M10.5 11.5v4M13.5 11.5v4M17.5 11.5v4"/>', f: '<path d="M4 9.6 12 4.9l8 4.7z"/>', a: '<circle cx="12" cy="7.9" r="1.25"/>' },
   budget: { s: '<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M3.6 9.2 12 14.6l8.4-5.4"/><path d="M7 8V4.5h10V8"/>', f: '<rect x="3" y="8" width="18" height="12" rx="2.5"/>', a: '<path d="M10.3 5.6h3.4v1.4h-3.4z"/>' },
@@ -94,8 +96,30 @@ const LEAD = new RegExp(`^\\s*(${Object.keys(EMOJI).map((k) => k.replace(/[.*+?^
 // Names the user typed keep their own emoji; only the app's labels are drawn. Matched by prefix because a title or
 // line often starts with a name and goes on ("🔧 Repairs history").
 let ownNames = [];
+let drawn = []; // [category name, drawing], longest name first so "Car Wash" wins over "Car"
+const LEAD_EMOJI = /^(?:[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D\u20E3]\s*)+/u;
+// What may follow a category's name in a label that still means that category.
+const AFTER = /^($| ?[(·:—?]| history\b)/;
+
+/** A label naming a category with a chosen drawing: [drawing, name without its emoji]; otherwise [label]. */
+export function nameArt(label) {
+  const s = String(label ?? "");
+  const hit = drawn.find(([n]) => s.startsWith(n) && AFTER.test(s.slice(n.length)));
+  return hit ? [iconSvg(hit[1]), s.replace(LEAD_EMOJI, "") || s] : [s];
+}
+
 export function keepOwnNames(state) {
   const found = new Set();
+  const icons = new Map();
+  // The open budget goes last so its choice wins when two budgets share a category name.
+  const budgets = [...(state?.budgets || [])].sort((x) => (x.id === state.activeBudgetId ? 1 : -1));
+  for (const b of budgets) {
+    for (const c of b.categories || []) {
+      const n = String(c.name || "").trim();
+      if (hasIcon(c.icon)) icons.set(n, c.icon); else icons.delete(n);
+    }
+  }
+  drawn = [...icons].sort((x, y) => y[0].length - x[0].length);
   const add = (v) => {
     const s = String(v || "").trim();
     const m = LEAD.exec(s);
@@ -112,7 +136,7 @@ export function keepOwnNames(state) {
 
 /** A label with its leading emoji taken off (for places that can only hold text, like <option>). */
 export function stripEmoji(label) {
-  const [a, t] = artLabel(label);
+  const [a, t] = emojiLabel(label);
   return t === undefined ? a : t;
 }
 
@@ -131,6 +155,11 @@ export function artForEmoji(e, rest = "") {
  * Use it wherever a label is rendered, so emoji in older labels become illustrations.
  */
 export function artLabel(label) {
+  const named = nameArt(label);
+  return named.length > 1 ? named : emojiLabel(label);
+}
+
+function emojiLabel(label) {
   const s = String(label ?? "").replace(/\u26D3\uFE0F?\u200D\u{1F4A5}/u, "\u{1F4A5}"); // ⛓️‍💥 broken link
   const m = LEAD.exec(s);
   if (!m || ownNames.some((n) => s.trimStart().startsWith(n))) return [s];
