@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.18.2",
+    slides: [{ title: "Busiest accounts first in dropdowns", body: "Account dropdowns list your busiest accounts first, in the Guide and the full app." }],
+  },
+  {
     version: "2.18.1",
     slides: [{ title: "Easier to read buttons", body: "In the darker Guide looks, the picked Out or In button and category now have dark lettering." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.13.1",
     slides: [{ title: "Names on Reconcile", body: "Card payments and transfers on the Reconcile screen now say what they are instead of showing a dash." }],
-  },
-  {
-    version: "2.13.0",
-    slides: [{ title: "Guide: Reconcile on the account", body: "An account card on the Guide now has a Reconcile button beside Edit." }],
   },
 ];
 

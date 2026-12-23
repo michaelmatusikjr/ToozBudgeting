@@ -41,3 +41,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.18.0 (Dec 23): money moves are question cards in the same style (`js/guided/move.js`). Fund my goals, Fund its goals and splitting across several categories keep the full sheets.
 - Every step of a purchase or money move has Back and Cancel where the Full app and Settings pills were (Mickey, Dec 23); the keypad ✕ on the first amount cancels too.
 - 2.18.1 (Dec 23, Mickey): picked buttons on the check card take dark text in the dark looks; the smoke check measures their contrast in all five.
+- 2.18.2 (Dec 23): account dropdowns, in the Guide and the full app, list busiest first within banks and cards (`js/accountorder.js`). Not part of the Guide test.

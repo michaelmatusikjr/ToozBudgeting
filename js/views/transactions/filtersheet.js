@@ -2,6 +2,7 @@
 import { h, btn, openSheet, field, searchableSel, amountInput } from "../../ui.js";
 import { UNCONFIRMED_FILTER, blankTxFilters, filterTxRows } from "./filters.js";
 import { payeeNames } from "./fields.js";
+import { byActivity } from "../../accountorder.js";
 
 export function openTxFilters(ctx) {
   const budget = ctx.budget();
@@ -41,8 +42,8 @@ export function openTxFilters(ctx) {
         const count = filterTxRows(budget, { query: ctx.ui.txQuery || "", chips: ctx.ui.txChips || [], filters: f, showReconciled: !!ctx.ui.showReconciled }).length;
         host.replaceChildren(
           field("Account", select(f.accountId, [{ value: "", label: "All accounts" },
-            { group: "Accounts", items: (budget.accounts || []).filter((a) => !a.archived) },
-            { group: "Credit cards", items: (budget.creditCards || []).filter((a) => !a.archived) }], (v) => setF({ accountId: v }))),
+            { group: "Accounts", items: byActivity(budget, (budget.accounts || []).filter((a) => !a.archived)) },
+            { group: "Credit cards", items: byActivity(budget, (budget.creditCards || []).filter((a) => !a.archived)) }], (v) => setF({ accountId: v }))),
           field("Category", select(f.categoryId, [{ value: "", label: "All categories" }, { value: UNCONFIRMED_FILTER, label: "Needs a category" }, ...groups],
             (v) => setF({ categoryId: v, categoryIds: null, categoryLabel: "" }), { "data-no-keyboard": true })),
           searchableSel({ label: "Payee", value: f.payee || "", placeholder: "Search payees...",
