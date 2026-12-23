@@ -8,6 +8,10 @@ const RELEASES = [
     slides: [{ title: "Guide: five looks", body: "Choose Atelier, Private bank, Liquid glass, Instrument or Card stack under Settings, then Look, on the Guide tab. Atelier is the new default." }],
   },
   {
+    version: "2.5.2",
+    slides: [{ title: "Simpler test notification", body: "Sending a test no longer lists where it went." }],
+  },
+  {
     version: "2.5.1",
     slides: [{ title: "Test notification says more", body: "It now lists where it was sent and whether this device received it." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.2.3",
     slides: [{ title: "Guide scrolling", body: "Scrolling up on a Guide card no longer starts a sync before you reach the top. The last 7 days has date headers that stay in view." }],
-  },
-  {
-    version: "2.2.2",
-    slides: [{ title: "Simpler category history", body: "A category's History tab now lists each month in a plain table with Assigned and Spent. Tapping a month no longer moves the budget." }],
   },
 ];
 

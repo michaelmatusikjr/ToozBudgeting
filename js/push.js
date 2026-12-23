@@ -1,6 +1,7 @@
 /**
- * Closed-app notifications. The bank server (worker-bank, /push/*) sends Web Push to each device that turned this on;
- * sw.js shows it and counts bank syncs on the app icon's badge, which the app clears when opened.
+ * Closed-app notifications for new bank transactions. The bank server (worker-bank, /push/*) sends one Web Push per
+ * new transaction to each device that turned this on; sw.js shows it and counts it on the app icon's badge, and the
+ * app clears the badge when it's opened.
  *
  * Also: a one-time clean-up of the old reminder push server (retired), which unsubscribed devices that used it.
  */
@@ -79,59 +80,10 @@ export async function disableBankPush({ server = true } = {}) {
   return { ok: true };
 }
 
-const ARRIVE_MS = 10000;
-
-/** Resolves true when this device's service worker reports the test arrived, false after ARRIVE_MS. */
-function testArrival() {
-  const sw = navigator.serviceWorker;
-  let done;
-  const promise = new Promise((resolve) => {
-    const on = (e) => { if (e.data?.type === "push-test") done(true); };
-    const timer = setTimeout(() => done(false), ARRIVE_MS);
-    done = (v) => { clearTimeout(timer); sw?.removeEventListener("message", on); resolve(v); };
-    sw?.addEventListener("message", on);
-    sw?.startMessages?.();
-  });
-  return { promise, cancel: () => done(false) };
-}
-
-/** Send a sample notification to this person's devices: { ok, devices, here, blocked, arrived }. */
+/** Send a sample notification to this person's devices. */
 export async function testBankPush() {
-  const arrival = testArrival();
-  try {
-    const sub = await (await swRegistration())?.pushManager?.getSubscription?.();
-    const r = await api("POST", "/push/test", { endpoint: sub?.endpoint });
-    const devices = r?.devices || [];
-    const here = devices.find((d) => d.here) || null;
-    const blocked = typeof Notification !== "undefined" && Notification.permission === "denied";
-    let arrived = false;
-    if (here?.ok && !blocked) arrived = await arrival.promise; else arrival.cancel();
-    return { ok: true, devices, here, blocked, arrived };
-  } catch (e) {
-    arrival.cancel();
-    return { ok: false, message: plain(e) };
-  }
-}
-
-// ---------- test report ----------
-const NAMES = { apple: "Apple (iPhone, iPad or Mac)", google: "Chrome or similar", windows: "Edge", mozilla: "Firefox", other: "Other browser" };
-
-/** Lines to show for testBankPush()'s answer. */
-export function testReport({ devices = [], here, blocked, arrived }) {
-  const lines = [];
-  const counts = new Map();
-  for (const d of devices.filter((x) => x.ok)) counts.set(d.service, (counts.get(d.service) || 0) + 1);
-  lines.push(counts.size
-    ? `Sent to: ${[...counts].map(([s, n]) => `${NAMES[s] || NAMES.other}${n > 1 ? ` × ${n}` : ""}`).join(", ")}.`
-    : "No device accepted it.");
-  const failed = devices.filter((x) => !x.ok).length;
-  if (failed) lines.push(`${failed} sign-up${failed === 1 ? "" : "s"} didn’t accept it.`);
-  if (blocked) lines.push("This device: notifications are blocked. Allow them for this site in the browser’s settings.");
-  else if (!here) lines.push("This device: not signed up. Turn the Notifications switch off and on.");
-  else if (!here.ok) lines.push("This device: the send failed. Turn the Notifications switch off and on, then try again.");
-  else if (arrived) lines.push("This device: received it. If nothing popped up, check the computer or phone’s own settings: notifications allowed for this browser, and Do Not Disturb or Focus off.");
-  else lines.push("This device: sent, but it hasn’t arrived. A work network or browser setting may be blocking push messages.");
-  return lines;
+  try { const r = await api("POST", "/push/test", {}); return { ok: !!r?.sent, sent: r?.sent || 0 }; }
+  catch (e) { return { ok: false, message: plain(e) }; }
 }
 
 /** Keep the server's copy of this device's subscription fresh (iOS can rotate it). Quiet on failure. */

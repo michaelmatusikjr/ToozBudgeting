@@ -207,9 +207,8 @@ test("dead devices are removed; a failing push never breaks the sync", async () 
 test("test notification goes to this person's devices", async () => {
   const { t, owner, devs, svc } = await household();
   await t.call("POST", "/push/subscribe", { subscription: devs[2].sub }, owner.auth);
-  const r = await t.call("POST", "/push/test", { endpoint: devs[2].sub.endpoint }, owner.auth);
+  const r = await t.call("POST", "/push/test", {}, owner.auth);
   assert.equal(r.data.sent, 1);
-  assert.deepEqual(r.data.devices.map((d) => [d.ok, d.here]), [[true, true]]);
   assert.equal(svc.sent[0].payload.count, 0, "a test doesn't count on the badge");
 });
 
