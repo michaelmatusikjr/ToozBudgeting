@@ -55,3 +55,5 @@
 .gd-edit { margin: 12px 0 4px; }
 .gd .gd-edit .btn { min-height: 52px; }
 .gd-sub { margin: 18px 0 4px; color: var(--muted); font-weight: 600; }
+.gd-day { position: sticky; top: 0; z-index: 3; margin: 12px -6px 0; padding: 7px 12px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.gd-lead .gd-day + .gd-row { border-top: 0; }

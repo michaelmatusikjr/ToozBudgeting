@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.2.3",
+    slides: [{ title: "Guide scrolling", body: "Scrolling up on a Guide card no longer starts a sync before you reach the top. The last 7 days has date headers that stay in view." }],
+  },
+  {
     version: "2.2.2",
     slides: [{ title: "Simpler category history", body: "A category's History tab now lists each month in a plain table with Assigned and Spent. Tapping a month no longer moves the budget." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "1.80.0",
     slides: [{ title: "Can I spend?", body: "In the Guide tab, your six most used categories are listed right away, with Show all categories underneath." }],
-  },
-  {
-    version: "1.79.0",
-    slides: [{ title: "Ask someone", body: "Hand a fix-now item to someone in your household: a category, overspending, a payment and more. They get a notification, and it waits in their alerts until it is done." }],
   },
 ];
 

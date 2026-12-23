@@ -186,9 +186,13 @@ export const SCREENS = {
     return {
       tab: "Recent",
       title: rows.length ? "The last 7 days" : "Nothing in 7 days",
-      body: rows.map((t) => h("button", { type: "button", class: "gd-row", onclick: (e) => ctx.guideTo({ id: "tx", tx: t.id }, e.currentTarget.getBoundingClientRect()) },
-        h("span", {}, h("b", { text: who(t) }), h("small", { text: friendlyDate(t.date) })),
-        h("span", { class: "gd-amt", text: fmtSigned(signed(t)) }))),
+      // Flat siblings, so each sticky date covers the one before it.
+      body: rows.flatMap((t, i) => [
+        t.date === rows[i - 1]?.date ? null : h("h2", { class: "gd-day", text: friendlyDate(t.date) }),
+        h("button", { type: "button", class: "gd-row", onclick: (e) => ctx.guideTo({ id: "tx", tx: t.id }, e.currentTarget.getBoundingClientRect()) },
+          h("b", { text: who(t) }),
+          h("span", { class: "gd-amt", text: fmtSigned(signed(t)) })),
+      ]).filter(Boolean),
       links: [{ label: "All transactions", run: () => ctx.guideGo("transactions") }],
     };
   },

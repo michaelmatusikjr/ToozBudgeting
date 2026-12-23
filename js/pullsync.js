@@ -64,6 +64,13 @@ function ownsDrag(el) {
   return false;
 }
 
+// The Guide scrolls inside its own box, so the window always reads as at the top there.
+function scrolledDown(el) {
+  if (document.querySelector(".gd-scene")?.scrollTop > 0) return true;
+  for (; el && el !== document.body; el = el.parentElement) if (el.scrollTop > 0) return true;
+  return false;
+}
+
 let bound = false;
 export function bindPullSync(ctx) {
   if (bound) return;
@@ -81,7 +88,7 @@ export function bindPullSync(ctx) {
     if (e.touches.length !== 1 || window.scrollY > 0 || busy || chip) return;
     if (!ctx.account?.token || !ctx.budget() || ctx.ui.reorderMode) return;
     if (document.body.classList.contains("modal-open") || document.querySelector(".scrim, .ctx-scrim, .notif-overlay, .srch")) return;
-    if (ownsDrag(e.target)) return;
+    if (ownsDrag(e.target) || scrolledDown(e.target)) return;
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
     lock = null;
   }, { passive: true });
