@@ -1,8 +1,6 @@
 /**
- * Closed-app notifications.
- * The bank server (worker-bank, /push/*) sends one Web Push per
- * new transaction to each device that turned this on; sw.js shows it and counts it on the app icon's badge, and the
- * app clears the badge when it's opened.
+ * Closed-app notifications. The bank server (worker-bank, /push/*) sends Web Push to each device that turned this
+ * on; sw.js shows it and counts bank syncs on the app icon's badge, which the app clears when opened.
  *
  * Also: a one-time clean-up of the old reminder push server (retired), which unsubscribed devices that used it.
  */
