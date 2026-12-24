@@ -17,6 +17,9 @@ import { guidedSetting } from "../../guided/index.js";
 import { budgetCard, download, exportActivity, factoryReset, importFile, line, newBudget, renameBudget } from "./data.js";
 import { syncStatus } from "../../sync.js";
 
+// The full app's settings say nothing about the Guide beyond the switch that turns it on.
+const notGuide = (note) => !/\bGuide\b/.test(`${note.title} ${note.body}`);
+
 export async function renderSettings(root, ctx) {
   const budget = ctx.budget();
   const user = (ctx.state.users || []).find((u) => u.userId === ctx.state.activeUserId);
@@ -82,7 +85,7 @@ export async function renderSettings(root, ctx) {
       } }))));
     }
     pane.append(setSec("About", h("div", { class: "set-card set-rows" },
-      h("div", { class: "set-row" }, h("span", { text: `ToozBudget · v${APP_VERSION}` }), h("button", { type: "button", class: "set-whatsnew", text: "What's new", onclick: () => openWhatsNew() })),
+      h("div", { class: "set-row" }, h("span", { text: `ToozBudget · v${APP_VERSION}` }), h("button", { type: "button", class: "set-whatsnew", text: "What's new", onclick: () => openWhatsNew(undefined, notGuide) })),
       h("p", { class: "hint legal-links set-legal" }, h("a", { href: "./privacy.html", text: "Privacy" }), " · ", h("a", { href: "./terms.html", text: "Terms" })),
     )));
     pane.append(setSec(["Erase this device", { info: ctx.account?.token

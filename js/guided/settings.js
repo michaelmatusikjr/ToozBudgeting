@@ -5,29 +5,23 @@ import { phoneState, sendTest, setPhone } from "../views/settings/alerts.js";
 import { budgetsLabel, currentPrefs, openPause, openPushBudgets, pauseLabel, savePrefs } from "../views/settings/pushprefs.js";
 import { APP_VERSION } from "../util.js";
 import { GUIDE_LOOKS, currentLook, setLook } from "./looks.js";
-import { deviceGet } from "../store.js";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js";
-import { THEMES, resolveTheme } from "../theme.js";
-import { LOOKS, lookSettings, setBudgetLook } from "../budgetlook.js";
 import { openWhatsNew } from "../whatsnew.js";
-import { openCustomTheme } from "../views/settings/appearance.js";
 import { download } from "../views/settings/data.js";
 import { startRestore } from "./upkeep.js";
 import { renderGoogleButton } from "../account.js";
 import { guidedSetting } from "./index.js";
 
-// Device settings and the alert sign-up are read asynchronously; a card paints what was last read and repaints if it changed.
+// The alert sign-up is read asynchronously; a card paints what was last read and repaints if it changed.
 let known = null;
 function read(ctx) {
-  Promise.all([deviceGet("theme"), deviceGet("customTheme"), lookSettings(), phoneState(ctx)]).then(([theme, custom, looks, phone]) => {
-    const next = { theme: resolveTheme(theme || "standard"), custom, looks, phone };
-    if (JSON.stringify(next) === JSON.stringify(known)) return;
-    known = next;
+  phoneState(ctx).then((phone) => {
+    if (JSON.stringify(phone) === JSON.stringify(known)) return;
+    known = phone;
     if (ctx.nav === "guided") ctx.render();
   });
   return known;
 }
-const themeName = (k) => (!k ? "" : k.theme === "custom" ? "Your own" : (THEMES[k.theme] || THEMES.standard).name);
 const perm = () => ("Notification" in window ? Notification.permission : "unsupported");
 const alerts = () => ({ granted: "On", denied: "Blocked", unsupported: "Not available" })[perm()] || "Off";
 
@@ -46,7 +40,6 @@ export const SETTING_CARDS = {
   ], { say: "What is it about?" }),
 
   setlook(ctx) {
-    const k = read(ctx);
     const styles = GUIDE_LOOKS.map((l) => {
       const on = l.id === currentLook().id;
       const swatch = h("i", { class: "gd-swatch", "aria-hidden": "true" });
@@ -57,17 +50,11 @@ export const SETTING_CARDS = {
         ctx.render();
       } }, swatch, h("span", { class: "gd-grow" }, h("b", { text: l.name }), h("small", { text: l.hint })), h("span", { class: "gd-amt", text: on ? "In use" : "" }));
     });
-    return card("Look", "Look", [
-      { label: "Full app colors", small: themeName(k), run: () => openCustomTheme(ctx, k?.theme || "standard", k?.custom) },
-      ...LOOKS.map((l) => ({ label: l.label, small: k ? (k.looks[l.key] ? "On" : "Off") : "", run: async () => {
-        await setBudgetLook(l.key, !(await lookSettings())[l.key]);
-        ctx.render();
-      } })),
-    ], { body: styles });
+    return card("Look", "Look", [], { body: styles });
   },
 
   setalerts(ctx) {
-    const st = read(ctx)?.phone;
+    const st = read(ctx);
     const inside = !!ctx.account?.token;
     const prefs = inside ? currentPrefs(ctx) : null;
     const flag = (v) => (v ? "On" : "Off");

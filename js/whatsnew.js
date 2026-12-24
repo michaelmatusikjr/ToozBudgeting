@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.39.1",
+    slides: [{ title: "Settings show only what applies", body: "Settings now show only what changes something where you are. Color choices that did nothing on this screen are gone." }],
+  },
+  {
     version: "2.39.0",
     slides: [{ title: "Guide: the buffer card takes turns", body: "The card on Start now rotates through your progress, how much less to spend a month to reach the next goal, and the calculation in words. Tap it for your trends." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
     version: "2.34.0",
     slides: [{ title: "Urgent alerts in red", body: "When something needs fixing, + turns red. Tap it to see what, above the rest of the menu. On a computer the sidebar list turns red." }],
   },
-  {
-    version: "2.33.0",
-    slides: [{ title: "Guide: the last few screens", body: "Restore, erase, the server address, payee reset lists and words to strip, and archiving or deleting an account with money in it are now Guide cards." }],
-  },
 ];
 
 function versionCmp(a, b) {
@@ -60,16 +60,17 @@ function taggedSlides() {
 }
 
 /** The notes as plain text, newest release first. With no slides given: every release. */
-export function openWhatsNew(slides) {
-  const all = slides?.length ? slides : taggedSlides();
+export function openWhatsNew(slides, keep = () => true) {
+  const every = taggedSlides().filter(keep);
+  const all = slides?.length ? slides : every;
   if (!all.length) return null;
-  const partial = all.length < taggedSlides().length;
+  const partial = all.length < every.length;
   let sheet = null;
   sheet = openSheet({
     title: "What's new",
     body: (host) => {
       host.append(h("div", { class: "wn-notes" }, ...notesList(all)));
-      if (partial) host.append(h("button", { type: "button", class: "btn ghost wn-all", text: "All updates", onclick: () => { sheet?.close(); openWhatsNew(); } }));
+      if (partial) host.append(h("button", { type: "button", class: "btn ghost wn-all", text: "All updates", onclick: () => { sheet?.close(); openWhatsNew(undefined, keep); } }));
     },
   });
   sheet.content.parentElement.classList.add("wn-sheet");
