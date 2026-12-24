@@ -29,7 +29,7 @@ export async function initGuided(ctx) {
     if (document.visibilityState !== "visible" || !ctx.ui.guided || ctx.nav !== "guided") return;
     // Coming back to the app is a new errand: start over, and look again for a store.
     // A half-entered purchase survives a trip to another app.
-    if (Date.now() - posAt > FRESH_MS && !stack.at(-1).d && !document.querySelector(".scrim, .srch, .dock-host")) { stack = [{ id: "home" }]; ctx.render(); }
+    if (Date.now() - posAt > FRESH_MS && !stack.at(-1).d && !stack.at(-1).keep && !document.querySelector(".scrim, .srch, .dock-host")) { stack = [{ id: "home" }]; ctx.render(); }
   });
 }
 

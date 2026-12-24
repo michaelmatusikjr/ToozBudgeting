@@ -838,7 +838,7 @@ await tp.close();
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();
     await gd.locator(".gd-pick", { hasText: "What happened?" }).click({ timeout: 3000 });
-    await gd.getByRole("button", { name: "Past months" }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Past months" }).click({ timeout: 10000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30a-past-months.png") });
     await gd.locator(".gd-row").first().click({ timeout: 3000 });

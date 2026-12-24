@@ -91,17 +91,6 @@ export const SETTING_CARDS = {
     ], { say: st?.text || "" });
   },
 
-  setpeople(ctx) {
-    const inside = !!ctx.account?.token;
-    const out = inside ? "Sign out" : "Back to sign in";
-    return card("People", "People", [
-      { label: inside ? "Your account" : "Your name", small: who(ctx), run: () => full(ctx, "account", "") },
-      inside && { label: "Household", small: "Invite, roles", run: () => full(ctx, "account", "Household") },
-      !inside && { label: "Sign in", small: "Sync and share", run: () => full(ctx, "account", "") },
-      { label: out, run: () => full(ctx, "account", out) },
-    ]);
-  },
-
   setbudgets: (ctx, s) => card("Budgets", "Budgets", [
     { label: "Switch budget", small: s.budget.name, to: { id: "setswitch" } },
     !s.ro && { label: "New budget", run: () => newBudget(ctx) },

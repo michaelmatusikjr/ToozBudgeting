@@ -12,10 +12,10 @@ import { displayName } from "../payees.js";
 import { budgetHistoryData } from "../views/budget/history.js";
 import { categoryHistoryData } from "../views/budget/cathistory.js";
 import { ACTIONS, activityBudgets, mergeEvents, keepForOffline, savedActivity, triggerDownload } from "../views/activity.js";
-import { big, fact, row } from "./cards.js";
+import { big, row } from "./cards.js";
+import { fact, say as none, sub } from "./parts.js";
 
 const day = (text) => h("h2", { class: "gd-day", text });
-const none = (text) => h("p", { class: "gd-say", text });
 
 /** A month row per entry, newest first, under a heading for each year. */
 const byYear = (rows, one, head) => [...rows].reverse().flatMap((r, i, all) => {
@@ -121,7 +121,7 @@ function entryCard(ctx, s, p) {
       ...(move ? moveRows(budget, move).map((r) => fact([`${r.from} → ${r.to}`, fmt(r.amount)])) : []),
       ...(bank ? bankShown(ev).map(bankRow) : []),
       bank?.bankMore ? none(`…and ${bank.bankMore} more not listed.`) : null,
-      ...changes.flatMap((c) => [changes.length > 1 ? h("p", { class: "gd-sub", text: c.text }) : null, ...(c.rows || []).map((r) => fact([r.label, value(r)]))]),
+      ...changes.flatMap((c) => [changes.length > 1 ? sub(c.text) : null, ...(c.rows || []).map((r) => fact([r.label, value(r)]))]),
       incomplete ? none("This older entry only saved the detail shown here.") : null,
     ].filter(Boolean),
   };
@@ -159,7 +159,7 @@ function filterCard(ctx, s, p) {
     tab: "Filter",
     title: "Show which activity?",
     body: [
-      h("p", { class: "gd-sub", text: "Who" }),
+      sub("Who"),
       h("div", { class: "gd-cats", role: "group", "aria-label": "Who" }, ...who.map(([v, text]) =>
         h("button", { type: "button", "aria-pressed": String((f.user || "") === v), text, onclick: () => set({ user: v }) }))),
       select("Action", "action", ACTIONS),
@@ -210,7 +210,7 @@ export const HISTORY = {
         fact(["Income", fmt(r.income)]),
         fact(["Assigned", fmt(r.budgeted)]),
         fact(["Left unassigned", fmt(r.trulyFree)]),
-        cats.length ? h("p", { class: "gd-sub", text: "By category" }) : null,
+        cats.length ? sub("By category") : null,
         ...cats.map(({ c, n }) => row(ctx, { id: "cathist", cat: c.id }, c.name, c.archived ? "Archived" : null, fmt(n))),
       ].filter(Boolean),
       links: [{ label: "Open this month in the full budget", run: () => ctx.guideAway(() => ctx.setMonth(p.month)) }],
