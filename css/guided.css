@@ -19,6 +19,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-lead h1.warn, .gd-pick small.warn { font-weight: 700; }
 .gd-lead h1.warn { color: var(--danger); }
 .gd-kicker { color: var(--muted); font-weight: 600; margin: 0 0 4px; }
+.gd-note { margin: 4px 0 0; font-size: .95rem; color: var(--muted); }
 .gd-say { margin: 10px 0 0; color: var(--muted); }
 .gd-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: -20px 8px 0; position: relative; }
 .gd .gd-pick { display: flex; flex-direction: column; justify-content: flex-end; text-align: left; min-height: 84px; padding: 12px 14px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 650; line-height: 1.25; box-shadow: var(--shadow); overflow-wrap: anywhere; transition: transform .2s; }

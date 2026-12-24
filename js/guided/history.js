@@ -1,6 +1,6 @@
 // Guide past months and activity.
 import { h, btn, field, toast, openPad } from "../ui.js";
-import { fmt, monthKey, monthLabel } from "../util.js";
+import { fmt, fmtSigned, monthKey, monthLabel } from "../util.js";
 import { spentByMonthCat } from "../calc.js";
 import { friendlyDate, friendlyError } from "../friendly.js";
 import { listActivity, listMembers, downloadActivityCsv } from "../account.js";
@@ -13,7 +13,8 @@ import { commitAssigned } from "../views/budget/render.js";
 import { budgetHistoryData } from "../views/budget/history.js";
 import { categoryHistoryData } from "../views/budget/cathistory.js";
 import { ACTIONS, activityBudgets, mergeEvents, keepForOffline, savedActivity, triggerDownload } from "../views/activity.js";
-import { big, row } from "./cards.js";
+import { big, row, who } from "./cards.js";
+import { signedAmount } from "../txInfo.js";
 import { fact, say as none, sub } from "./parts.js";
 
 const day = (text) => h("h2", { class: "gd-day", text });
@@ -246,10 +247,35 @@ export const HISTORY = {
       title: of.name,
       say: "Spent each month, with what was assigned and left.",
       body: byYear(rows,
-        (r) => h("button", { type: "button", class: "gd-row", onclick: () => ctx.guideTo({ id: "pastmonth", month: r.month }) },
+        (r) => h("button", { type: "button", class: "gd-row", onclick: () => ctx.guideTo({ id: "catmonth", cat: p.cat, group: p.group, month: r.month }) },
           h("span", {}, h("b", { text: monthLabel(r.month) }), h("small", { text: `Assigned ${fmt(r.assigned)} · Left ${fmt(r.available)}` })),
           h("span", { class: "gd-amt", text: fmt(r.spent) })),
         (year, mine) => `${year} · ${fmt(total(mine, "spent"))} spent`),
+    };
+  },
+
+  /** One category's (or group's) month: its figures and only its transactions. */
+  catmonth(ctx, s, p) {
+    const all = s.budget.categories || [];
+    const of = p.group ? (s.budget.categoryGroups || []).find((g) => g.id === p.group) : all.find((c) => c.id === p.cat);
+    if (!of) return null;
+    const ids = new Set(p.group ? all.filter((c) => c.groupId === of.id).map((c) => c.id) : [of.id]);
+    const r = categoryHistoryData(s.budget, [...ids]).find((x) => x.month === p.month);
+    if (!r) return null;
+    const mine = (s.budget.transactions || []).filter((t) => String(t.date).startsWith(p.month) && (t.splits?.length ? t.splits.some((x) => ids.has(x.categoryId)) : ids.has(t.categoryId)))
+      .reverse().sort((a, b) => b.date.localeCompare(a.date));
+    // A split shows only the part that belongs here.
+    const amount = (t) => (t.splits?.length ? fmtSigned(-t.splits.filter((x) => ids.has(x.categoryId)).reduce((n, x) => n + Number(x.amount), 0)) : signedAmount(s.budget, t));
+    return {
+      tab: monthLabel(p.month),
+      kicker: of.name,
+      title: monthLabel(p.month),
+      body: [big(`${fmt(r.spent)} spent`),
+        fact(["Assigned", fmt(r.assigned)]),
+        fact(["Left", fmt(r.available)]),
+        mine.length ? sub("Transactions") : none("No transactions this month."),
+        ...mine.map((t) => row(ctx, { id: "tx", tx: t.id }, who(s.budget, t), friendlyDate(t.date), amount(t))),
+      ],
     };
   },
 

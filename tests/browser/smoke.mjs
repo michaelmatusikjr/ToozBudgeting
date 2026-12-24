@@ -866,6 +866,18 @@ await tp.close();
     await gd.locator(".gd-kicker", { hasText: "History" }).waitFor({ timeout: 3000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30c-category-history.png") });
+    // A month in a category's history shows that category only.
+    await gd.locator(".gd-row").first().click({ timeout: 3000 });
+    await gd.getByText("Assigned", { exact: true }).waitFor({ timeout: 3000 });
+    if (await gd.getByText("Left unassigned").count()) errors.push("30d: a category's month shows the whole budget");
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "30d-category-month.png") });
+    await gd.locator(".gd-home").click();
+    await gd.locator(".gd-pick", { hasText: "Can I spend?" }).click({ timeout: 3000 });
+    await gd.locator(".gd-pick").first().click({ timeout: 3000 });
+    await gd.locator(".gd-note", { hasText: "spent this month" }).waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "30e-category-spent.png") });
     console.log("30-guide-history: opened");
     await gd.locator(".gd-home").click();
     // The transaction list: filter it, then change two rows at once.

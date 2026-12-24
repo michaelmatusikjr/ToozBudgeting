@@ -61,3 +61,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.32.0 (Dec 24): the payee list and merge suggestions are Guide cards (`js/guided/payeelist.js`), reached from Settings, Budgets, Payees. Words to strip and reset lists stay on the full screen.
 - 2.33.0 (Dec 24): restore, erase, server address and the payee reset lists are Guide cards (`js/guided/upkeep.js`); blocked archive and delete cases are too (`js/guided/closeacct.js`).
 - 2.35.0 (Dec 24): full-app sheets over the Guide are dressed as Guide cards (`css/guide-sheets.css`); alerts, search results and category lists open Guide cards instead of full tabs.
+- 2.36.0 (Dec 24, Mickey): the category card has a small "spent this month" line (`view.note`); a month in a category or group history opens that category's month (`catmonth` in `history.js`), not the whole budget's.

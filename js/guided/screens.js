@@ -3,7 +3,7 @@ import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
 import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey } from "../util.js";
 import { byActivity } from "../accountorder.js";
-import { budgetSnapshot } from "../calc.js";
+import { budgetSnapshot, spentByMonthCat } from "../calc.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
@@ -203,6 +203,7 @@ export const SCREENS = {
       kicker: c.name,
       title: left(av),
       warn: short(av),
+      note: `${fmt(spentByMonthCat(s.budget)[s.month]?.[c.id] || 0)} spent this month`,
       say: need > 0.005 ? `Its goal still needs ${fmt(need)} in ${monthLabel(s.month)}.` : null,
       picks: [
         edit && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startMove(ctx, { to: c.id, cover: true }) },
