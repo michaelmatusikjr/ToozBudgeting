@@ -97,9 +97,15 @@ export function bufferProgress(before, now) {
   return { days, goal, last, reached, need: dollarsTo(now, goal), less: monthlyCut(now, goal), change: last == null ? null : days - last };
 }
 
-// Null when the cut is all of the spending.
-export function extraDays(p, less) {
-  const perDay = p.perDay - less / MONTH_DAYS;
-  if (p.buffer == null || perDay <= 0.005) return null;
-  return Math.floor(Math.max(0, p.balance) / perDay) - Math.floor(p.buffer);
+// Saving for a step is spread so it takes no more than this share of a month's spending.
+const EASY_CUT = 0.1;
+
+export function bufferSteps(p) {
+  if (p?.buffer == null) return [];
+  const have = Math.floor(p.buffer);
+  return [1, 7, 30].map((more) => {
+    const need = dollarsTo(p, have + more);
+    const months = Math.max(1, Math.ceil(need / (p.perDay * MONTH_DAYS * EASY_CUT)));
+    return { more, need, months, less: Math.ceil(need / months) };
+  });
 }

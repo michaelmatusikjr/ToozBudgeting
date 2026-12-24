@@ -155,3 +155,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-buf-bar u { position: absolute; top: -3px; width: 2px; height: 20px; background: var(--muted); }
 .gd-buf-ends { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: .8rem; }
 .gd-buf-open { display: block; margin: 8px 0 0 auto; padding: 4px 0; background: none; color: var(--ink); font: 600 .85rem var(--font); }
+.gd-step { border-top: 1px solid var(--line); padding: 12px 0; }
+.gd-step div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.gd-step b { font-size: 1.35rem; white-space: nowrap; }
+.gd-step p { margin: 4px 0 0; font-size: .9rem; color: var(--muted); }
