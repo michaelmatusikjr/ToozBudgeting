@@ -116,3 +116,13 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-reach-ends span + span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .gd-reach-bar { height: 14px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .gd-reach-bar i { display: block; height: 100%; background: var(--accent); }
+/* Categories: group headings in the list, and the drag-to-order rows in the look's own colors. */
+.gd .gd-group { display: flex; justify-content: space-between; gap: 12px; width: calc(100% + 2 * var(--pad)); text-align: left; }
+.gd-order { margin-top: 12px; }
+.gd-order .bud-group, .gd-order .bud-group-h.arr-row, .gd-order .bud-cat { background: transparent; color: var(--ink); border-radius: 0; box-shadow: none; margin: 0; padding-left: 0; }
+.gd-order .bud-group-h.arr-row { background: var(--day); border-block: 1px solid var(--day-line); padding-left: 10px; font-weight: 700; }
+.gd-order .bud-cat.bud-lifted { background: var(--day); }
+.gd-order .bud-cat { border-top: 1px solid var(--line); }
+.gd-order .bud-group-name { color: var(--ink); }
+.gd-order .arr-name { padding: 0 4px; overflow-wrap: anywhere; }
+.gd-order .bud-handle { color: var(--ink); width: 52px; }
