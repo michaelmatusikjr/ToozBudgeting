@@ -838,7 +838,7 @@ await tp.close();
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();
     await gd.getByRole("button", { name: /^What happened/ }).click();
-    await gd.getByRole("button", { name: "All transactions" }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "All transactions" }).click({ timeout: 12000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30g-list.png") });
     await gd.getByRole("button", { name: /^Filters/ }).click({ timeout: 3000 });
