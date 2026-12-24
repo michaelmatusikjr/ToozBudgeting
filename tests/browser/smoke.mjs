@@ -893,7 +893,7 @@ await tp.close();
     if (!(await gp.locator(".tx-spot input").isChecked())) errors.push("29f: the location switch does not turn on");
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "29f-location-switch.png") });
-  } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n").slice(0,4).join(" ")}`); await gp.screenshot({ path: join(shots, "fail.png") }); }
+  } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n").slice(0,30).join(" ")}`); await gp.screenshot({ path: join(shots, "fail.png") }); }
   await gp.context().close();
 }
 
