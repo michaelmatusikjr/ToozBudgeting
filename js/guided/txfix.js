@@ -30,6 +30,7 @@ export const TXFIX = {
     const keep = (which) => () => { if (resolveDupe(ctx, pair, which)) ctx.render(); };
     return {
       tab: "Duplicates",
+      bar: "back",
       tight: true,
       kicker: pairs.length > 1 ? `${pairs.length} to check` : "Last one",
       title: "Are these the same?",
@@ -60,6 +61,7 @@ export const TXFIX = {
     const options = byActivity(s.budget, (it.card ? s.budget.accounts || [] : s.budget.creditCards || []).filter((a) => !a.archived));
     return {
       tab: "Match",
+      bar: "cancel",
       kicker: `${it.name} · ${fmt(it.amount)}`,
       title: it.card ? "Which account paid this?" : "Which card was paid?",
       say: "If you don't know, go back. It joins up when the other side arrives.",
