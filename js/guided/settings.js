@@ -10,8 +10,6 @@ import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js";
 import { THEMES, resolveTheme } from "../theme.js";
 import { LOOKS, lookSettings, setBudgetLook } from "../budgetlook.js";
 import { openWhatsNew } from "../whatsnew.js";
-import { openImport } from "../views/transactions/import.js";
-import { openBankSheet } from "../views/bank.js";
 import { openCustomTheme } from "../views/settings/appearance.js";
 import { download, factoryReset, importFile } from "../views/settings/data.js";
 import { runResult } from "../search/screen.js";
@@ -45,7 +43,7 @@ export const SETTING_CARDS = {
     { label: "Alerts", small: alerts(), to: { id: "setalerts" } },
     { label: "People", small: who(ctx), to: { id: "setpeople" } },
     { label: "Budgets", small: s.budget.name, to: { id: "setbudgets" } },
-    { label: "Banks", small: ctx.account?.token ? "Bank sync" : "Sign in first", run: () => (ctx.account?.token ? openBankSheet(ctx) : full(ctx, "banks", "Bank sync")) },
+    { label: "Banks", small: ctx.account?.token ? "Bank sync" : "Sign in first", to: { id: "setbanks" } },
     { label: "Backup & phone", to: { id: "setbackup" } },
     { label: "About", small: `v${APP_VERSION}`, to: { id: "setabout" } },
   ], { say: "What is it about?" }),
@@ -92,7 +90,7 @@ export const SETTING_CARDS = {
     return card("Backup & phone", "Backup & phone", [
       { label: "Save a backup", run: () => download(ctx) },
       { label: "Restore a backup", run: () => importFile(ctx, err) },
-      !s.ro && { label: "Import a bank CSV", run: () => openImport(ctx) },
+      !s.ro && { label: "Import a bank CSV", to: { id: "csvacct", d: { rows: [], headers: [], accountId: "" } } },
       { label: "Guide tab", small: "On", run: () => full(ctx, "device", "Guide tab (test)") },
       (canInstall() || (isIOS() && !isStandalone())) && { label: "Install app", run: async () => {
         if ((await promptInstall()).reason === "ios") full(ctx, "device", "This phone");

@@ -8,7 +8,7 @@ import {
 } from "../banksync.js";
 import { isIOS, isStandalone } from "../pwa.js";
 
-const STATUS = {
+export const STATUS = {
   ok: ["Connected", ""],
   expiring: ["Sign in again soon", "bad"],
   login_required: ["Needs you to sign in", "bad"],
@@ -116,8 +116,15 @@ function paintSignedOut(host, message) {
   );
 }
 
+/** Sends a bank account's transactions to `target` ("skip" drops them), then brings in any that were waiting. */
+export async function chooseTarget(ctx, item, a, target) {
+  ctx.updateBudget((b) => setBankLink(b, a.id, target, { itemId: item.itemId, institution: item.institution, name: a.name, mask: a.mask || "", type: a.type || "", subtype: a.subtype || "" }));
+  if (!target) return;
+  try { const out = await pullBank(ctx); if (out?.stats?.added) toast(`Bank sync: ${out.text}`); } catch { /* shown later */ }
+}
+
 /** Accounts this bank no longer shares but the budget remembers, so their choice can still be seen and changed. */
-function goneAccounts(item, settings) {
+export function goneAccounts(item, settings) {
   const shared = new Set((item.accounts || []).map((a) => a.id));
   return Object.keys(settings.accounts)
     .filter((id) => !shared.has(id) && settings.accounts[id]?.itemId === item.itemId)
@@ -140,11 +147,8 @@ function itemCard(ctx, item, settings, data, repaint, owner, waiting) {
     sel.value = settings.accounts[a.id]?.target || "";
     sel.disabled = !owner;
     sel.addEventListener("change", async () => {
-      ctx.updateBudget((b) => setBankLink(b, a.id, sel.value, { itemId: item.itemId, institution: item.institution, name: a.name, mask: a.mask || "", type: a.type || "", subtype: a.subtype || "" }));
-      if (sel.value) {
-        try { const out = await pullBank(ctx); if (out?.stats?.added) toast(`Bank sync: ${out.text}`); } catch { /* shown later */ }
-        if (waiting?.[a.id]) repaint();
-      }
+      await chooseTarget(ctx, item, a, sel.value);
+      if (sel.value && waiting?.[a.id]) repaint();
     });
     const n = waiting?.[a.id] || 0;
     const note = n && a.gone
@@ -243,7 +247,7 @@ function openSafariSheet(ctx, itemId, data, repaint) {
   } });
 }
 
-async function startLink(ctx, itemId, data, repaint, { here = false } = {}) {
+export async function startLink(ctx, itemId, data, repaint, { here = false } = {}) {
   if (!here && useSafariForLink()) { openSafariSheet(ctx, itemId, data, repaint); return; }
   try {
     const res = await linkToken(itemId);
@@ -271,7 +275,7 @@ async function runLink(ctx, { token, mode, itemId, linkSessionId, connected, rec
   } catch (e) { toast(plainBankError(e)); }
 }
 
-async function editServer(repaint) {
+export async function editServer(repaint) {
   const cfg = await bankConfig();
   const url = textInput({ value: cfg.serverUrl });
   const out = h("p", { class: "hint", text: "" });

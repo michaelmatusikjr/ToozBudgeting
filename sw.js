@@ -48,6 +48,8 @@ const SHELL = [
   "./js/guided/load.js",
   "./js/guided/people.js",
   "./js/guided/budgets.js",
+  "./js/guided/csvimport.js",
+  "./js/guided/banks.js",
   "./js/views/transactions/savetx.js",
   "./js/guided/motion.js",
   "./js/guided/looks.js",
