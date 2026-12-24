@@ -1,4 +1,4 @@
-// Guided tab, pure part: nearby payees and categories.
+// Guided data, pure.
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../payees.js";
 import { nearbyPayee } from "../places.js";
 import { addDays } from "../util.js";

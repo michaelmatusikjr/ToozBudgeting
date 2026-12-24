@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.26.0",
+    slides: [{ title: "Guide: settings and a smarter bottom bar", body: "Budgets, bank sync and bank file import are now Guide cards. While you edit something, the bottom shows Cancel, and Settings screens no longer show a Settings button." }],
+  },
+  {
     version: "2.25.0",
-    slides: [{ title: "Guide: your budgets", body: "Switch, create, rename, share, archive and delete budgets on Guide cards." }],
+    slides: [{ title: "Guide: your accounts", body: "Add, rename, archive, delete and restore accounts on the Guide tab, and move money between them from an account's card." }],
   },
   {
     version: "2.24.0",
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.19.0",
     slides: [{ title: "Guide: a shorter check card", body: "Check and save is now one line each for amount, category, account, date and note, and fits without scrolling. Tap a line to change it. Money in or out is the +/− button on the amount keypad." }],
-  },
-  {
-    version: "2.18.1",
-    slides: [{ title: "Easier to read buttons", body: "In the darker Guide looks, the picked Out or In button and category now have dark lettering." }],
   },
 ];
 
