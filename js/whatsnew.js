@@ -4,6 +4,14 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.32.2",
+    slides: [{ title: "Pop-ups follow your theme", body: "The Saved, Undo and changed-amount pop-ups now use your theme colors. The Guide keeps its own looks." }],
+  },
+  {
+    version: "2.32.1",
+    slides: [{ title: "One notice per request", body: "A repeat of the same household request now replaces the earlier notification instead of adding a second one." }],
+  },
+  {
     version: "2.32.0",
     slides: [{ title: "Guide: payee list", body: "Your payees are Guide cards: search and filter them, and merge look-alike names one card at a time." }],
   },
@@ -34,14 +42,6 @@ const RELEASES = [
   {
     version: "2.27.0",
     slides: [{ title: "Split with sliders", body: "Drag a bar under each category to split a purchase, in the Guide and the full app. Tap an amount to type it exactly; a typed amount stays put." }],
-  },
-  {
-    version: "2.26.0",
-    slides: [{ title: "Guide: looking back", body: "Past months, a category's or group's history month by month, and who changed what, with filters and export, now open as Guide cards." }],
-  },
-  {
-    version: "2.25.0",
-    slides: [{ title: "Guide: your accounts", body: "Add, rename, archive, delete and restore accounts on the Guide tab, and move money between them from an account's card." }],
   },
 ];
 

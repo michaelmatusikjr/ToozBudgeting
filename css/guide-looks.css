@@ -166,7 +166,7 @@ body[data-look] .bubble :is(.toast-msg, .chg-was) { color: var(--tm); }
 body[data-look] .chg-d { background: color-mix(in srgb, var(--up) 20%, transparent); color: var(--up); border: 1.5px solid transparent; }
 body[data-look] .chg-d.down { background: none; color: var(--down); border-color: var(--down); }
 body[data-look] .chg-neg { color: var(--down); }
-body[data-look] .bubble::after { background: var(--tb); border-color: var(--tl); }
+body[data-look] .bubble::after { background: var(--tb); border-color: var(--tl); border-width: 0 1px 1px 0; }
 
 body[data-look="atelier"] :is(.toast, .toast.bubble) { font-family: var(--serif); border-radius: 8px; outline: 1px solid #b89a5a66; outline-offset: -6px; box-shadow: 0 18px 36px #4a3b1f40; animation: gd-toast-deal .52s cubic-bezier(.2,.8,.2,1) backwards; }
 body[data-look="atelier"] .chg-d { border-radius: 4px; }

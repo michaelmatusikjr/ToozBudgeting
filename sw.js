@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v2047";
+const CACHE = "tooz-shell-v2049";
 const SHELL = [
   "./",
   "./index.html",
@@ -420,9 +420,12 @@ self.addEventListener("push", (event) => {
     if (data.type === "ask") {
       // An open app pulls the question right away.
       for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) c.postMessage({ type: "ask" });
+      // iOS doesn't reliably replace by tag, so clear an earlier copy first: one notice per request.
+      const tag = String(data.tag || "ask").slice(0, 128);
+      for (const old of (await self.registration.getNotifications?.({ tag })) || []) old.close();
       await self.registration.showNotification(String(data.title || "ToozBudget").slice(0, 120), {
         body: String(data.body || "").slice(0, 240),
-        tag: String(data.tag || "ask").slice(0, 128),
+        tag,
         data: { url: safeUrl(data.url) },
         icon: "./icons/icon-192.png",
         badge: "./icons/icon-192.png",
