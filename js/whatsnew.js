@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.32.2",
+    slides: [{ title: "Pop-ups follow your theme", body: "The Saved, Undo and changed-amount pop-ups now use your theme colors. The Guide keeps its own looks." }],
+  },
+  {
     version: "2.32.1",
     slides: [{ title: "One notice per request", body: "A repeat of the same household request now replaces the earlier notification instead of adding a second one." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.27.0",
     slides: [{ title: "Split with sliders", body: "Drag a bar under each category to split a purchase, in the Guide and the full app. Tap an amount to type it exactly; a typed amount stays put." }],
-  },
-  {
-    version: "2.26.0",
-    slides: [{ title: "Guide: looking back", body: "Past months, a category's or group's history month by month, and who changed what, with filters and export, now open as Guide cards." }],
   },
 ];
 
