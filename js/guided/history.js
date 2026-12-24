@@ -1,5 +1,5 @@
 // Guide past months and activity.
-import { h, btn, field, toast } from "../ui.js";
+import { h, btn, field, toast, openPad } from "../ui.js";
 import { fmt, monthKey, monthLabel } from "../util.js";
 import { spentByMonthCat } from "../calc.js";
 import { friendlyDate, friendlyError } from "../friendly.js";
@@ -9,6 +9,7 @@ import { activityWhen } from "../activityfmt.js";
 import { moveEntryOf, moveRows } from "../movelog.js";
 import { bankRowsOf, bankShown } from "../activitybank.js";
 import { displayName } from "../payees.js";
+import { commitAssigned } from "../views/budget/render.js";
 import { budgetHistoryData } from "../views/budget/history.js";
 import { categoryHistoryData } from "../views/budget/cathistory.js";
 import { ACTIONS, activityBudgets, mergeEvents, keepForOffline, savedActivity, triggerDownload } from "../views/activity.js";
@@ -215,7 +216,20 @@ export const HISTORY = {
         cats.length ? sub("By category") : null,
         ...cats.map(({ c, n }) => row(ctx, { id: "cathist", cat: c.id }, c.name, c.archived ? "Archived" : null, fmt(n))),
       ].filter(Boolean),
-      links: [{ label: "Open this month in the full budget", run: () => ctx.guideAway(() => ctx.setMonth(p.month)) }],
+      links: s.ro ? [] : [{ label: "Change what was assigned", to: { id: "massign", m: p.month } }],
+    };
+  },
+
+  massign(ctx, s, p) {
+    const assigned = s.budget.monthlyBudgets?.[p.m] || {};
+    return {
+      tab: "Assigned",
+      tight: true,
+      kicker: monthLabel(p.m),
+      title: "What was assigned",
+      body: (s.budget.categories || []).filter((c) => !c.archived).map((c) => h("button", { type: "button", class: "gd-row", onclick: () => openPad({
+        title: c.name, value: Number(assigned[c.id] || 0), onCommit: (n) => { commitAssigned(ctx, c, p.m, n); ctx.render(); } }) },
+      h("span", { text: c.name }), h("span", { class: "gd-amt", text: fmt(Number(assigned[c.id] || 0)) }))),
     };
   },
 

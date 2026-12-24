@@ -150,7 +150,7 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   if (cls) scrim.classList.add(`${cls}-scrim`);
   const sheet = h("div", { class: `sheet${cls ? ` ${cls}` : ""}`, role: "dialog", "aria-modal": "true" });
   const closeBtn = blocking || noClose ? null : h("button", {
-    class: "sheet-close", type: "button",
+    class: "sheet-close", type: "button", "data-pill": editing ? "Cancel" : "Back",
     "aria-label": editing ? "Close" : (closeLabel || "Close"),
     onclick: () => leave(() => dismiss(scrim)),
   }, art("close"));

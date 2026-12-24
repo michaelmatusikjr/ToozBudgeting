@@ -173,7 +173,7 @@ function budgetActionBar(actions) {
   return bar;
 }
 
-function commitAssigned(ctx, cat, month, val, inp) {
+export function commitAssigned(ctx, cat, month, val, inp) {
   if (!Number.isFinite(val)) return;
   const old = Number((ctx.budget().monthlyBudgets?.[month] || {})[cat.id] || 0);
   const plan = planClawback(ctx.budget(), month, cat.id, val);

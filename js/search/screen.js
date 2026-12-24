@@ -9,6 +9,7 @@ import { openGroup } from "../views/budget/sheets.js";
 import { openDisplayName } from "../views/payees/sheets.js";
 import { openActivity } from "../views/activity.js";
 import { openTx, blankTxFilters } from "../views/transactions.js";
+import { filterTxRows } from "../views/transactions/filters.js";
 
 let current = null;
 export const searchOpen = () => !!current;
@@ -31,6 +32,9 @@ function goTx(ctx, { query = "", chips = [], filters = {} }) {
   ctx.ui.showReconciled = true;
   ctx.render();
 }
+
+const withIds = (budget, { query = "", chips = [], filters = {} }) => ({ act: "txList", label: query || chips[0]?.label || "Matches", query, chips, filters,
+  ids: filterTxRows(budget, { query, chips, filters, showReconciled: true }).map((t) => t.id) });
 
 /** Settings paints in steps, so wait for the card to exist before scrolling to it. */
 function scrollToSection(title, tries = 20) {
@@ -89,7 +93,7 @@ export function openSearch(ctx, { instant } = {}) {
   const fromGuide = ctx.nav === "guided";
   const open = (go) => {
     if (!fromGuide) runResult(ctx, go);
-    else if (!ctx.guideOpen(go)) ctx.guideAway(() => runResult(ctx, go));
+    else if (!ctx.guideOpen(go.act === "txList" && !go.ids ? withIds(ctx.budget(), go) : go)) ctx.guideAway(() => runResult(ctx, go));
   };
   const input = h("input", {
     class: "srch-input", type: "search", placeholder: "Search", autocomplete: "off", autocapitalize: "off", spellcheck: "false",

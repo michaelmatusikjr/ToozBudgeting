@@ -9,7 +9,7 @@ import { openTx } from "../views/transactions.js";
 import { editDraft, startTransfer } from "./purchase.js";
 import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
-import { runResult } from "../search/screen.js";
+import { blankTxFilters } from "../views/transactions/filters.js";
 import { payeeCategories } from "./data.js";
 
 const LAST = 5; // newest transactions on an account, payee or category card
@@ -141,7 +141,7 @@ export const CARDS = {
       title: p.go.label,
       body: [big(sumSigned(s.budget, hit) > 0 ? `+${fmt(sumSigned(s.budget, hit))}` : fmt(sumSigned(s.budget, hit))),
         ...txRows(ctx, s.budget, hit, FOUND)],
-      links: [{ label: "Filter in Transactions", run: () => ctx.guideAway(() => runResult(ctx, p.go)) }],
+      links: [{ label: "Filter in Transactions", to: { id: "txlist", q: p.go.query || "", chips: p.go.chips || [], f: { ...blankTxFilters(), ...p.go.filters }, locked: true } }],
     };
   },
 };

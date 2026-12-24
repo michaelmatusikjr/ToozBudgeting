@@ -1,0 +1,8 @@
+/* Over the Guide, a full-app sheet is shown as one more Guide card. Pickers stay as they are. */
+body[data-look] .scrim:not(.pick-scrim) { background: var(--bg); align-items: stretch; padding: calc(env(safe-area-inset-top) + 12px) max(14px, calc((100% - 620px) / 2)) calc(68px + env(safe-area-inset-bottom)); }
+body[data-look] .scrim:not(.pick-scrim) .sheet { max-width: none; max-height: none; border-radius: 18px; box-shadow: var(--shadow); }
+body[data-look] .scrim:not(.pick-scrim) .sheet-title { font-size: 1.6rem; line-height: 1.15; }
+/* The corner ✕ becomes the Guide's bottom button. */
+body[data-look] .scrim:not(.pick-scrim) .sheet-close { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; height: 44px; padding: 0 20px; border-radius: 99px; background: var(--navy); color: var(--on-navy); font: 600 .92rem var(--font); }
+body[data-look] .scrim:not(.pick-scrim) .sheet-close .art { display: none; }
+body[data-look] .scrim:not(.pick-scrim) .sheet-close::after { content: attr(data-pill); }

@@ -17,6 +17,7 @@ const SHELL = [
   "./css/search.css",
   "./css/guided.css",
   "./css/guide-looks.css",
+  "./css/guide-sheets.css",
   "./css/guide-sync.css",
   "./manifest.webmanifest",
   "./js/account.js",

@@ -24,8 +24,8 @@ function stateOf(ctx, step) {
   step.locked ??= !!ctx.ui.showReconciled;
   return step;
 }
-const rowsOf = (budget, st) => filterTxRows(budget, { query: st.q, filters: st.f, showReconciled: st.locked });
-const clearFilters = (st) => { st.f = blankTxFilters(); st.q = ""; st.limit = PAGE; };
+const rowsOf = (budget, st) => filterTxRows(budget, { query: st.q, chips: st.chips, filters: st.f, showReconciled: st.locked });
+const clearFilters = (st) => { st.f = blankTxFilters(); st.q = ""; st.chips = []; st.limit = PAGE; };
 
 function subLine(budget, t) {
   const cat = t.splits ? `Split in ${t.splits.length}` : t.type === "transfer" ? "Transfer" : t.categoryId === RTA || t.type === "income" ? "Ready to Assign"
@@ -61,6 +61,7 @@ export const TXLIST = {
     const rows = rowsOf(budget, st);
     const on = filterSummary(budget, st.f).map((x) => x.label);
     if (st.q) on.unshift(`“${st.q}”`);
+    on.unshift(...(st.chips || []).map((c) => c.label));
     const picked = st.picked;
     // Rows that left the list (deleted, or filtered out by a change) can't stay picked.
     if (picked) for (const id of picked) if (!rows.some((t) => t.id === id)) picked.delete(id);

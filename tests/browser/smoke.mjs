@@ -671,7 +671,7 @@ await tp.close();
 {
   const gp = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
   await gp.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
-  gp.on("pageerror", (e) => errors.push(`guide looks page error: ${e.message}`));
+  gp.on("pageerror", (e) => errors.push(`guide looks page error: ${e.message} ${String(e.stack).split("\n").slice(1, 5).join(" | ")}`));
   try {
     await gp.goto(base, { waitUntil: "networkidle" });
     await gp.getByRole("button", { name: "Try it on this device" }).click();
@@ -1016,6 +1016,20 @@ await tp.close();
     await gd.getByRole("button", { name: "Restore backup" }).click({ timeout: 3000 });
     await gd.getByText("What do you need?").waitFor({ timeout: 5000 });
     console.log("32-guide-upkeep: words, account delete, erase and restore cards");
+    // A full-app sheet over the Guide shows as a Guide card, in two looks.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    for (const [look, shot] of [["Atelier", "33a"], ["Private bank", "33b"]]) {
+      await gd.locator(".gd-home").click();
+      await gd.locator(".gd-pill", { hasText: "Settings" }).click({ timeout: 8000 });
+      await gd.getByRole("button", { name: /^Look/ }).click({ timeout: 3000 });
+      await gd.getByRole("button", { name: new RegExp(`^${look}`) }).click({ timeout: 3000 });
+      await gd.getByRole("button", { name: /^Full app colors/ }).click({ timeout: 3000 });
+      await gp.locator(".sheet-close[data-pill=Back]").waitFor({ timeout: 3000 });
+      await gp.waitForTimeout(900);
+      await gp.screenshot({ path: join(shots, `${shot}-sheet.png`) });
+      await gp.locator(".sheet-close").click();
+    }
+    console.log("33-guide-sheets: full-app sheet dressed as a Guide card");
     await gd.locator(".gd-home").click();
     // The full form has one location control, a switch that starts off.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());

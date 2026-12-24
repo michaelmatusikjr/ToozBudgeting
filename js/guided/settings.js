@@ -13,7 +13,8 @@ import { openWhatsNew } from "../whatsnew.js";
 import { openCustomTheme } from "../views/settings/appearance.js";
 import { download } from "../views/settings/data.js";
 import { startRestore } from "./upkeep.js";
-import { runResult } from "../search/screen.js";
+import { renderGoogleButton } from "../account.js";
+import { guidedSetting } from "./index.js";
 
 // Device settings and the alert sign-up are read asynchronously; a card paints what was last read and repaints if it changed.
 let known = null;
@@ -30,11 +31,6 @@ const themeName = (k) => (!k ? "" : k.theme === "custom" ? "Your own" : (THEMES[
 const perm = () => ("Notification" in window ? Notification.permission : "unsupported");
 const alerts = () => ({ granted: "On", denied: "Blocked", unsupported: "Not available" })[perm()] || "Off";
 
-/** The regular Settings screen, on its tab and scrolled to a section. */
-function full(ctx, tab, section) {
-  ctx.ui.settingsTab = tab;
-  ctx.guideAway(() => runResult(ctx, { act: "setting", section }));
-}
 const who = (ctx) => (ctx.account?.token ? ctx.account.me?.user?.displayName || ctx.account.me?.user?.name || "Signed in" : "Guest");
 const card = (tab, title, picks, more) => ({ tab, title, picks, ...more });
 
@@ -82,7 +78,7 @@ export const SETTING_CARDS = {
       prefs && { label: "Budgets", small: budgetsLabel(ctx, prefs), run: () => openPushBudgets(ctx) },
       st && { label: "This phone", small: flag(st.on), run: () => (st.can ? setPhone(ctx, !st.on) : toast(st.text)) },
       st?.ready && { label: "Send a test", run: sendTest },
-      !inside && { label: "Sign in", small: "For bank syncs and requests", run: () => full(ctx, "account", "") },
+      !inside && { label: "Sign in", small: "For bank syncs and requests", to: { id: "signin" } },
     ], { say: st?.text || "" });
   },
 
@@ -91,12 +87,22 @@ export const SETTING_CARDS = {
       { label: "Save a backup", run: () => download(ctx) },
       { label: "Restore a backup", run: () => startRestore(ctx) },
       !s.ro && { label: "Import a bank CSV", to: { id: "csvacct", d: { rows: [], headers: [], accountId: "" } } },
-      { label: "Guide tab", small: "On", run: () => full(ctx, "device", "Guide tab (test)") },
+      { label: "Guide tab", small: "On", to: { id: "guideswitch" } },
       (canInstall() || (isIOS() && !isStandalone())) && { label: "Install app", run: async () => {
-        if ((await promptInstall()).reason === "ios") full(ctx, "device", "This phone");
+        if ((await promptInstall()).reason === "ios") toast("On iPhone: Share, then Add to Home Screen.");
       } },
       { label: "Erase this phone", to: { id: "erase" } },
     ], {});
+  },
+
+  guideswitch: (ctx) => card("Guide tab", "Guide tab", [], { body: [guidedSetting(ctx)] }),
+
+  signin(ctx) {
+    if (ctx.account?.token) return null;
+    const host = h("div", { class: "gsi-host" });
+    const err = h("p", { class: "error", text: ctx.account?.signedOutReason || "" });
+    setTimeout(() => renderGoogleButton(host, { onSignedIn: (acct) => ctx.accountSignedIn(acct), onError: (m) => { err.textContent = m; } }), 0);
+    return card("Sign in", "Sign in to sync and share", [], { say: "Sign in with Google to use this budget on every phone and share it with your household.", body: [host, err] });
   },
 
   setabout: () => card("About", `ToozBudget v${APP_VERSION}`, [

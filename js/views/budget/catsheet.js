@@ -7,7 +7,7 @@ import { describeGoal } from "../../goalnotes.js";
 import { goalFor } from "../../goalhistory.js";
 import { displayName } from "../../payees.js";
 import { friendlyDate } from "../../friendly.js";
-import { openTx } from "../transactions.js";
+import { openTx, blankTxFilters } from "../transactions.js";
 import { openTxDetails } from "../txDetails.js";
 import { noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
@@ -78,7 +78,11 @@ export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
         h("span", { class: "cat-tx-who" }, h("b", { text: displayName(budget, tx.originalPayee || tx.payee) || "No payee" }), h("small", { class: "muted", text: friendlyDate(tx.date) })),
         h("span", { class: `cat-tx-amt${amount > 0 ? " in" : ""}`, text: fmtSigned(amount) })));
     }
-    box.append(btn("All transactions in this category", { kind: "ghost", block: true, onClick: () => { sheet.close(); ctx.go("transactions", { categoryId: cat.id }, { label: cat.name, nav: ctx.nav, reopen }); } }));
+    box.append(btn("All transactions in this category", { kind: "ghost", block: true, onClick: () => {
+      sheet.close();
+      if (ctx.nav === "guided") ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), categoryId: cat.id } });
+      else ctx.go("transactions", { categoryId: cat.id }, { label: cat.name, nav: ctx.nav, reopen });
+    } }));
     return box;
   };
 

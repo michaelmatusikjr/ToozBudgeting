@@ -13,8 +13,7 @@ import { askLine, sendBack } from "../views/asks.js";
 import { openTx } from "../views/transactions.js";
 import { openCover, withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
-import { openMove } from "../views/budget/movesheet.js";
-import { openAccountPage } from "../views/accounts/page.js";
+import { startMove } from "./move.js";
 import { FIXED_CATEGORY, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
 import { categoryUsage, orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { applyDraft } from "../views/transactions/reviewdraft.js";
@@ -44,14 +43,16 @@ function alertRun(ctx, n) {
   if (n.kind === "fuzzy") return ctx.guideTo({ id: "txdupes" });
   if (n.kind === "cc") {
     const cat = budget.categories.find((c) => c.creditCardId === n.id.slice(3));
-    if (cat) return openMove(ctx, "rta", cat.id);
+    if (cat) return startMove(ctx, { to: cat.id });
   }
   if (n.kind === "reconcile") {
     const id = n.id.split(":")[1];
     const card = (budget.creditCards || []).find((c) => c.id === id);
     const account = card || budget.accounts.find((a) => a.id === id);
-    if (account) return openAccountPage(ctx, account, !!card);
+    if (account) return ctx.guideTo({ id: "account", acc: account.id });
   }
+  if (n.kind === "merge") return ctx.guideTo({ id: "psug" });
+  if (n.kind === "overspend") return openCover(ctx, n.targetMonth || String(n.id || "").split(":")[1] || monthKey());
   return ctx.guideAway(() => runAlertAction(ctx, n));
 }
 
