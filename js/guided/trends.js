@@ -1,12 +1,12 @@
 // Guide money trends, told as dates.
 import { h } from "../ui.js";
-import { insightSeries, reachDate, extraDays, bufferProgress } from "../insights.js";
+import { insightSeries, reachDate, extraDays } from "../insights.js";
 import { fmt, monthLabel, todayKey } from "../util.js";
 import { sub, say } from "./parts.js";
 
 const CUTS = [100, 250, 500];
-const nice = (key) => new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(key.slice(0, 4) === todayKey().slice(0, 4) ? {} : { year: "numeric" }) });
-const nDays = (n) => `${n} ${n === 1 ? "day" : "days"}`;
+export const nice = (key) => new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(key.slice(0, 4) === todayKey().slice(0, 4) ? {} : { year: "numeric" }) });
+export const nDays = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /** Today to the date the money reaches, on a track that runs a little past it. */
 function track(days, to) {
@@ -14,28 +14,6 @@ function track(days, to) {
   return h("div", { class: "gd-reach", role: "img", "aria-label": `From today to ${nice(to)}` },
     h("div", { class: "gd-reach-ends" }, h("span", { text: "Today" }), h("span", { text: nice(to), style: `left:${share}%` })),
     h("div", { class: "gd-reach-bar" }, h("i", { style: `width:${share}%` })));
-}
-
-/** The top of Start: days of buffer against the next goal. */
-export function bufferLead(ctx, s) {
-  const p = bufferProgress(...insightSeries(s.budget, undefined, 2));
-  const kicker = "Days of buffer";
-  if (!p) return { kicker, title: "No number yet", say: "It shows once there is some spending to go by." };
-  const toGo = `${fmt(p.need).replace(/\.00$/, "")} more gets you to ${p.goal} days.`;
-  const line = p.change == null ? `${toGo} Progress shows after a full month.`
-    : p.reached ? `You reached ${p.reached} days. ${toGo}`
-    : p.change > 0 ? `Up ${nDays(p.change)}. ${toGo}`
-    : p.change < 0 ? toGo
-    : `Holding steady. ${toGo}`;
-  const pct = (n) => `${Math.min(100, (n / p.goal) * 100)}%`;
-  return {
-    kicker,
-    title: h("span", { class: "gd-buf-n" }, String(p.days), " ", h("small", { text: `of ${p.goal} days` })),
-    extra: h("button", { type: "button", class: "gd-buf", "aria-label": `${line} See trends`, onclick: () => ctx.guideTo({ id: "trends" }) },
-      h("span", { class: "gd-buf-bar" }, h("i", { style: `width:${pct(p.days)}` }), p.last == null ? null : h("u", { style: `left:${pct(p.last)}` })),
-      h("span", { class: "gd-buf-ends" }, h("span", { text: p.last == null ? "" : `Last month ${p.last}` }), h("span", { text: `Next goal ${p.goal}` })),
-      h("span", { class: "gd-buf-line", text: line })),
-  };
 }
 
 export const TRENDS = {

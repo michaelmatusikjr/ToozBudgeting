@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.39.0",
+    slides: [{ title: "Guide: the buffer card takes turns", body: "The card on Start now rotates through your progress, how much less to spend a month to reach the next goal, and the calculation in words. Tap it for your trends." }],
+  },
+  {
     version: "2.38.2",
     slides: [{ title: "Guide: days of buffer in dollars", body: "The buffer card on Start now says how many more dollars get you to your next goal." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.33.0",
     slides: [{ title: "Guide: the last few screens", body: "Restore, erase, the server address, payee reset lists and words to strip, and archiving or deleting an account with money in it are now Guide cards." }],
-  },
-  {
-    version: "2.32.3",
-    slides: [{ title: "Sent requests", body: "The person you ask now gets a notification. In the Guide, what you sent stays on your list, marked with who has it, until it is done." }],
   },
 ];
 

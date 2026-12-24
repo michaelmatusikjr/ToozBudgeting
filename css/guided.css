@@ -131,10 +131,27 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-stick { position: sticky; bottom: 0; z-index: 4; }
 .gd .gd-stick .btn:disabled { opacity: 1; filter: saturate(.3); }
 
-.gd-buf-n small { font: 600 1rem var(--font); color: var(--muted); }
-.gd-lead .gd-buf { display: block; width: 100%; background: none; padding: 10px 0 0; color: var(--muted); font: inherit; text-align: left; }
-.gd-buf-bar { display: block; position: relative; height: 14px; border-radius: 99px; background: var(--line); }
+/* Start's buffer messages share one cell, so the card keeps the tallest one's height. */
+.gd-lead.tappable { cursor: pointer; }
+.gd-slides { display: grid; }
+.gd-slide { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
+.gd-slide.on { visibility: visible; animation: gd-slide-in .6s ease both; }
+@keyframes gd-slide-in { from { opacity: 0; transform: translateY(8px); } }
+[data-look="bank"] .gd-slide.on { animation-name: gd-slide-fade; animation-duration: 1.2s; }
+@keyframes gd-slide-fade { from { opacity: 0; } }
+[data-look="glass"] .gd-slide.on { animation-name: gd-slide-blur; }
+@keyframes gd-slide-blur { from { opacity: 0; filter: blur(12px); } }
+[data-look="instrument"] .gd-slide.on { animation: gd-slide-wipe .5s steps(14) both; }
+@keyframes gd-slide-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+[data-look="stack"] .gd-slide.on { animation-name: gd-slide-deal; }
+@keyframes gd-slide-deal { from { opacity: 0; transform: translateX(40px) rotate(2deg); } }
+.gd-slide h1 small { font: 600 1rem var(--font); color: var(--muted); }
+.gd-slide p { margin: 8px 0 0; color: var(--muted); }
+.gd-slide .gd-kicker { margin: 0 0 4px; }
+.gd-slide .gd-buf-words { color: var(--ink); font-size: 1.05rem; line-height: 1.45; }
+.gd-slide .gd-buf-note { font-size: .85rem; }
+.gd-buf-bar { position: relative; height: 14px; margin-top: 10px; border-radius: 99px; background: var(--line); }
 .gd-buf-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
 .gd-buf-bar u { position: absolute; top: -3px; width: 2px; height: 20px; background: var(--muted); }
-.gd-buf-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: .8rem; }
-.gd-buf-line { display: block; margin-top: 8px; font-size: .95rem; }
+.gd-buf-ends { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: .8rem; }
+.gd-buf-open { display: block; margin: 8px 0 0 auto; padding: 4px 0; background: none; color: var(--ink); font: 600 .85rem var(--font); }

@@ -68,6 +68,7 @@ export function insightSeries(budget, today = todayKey(), months = 12) {
 // Whole days only.
 export const reachDate = (p) => (p?.buffer == null ? null : addDays(p.date, Math.trunc(p.buffer)));
 
+const MONTH_DAYS = 365 / 12;
 const BUFFER_GOALS = [7, 14, 30, 60, 90];
 
 // Raw balance, so an overdrawn one is covered too.
@@ -75,6 +76,14 @@ function dollarsTo(p, goal) {
   let need = Math.max(1, Math.ceil(goal * p.perDay - p.balance - 1e-6));
   if (Math.floor((p.balance + need) / p.perDay) < goal) need += 1;
   return need;
+}
+
+// The cut in monthly spending at which today's money lasts `goal` days; null with no money to stretch.
+function monthlyCut(p, goal) {
+  if (p.balance <= 0) return null;
+  let cut = Math.max(1, Math.ceil((p.perDay - p.balance / goal) * MONTH_DAYS - 1e-6));
+  if (Math.floor(p.balance / (p.perDay - cut / MONTH_DAYS)) < goal) cut += 1;
+  return cut;
 }
 
 export function bufferProgress(before, now) {
@@ -85,10 +94,8 @@ export function bufferProgress(before, now) {
   const step = BUFFER_GOALS.findLast((g) => g <= days);
   const passed = days >= 120 ? Math.floor(days / 30) * 30 : step;
   const reached = last != null && passed != null && last < passed ? passed : null;
-  return { days, goal, last, reached, need: dollarsTo(now, goal), change: last == null ? null : days - last };
+  return { days, goal, last, reached, need: dollarsTo(now, goal), less: monthlyCut(now, goal), change: last == null ? null : days - last };
 }
-
-const MONTH_DAYS = 365 / 12;
 
 // Null when the cut is all of the spending.
 export function extraDays(p, less) {

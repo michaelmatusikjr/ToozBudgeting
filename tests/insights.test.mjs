@@ -47,7 +47,7 @@ test("the reach date and what a smaller month would add", () => {
 
 test("buffer progress: next goal, the dollars to reach it and the change since last month", () => {
   const at = (days, perDay = 10) => ({ buffer: days, balance: days * perDay, perDay });
-  assert.deepEqual(bufferProgress(at(98), at(88)), { days: 88, goal: 90, last: 98, reached: null, need: 20, change: -10 });
+  assert.deepEqual(bufferProgress(at(98), at(88)), { days: 88, goal: 90, last: 98, reached: null, need: 20, less: 7, change: -10 });
   assert.equal(bufferProgress(at(19), at(31)).reached, 30);
   assert.equal(bufferProgress(at(119), at(151)).reached, 150);
   assert.equal(bufferProgress(at(95), at(95)).goal, 120);
@@ -58,5 +58,7 @@ test("buffer progress: next goal, the dollars to reach it and the change since l
     const p = bufferProgress(undefined, { buffer: Math.max(0, balance) / perDay, balance, perDay });
     assert.ok(Math.floor((balance + p.need) / perDay) >= p.goal);
     assert.ok(Math.floor((balance + p.need - 2) / perDay) < p.goal);
+    if (balance <= 0) assert.equal(p.less, null);
+    else assert.ok(Math.floor(balance / (perDay - p.less / (365 / 12))) >= p.goal);
   }
 });
