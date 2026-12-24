@@ -7,7 +7,6 @@ import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { openTx } from "../views/transactions.js";
 import { editDraft, startTransfer } from "./purchase.js";
-import { openReconcile } from "../views/accounts/reconcile.js";
 import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
 import { runResult } from "../search/screen.js";
@@ -75,7 +74,7 @@ export const CARDS = {
         fact(["Not cleared yet", String(open)]),
         pay ? fact(["Set aside to pay it", fmt(s.avail(pay.id))]) : null,
         h("div", { class: "gd-actions" },
-          s.ro ? null : edit("Reconcile", () => openReconcile(ctx, a, card, n)),
+          s.ro ? null : edit("Reconcile", () => ctx.guideTo({ id: "rec", acc: a.id, d: {} })),
           s.ro || card ? null : edit("Transfer", () => startTransfer(ctx, a.id))),
         s.ro ? null : edit("Edit", () => ctx.guideTo({ id: "aedit", acc: a.id })),
         ...txRows(ctx, s.budget, mine, LAST)],

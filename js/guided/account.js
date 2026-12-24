@@ -59,6 +59,7 @@ export const ACCOUNTS = {
     const act = (action) => () => requestAccountAction(ctx, a, card, action);
     return {
       tab: "Edit",
+      bar: "back",
       tight: true,
       kicker: card ? "Credit card" : "Account",
       title: a.name,
@@ -85,13 +86,14 @@ export const ACCOUNTS = {
       ctx.guideBack();
     };
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
-    return { tab: "Name", kicker: a.name, title: "Name", body: [input, primary("Save", save)] };
+    return { tab: "Name", bar: "cancel", kicker: a.name, title: "Name", body: [input, primary("Save", save)] };
   },
 
   aold(ctx, s) {
     const old = archivedAccounts(s.budget);
     return {
       tab: "Archived",
+      bar: "back",
       title: old.length ? "Archived" : "Nothing archived",
       body: old.flatMap((a) => {
         const card = isCardId(s.budget, a.id);
