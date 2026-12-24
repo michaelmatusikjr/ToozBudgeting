@@ -58,11 +58,13 @@ export function saveDraft(ctx, budget, d, form) {
 }
 
 /** From an account's card: the same amount question, then the transfer card. */
-export function startTransfer(ctx, accountId) {
+export function startTransfer(ctx, accountId, { to, amount } = {}) {
   const d = newDraft(ctx.budget());
   Object.assign(d.form, { accountId, categoryId: "" });
   d.transfer = true;
-  ctx.guideTo({ id: "buyamt", d });
+  d.to = to;
+  if (amount) d.form.amount = amount;
+  ctx.guideTo({ id: amount ? "xfer" : "buyamt", d });
 }
 
 /** From "I bought something": the amount first. */

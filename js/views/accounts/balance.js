@@ -5,7 +5,7 @@ import { accountBalances, globalFree, spentByMonthCat } from "../../calc.js";
 import { addTransaction, closeAccountBalance, finishAccountClose } from "../../mutate.js";
 import { byActivity } from "../../accountorder.js";
 
-function accountSources(budget) {
+export function accountSources(budget) {
   const today = monthKey();
   const spent = spentByMonthCat(budget);
   const sources = [];

@@ -200,7 +200,7 @@ export function download(ctx) {
 function todayStampIso() {
   return new Date().toISOString().slice(0, 10);
 }
-export function importFile(ctx, errEl) {
+export function importFile(ctx, errEl, confirm = (parsed) => confirmRestore(ctx, parsed)) {
   const input = h("input", { type: "file", accept: "application/json,.json" });
   input.addEventListener("change", async () => {
     const f = input.files?.[0]; if (!f) return;
@@ -212,7 +212,7 @@ export function importFile(ctx, errEl) {
         else toast("This doesn't look like a ToozBudget backup file.");
         return;
       }
-      confirmRestore(ctx, parsed);
+      confirm(parsed);
     } catch {
       const msg = "Couldn't read that file — make sure it's a ToozBudget backup (.json).";
       if (errEl) errEl.textContent = msg;

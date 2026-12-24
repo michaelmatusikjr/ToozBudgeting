@@ -49,6 +49,7 @@ export const PAYEE_LIST = {
         input,
         row("Show", FILTERS.find(([k]) => k === filter)[1], () => openPicker({ title: "Show", options: FILTERS.map(([value, label]) => ({ value, label })), value: filter, noKeyboard: true, onPick: (v) => { p.filter = v; ctx.render(); } })),
         list,
+        link(["Reset lists and words to strip", () => ctx.guideTo({ id: "resets" })]),
       ].filter(Boolean),
     };
   },

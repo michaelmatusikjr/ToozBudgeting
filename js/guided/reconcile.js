@@ -8,6 +8,7 @@ import { reconcileAccount, isLocked } from "../mutate.js";
 import { opReconcile } from "../op.js";
 import { displayName } from "../payees.js";
 import { openTx } from "../views/transactions/edit.js";
+import { fixRows } from "./closeacct.js";
 import { gapAmount, nextTicks, startsTicked, uncategorized } from "../views/accounts/reconcile.js";
 
 const who = (b, t) => displayName(b, t.originalPayee || t.payee) || (t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
@@ -20,15 +21,16 @@ export const RECONCILE = {
     const budget = s.budget;
     const card = (budget.creditCards || []).some((c) => c.id === a.id);
     const all = (budget.transactions || []).filter((t) => t.accountId === a.id);
-    const missing = uncategorized(all).length;
-    if (missing) {
+    const missing = uncategorized(all);
+    if (missing.length) {
       return {
         tab: "Reconcile",
         tight: true,
+        bar: "cancel",
         kicker: a.name,
         title: "Not yet",
-        say: `${missing} transaction${missing === 1 ? " needs" : "s need"} a confirmed category before reconciling.`,
-        body: [primary("Fix them", () => ctx.guideAway(() => ctx.go("transactions", { accountId: a.id, attention: true })))],
+        say: "These need a confirmed category before reconciling.",
+        body: fixRows(ctx, budget, missing),
       };
     }
     const effect = (t) => txBalanceEffect(t, card);

@@ -56,7 +56,7 @@ export const ACCOUNTS = {
     if (!a || s.ro) return null;
     const card = isCardId(s.budget, a.id);
     const mine = (s.budget.transactions || []).filter((t) => t.accountId === a.id);
-    const act = (action) => () => requestAccountAction(ctx, a, card, action);
+    const act = (action) => () => ctx.guideTo({ id: "aclose", acc: a.id, action });
     return {
       tab: "Edit",
       bar: "back",
