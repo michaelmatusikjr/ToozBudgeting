@@ -163,6 +163,8 @@ export async function sendAll(env, pairs, fetchImpl) {
         { vapid, subject, authCache, ttl: 86400, urgency: "normal", fetchImpl: fetchImpl || env.PUSH_FETCH || ((...a) => fetch(...a)) })];
     } catch { return [sub, { ok: false, gone: false }]; }
   }));
+  // One line per hand-off notice, to trace a reported double. Ids only.
+  for (const [i, [sub, r]] of results.entries()) if (pairs[i][1].type === "ask") console.log("ask_push", pairs[i][1].tag, sub.id.slice(0, 10), r.status ?? "failed");
   const gone = new Set(), failed = new Set(), ok = new Set();
   let sent = 0;
   for (const [sub, r] of results) {

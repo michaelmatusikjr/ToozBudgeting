@@ -8,3 +8,4 @@ Mickey asked (Dec 23) to hand tasks to household members; picked "Any alert" (ev
 - Screens: `js/views/asks.js` (picker, "Ask someone" line), `js/app/answer.js` (answering with the Guide tab off), the Guide review card (`js/guided/review.js`).
 - Server: `worker-bank/src/asks.js`: `GET /budgets/:id/askable`, checks new asks, sends a push when asked, done or sent back (respects a person's pause). Tapping it opens `#ask/<budget>/<key>`.
 - Not offered for "when you have time" alerts (reconcile, payee merge, ran over 3 months).
+- 2.32.1, server 2.11.2 (Dec 24): Mickey got two notices on the iPhone for one completed hand-off. Worker logs showed one push request and there was one iPhone sign-up, so the cause is unconfirmed. `sw.js` now closes an earlier notice with the same tag, and the Worker logs `ask_push <tag> <sign-up> <status>` for each send (Workers logs).

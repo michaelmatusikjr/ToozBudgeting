@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.32.1",
+    slides: [{ title: "One notice per request", body: "A repeat of the same household request now replaces the earlier notification instead of adding a second one." }],
+  },
+  {
     version: "2.32.0",
     slides: [{ title: "Guide: payee list", body: "Your payees are Guide cards: search and filter them, and merge look-alike names one card at a time." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.26.0",
     slides: [{ title: "Guide: looking back", body: "Past months, a category's or group's history month by month, and who changed what, with filters and export, now open as Guide cards." }],
-  },
-  {
-    version: "2.25.0",
-    slides: [{ title: "Guide: your accounts", body: "Add, rename, archive, delete and restore accounts on the Guide tab, and move money between them from an account's card." }],
   },
 ];
 
