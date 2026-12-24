@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.39.1",
+    version: "2.39.2",
     slides: [{ title: "Settings show only what applies", body: "Settings now show only what changes something where you are. Color choices that did nothing on this screen are gone." }],
+  },
+  {
+    version: "2.39.1",
+    slides: [{ title: "Guide: slower buffer messages", body: "The buffer card on Start now changes every 10 seconds instead of 6." }],
   },
   {
     version: "2.39.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.35.0",
     slides: [{ title: "Guide: every screen stays in the Guide", body: "Cover it, Fund my goals, category details, full transactions, saved locations and the other remaining screens now show as Guide cards in your chosen look." }],
-  },
-  {
-    version: "2.34.0",
-    slides: [{ title: "Urgent alerts in red", body: "When something needs fixing, + turns red. Tap it to see what, above the rest of the menu. On a computer the sidebar list turns red." }],
   },
 ];
 
