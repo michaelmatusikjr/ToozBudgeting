@@ -68,6 +68,17 @@ export function insightSeries(budget, today = todayKey(), months = 12) {
 // Whole days only.
 export const reachDate = (p) => (p?.buffer == null ? null : addDays(p.date, Math.trunc(p.buffer)));
 
+const BUFFER_GOALS = [7, 14, 30, 60, 90];
+
+// The next step above today's whole days, and the change since the month-end before (null without one).
+export function bufferProgress(before, now) {
+  if (now?.buffer == null) return null;
+  const days = Math.floor(now.buffer);
+  const goal = BUFFER_GOALS.find((g) => g > days) ?? (Math.floor(days / 30) + 1) * 30;
+  const last = before?.buffer == null ? null : Math.floor(before.buffer);
+  return { days, goal, last, change: last == null ? null : days - last };
+}
+
 const MONTH_DAYS = 365 / 12;
 
 // Null when the cut is all of the spending.

@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.38.0",
+    slides: [{ title: "Guide: days of buffer", body: "Start now opens on your days of buffer, how that compares with last month, and the next goal to reach. Tap the bar for your trends." }],
+  },
+  {
     version: "2.37.0",
     slides: [{ title: "Guide: category spending", body: "A category's card now shows what you have spent this month. In its History, tapping a month shows only that category's spending and transactions." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.32.1",
     slides: [{ title: "One notice per request", body: "A repeat of the same household request now replaces the earlier notification instead of adding a second one." }],
-  },
-  {
-    version: "2.32.0",
-    slides: [{ title: "Guide: payee list", body: "Your payees are Guide cards: search and filter them, and merge look-alike names one card at a time." }],
   },
 ];
 

@@ -136,6 +136,7 @@ export function renderGuided(root, ctx) {
         h("h1", { class: view.warn ? "warn" : "" }, view.retitle ? h("button", { type: "button", class: "gd-retitle", text: `${view.title} ›`, onclick: view.retitle }) : view.title),
         view.note ? h("p", { class: "gd-note", text: view.note }) : null,
         view.say ? h("p", { class: "gd-say", text: view.say }) : null,
+        view.extra || null,
         ...(view.body || [])),
       view.stores?.length ? h("div", { class: "gd-stores", role: "group", "aria-label": "Stores near you" }, h("p", { text: "You're here" }), ...view.stores.map((p) =>
         h("button", { type: "button", class: "gd-store", onclick: act(p) }, h("i", { "aria-hidden": "true" }), h("span", { text: p.label })))) : null,

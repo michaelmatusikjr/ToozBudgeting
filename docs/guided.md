@@ -65,3 +65,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.36.1 (Dec 24, Mickey): press and hold a row in the Guide's transaction list starts selecting (`hold` in `txlist.js`); Select several stays.
 - Same release (Dec 24, Mickey): the Start button "What happened?" is now just "Recent spending".
 - 2.37.0 (Dec 24, Mickey): the category card has a small "spent this month" line (`view.note`); a month in a category or group history opens that category's month (`catmonth` in `history.js`), not the whole budget's.
+- 2.38.0 (Dec 24, Mickey picked "Next goal bar"): Start opens on days of buffer in place of "What do you need?" (`bufferLead` in `js/guided/trends.js`; goal steps and the last month-end comparison in `bufferProgress`, `js/insights.js`, same figure as Insights).

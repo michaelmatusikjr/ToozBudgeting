@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spendAges, insightSeries, reachDate, extraDays } from "../js/insights.js";
+import { spendAges, insightSeries, reachDate, extraDays, bufferProgress } from "../js/insights.js";
 
 const budget = () => ({
   accounts: [{ id: "chk", balance: 0 }, { id: "old", balance: 0, archived: true }],
@@ -43,4 +43,12 @@ test("the reach date and what a smaller month would add", () => {
   assert.equal(reachDate({ ...p, buffer: null }), null);
   assert.equal(extraDays(p, 304.1667), 3);
   assert.equal(extraDays(p, 4000), null);
+});
+
+test("buffer progress: next goal step and the change since last month", () => {
+  assert.deepEqual(bufferProgress({ buffer: 19.9 }, { buffer: 23.4 }), { days: 23, goal: 30, last: 19, change: 4 });
+  assert.equal(bufferProgress(undefined, { buffer: 30 }).goal, 60);
+  assert.equal(bufferProgress({ buffer: null }, { buffer: 95 }).change, null);
+  assert.equal(bufferProgress({ buffer: 95 }, { buffer: 95 }).goal, 120);
+  assert.equal(bufferProgress({ buffer: 5 }, { buffer: null }), null);
 });

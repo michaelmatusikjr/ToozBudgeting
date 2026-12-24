@@ -32,7 +32,7 @@ import { TXFIX } from "./txfix.js";
 import { HISTORY } from "./history.js";
 import { SETTING_CARDS } from "./settings.js";
 import { PEOPLE } from "./people.js";
-import { TRENDS } from "./trends.js";
+import { TRENDS, bufferLead } from "./trends.js";
 import { BUDGETS } from "./budgets.js";
 import { CSV } from "./csvimport.js";
 import { BANKS } from "./banks.js";
@@ -123,7 +123,7 @@ const menu = (ctx, s, here) => {
   const t = todo(ctx, s);
   return {
     tab: "Start",
-    title: "What do you need?",
+    ...bufferLead(ctx, s),
     stores: here.near.map((name) => ({ label: name, to: { id: "store", name } })),
     picks: [
       !s.ro && { label: "I bought something", run: () => buy(ctx) },
