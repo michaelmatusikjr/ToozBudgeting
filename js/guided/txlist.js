@@ -1,5 +1,5 @@
 // Guide transaction list, filters and bulk changes.
-import { h, btn, openPad } from "../ui.js";
+import { h, btn, openPad, bindLongPress } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { fmt, todayKey, round2, RTA } from "../util.js";
 import { friendlyDate } from "../friendly.js";
@@ -34,12 +34,33 @@ function subLine(budget, t) {
   return [cat && `${cat}${t.categoryConfirmed === false && t.categoryId ? "?" : ""}`, account, t.bankPending ? "Pending" : ""].filter(Boolean).join(" · ");
 }
 
-function txRow(ctx, budget, t, picked, toggle) {
+/** Starts picking with the held row, leaving that row under the finger. */
+function hold(ctx, st, id) {
+  if (st.picked) return;
+  const find = () => document.querySelector(`.gd [data-txid="${CSS.escape(id)}"]`);
+  const before = find()?.getBoundingClientRect().top;
+  st.picked = new Set([id]);
+  // The finger lifting sends a tap to the row that replaced this one: it must not unpick it.
+  st.heldAt = Date.now();
+  ctx.render();
+  const row = find();
+  if (row && before != null) row.closest(".gd-lead").scrollTop += row.getBoundingClientRect().top - before;
+}
+
+function txRow(ctx, budget, t, st, toggle) {
+  const picked = st.picked;
   const on = picked?.has(t.id);
-  return h("button", { type: "button", class: "gd-row", "aria-pressed": picked ? String(!!on) : null, onclick: () => (picked ? toggle(t.id) : ctx.guideTo({ id: "tx", tx: t.id })) },
+  const el = h("button", { type: "button", class: "gd-row gd-hold", "data-txid": t.id, "aria-pressed": picked ? String(!!on) : null,
+    onclick: () => { if (Date.now() - (st.heldAt || 0) < 800) return; if (picked) toggle(t.id); else ctx.guideTo({ id: "tx", tx: t.id }); } },
     picked ? h("span", { class: `gd-check${on ? " on" : ""}`, "aria-hidden": "true", text: on ? "✓" : "" }) : null,
     h("span", { class: "gd-grow" }, h("b", { text: who(budget, t) }), h("small", { text: subLine(budget, t) })),
     h("span", { class: "gd-amt", text: signedAmount(budget, t) }));
+  if (!ctx.readOnly()) {
+    bindLongPress(el, () => hold(ctx, st, t.id));
+    // Also the keyboard's menu key and a right click.
+    el.addEventListener("contextmenu", (e) => { e.preventDefault(); hold(ctx, st, t.id); });
+  }
+  return el;
 }
 
 /** Things in the list that want an answer, above the rows. */
@@ -71,8 +92,7 @@ export const TXLIST = {
     const allOn = !!picked && rows.length > 0 && picked.size === rows.length;
     const top = picked
       ? [h("div", { class: "gd-mores" },
-          more(allOn ? "Deselect all" : "Select all", () => { if (allOn) picked.clear(); else rows.forEach((t) => picked.add(t.id)); ctx.render(); })),
-        h("div", { class: "gd-edit" }, btn(picked.size ? `Change ${picked.size} selected` : "Tap the ones to change", { block: true, kind: "primary", disabled: !picked.size, onClick: () => ctx.guideTo({ id: "txbulk", list: st }) }))]
+          more(allOn ? "Deselect all" : "Select all", () => { if (allOn) picked.clear(); else rows.forEach((t) => picked.add(t.id)); ctx.render(); }))]
       : [row("Filters", on.length ? `${on.length} on` : "", () => ctx.guideTo({ id: "txfilter", list: st })),
         on.length ? h("p", { class: "gd-say", text: `${on.join(" · ")}. ${plural(rows.length)}, net ${signed(netOfRows(budget, rows))}.` }) : null,
         on.length ? h("div", { class: "gd-mores" }, more("Clear filters", () => { clearFilters(st); ctx.render(); })) : null,
@@ -86,10 +106,12 @@ export const TXLIST = {
         ...top,
         ...shown.flatMap((t, i) => [
           t.date === shown[i - 1]?.date ? null : h("h2", { class: "gd-day", text: friendlyDate(t.date) }),
-          txRow(ctx, budget, t, picked, toggle),
+          txRow(ctx, budget, t, st, toggle),
         ]),
         rows.length ? null : h("p", { class: "gd-say", text: on.length ? "No transactions match." : "No transactions yet." }),
         rows.length > shown.length ? h("div", { class: "gd-mores" }, more("Show more", () => { st.limit = limit + PAGE; ctx.render(); })) : null,
+        // Stays in reach however far down the held row was.
+        picked ? h("div", { class: "gd-edit gd-stick" }, btn(picked.size ? `Change ${picked.size} selected` : "Tap the ones to change", { block: true, kind: "primary", disabled: !picked.size, onClick: () => ctx.guideTo({ id: "txbulk", list: st }) })) : null,
       ].filter(Boolean),
     };
   },
