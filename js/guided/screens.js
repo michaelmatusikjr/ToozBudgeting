@@ -22,6 +22,8 @@ import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE } from "./future.js";
 import { CARDS } from "./cards.js";
+import { TXLIST } from "./txlist.js";
+import { TXFIX } from "./txfix.js";
 import { HISTORY } from "./history.js";
 import { SETTING_CARDS } from "./settings.js";
 import { PEOPLE } from "./people.js";
@@ -138,6 +140,8 @@ export const SCREENS = {
   ...MOVES,
   ...SPLITS,
   ...PAYEES,
+  ...TXLIST,
+  ...TXFIX,
   home: (ctx, s, p, here) => menu(ctx, s, here),
   store: (ctx, s, p, here) => storeCard(ctx, { ...s, near: here.near }, currentPayee(s.budget, p), p),
 
@@ -237,9 +241,9 @@ export const SCREENS = {
           h("span", { class: "gd-amt", text: fmtSigned(signed(t)) })),
       ]).filter(Boolean),
       links: [
+        { label: "All transactions", button: true, to: { id: "txlist" } },
         { label: "Past months", to: { id: "past" } },
         ctx.account?.token && { label: "Who changed what", to: { id: "activity" } },
-        { label: "All transactions", run: () => ctx.guideGo("transactions") },
       ],
     };
   },

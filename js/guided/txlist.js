@@ -1,0 +1,171 @@
+// Guide transaction list, filters and bulk changes.
+import { h, btn, openPad } from "../ui.js";
+import { openPicker } from "../ui/picker.js";
+import { fmt, todayKey, round2, RTA } from "../util.js";
+import { friendlyDate } from "../friendly.js";
+import { signedAmount } from "../txInfo.js";
+import { stillWaiting } from "../bankmap.js";
+import { UNCONFIRMED_FILTER, blankTxFilters, filterSummary, filterTxRows, needsAttention, netOfRows } from "../views/transactions/filters.js";
+import { accountSelectOptions, availableIn, catOptionsForAccount, payeeNames, withAvailable } from "../views/transactions/fields.js";
+import { selectionTools } from "../views/transactions/selbar.js";
+import { bulkAccount, bulkCategory, bulkCleared, bulkConfirm, bulkDelete, liveDuplicatePairs } from "../views/transactions/bulk.js";
+import { who } from "./cards.js";
+import { row } from "./parts.js";
+
+const PAGE = 40;
+const more = (text, run) => h("button", { type: "button", class: "gd-more", text, onclick: run });
+const signed = (n) => `${n >= 0 ? "+" : "−"}${fmt(Math.abs(n))}`;
+const plural = (n) => `${n} transaction${n === 1 ? "" : "s"}`;
+
+/** The list's own filters live on its step, so the full app's list is untouched. */
+function stateOf(ctx, step) {
+  step.f ||= blankTxFilters();
+  step.q ??= "";
+  step.locked ??= !!ctx.ui.showReconciled;
+  return step;
+}
+const rowsOf = (budget, st) => filterTxRows(budget, { query: st.q, filters: st.f, showReconciled: st.locked });
+const clearFilters = (st) => { st.f = blankTxFilters(); st.q = ""; st.limit = PAGE; };
+
+function subLine(budget, t) {
+  const cat = t.splits ? `Split in ${t.splits.length}` : t.type === "transfer" ? "Transfer" : t.categoryId === RTA || t.type === "income" ? "Ready to Assign"
+    : budget.categories.find((c) => c.id === t.categoryId)?.name || (t.type === "expense" ? "No category" : "");
+  const account = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === t.accountId)?.name || "No account";
+  return [cat && `${cat}${t.categoryConfirmed === false && t.categoryId ? "?" : ""}`, account, t.bankPending ? "Pending" : ""].filter(Boolean).join(" · ");
+}
+
+function txRow(ctx, budget, t, picked, toggle) {
+  const on = picked?.has(t.id);
+  return h("button", { type: "button", class: "gd-row", "aria-pressed": picked ? String(!!on) : null, onclick: () => (picked ? toggle(t.id) : ctx.guideTo({ id: "tx", tx: t.id })) },
+    picked ? h("span", { class: `gd-check${on ? " on" : ""}`, "aria-hidden": "true", text: on ? "✓" : "" }) : null,
+    h("span", { class: "gd-grow" }, h("b", { text: who(budget, t) }), h("small", { text: subLine(budget, t) })),
+    h("span", { class: "gd-amt", text: signedAmount(budget, t) }));
+}
+
+/** Things in the list that want an answer, above the rows. */
+function notices(ctx, budget) {
+  const dupes = liveDuplicatePairs(budget).length;
+  const waiting = stillWaiting(budget, ctx.ui.holdPay).length;
+  const attention = (budget.transactions || []).filter(needsAttention).length;
+  return [
+    attention ? row(`${attention} to review`, "", () => ctx.guideTo({ id: "review" })) : null,
+    dupes ? row(`${dupes} possible duplicate${dupes === 1 ? "" : "s"}`, "", () => ctx.guideTo({ id: "txdupes" })) : null,
+    waiting ? row(`${waiting} card payment${waiting === 1 ? "" : "s"} waiting for a match`, "", () => ctx.guideTo({ id: "txwait" })) : null,
+  ];
+}
+
+export const TXLIST = {
+  txlist(ctx, s, p) {
+    const st = stateOf(ctx, p);
+    const budget = s.budget;
+    const rows = rowsOf(budget, st);
+    const on = filterSummary(budget, st.f).map((x) => x.label);
+    if (st.q) on.unshift(`“${st.q}”`);
+    const picked = st.picked;
+    // Rows that left the list (deleted, or filtered out by a change) can't stay picked.
+    if (picked) for (const id of picked) if (!rows.some((t) => t.id === id)) picked.delete(id);
+    const toggle = (id) => { if (!picked.delete(id)) picked.add(id); ctx.render(); };
+    const limit = st.limit || PAGE;
+    const shown = rows.slice(0, limit);
+    const allOn = !!picked && rows.length > 0 && picked.size === rows.length;
+    const top = picked
+      ? [h("div", { class: "gd-mores" },
+          more(allOn ? "Deselect all" : "Select all", () => { if (allOn) picked.clear(); else rows.forEach((t) => picked.add(t.id)); ctx.render(); }),
+          more("Done", () => { st.picked = null; ctx.render(); })),
+        h("div", { class: "gd-edit" }, btn(picked.size ? `Change ${picked.size} selected` : "Tap the ones to change", { block: true, kind: "primary", disabled: !picked.size, onClick: () => ctx.guideTo({ id: "txbulk", list: st }) }))]
+      : [row("Filters", on.length ? `${on.length} on` : "", () => ctx.guideTo({ id: "txfilter", list: st })),
+        on.length ? h("p", { class: "gd-say", text: `${on.join(" · ")}. ${plural(rows.length)}, net ${signed(netOfRows(budget, rows))}.` }) : null,
+        on.length ? h("div", { class: "gd-mores" }, more("Clear filters", () => { clearFilters(st); ctx.render(); })) : null,
+        ...notices(ctx, budget),
+        !s.ro && rows.length ? h("div", { class: "gd-mores" }, more("Select several", () => { st.picked = new Set(); ctx.render(); })) : null];
+    return {
+      tab: "Transactions",
+      title: "Transactions",
+      body: [
+        ...top,
+        ...shown.flatMap((t, i) => [
+          t.date === shown[i - 1]?.date ? null : h("h2", { class: "gd-day", text: friendlyDate(t.date) }),
+          txRow(ctx, budget, t, picked, toggle),
+        ]),
+        rows.length ? null : h("p", { class: "gd-say", text: on.length ? "No transactions match." : "No transactions yet." }),
+        rows.length > shown.length ? h("div", { class: "gd-mores" }, more("Show more", () => { st.limit = limit + PAGE; ctx.render(); })) : null,
+      ].filter(Boolean),
+    };
+  },
+
+  txfilter(ctx, s, p) {
+    const st = p.list;
+    const f = st.f;
+    const budget = s.budget;
+    const set = (patch) => { Object.assign(f, patch); st.limit = PAGE; ctx.render(); };
+    const pick = (label, key, options, extra = {}, then) => row(label, options.find((o) => o.value === f[key])?.label || options[0].label,
+      () => openPicker({ title: label, options, value: f[key], ...extra, onPick: (v) => set({ [key]: v, ...then }) }));
+    const accounts = [{ value: "", label: "All accounts" }, ...accountSelectOptions(budget, f.accountId).slice(1)];
+    const categories = [{ value: "", label: f.categoryLabel || "All categories" }, { value: UNCONFIRMED_FILTER, label: "Needs a category" },
+      ...catOptionsForAccount(budget, "").filter((o) => o.value)];
+    const payees = [{ value: "", label: "All payees" }, ...payeeNames(budget).sort((a, b) => a.localeCompare(b)).map((n) => ({ value: n, label: n }))];
+    const types = [["", "All types"], ["expense", "Expenses"], ["income", "Income"], ["payment", "Payments"], ["adjustment", "Adjustments"]].map(([value, label]) => ({ value, label }));
+    const cleared = [["", "All"], ["cleared", "Cleared only"], ["uncleared", "Uncleared only"]].map(([value, label]) => ({ value, label }));
+    const date = (label, key) => {
+      const input = h("input", { type: "date", value: f[key] || "", "aria-label": `${label} date` });
+      // iPhone changes the value on every tap in its picker: apply once the picker closes.
+      input.addEventListener("input", () => { f[key] = input.value; });
+      input.addEventListener("blur", () => set({ [key]: input.value }));
+      return h("label", { class: "gd-row gd-date" }, h("span", { text: label }), h("span", { class: "gd-amt", text: `${f[key] ? friendlyDate(f[key]) : "Any"} ›` }), input);
+    };
+    const mode = f.amountGT ? "More than" : f.amountLT ? "Less than" : "Exactly";
+    const nextMode = { Exactly: { amountGT: true, amountEQ: false, amountLT: false }, "More than": { amountGT: false, amountEQ: false, amountLT: true }, "Less than": { amountGT: false, amountEQ: true, amountLT: false } }[mode];
+    const show = btn("", { block: true, kind: "primary", onClick: () => ctx.guideBack() });
+    const count = () => { show.textContent = `Show ${plural(rowsOf(budget, st).length)}`; };
+    const search = h("input", { class: "input", type: "search", value: st.q, placeholder: "Payee, note or date", "aria-label": "Search transactions", autocapitalize: "off" });
+    search.addEventListener("input", () => { st.q = search.value; st.limit = PAGE; count(); });
+    count();
+    return {
+      tab: "Filters",
+      tight: true,
+      title: "Show which?",
+      body: [
+        search,
+        pick("Account", "accountId", accounts),
+        pick("Category", "categoryId", categories, { noKeyboard: true }, { categoryIds: null, categoryLabel: "" }),
+        pick("Payee", "payee", payees),
+        pick("Type", "type", types),
+        pick("Cleared", "cleared", cleared),
+        date("From", "dateFrom"),
+        date("To", "dateTo"),
+        row("Amount", f.amountVal ? `${mode} ${fmt(Number(f.amountVal))}` : "Any", () => openPad({ title: "Amount", value: Number(f.amountVal) || 0, onCommit: (n) => set({ amountVal: n ? String(round2(Math.abs(n))) : "" }) })),
+        f.amountVal ? h("div", { class: "gd-mores" }, more(`Change to ${nextMode.amountGT ? "more than" : nextMode.amountLT ? "less than" : "exactly"}`, () => set(nextMode))) : null,
+        row("Reconciled", st.locked ? "Shown" : "Hidden", () => { st.locked = !st.locked; st.limit = PAGE; ctx.render(); }),
+        h("div", { class: "gd-edit" }, show),
+        h("div", { class: "gd-mores" }, more("Clear all", () => { clearFilters(st); ctx.render(); })),
+      ],
+    };
+  },
+
+  txbulk(ctx, s, p) {
+    const st = p.list;
+    const ids = [...(st.picked || [])];
+    if (s.ro || !ids.length) return null;
+    const budget = s.budget;
+    const done = () => { st.picked = null; ctx.guideBack(); };
+    const tools = selectionTools(budget, st.picked);
+    const category = () => openPicker({
+      title: "Category", noKeyboard: true,
+      options: [{ value: "none", label: "No category" }, ...withAvailable(catOptionsForAccount(budget, "", [{ value: RTA, label: "Ready to Assign" }]).filter((o) => o.value), availableIn(budget, todayKey().slice(0, 7)))],
+      onPick: (v) => { bulkCategory(ctx, ids, v === "none" ? "" : v); done(); },
+    });
+    const account = () => openPicker({ title: "Account", options: accountSelectOptions(budget).slice(1), onPick: (v) => { bulkAccount(ctx, ids, v); done(); } });
+    return {
+      tab: "Change",
+      title: `${ids.length} selected`,
+      say: "What should change? Reconciled ones keep their account.",
+      picks: [
+        { label: "Category", small: "One for all of them", run: category },
+        { label: "Account", run: account },
+        tools.includes("confirm") && { label: "Confirm categories", run: () => { bulkConfirm(ctx, ids); done(); } },
+        tools.includes("unclear") ? { label: "Unclear", run: () => { bulkCleared(ctx, ids, false); done(); } } : { label: "Clear", run: () => { bulkCleared(ctx, ids, true); done(); } },
+        { label: "Delete", warn: true, run: () => bulkDelete(ctx, ids, done) },
+      ],
+    };
+  },
+};

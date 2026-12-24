@@ -1,7 +1,8 @@
 // Transactions: card-payment halves the bank sent whose other side hasn't arrived yet, and a way to pick the other account by hand.
-import { h, openSheet, btnRow, toast } from "../../ui.js";
+import { h, openSheet, btnRow } from "../../ui.js";
 import { fmt } from "../../util.js";
-import { applyBankBatch, stillWaiting } from "../../bankmap.js";
+import { stillWaiting } from "../../bankmap.js";
+import { matchWaiting } from "./bulk.js";
 import { art } from "../../art.js";
 import { byActivity } from "../../accountorder.js";
 
@@ -38,12 +39,8 @@ function openPickOther(ctx, it) {
       host.append(h("p", { class: "hint", text: `${it.name} for ${fmt(it.amount)} is waiting for the other side. If you know it, pick the ${it.card ? "account" : "card"}; otherwise leave it and it joins up when the other side arrives.` }));
       host.append(sel);
       host.append(btnRow({ label: "Not now", kind: "ghost", onClick: () => sheet.close() }, { label: "Use this one", disabled: ctx.readOnly() || !opts.length, onClick: () => {
-        const t = it.raw;
-        if (!t) { sheet.close(); return; }
-        ctx.updateBudget((b) => applyBankBatch(b, { v: 1, itemId: it.itemId, institution: "", accounts: [], added: [t], modified: [], removed: [] }, { pairWith: { [t.transaction_id]: sel.value } }).budget,
-          { op: { action: "transaction-edited", label: "Matched a card payment by hand" } });
+        if (it.raw) matchWaiting(ctx, it, sel.value);
         sheet.close();
-        toast("Payment added");
       } }));
     },
   });

@@ -2,16 +2,11 @@
 import { h, setText, btn, openSheet, toast, clear, secHead } from "../../ui.js";
 import { isCard, todayKey } from "../../util.js";
 import { displayName } from "../../payees.js";
-import { isLocked, setTxCategory, categoryCanChange, updateTransaction, resolveDuplicatePair } from "../../mutate.js";
-import { opCategorize } from "../../op.js";
-import { FIXED_CATEGORY, amountLabel, availableIn, categorySelect } from "./fields.js";
+import { bulkAccount, bulkCategory, liveDuplicatePairs, resolveDupe } from "./bulk.js";
+import { amountLabel, availableIn, categorySelect } from "./fields.js";
 import { byActivity } from "../../accountorder.js";
 export { openFixTransactions } from "./review.js";
 export { isSuggestedCategory } from "./reviewdraft.js";
-
-function liveDuplicatePairs(budget) {
-  return (budget.pendingDuplicates || []).filter((p) => budget.transactions.some((t) => t.id === p.newTxId) && budget.transactions.some((t) => t.id === p.existingTxId));
-}
 
 function dupCard(budget, tx) {
   if (!tx) return h("div", { class: "tx-dup-card" }, h("div", { class: "tx-dup-payee", text: "—" }));
@@ -52,14 +47,7 @@ export function openDupes(ctx) {
         const txA = budget.transactions.find((t) => t.id === pair.newTxId);
         const txB = budget.transactions.find((t) => t.id === pair.existingTxId);
         const resolve = (keep) => {
-          if (ctx.readOnly()) { toast("View only — this budget can’t be edited"); return; }
-          let err = null;
-          ctx.updateBudget((bud) => {
-            const out = resolveDuplicatePair(bud, pair, keep);
-            if (out.error) { err = out.error; return null; }
-            return out.budget;
-          });
-          if (err) { toast(err); return; }
+          if (!resolveDupe(ctx, pair, keep)) return;
           ctx.render();
           if (!liveDuplicatePairs(ctx.budget()).length) sheet.close();
           else paint();
@@ -94,15 +82,7 @@ export function openBulkCat(ctx) {
       host.append(
         secHead("Category for all selected", { info: "Every selected transaction gets this one category. Splits are replaced, and types update where needed (for example, expense to payment)." }),
         sel, btn("Apply", { block: true, onClick: () => {
-        const ids = [...ctx.ui.selected];
-        const first = (budget.transactions || []).find((item) => ids.includes(item.id));
-        const fixed = (budget.transactions || []).filter((t) => ids.includes(t.id) && !categoryCanChange(t)).length;
-        ctx.updateBudget((b) => {
-          let cur = b;
-          for (const id of ids) cur = setTxCategory(cur, id, sel.value);
-          return cur;
-        }, { op: opCategorize(budget, first || {}, sel.value) });
-        if (fixed) toast(`${fixed} left unchanged. ${FIXED_CATEGORY}`);
+        bulkCategory(ctx, [...ctx.ui.selected], sel.value);
         ctx.ui.selected.clear();
         sheet.close();
       }}));
@@ -120,16 +100,7 @@ export function openBulkAccount(ctx) {
         sel.append(h("option", { value: a.id, plain: a.name }));
       }
       host.append(h("p", { class: "hint", text: "Locked (reconciled) transactions are skipped." }), sel, btn("Apply", { block: true, onClick: () => {
-        const ids = [...ctx.ui.selected];
-        ctx.updateBudget((b) => {
-          let cur = b;
-          for (const id of ids) {
-            const item = (cur.transactions || []).find((tx) => tx.id === id);
-            if (!item || isLocked(cur, item)) continue;
-            cur = updateTransaction(cur, id, { accountId: sel.value });
-          }
-          return cur;
-        });
+        bulkAccount(ctx, [...ctx.ui.selected], sel.value);
         ctx.ui.selected.clear();
         sheet.close();
 
