@@ -11,7 +11,8 @@ import { THEMES, resolveTheme } from "../theme.js";
 import { LOOKS, lookSettings, setBudgetLook } from "../budgetlook.js";
 import { openWhatsNew } from "../whatsnew.js";
 import { openCustomTheme } from "../views/settings/appearance.js";
-import { download, factoryReset, importFile } from "../views/settings/data.js";
+import { download } from "../views/settings/data.js";
+import { startRestore } from "./upkeep.js";
 import { runResult } from "../search/screen.js";
 
 // Device settings and the alert sign-up are read asynchronously; a card paints what was last read and repaints if it changed.
@@ -86,17 +87,16 @@ export const SETTING_CARDS = {
   },
 
   setbackup(ctx, s) {
-    const err = h("div", { class: "set-budget-err" });
     return card("Backup & phone", "Backup & phone", [
       { label: "Save a backup", run: () => download(ctx) },
-      { label: "Restore a backup", run: () => importFile(ctx, err) },
+      { label: "Restore a backup", run: () => startRestore(ctx) },
       !s.ro && { label: "Import a bank CSV", to: { id: "csvacct", d: { rows: [], headers: [], accountId: "" } } },
       { label: "Guide tab", small: "On", run: () => full(ctx, "device", "Guide tab (test)") },
       (canInstall() || (isIOS() && !isStandalone())) && { label: "Install app", run: async () => {
         if ((await promptInstall()).reason === "ios") full(ctx, "device", "This phone");
       } },
-      { label: "Erase this phone", run: () => factoryReset(ctx) },
-    ], { body: [err] });
+      { label: "Erase this phone", to: { id: "erase" } },
+    ], {});
   },
 
   setabout: () => card("About", `ToozBudget v${APP_VERSION}`, [

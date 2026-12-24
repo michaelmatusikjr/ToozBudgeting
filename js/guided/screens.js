@@ -18,6 +18,8 @@ import { MOVES, startMove } from "./move.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
 import { PAYEE_LIST } from "./payeelist.js";
+import { UPKEEP } from "./upkeep.js";
+import { CLOSING } from "./closeacct.js";
 import { ACCOUNTS, archivedAccounts } from "./account.js";
 import { RECONCILE } from "./reconcile.js";
 import { openAuto } from "../views/budget/fund.js";
@@ -152,6 +154,8 @@ export const SCREENS = {
   ...SPLITS,
   ...PAYEES,
   ...PAYEE_LIST,
+  ...UPKEEP,
+  ...CLOSING,
   ...TXLIST,
   ...TXFIX,
   ...ACCOUNTS,

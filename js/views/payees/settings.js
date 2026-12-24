@@ -9,7 +9,7 @@ import { notCombinedList, combinedList, categoryList, wordList, allowCombine, un
 const WORDS_INFO = "Words that never make two payees look like the same store on their own, like a card reader's prefix (TST*). Other words in the payee still count.";
 
 // Each list: what it holds, how one row reads, and what Reset does to one item or to all of them.
-const LISTS = [
+export const RESET_LISTS = [
   {
     id: "notCombined", label: "Payees you chose not to combine",
     lede: "Pairs you said aren't the same store. Reset one and it can be suggested for combining again.",
@@ -47,7 +47,7 @@ const LISTS = [
 /** Settings › Budgets › Payees: the Payees screen, then each reset list as a count that opens it. */
 export function payeeSettingsCard(ctx) {
   const budget = ctx.budget();
-  const rows = LISTS.map((list) => {
+  const rows = RESET_LISTS.map((list) => {
     const n = list.items(budget).length;
     const count = h("button", {
       type: "button", class: "set-count",
@@ -90,7 +90,7 @@ function openResetList(ctx, list) {
             onConfirm: () => {
               ctx.updateBudget(list.allDo);
               sheet.close();
-              undoToast(ctx, list.allToast);
+              resetToast(ctx, list.allToast);
             },
           }) }));
         }
@@ -109,7 +109,7 @@ function openResetList(ctx, list) {
             setTimeout(() => {
               ctx.updateBudget((b) => list.one(b, it.id));
               paint();
-              undoToast(ctx, list.oneToast, paint);
+              resetToast(ctx, list.oneToast, paint);
             }, 160);
           } }));
           return row;
@@ -126,7 +126,7 @@ function openResetList(ctx, list) {
 }
 
 /** A toast with Undo; Undo only reverses this reset while it is still the last change. */
-function undoToast(ctx, message, after) {
+export function resetToast(ctx, message, after) {
   setTimeout(() => {
     const label = ctx.undoLabel?.();
     toast(message, { label: "Undo", action: () => {

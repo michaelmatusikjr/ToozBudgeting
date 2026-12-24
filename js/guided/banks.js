@@ -4,7 +4,7 @@ import { openPicker } from "../ui/picker.js";
 import { formatTime } from "../time.js";
 import { bankSettings, setBankSettings } from "../bankmap.js";
 import { bankState, bankAccess, listItems, rememberItems, disconnectItem, plainBankError } from "../banksync.js";
-import { STATUS, goneAccounts, chooseTarget, startLink, editServer } from "../views/bank.js";
+import { STATUS, goneAccounts, chooseTarget, startLink } from "../views/bank.js";
 import { row, link, primary, say, fact } from "./parts.js";
 import { loaded, stale } from "./load.js";
 
@@ -47,7 +47,7 @@ export const BANKS = {
       }) : say(d.access.canApply ? "Only a household owner can connect banks or choose where accounts go." : "You have view-only access to bank sync."),
       owner ? say(`${used} of ${cap} free bank logins used. Use Reconnect to fix a bank instead of adding it again.`) : null,
       d.lastPull ? say(`Last checked ${formatTime(d.lastPull)}.`) : null,
-      link(...[owner && !s.ro && ["Options", () => ctx.guideTo({ id: "bopts" })], ["Server address", () => editServer(again(ctx))]].filter(Boolean)),
+      link(...[owner && !s.ro && ["Options", () => ctx.guideTo({ id: "bopts" })], ["Server address", () => ctx.guideTo({ id: "server" })]].filter(Boolean)),
     ]);
   },
 
