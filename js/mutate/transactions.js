@@ -1,4 +1,4 @@
-// Budget mutations: adding, editing, deleting and reconciling transactions, with card payment partners.
+// Budget mutations: transactions and card payment partners.
 import { uid, toTitleCase, todayKey, addDays, isCard, isBank, ccPayCat, isPayFrom, payFromId, round2, RTA } from "../util.js";
 import { ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName, payeeDefaultCategory, mostUsedCategory } from "../payees.js";
 import { touch } from "./assign.js";

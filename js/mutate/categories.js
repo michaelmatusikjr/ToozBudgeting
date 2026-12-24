@@ -1,4 +1,4 @@
-// Budget mutations: categories, month notes, payees, groups and their order.
+// Budget mutations: categories, notes, payees, groups.
 import { uid, toTitleCase, round2, deepClone } from "../util.js";
 import { available } from "../calc.js";
 import { ensurePayee, prunePayees, originalsForCanonical, displayName, canonicalNames, isAccountPayee } from "../payees.js";

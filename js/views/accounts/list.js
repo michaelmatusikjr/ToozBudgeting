@@ -175,7 +175,7 @@ function openRename(ctx, a, card) {
   });
 }
 
-function requestAccountAction(ctx, account, card, action, skipReconcile) {
+export function requestAccountAction(ctx, account, card, action, skipReconcile) {
   const budget = ctx.budget();
   const a = [...(budget.accounts || []), ...(budget.creditCards || [])].find((x) => x.id === account.id) || account;
   if (a.archived && action === "archive") {
@@ -229,15 +229,13 @@ function requestAccountAction(ctx, account, card, action, skipReconcile) {
   const balance = accountBalances(ctx.budget())[a.id] || 0;
   if (card) {
     if (balance <= 0.005) {
-      ctx.updateBudget((b) => archiveAccount(b, a.id, true));
-
+      withUndo(ctx, `Archived ${a.name}`, () => ctx.updateBudget((b) => archiveAccount(b, a.id, true)));
       return;
     }
     const pay = ccPayCat(ctx.budget(), a.id);
     const setAside = pay ? available(ctx.budget(), pay.id, monthKey()) : 0;
     if (setAside >= balance - 0.005) {
-      ctx.updateBudget((b) => archiveAccount(b, a.id, true));
-
+      withUndo(ctx, `Archived ${a.name}`, () => ctx.updateBudget((b) => archiveAccount(b, a.id, true)));
       return;
     }
     const short = balance - Math.max(0, setAside);
