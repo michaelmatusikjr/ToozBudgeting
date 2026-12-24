@@ -38,21 +38,6 @@
 /* ---------- + button and its menu ---------- */
 .nav-add { flex: 1; display: grid; place-items: center; }
 .side .nav-add { flex: 0 0 auto; padding: 8px 0; }
-.nav-add { position: relative; }
-.fix-n, .fix-dot { position: absolute; left: calc(50% + 12px); top: calc(50% - 30px); pointer-events: none; }
-.fix-n { min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 10px; border: 2px solid var(--surface); background: #c23d33; color: #fff; font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; }
-.fix-dot { width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--surface); background: #9aa0ab; }
-.side .fix-n, .side .fix-dot { display: none; } /* the sidebar lists them */
-.fix-card { display: flex; flex-direction: column; width: min(300px, calc(100vw - 24px)); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.16); }
-.fix-h { padding: 10px 16px 6px; color: var(--danger); font-weight: 800; font-size: 14px; }
-.fix-row { border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; padding: 10px 16px; cursor: pointer; }
-.fix-row:first-child { border-top: 0; }
-.fix-all { color: var(--muted); }
-.side { overflow-y: auto; } /* a short window must still reach the alerts */
-.side .fix-card { width: auto; flex: 0 0 auto; margin-top: auto; box-shadow: none; }
-.side .fix-row { font-size: 13px; padding: 8px 12px; }
-.side .fix-h { padding: 8px 12px 4px; }
-.side .fix-card + .nav-undo { margin-top: 0; }
 .side .nav-undo .hdr-sync { display: none; background: none; color: var(--muted); border: 1px solid var(--line); width: 36px; height: 36px; }
 @media (hover: hover) and (pointer: fine) { .side .nav-undo .hdr-sync { display: inline-flex; } }
 .am-add {
