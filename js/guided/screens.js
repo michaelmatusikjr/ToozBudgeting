@@ -11,7 +11,6 @@ import { canWait } from "../notify.js";
 import { learnPlace, loadPlaces, newSpot, savePlaces } from "../places.js";
 import { PURCHASE, startPurchase } from "./purchase.js";
 import { askSpotName } from "../spots.js";
-import { openHistory } from "../views/budget.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
 import { CATEGORIES, startCategory } from "./categories.js";
@@ -30,6 +29,7 @@ import { TXFIX } from "./txfix.js";
 import { HISTORY } from "./history.js";
 import { SETTING_CARDS } from "./settings.js";
 import { PEOPLE } from "./people.js";
+import { TRENDS } from "./trends.js";
 import { BUDGETS } from "./budgets.js";
 import { CSV } from "./csvimport.js";
 import { BANKS } from "./banks.js";
@@ -142,6 +142,7 @@ export const SCREENS = {
   ...HISTORY,
   ...SETTING_CARDS,
   ...PEOPLE,
+  ...TRENDS,
   ...BUDGETS,
   ...CSV,
   ...BANKS,
@@ -225,7 +226,7 @@ export const SCREENS = {
       { label: "Categories and goals", small: "Add, edit, reorder", to: { id: "cats" } },
       { label: "Assign by hand", small: "The full budget", run: () => ctx.guideGo("budget") },
       { label: "Past months", to: { id: "past" } },
-      { label: "How am I doing?", small: "Days of buffer, age of money", run: () => openHistory(ctx, "insights") },
+      { label: "How am I doing?", small: "How far your money reaches", to: { id: "trends" } },
     ],
   }),
 

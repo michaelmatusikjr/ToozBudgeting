@@ -55,4 +55,5 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.28.0 (Dec 23): Budgets, Banks and CSV import are Guide cards (`budgets.js`, `banks.js`, `csvimport.js`). Bottom buttons live in `js/guided/bar.js` (Mickey: no Settings button inside settings; edits and flows show Cancel); a screen opts in with `bar` on its view.
 - 2.28.1 (Dec 24): the activity filter card uses the shared bottom bar with `bar: "back"`.
 - 2.29.0 (Dec 24): reconciling is a Guide card (`js/guided/reconcile.js`), with the full screen's ticking and suggestion rules.
-- 2.30.0 (Dec 23): categories and goals are Guide cards (`js/guided/categories.js`): list, add, edit, goal, leftover money, drag to order, groups, archive. Both forms save through `js/views/budget/catsave.js`, which stays if the tab is removed, as does the `.gd-lead` scroller line in `shared.js`.
+- 2.30.0 (Dec 24, Mickey picked "Dates instead of charts"): How am I doing? is Guide cards (`js/guided/trends.js`), with the math (`reachDate`, `extraDays`) in `js/insights.js`. The full app keeps its charts.
+- 2.31.0 (Dec 24): categories and goals are Guide cards (`js/guided/categories.js`): list, add, edit, goal, leftover money, drag to order, groups, archive. Both forms save through `js/views/budget/catsave.js`, which stays if the tab is removed, as does the `.gd-lead` scroller line in `shared.js`.

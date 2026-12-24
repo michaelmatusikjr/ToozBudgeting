@@ -151,6 +151,7 @@ const SETTING_STEPS = { Appearance: "setlook", Household: "setpeople", Notificat
 
 /** The card a search result opens, or null when it belongs on a regular screen. */
 export function cardFor(budget, go) {
+  if (go.act === "screen" && go.nav === "insights") return { id: "trends" };
   if (go.act === "tx") return { id: "tx", tx: go.id };
   if (go.act === "account") return { id: "account", acc: go.id };
   if (go.act === "payeeTx") return { id: "payee", name: go.name };

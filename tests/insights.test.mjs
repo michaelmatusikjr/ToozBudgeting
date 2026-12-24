@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spendAges, insightSeries } from "../js/insights.js";
+import { spendAges, insightSeries, reachDate, extraDays } from "../js/insights.js";
 
 const budget = () => ({
   accounts: [{ id: "chk", balance: 0 }, { id: "old", balance: 0, archived: true }],
@@ -35,4 +35,12 @@ test("days of buffer is cash over the daily spend of the last 90 days; no spendi
   // 3000 - 300 cash; the 500 transfer is ignored by spending but not by the balance (it left the account)
   assert.equal(Math.round(last.buffer), Math.round((3000 - 100 - 200 - 500) / (300 / 90)));
   assert.equal(insightSeries({ accounts: [{ id: "c", balance: 50 }], transactions: [] }, "2026-12-15", 1)[0].buffer, null);
+});
+
+test("the reach date and what a smaller month would add", () => {
+  const p = { date: "2026-12-24", balance: 3000, perDay: 100, buffer: 30 };
+  assert.equal(reachDate(p), "2027-01-23");
+  assert.equal(reachDate({ ...p, buffer: null }), null);
+  assert.equal(extraDays(p, 304.1667), 3);
+  assert.equal(extraDays(p, 4000), null);
 });
