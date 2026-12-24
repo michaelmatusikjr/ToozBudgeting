@@ -45,7 +45,7 @@ function entry(ctx, { tab, title, value = "", placeholder, button = "Save", type
     busy = false;
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-  return card(tab, title, [input, hint ? say(hint) : null, primary(button, go)]);
+  return card(tab, title, [input, hint ? say(hint) : null, primary(button, go)], { bar: "cancel" });
 }
 
 const signOutLink = (ctx, inside) => link([inside ? "Sign out" : "Back to sign in", () => confirmSignOut(ctx, inside)]);
@@ -156,7 +156,7 @@ export const PEOPLE = {
         try { await saveRole(m, p.draft.role, budgetRolesOf(ctx, ctx.account, p.draft)); toast("Saved"); changed(ctx); ctx.guideBack(); }
         catch (e) { toast(e.message); busy = false; }
       }),
-    ]);
+    ], { bar: "cancel" });
   },
 
   pinv(ctx, s, p) {

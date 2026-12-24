@@ -105,6 +105,6 @@ export const BANKS = {
     return card("Options", "Bank options", [
       h("label", { class: "gd-row gd-date" }, h("span", { text: "Bring in from" }), h("span", { class: "gd-amt", text: `${settings.cutover ? formatTime(new Date(`${settings.cutover}T12:00:00`).getTime(), { hour: undefined, minute: undefined }) : "Choose"} ›` }), cut),
       row("Pending transactions", settings.includePending ? "Included" : "Left out", () => ctx.updateBudget((b) => setBankSettings(b, { includePending: !settings.includePending })), "They show up early and update when they post"),
-    ]);
+    ], { bar: "back" });
   },
 };

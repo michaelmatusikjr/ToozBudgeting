@@ -50,6 +50,7 @@ const SHELL = [
   "./js/guided/budgets.js",
   "./js/guided/csvimport.js",
   "./js/guided/banks.js",
+  "./js/guided/bar.js",
   "./js/views/transactions/savetx.js",
   "./js/guided/motion.js",
   "./js/guided/looks.js",

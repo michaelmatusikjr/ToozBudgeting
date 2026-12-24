@@ -248,6 +248,9 @@ export const SCREENS = {
   },
 };
 
+/** The Settings card and everything under it, however it was reached. */
+export const isSettings = (step) => [SETTING_CARDS, PEOPLE, BUDGETS, CSV, BANKS].some((set) => step.id in set);
+
 export function screenFor(ctx, step, here) {
   return SCREENS[step.id]?.(ctx, info(ctx), step, here) || null;
 }

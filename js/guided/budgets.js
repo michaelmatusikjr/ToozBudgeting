@@ -19,7 +19,7 @@ function nameCard(ctx, { tab, title, value = "", button, save }) {
   input.setAttribute("aria-label", "Budget name");
   const go = () => { const name = input.value.trim(); if (name) save(name); };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-  return card(tab, title, [input, primary(button, go)]);
+  return card(tab, title, [input, primary(button, go)], { bar: "cancel" });
 }
 
 export const BUDGETS = {
@@ -103,7 +103,7 @@ export const BUDGETS = {
         ctx.guideCut(ctx.guideDepth() - 2);
       } })),
       link(["Keep it", () => ctx.guideBack()]),
-    ]);
+    ], { bar: "cancel" });
   },
 
   baccess(ctx, s, p) {
@@ -124,6 +124,6 @@ export const BUDGETS = {
         return row(nameOf(m), label, () => (ctrl.disabled ? toast(ctrl.reason) : openPicker({ title: nameOf(m), options: ACCESS, value: draft[m.userId], noKeyboard: true, onPick: (v) => { if (v) { p.draft[m.userId] = v; ctx.render(); } } })));
       }),
       primary("Save", () => saveAccess(members, original, draft, b, () => { stale(key); ctx.guideBack(); })),
-    ]);
+    ], { bar: "cancel" });
   },
 };

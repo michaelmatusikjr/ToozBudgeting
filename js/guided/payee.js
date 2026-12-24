@@ -79,6 +79,7 @@ export const PAYEES = {
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
     return {
       tab: "Name",
+      bar: "cancel",
       kicker: name,
       title: "Name",
       body: [input, primary("Save", save),
@@ -101,6 +102,7 @@ export const PAYEES = {
     const option = (m, label) => row(label, mode === m ? "✓" : "", choose(m));
     return {
       tab: "Category",
+      bar: "back",
       kicker: name,
       title: "New purchases",
       say: mode === "none" ? MODE_HELP.none : MODE_HELP[mode](cat?.label || "The category"),
@@ -113,6 +115,7 @@ export const PAYEES = {
     const spots = spotsOf(s.budget, name);
     return {
       tab: "Locations",
+      bar: "back",
       kicker: name,
       title: "Locations",
       body: [...(spots.length ? spots.map((sp) => row(sp.label, "", () => ctx.guideTo({ id: "pspot", ref: p.ref, at: [sp.lat, sp.lng] })))
@@ -130,6 +133,7 @@ export const PAYEES = {
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
     return {
       tab: spot.label,
+      bar: "cancel",
       tight: true,
       kicker: `${name} · saved on this phone only`,
       title: spot.label,
@@ -156,7 +160,7 @@ export const PAYEES = {
     };
     input.addEventListener("input", paint);
     paint();
-    return { tab: "Merge", tight: false, kicker: name, title: "Merge with which?", body: names.length ? [input, list] : [say("There's no other payee yet.")] };
+    return { tab: "Merge", bar: "cancel", tight: false, kicker: name, title: "Merge with which?", body: names.length ? [input, list] : [say("There's no other payee yet.")] };
   }),
 
   pkeep: card((ctx, s, p, name) => {
@@ -167,6 +171,6 @@ export const PAYEES = {
       showAs(ctx, ref, [name, other], to, `Merged: ${times(total)} now show ${to}`);
       ctx.guideCut(ctx.guideDepth() - 2);
     });
-    return { tab: "Keep", kicker: `${name} + ${other}`, title: "Which name stays?", body: [keep(name), keep(other)] };
+    return { tab: "Keep", bar: "flow", cancel: () => ctx.guideCut(ctx.guideDepth() - 2), kicker: `${name} + ${other}`, title: "Which name stays?", body: [keep(name), keep(other)] };
   }),
 };
