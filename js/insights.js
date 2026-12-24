@@ -56,11 +56,23 @@ export function insightSeries(budget, today = todayKey(), months = 12) {
     const { balance, perDay } = figuresOn(budget, date);
     const recent = ages.filter((a) => a.date <= date).slice(-10);
     out.unshift({
-      month: key, date,
+      month: key, date, balance, perDay,
       buffer: perDay > 0.005 ? Math.max(0, balance) / perDay : null,
       age: recent.length ? recent.reduce((s, a) => s + a.age, 0) / recent.length : null,
     });
     m -= 1; if (m === 0) { m = 12; y -= 1; }
   }
   return out;
+}
+
+// Whole days only.
+export const reachDate = (p) => (p?.buffer == null ? null : addDays(p.date, Math.trunc(p.buffer)));
+
+const MONTH_DAYS = 365 / 12;
+
+// Null when the cut is all of the spending.
+export function extraDays(p, less) {
+  const perDay = p.perDay - less / MONTH_DAYS;
+  if (p.buffer == null || perDay <= 0.005) return null;
+  return Math.floor(Math.max(0, p.balance) / perDay) - Math.floor(p.buffer);
 }

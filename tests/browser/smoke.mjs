@@ -951,6 +951,16 @@ await tp.close();
     await gd.getByRole("button", { name: /and finish$|^Finish$/ }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "Reconcile", exact: true }).waitFor({ timeout: 3000 });
     console.log("31-guide-reconcile: finished");
+    // Trends as dates.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gd.locator(".gd-home").click();
+    await gd.locator(".gd-pick", { hasText: "Plan my money" }).click({ timeout: 3000 });
+    await gd.locator(".gd-pick", { hasText: "How am I doing?" }).click({ timeout: 3000 });
+    await gd.getByText("Your money reaches").waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(1500);
+    await gp.screenshot({ path: join(shots, "33-trends.png") });
+    console.log("33-guide-trends: opened");
+    await gd.locator(".gd-home").click();
     // The full form has one location control, a switch that starts off.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-pill", { hasText: "Full app" }).click({ timeout: 3000 });
