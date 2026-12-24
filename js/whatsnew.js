@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.25.0",
+    slides: [{ title: "Guide: categories and goals", body: "Add, edit, reorder and archive categories and groups without leaving the Guide, and set each one's goal. Find it under Plan my money, Categories and goals." }],
+  },
+  {
     version: "2.24.0",
     slides: [{ title: "Guide: your transactions", body: "Open What happened?, then All transactions. Filter the list, change several at once, sort out duplicates and match card payments without leaving the Guide." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.18.1",
     slides: [{ title: "Easier to read buttons", body: "In the darker Guide looks, the picked Out or In button and category now have dark lettering." }],
-  },
-  {
-    version: "2.18.0",
-    slides: [{ title: "Guide: moving money, and a way out", body: "Move money, Put money here, Take money out, Cover it and Fund the goal now ask from where, to where and how much, then show one card with the new balances. Split between several opens the full sheet. Purchases and money moves have Back and Cancel on every step; Cancel saves nothing." }],
   },
 ];
 

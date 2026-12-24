@@ -266,10 +266,13 @@ function startReorderDrag(ctx, e, handle, kind, id) {
     slideFrom(list, before);
   };
 
+  // The Guide's card scrolls inside itself; the full app scrolls the page.
+  const scroller = groupsEl.closest(".gd-lead");
   const edgeSpeed = () => {
-    const top = (document.querySelector(".arr-bar")?.getBoundingClientRect().bottom || 0) + 70;
+    const box = scroller?.getBoundingClientRect();
+    const top = (box ? box.top : document.querySelector(".arr-bar")?.getBoundingClientRect().bottom || 0) + 70;
     const tabs = document.querySelector("nav.tabs");
-    const bottom = (tabs && visible(tabs) ? tabs.getBoundingClientRect().top : window.innerHeight) - 70;
+    const bottom = (box ? box.bottom : tabs && visible(tabs) ? tabs.getBoundingClientRect().top : window.innerHeight) - 70;
     if (lastY < top) return -Math.min(16, (top - lastY) / 4 + 2);
     if (lastY > bottom) return Math.min(16, (lastY - bottom) / 4 + 2);
     return 0;
@@ -279,7 +282,7 @@ function startReorderDrag(ctx, e, handle, kind, id) {
     if (done) return;
     const v = edgeSpeed();
     if (v) {
-      window.scrollBy(0, v);
+      (scroller || window).scrollBy(0, v);
       place();
       raf = requestAnimationFrame(tick);
     }

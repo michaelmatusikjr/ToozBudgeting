@@ -3,11 +3,11 @@ import { withUndo } from "./move.js";
 import { h, btn, openSheet, field, textInput, amountInput, btnRow } from "../../ui.js";
 import { iconField } from "../../ui/iconfield.js";
 import { fmt, monthLabel, monthKey, toTitleCase } from "../../util.js";
-import { setCategory, addCategory, archiveCategory, deleteCategory, setMonthNote } from "../../mutate.js";
-import { opGoal } from "../../op.js";
-import { GOAL_TYPES, ROLLOVER_OPTS, errLine, goalChangeLines, nextGoalChanges, noteOf, optCard, userNote } from "./shared.js";
+import { addCategory, archiveCategory, deleteCategory, setMonthNote } from "../../mutate.js";
+import { categorySettings, saveCategory } from "./catsave.js";
+import { GOAL_TYPES, ROLLOVER_OPTS, errLine, goalChangeLines, noteOf, optCard, userNote } from "./shared.js";
 import { describeGoal } from "../../goalnotes.js";
-import { goalFor, goalChangeMonth, goalHistoryLines, withGoalFrom } from "../../goalhistory.js";
+import { goalFor, goalChangeMonth, goalHistoryLines } from "../../goalhistory.js";
 
 export function openCategory(ctx, cat) {
   const sheet = openSheet({ title: cat.name, closeLabel: "Discard", noKeyboard: true, body: (host) => categoryForm(ctx, cat, host, () => sheet.close()) });
@@ -20,18 +20,10 @@ export function categoryForm(ctx, cat, host, close) {
   const today = monthKey();
   const past = month < today;
   let tab = cat.creditCardId ? "note" : "goal";
-  let name = cat.name;
+  let { name, groupId, icon, note, rollover, rolloverMax, goal: startGoal } = categorySettings(cat, month, today);
   let nameError = "";
-  let groupId = cat.groupId;
-  let icon = cat.icon || "";
-  let note = userNote(cat);
-  const changes = cat.rolloverChanges || [];
-  const applicable = changes.filter((c) => c.month <= month).sort((a, b) => b.month.localeCompare(a.month));
-  let rollover = applicable[0]?.type || cat.rollover || "rollover";
-  let rolloverMax = cat.rolloverMax || 0;
   // A target change counts from the month in view (this month when a past one is in view); earlier months keep theirs.
   const goalMonth = goalChangeMonth(month, today);
-  const startGoal = cat.creditCardId ? cat.goal : goalFor(cat, goalMonth);
   let goalType = startGoal?.type || "";
   let goalTarget = startGoal?.target || 0;
   let goalDate = startGoal?.targetDate || "";
@@ -141,27 +133,9 @@ export function categoryForm(ctx, cat, host, close) {
     const actions = btnRow(
       { label: "Cancel", kind: "ghost", onClick: () => close() },
       { label: "Save", onClick: () => {
-        const titled = toTitleCase(name.trim());
-        if (!titled) { nameError = "Category name can't be empty."; paint(); return; }
-        if (ctx.budget().categories.some((c) => c.id !== cat.id && c.name.toLowerCase() === titled.toLowerCase())) {
-          nameError = `A category named "${name.trim()}" already exists.`;
-          paint();
-          return;
-        }
-        const goalObj = cat.creditCardId ? (cat.goal || null) : (goalType ? { type: goalType, target: goalTarget, ...(goalType === "date" ? { targetDate: goalDate } : {}) } : null);
-        let rolloverChanges = [...(cat.rolloverChanges || [])];
-        const effectiveMonth = past ? today : month;
-        const cur = (cat.rolloverChanges || []).filter((c) => c.month <= effectiveMonth).sort((a, b) => b.month.localeCompare(a.month))[0]?.type || cat.rollover || "rollover";
-        if (!past && rollover !== cur && goalType !== "date") {
-          rolloverChanges = rolloverChanges.filter((c) => c.month !== effectiveMonth);
-          rolloverChanges.push({ month: effectiveMonth, type: rollover });
-        }
-        const max = goalType === "savings" ? Math.max(rolloverMax, goalTarget || 0) : rolloverMax;
-        const withGoal = cat.creditCardId ? cat : withGoalFrom(cat, goalMonth, goalObj);
-        const goalChanged = withGoal !== cat;
-        // The old written change list stays (shown as Earlier changes); new changes go to the month-by-month history.
-        const goalChanges = cat.creditCardId ? cat.goalChanges : nextGoalChanges(cat, null, null);
-        ctx.updateBudget((b) => setCategory(b, { ...withGoal, ...(icon || cat.icon ? { icon } : {}), name: titled, groupId, note, goalChanges, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0 }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
+        const goal = cat.creditCardId ? (cat.goal || null) : (goalType ? { type: goalType, target: goalTarget, ...(goalType === "date" ? { targetDate: goalDate } : {}) } : null);
+        const error = saveCategory(ctx, cat, { name, groupId, icon, note, rollover, rolloverMax, goal });
+        if (error) { nameError = error; paint(); return; }
         close();
       }},
     );

@@ -13,7 +13,8 @@ import { PURCHASE, startPurchase } from "./purchase.js";
 import { askSpotName } from "../spots.js";
 import { openHistory } from "../views/budget.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
-import { categoryForm, openNote, openAddCategory } from "../views/budget/category.js";
+import { categoryForm, openNote } from "../views/budget/category.js";
+import { CATEGORIES, startCategory } from "./categories.js";
 import { MOVES, startMove } from "./move.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
@@ -140,6 +141,7 @@ export const SCREENS = {
   ...PAYEES,
   ...TXLIST,
   ...TXFIX,
+  ...CATEGORIES,
   home: (ctx, s, p, here) => menu(ctx, s, here),
   store: (ctx, s, p, here) => storeCard(ctx, { ...s, near: here.near }, currentPayee(s.budget, p), p),
 
@@ -168,7 +170,7 @@ export const SCREENS = {
     say: "Most used first.",
     // Card payment money is asked about too, just never ahead of spending.
     picks: [...categoriesByUse(s.budget, todayKey()), ...s.cats.filter((c) => c.creditCardId)].map((c) => catPick(s, c)),
-    links: [!s.ro && { label: "Add a category", run: () => openAddCategory(ctx) }],
+    links: [!s.ro && { label: "Add a category", run: () => startCategory(ctx) }, { label: "Categories and goals", to: { id: "cats" } }],
   }),
 
   cat(ctx, s, p) {
@@ -190,6 +192,7 @@ export const SCREENS = {
         edit && { label: "Put money here", run: () => startMove(ctx, { to: c.id }) },
         edit && !c.creditCardId && { label: "Fund a later month", to: { id: "catmonths", cat: c.id } },
         edit && av > 0.005 && { label: "Take money out", run: () => startMove(ctx, { from: c.id }) },
+        edit && { label: "Edit category", small: "Name, goal, note", to: { id: "cedit", cat: c.id } },
         { label: "Look closer", small: "Activity and history", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
       ],
     };
@@ -206,6 +209,7 @@ export const SCREENS = {
       !s.ro && { label: "Fund my goals", run: () => openAuto(ctx) },
       !s.ro && { label: "Move money", run: () => startMove(ctx) },
       !s.ro && { label: "Fund a later month", to: { id: "months" } },
+      { label: "Categories and goals", small: "Add, edit, reorder", to: { id: "cats" } },
       { label: "Assign by hand", small: "The full budget", run: () => ctx.guideGo("budget") },
       { label: "Past months", run: () => openHistory(ctx) },
       { label: "How am I doing?", small: "Days of buffer, age of money", run: () => openHistory(ctx, "insights") },
