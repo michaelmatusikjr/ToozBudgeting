@@ -1,0 +1,38 @@
+/* Liquid glass look: clear navy, soft spheres behind frosted tiles, and its sync animation. */
+.gd[data-look="glass"], body[data-look="glass"] { --bg: #141a2b; --bg-2: #262e45; --surface: #1f2638; --input-bg: #283049; --ink: #eef0f6; --ink-2: #e0e4ee; --muted: #c3c9da; --line: #ffffff24; --accent: #a9bce8; --accent-ink: #141a2b; --navy: #eef0f6; --on-navy: #141a2b; --navy-ink: #eef0f6; --on-navy-soft: #3f4860; --danger: #ffb3c4; --danger-soft: #43283a; --good: #8ff0c8; --shadow: 0 8px 22px #0004; --card-shadow: none; --day: #38415e; --day-line: #ffffff2b; color-scheme: dark; }
+
+/* The spheres give the tiles something to blur, which is what makes them read as glass. */
+.gd[data-look="glass"]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20390%20844%22%3E%3Cg%20opacity%3D%220.48%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237f9fe0%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232b4383%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2372aec4%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2322486a%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22c%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%239a94cf%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23353468%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%22190%22%20r%3D%22105%22%20fill%3D%22url%28%23a%29%22/%3E%3Ccircle%20cx%3D%22345%22%20cy%3D%22385%22%20r%3D%2285%22%20fill%3D%22url%28%23c%29%22/%3E%3Ccircle%20cx%3D%2285%22%20cy%3D%22560%22%20r%3D%2275%22%20fill%3D%22url%28%23b%29%22/%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22700%22%20r%3D%22115%22%20fill%3D%22url%28%23a%29%22/%3E%3Ccircle%20cx%3D%22325%22%20cy%3D%2295%22%20r%3D%2238%22%20fill%3D%22url%28%23b%29%22/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; animation: gl-float 22s ease-in-out infinite alternate; }
+@keyframes gl-float { from { transform: translateY(-12px) scale(1.04); } to { transform: translateY(12px) scale(1.04); } }
+
+.gd[data-look="glass"] :is(.gd-lead, .gd-find, .gd-pill, .gd-tab, .gd-pick), [data-look="glass"] .gd-store i { -webkit-backdrop-filter: blur(13px) saturate(1.35) brightness(.94); backdrop-filter: blur(13px) saturate(1.35) brightness(.94); background: linear-gradient(150deg, #ffffff1a, #ffffff08 45%, #ffffff0f); color: var(--ink); box-shadow: inset 0 1px 0 #ffffff4d, inset 0 0 0 1px #ffffff1a, inset 0 0 16px #ffffff0c, var(--shadow); }
+[data-look="glass"] .gd-lead { border-radius: 30px; }
+[data-look="glass"] .gd-card { border-radius: 30px; box-shadow: inset 0 0 0 1px #ffffff26, var(--shadow); }
+[data-look="glass"] .gd-picks { margin: 10px 0 0; }
+.gd[data-look="glass"] .gd-pick { border-radius: 26px; }
+[data-look="glass"] .gd-pick small.warn { background: #fff; color: #9c1f46; }
+[data-look="glass"] .gd-tabs { gap: 6px; margin-bottom: 8px; }
+.gd[data-look="glass"] .gd-tab { border-radius: 99px; }
+.gd[data-look="glass"] .gd-tab[aria-current] { background: #eef0f6; color: #141a2b; }
+
+/* Sync: three glass spheres gather into a capsule as you pull, then take turns bobbing. */
+.gd[data-look="glass"] .sync-thread { --ball: #7f9fe0; --deep: #2b4383; }
+.gd[data-look="glass"] .sync-thread.ok { --ball: #7fd1ae; --deep: #1f6a55; }
+.gd[data-look="glass"] .sync-thread.bad { --ball: #e0909f; --deep: #7a2c45; }
+.gd[data-look="glass"] .sync-thread .st-line { left: 50%; right: auto; top: -11px; width: 96px; height: 26px; margin-left: -48px; border-radius: 99px; background: #ffffff12; box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff24, 0 6px 14px #0005; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transform: none; }
+.gd[data-look="glass"] .st-line::before, .gd[data-look="glass"] .st-line::after, .gd[data-look="glass"] .st-run i { content: ""; position: absolute; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 8%, var(--ball) 30%, var(--deep)); }
+.gd[data-look="glass"] .st-line::before { left: 16px; transform: translateX(calc((var(--fill, 0) - 1) * 40px)); }
+.gd[data-look="glass"] .st-line::after { right: 16px; transform: translateX(calc((1 - var(--fill, 0)) * 40px)); }
+.gd[data-look="glass"] .st-run { display: block; overflow: visible; top: -11px; height: 26px; opacity: var(--fill, 0); z-index: 1; }
+.gd[data-look="glass"] .st-run i { left: 50%; margin-left: -7px; animation: none; }
+.gd[data-look="glass"] .sync-thread.busy .st-line { opacity: 1; animation: none; }
+.gd[data-look="glass"] .sync-thread.busy .st-line::before { animation: gl-bob .9s ease-in-out infinite; }
+.gd[data-look="glass"] .sync-thread.busy .st-run i { animation: gl-bob .9s ease-in-out .15s infinite; }
+.gd[data-look="glass"] .sync-thread.busy .st-line::after { animation: gl-bob .9s ease-in-out .3s infinite; }
+@keyframes gl-bob { 30% { translate: 0 -5px; } 60% { translate: 0 1px; } }
+.gd[data-look="glass"] .st-pill { top: 22px; border: 1px solid #ffffff40; background: #262e47e6; -webkit-backdrop-filter: blur(13px); backdrop-filter: blur(13px); border-radius: 99px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gd[data-look="glass"]::before { animation: none; }
+  .gd[data-look="glass"] .sync-thread.busy .st-run { display: block !important; animation: thread-breathe 2s ease-in-out infinite; }
+}

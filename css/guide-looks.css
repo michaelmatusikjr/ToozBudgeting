@@ -32,22 +32,6 @@
 .gd[data-look="bank"] .gd-tab { background: none; color: var(--muted); border-radius: 0; border-bottom: 1px solid transparent; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; }
 .gd[data-look="bank"] .gd-tab[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
 .gd[data-look="bank"] .gd-pill { background: none; border: 1px solid var(--line); color: var(--accent); font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; }
-/* Liquid glass look: frosted panels. */
-/* Only the big surfaces blur, so older phones keep up. */
-.gd[data-look="glass"], body[data-look="glass"] { --bg: #0d1030; --bg-2: #2a2f5e; --surface: #252a56; --input-bg: #2f356a; --ink: #fff; --ink-2: #e4e4ff; --muted: #c7c9ea; --line: #ffffff2b; --accent: #b79cff; --accent-ink: #170d3a; --navy: #fff; --on-navy: #1a1440; --navy-ink: #fff; --on-navy-soft: #4b4670; --danger: #ffb3c4; --danger-soft: #4a2448; --good: #8ff0c8; --shadow: 0 10px 30px #0000002e; --card-shadow: none; --day: #3a3f78; --day-line: #ffffff33; color-scheme: dark; }
-.gd[data-look="glass"]::before, .gd[data-look="glass"]::after { content: ""; position: absolute; z-index: -1; width: 440px; height: 440px; border-radius: 50%; pointer-events: none; animation: gd-drift 14s ease-in-out infinite alternate; }
-.gd[data-look="glass"]::before { left: -160px; top: 20px; background: radial-gradient(closest-side, #ff5f9ebb, #ff5f9e00); }
-.gd[data-look="glass"]::after { right: -180px; bottom: 0; background: radial-gradient(closest-side, #35d8ffaa, #35d8ff00); animation-delay: -7s; }
-@keyframes gd-drift { to { transform: translate(60px, 70px) scale(1.2); } }
-.gd[data-look="glass"] :is(.gd-lead, .gd-find, .gd-pill, .gd-tab) { -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); background: #ffffff1c; color: #fff; box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #ffffff26, var(--shadow); }
-[data-look="glass"] .gd-lead { border-radius: 30px; }
-[data-look="glass"] .gd-card { border-radius: 30px; box-shadow: inset 0 0 0 1px #ffffff33, var(--shadow); }
-[data-look="glass"] .gd-picks { margin: 10px 0 0; }
-.gd[data-look="glass"] .gd-pick { border-radius: 26px; color: #fff; background: #ffffff24; box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #ffffff26, var(--shadow); }
-[data-look="glass"] .gd-pick small.warn { background: #fff; color: #9c1f46; }
-[data-look="glass"] .gd-tabs { gap: 6px; margin-bottom: 8px; }
-.gd[data-look="glass"] .gd-tab { border-radius: 99px; }
-.gd[data-look="glass"] .gd-tab[aria-current] { background: #fff; color: #1a1440; }
 /* Instrument look: readout and keys. */
 .gd[data-look="instrument"], body[data-look="instrument"] { --bg: #dfe0e2; --bg-2: #d3d4d8; --surface: #eeeff1; --input-bg: #fff; --ink: #26272b; --ink-2: #44464c; --muted: #54565d; --line: #26272b22; --accent: #c2410c; --accent-ink: #fff; --navy: #26272b; --on-navy: #fff; --navy-ink: #26272b; --on-navy-soft: #c5c7cd; --danger: #a82a1f; --danger-soft: #f7e0dd; --good: #1c6b3f; --display: ui-monospace, Menlo, monospace; --card-shadow: 0 3px 0 #b4b6bc, 0 5px 10px #0002, inset 0 1px 0 #fff; --day: #2c332c; --day-line: #c9f7c033; color-scheme: light; }
 .gd[data-look="instrument"] .gd-home { font-size: 1.05rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -98,7 +82,7 @@ body[data-look="atelier"] .btn { border-radius: 6px; }
 body[data-look="bank"] :is(.sheet, .srch) { font-family: var(--serif); }
 body[data-look="bank"] .sheet { border-radius: 4px 4px 0 0; border-top: 1px solid var(--accent); }
 body[data-look="bank"] .btn { border-radius: 2px; letter-spacing: .06em; }
-body[data-look="glass"] .sheet { border-radius: 30px 30px 0 0; background: linear-gradient(160deg, #353a72, #252a56 40%); box-shadow: inset 0 1px 0 #ffffff55, inset 0 0 0 1px #ffffff22; }
+body[data-look="glass"] .sheet { border-radius: 30px 30px 0 0; background: linear-gradient(160deg, #2a3450, #1f2638 40%); box-shadow: inset 0 1px 0 #ffffff55, inset 0 0 0 1px #ffffff22; }
 body[data-look="glass"] .btn { border-radius: 99px; }
 body[data-look="instrument"] .sheet { border: 7px solid #cfd0d4; border-bottom: 0; border-radius: 18px 18px 0 0; }
 body[data-look="instrument"] .sheet h2 { font-family: var(--display); }
@@ -109,7 +93,7 @@ body[data-look="stack"] .btn { border-radius: 16px; }
 /* Keypads. */
 body[data-look="atelier"] { --pad-bg: #e9e2d4; --pad-key-bg: #fbf7ee; --pad-key-ink: #26221c; --pad-back-bg: #d8ceb9; --pad-back-ink: #26221c; }
 body[data-look="bank"] { --pad-bg: #6d5c34; --pad-key-bg: #121110; --pad-key-ink: #efe9dc; --pad-back-bg: #1d1b18; --pad-back-ink: #d9bd7c; }
-body[data-look="glass"] { --pad-bg: #171a45; --pad-key-bg: #ffffff24; --pad-key-ink: #fff; --pad-back-bg: #ffffff14; --pad-back-ink: #e4e4ff; }
+body[data-look="glass"] { --pad-bg: #171e31; --pad-key-bg: #ffffff24; --pad-key-ink: #fff; --pad-back-bg: #ffffff14; --pad-back-ink: #e4e4ff; }
 body[data-look="instrument"] { --pad-bg: #cfd0d4; --pad-key-bg: #eeeff1; --pad-key-ink: #26272b; --pad-back-bg: #b9bbc1; --pad-back-ink: #26272b; }
 body[data-look="stack"] { --pad-bg: #000; --pad-key-bg: #2c2c2e; --pad-key-ink: #fff; --pad-back-bg: #48484d; --pad-back-ink: #fff; }
 body[data-look="atelier"] .dock-pad, body[data-look="bank"] .dock-pad { font-family: var(--serif); }
@@ -124,8 +108,8 @@ body[data-look="bank"] .dock-key.done { background: #c6a45c; color: #171205; fon
 body[data-look="glass"] .dock-grid, body[data-look="glass"] .dock-keys { gap: 8px; }
 body[data-look="glass"] .dock-grid { padding: 10px; }
 body[data-look="glass"] .dock-key { height: 50px; border-radius: 18px; box-shadow: inset 0 1px 0 #ffffff55, inset 0 0 0 1px #ffffff1f; }
-body[data-look="glass"] .dock-key.op { background: #b79cff; color: #170d3a; }
-body[data-look="glass"] .dock-key.done { background: #fff; color: #1a1440; }
+body[data-look="glass"] .dock-key.op { background: #a9bce8; color: #141a2b; }
+body[data-look="glass"] .dock-key.done { background: #eef0f6; color: #141a2b; }
 body[data-look="instrument"] .dock-pad { font-family: var(--display); }
 body[data-look="instrument"] .dock-mirror { background: #1d211d; border: 6px solid #cfd0d4; }
 body[data-look="instrument"] .dock-mirror :is(.dock-label, .dock-raw, .dock-preview) { color: #c9f7c0; }
@@ -156,7 +140,7 @@ body[data-look="stack"] .dock-key.done { background: linear-gradient(120deg, #17
 /* Pop-ups: Saved, what changed, Undo. A rise is a filled chip, a fall an outlined one, so color isn't the only clue. */
 body[data-look="atelier"] { --tb: #fbf7ee; --tt: #26221c; --tm: #6e6352; --tl: #b89a5a; --up: #2c6a47; --down: #9c3227; }
 body[data-look="bank"] { --tb: #121110; --tt: #efe9dc; --tm: #a39b88; --tl: #c6a45c; --up: #9fd0ac; --down: #f0a097; }
-body[data-look="glass"] { --display: var(--font); --tb: #2b3068e6; --tt: #fff; --tm: #c7c9ea; --tl: #ffffff55; --up: #8ff0c8; --down: #ffb3c4; }
+body[data-look="glass"] { --display: var(--font); --tb: #232b42e6; --tt: #fff; --tm: #c3c9da; --tl: #ffffff55; --up: #8ff0c8; --down: #ffb3c4; }
 body[data-look="instrument"] { --tb: #1d211d; --tt: #c9f7c0; --tm: #93bd8c; --tl: #cfd0d4; --up: #7ee070; --down: #ffaca2; }
 body[data-look="stack"] { --tb: #2c2c2e; --tt: #fff; --tm: #b6b6bd; --tl: #ffffff33; --up: #7ee0a8; --down: #ff9b92; }
 body[data-look] .toast, body[data-look] .toast.bubble { background: var(--tb); color: var(--tt); border: 1px solid var(--tl); }

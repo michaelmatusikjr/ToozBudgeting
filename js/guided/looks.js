@@ -8,7 +8,7 @@ const KEY = "guideLook";
 export const GUIDE_LOOKS = [
   { id: "atelier", name: "Atelier", hint: "Warm paper, gilt rules, deep green cards", bg: "#e9e2d4", swatch: "#24382f" },
   { id: "bank", name: "Private bank", hint: "Near black with gold hairlines", bg: "#0b0b0d", swatch: "#c6a45c" },
-  { id: "glass", name: "Liquid glass", hint: "Frosted panels over drifting color", bg: "#0d1030", swatch: "#8d5cff" },
+  { id: "glass", name: "Liquid glass", hint: "Frosted glass over soft navy spheres", bg: "#141a2b", swatch: "#7f9fe0" },
   { id: "instrument", name: "Instrument", hint: "A dark readout and physical keys", bg: "#dfe0e2", swatch: "#ff5a1f" },
   { id: "stack", name: "Card stack", hint: "Colored passes, like a wallet", bg: "#000000", swatch: "#2fbf8f" },
 ];

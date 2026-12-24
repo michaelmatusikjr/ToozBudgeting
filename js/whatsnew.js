@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.40.1",
+    slides: [{ title: "Calmer Liquid glass", body: "The Guide Liquid glass look is now clear navy over soft spheres, with frosted tiles and a matching sync animation." }],
+  },
+  {
     version: "2.40.0",
     slides: [{ title: "Days of buffer: large purchases", body: "Purchases over $300 are now listed under Trends in the Guide and under Insights. Leave out the one-time ones and they stop counting against your days of buffer, for everyone who shares the budget." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.38.0",
     slides: [{ title: "Guide: days of buffer", body: "Start now opens on your days of buffer, how that compares with last month, and the next goal to reach. Tap the bar for your trends." }],
-  },
-  {
-    version: "2.37.0",
-    slides: [{ title: "Guide: category spending", body: "A category's card now shows what you have spent this month. In its History, tapping a month shows only that category's spending and transactions." }],
   },
 ];
 
