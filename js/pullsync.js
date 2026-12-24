@@ -36,7 +36,7 @@ async function syncInner(ctx) {
 
 async function runAndShow(ctx, thread) {
   thread.sync();
-  const result = await syncEverything(ctx);
+  const result = await syncEverything(ctx).catch((e) => ({ ok: false, text: friendlyError(e, "Couldn’t sync.") }));
   thread.done(result);
   toast(""); // the "what changed" bubble, if a balance moved
   ctx.render();
@@ -81,16 +81,15 @@ export function bindPullSync(ctx) {
   let y0 = 0, x0 = 0, lock = null, armed = false, thread = null;
   const vib = (p) => { try { navigator.vibrate?.(p); } catch { /* not supported */ } };
   const reset = () => { lock = null; armed = false; };
-  document.addEventListener("touchstart", (e) => {
-    lock = "no";
-    if (e.touches.length !== 1 || window.scrollY > 0 || busy || thread) return;
-    if (!ctx.account?.token || !ctx.budget() || ctx.ui.reorderMode) return;
-    if (document.body.classList.contains("modal-open") || document.querySelector(".scrim, .ctx-scrim, .notif-overlay, .srch")) return;
-    if (ownsDrag(e.target) || scrolledDown(e.target)) return;
-    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
-    lock = null;
-  }, { passive: true });
-  document.addEventListener("touchmove", (e) => {
+  // Listen on the touched element: once a re-render replaces it, its events no longer reach document.
+  let held = null;
+  const release = () => {
+    held?.removeEventListener("touchmove", move);
+    held?.removeEventListener("touchend", end);
+    held?.removeEventListener("touchcancel", stop);
+    held = null;
+  };
+  const move = (e) => {
     if (lock === "no") return;
     const dy = e.touches[0].clientY - y0;
     const dx = e.touches[0].clientX - x0;
@@ -103,8 +102,9 @@ export function bindPullSync(ctx) {
     const step = pullStep(dy);
     thread.pull(step);
     if (step.armed !== armed) { armed = step.armed; vib(armed ? 14 : 6); }
-  }, { passive: true });
+  };
   const end = async () => {
+    release();
     const t = thread;
     const go = lock === "pull" && armed;
     reset();
@@ -113,6 +113,24 @@ export function bindPullSync(ctx) {
     await runAndShow(ctx, t);
     thread = null;
   };
-  document.addEventListener("touchend", end, { passive: true });
-  document.addEventListener("touchcancel", () => { if (thread && !busy) { thread.cancel(); thread = null; reset(); } }, { passive: true });
+  const stop = () => {
+    release();
+    if (thread && !busy) { thread.cancel(); thread = null; reset(); }
+  };
+  document.addEventListener("touchstart", (e) => {
+    lock = "no";
+    if (e.touches.length !== 1) return;
+    if (thread && !busy) { thread.cancel(); thread = null; armed = false; }
+    release();
+    if (window.scrollY > 0 || busy || thread) return;
+    if (!ctx.account?.token || !ctx.budget() || ctx.ui.reorderMode) return;
+    if (document.body.classList.contains("modal-open") || document.querySelector(".scrim, .ctx-scrim, .notif-overlay, .srch")) return;
+    if (ownsDrag(e.target) || scrolledDown(e.target)) return;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
+    lock = null;
+    held = e.target;
+    held.addEventListener("touchmove", move, { passive: true });
+    held.addEventListener("touchend", end, { passive: true });
+    held.addEventListener("touchcancel", stop, { passive: true });
+  }, { passive: true });
 }

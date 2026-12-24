@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.38.1",
+    slides: [{ title: "Sync line no longer sticks", body: "If the screen redrew while you were pulling down to sync, the line under the title stayed there. It now goes away or syncs as it should." }],
+  },
+  {
     version: "2.38.0",
     slides: [{ title: "Guide: days of buffer", body: "Start now opens on your days of buffer, how that compares with last month, and the next goal to reach. Tap the bar for your trends." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.32.2",
     slides: [{ title: "Pop-ups follow your theme", body: "The Saved, Undo and changed-amount pop-ups now use your theme colors. The Guide keeps its own looks." }],
-  },
-  {
-    version: "2.32.1",
-    slides: [{ title: "One notice per request", body: "A repeat of the same household request now replaces the earlier notification instead of adding a second one." }],
   },
 ];
 
