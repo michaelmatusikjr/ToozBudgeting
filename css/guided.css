@@ -147,14 +147,17 @@ html:has(.gd) { overscroll-behavior-y: none; }
 @keyframes gd-slide-deal { from { opacity: 0; transform: translateX(40px) rotate(2deg); } }
 .gd-slide h1 small { font: 600 1rem var(--font); color: var(--muted); }
 .gd-slide p { margin: 8px 0 0; color: var(--muted); }
-.gd-slide .gd-kicker { margin: 0 0 4px; }
+.gd-slide .gd-kicker { margin: 0 0 4px; padding-right: 4.5rem; }
+[data-look="bank"] .gd-slide .gd-kicker { padding-left: 4.5rem; }
 .gd-slide .gd-buf-words { color: var(--ink); font-size: 1.05rem; line-height: 1.45; }
 .gd-slide .gd-buf-note { font-size: .85rem; }
 .gd-buf-bar { position: relative; height: 14px; margin-top: 10px; border-radius: 99px; background: var(--line); }
 .gd-buf-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
 .gd-buf-bar u { position: absolute; top: -3px; width: 2px; height: 20px; background: var(--muted); }
 .gd-buf-ends { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: .8rem; }
-.gd-buf-open { display: block; margin: 8px 0 0 auto; padding: 4px 0; background: none; color: var(--ink); font: 600 .85rem var(--font); }
+.gd-buf { position: relative; }
+/* On the title line, so it adds no height; the padding keeps it easy to hit. */
+.gd-buf-open { position: absolute; top: -10px; right: 0; padding: 10px 0 10px 12px; background: none; color: var(--muted); font: 600 .8rem var(--font); }
 .gd-step { border-top: 1px solid var(--line); padding: 12px 0; }
 .gd-step div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .gd-step b { font-size: 1.35rem; white-space: nowrap; }

@@ -62,10 +62,9 @@ export function bufferLead(ctx, s) {
   const open = () => ctx.guideTo({ id: "trends" });
   return {
     tap: open,
-    lead: [
+    // The label is what says the card opens; the card's own tap covers the rest of it.
+    lead: [h("div", { class: "gd-buf" },
       rotate([progress(p), spendLess(p, now), inWords(p, now)].filter(Boolean)),
-      // The button is what says the card opens; the card's own tap covers the rest of it.
-      h("button", { type: "button", class: "gd-buf-open", text: "See trends ›" }),
-    ],
+      h("button", { type: "button", class: "gd-buf-open", text: "Trends ›", "aria-label": "See trends" }))],
   };
 }

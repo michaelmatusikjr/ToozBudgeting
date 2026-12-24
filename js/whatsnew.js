@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.39.4",
+    slides: [{ title: "Guide: a smaller trends label", body: "On Start's buffer card, See trends is now a small Trends label beside the title, which leaves the card shorter. Tapping the card still opens your trends." }],
+  },
+  {
     version: "2.39.3",
     slides: [{ title: "Settings show only what applies", body: "Settings now show only what changes something where you are. Color choices that did nothing on this screen are gone." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.36.1",
     slides: [{ title: "Guide: press and hold, and Recent spending", body: "The What happened? button on Start now just says Recent spending. In the Guide's transaction list, press and hold a transaction to start selecting. Select several still works too." }],
-  },
-  {
-    version: "2.36.0",
-    slides: [{ title: "Guide: a few more stay put", body: "Assign by hand and the money check alert now open Guide cards instead of the full app." }],
   },
 ];
 
