@@ -18,6 +18,7 @@ import { MOVES, startMove } from "./move.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
 import { ACCOUNTS, archivedAccounts } from "./account.js";
+import { RECONCILE } from "./reconcile.js";
 import { openAuto } from "../views/budget/fund.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
@@ -144,6 +145,7 @@ export const SCREENS = {
   ...TXLIST,
   ...TXFIX,
   ...ACCOUNTS,
+  ...RECONCILE,
   home: (ctx, s, p, here) => menu(ctx, s, here),
   store: (ctx, s, p, here) => storeCard(ctx, { ...s, near: here.near }, currentPayee(s.budget, p), p),
 

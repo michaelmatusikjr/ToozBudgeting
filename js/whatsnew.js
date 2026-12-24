@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.28.0",
+    slides: [{ title: "Guide: reconciling", body: "Reconcile an account on its own Guide card: enter the bank balance, untick what hasn't cleared, and finish." }],
+  },
+  {
     version: "2.27.0",
     slides: [{ title: "Split with sliders", body: "Drag a bar under each category to split a purchase, in the Guide and the full app. Tap an amount to type it exactly; a typed amount stays put." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.20.0",
     slides: [{ title: "Same place?", body: "Saving a location where another payee already has one now asks if it\u2019s the same place. Say yes to share its name, or name it separately." }],
-  },
-  {
-    version: "2.19.1",
-    slides: [{ title: "Busiest accounts first in dropdowns", body: "Account dropdowns list your busiest accounts first, in the Guide and the full app." }],
   },
 ];
 
