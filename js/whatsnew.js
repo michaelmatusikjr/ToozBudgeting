@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.32.2",
+    version: "2.32.3",
     slides: [{ title: "Sent requests", body: "The person you ask now gets a notification. In the Guide, what you sent stays on your list, marked with who has it, until it is done." }],
+  },
+  {
+    version: "2.32.2",
+    slides: [{ title: "Pop-ups follow your theme", body: "The Saved, Undo and changed-amount pop-ups now use your theme colors. The Guide keeps its own looks." }],
   },
   {
     version: "2.32.1",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.28.0",
     slides: [{ title: "Guide: settings and a smarter bottom bar", body: "Budgets, bank sync and bank file import are now Guide cards. While you edit something, the bottom shows Cancel, and Settings screens no longer show a Settings button." }],
-  },
-  {
-    version: "2.27.0",
-    slides: [{ title: "Split with sliders", body: "Drag a bar under each category to split a purchase, in the Guide and the full app. Tap an amount to type it exactly; a typed amount stays put." }],
   },
 ];
 
