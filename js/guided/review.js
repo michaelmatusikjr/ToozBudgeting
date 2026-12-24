@@ -1,4 +1,4 @@
-// Guided review: what needs you, one card at a time.
+// Guided review deck.
 import { h, btn, toast, searchableSel } from "../ui.js";
 import { fmt, monthKey, monthLabel, todayKey, RTA } from "../util.js";
 import { available, overspentMonths } from "../calc.js";

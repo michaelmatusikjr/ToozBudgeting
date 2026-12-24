@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.25.0",
+    version: "2.26.0",
     slides: [{ title: "Guide: looking back", body: "Past months, a category's or group's history month by month, and who changed what, with filters and export, now open as Guide cards." }],
+  },
+  {
+    version: "2.25.0",
+    slides: [{ title: "Guide: your accounts", body: "Add, rename, archive, delete and restore accounts on the Guide tab, and move money between them from an account's card." }],
   },
   {
     version: "2.24.0",
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.19.0",
     slides: [{ title: "Guide: a shorter check card", body: "Check and save is now one line each for amount, category, account, date and note, and fits without scrolling. Tap a line to change it. Money in or out is the +/− button on the amount keypad." }],
-  },
-  {
-    version: "2.18.1",
-    slides: [{ title: "Easier to read buttons", body: "In the darker Guide looks, the picked Out or In button and category now have dark lettering." }],
   },
 ];
 

@@ -1,4 +1,4 @@
-// One-time move of an older budget's stored monthly income to income from the ledger.
+// One-time move of old stored monthly income into the ledger.
 import { round2, RTA } from "../util.js";
 import { inflowsOf } from "../calc.js";
 

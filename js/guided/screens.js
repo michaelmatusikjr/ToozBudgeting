@@ -1,4 +1,4 @@
-// Guided tab screens: a white card and gold choices.
+// Guided tab screens.
 import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
 import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey } from "../util.js";
@@ -17,6 +17,7 @@ import { categoryForm, openNote, openAddCategory } from "../views/budget/categor
 import { MOVES, startMove } from "./move.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
+import { ACCOUNTS, archivedAccounts } from "./account.js";
 import { openAuto } from "../views/budget/fund.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
@@ -142,6 +143,7 @@ export const SCREENS = {
   ...PAYEES,
   ...TXLIST,
   ...TXFIX,
+  ...ACCOUNTS,
   home: (ctx, s, p, here) => menu(ctx, s, here),
   store: (ctx, s, p, here) => storeCard(ctx, { ...s, near: here.near }, currentPayee(s.budget, p), p),
 
@@ -223,7 +225,11 @@ export const SCREENS = {
       const card = (s.budget.creditCards || []).some((c) => c.id === a.id);
       return { label: a.name, small: fmt(n), warn: !card && short(n), to: { id: "account", acc: a.id } };
     }),
-    links: [{ label: "All accounts", run: () => ctx.guideGo("accounts") }],
+    links: [
+      !s.ro && { label: "Add an account or card", run: () => ctx.guideTo({ id: "anew", d: { kind: "checking", name: "", balance: null } }) },
+      archivedAccounts(s.budget).length && { label: `Archived (${archivedAccounts(s.budget).length})`, to: { id: "aold" } },
+      { label: "All accounts", run: () => ctx.guideGo("accounts") },
+    ],
   }),
 
   recent(ctx, s) {
