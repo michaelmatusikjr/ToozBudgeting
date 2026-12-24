@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.28.1",
+    slides: [{ title: "Guide: activity filter", body: "The activity filter card now has one Back button at the bottom, like other cards where changes apply right away." }],
+  },
+  {
     version: "2.28.0",
     slides: [{ title: "Guide: settings and a smarter bottom bar", body: "Budgets, bank sync and bank file import are now Guide cards. While you edit something, the bottom shows Cancel, and Settings screens no longer show a Settings button." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.20.1",
     slides: [{ title: "Guide: matching pop-ups", body: "On the Guide tab, the Saved, Undo and changed-amount pop-ups now match your chosen look, each with its own entrance." }],
-  },
-  {
-    version: "2.20.0",
-    slides: [{ title: "Same place?", body: "Saving a location where another payee already has one now asks if it\u2019s the same place. Say yes to share its name, or name it separately." }],
   },
 ];
 
