@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.35.0",
+    slides: [{ title: "Guide: every screen stays in the Guide", body: "Cover it, Fund my goals, category details, full transactions, saved locations and the other remaining screens now show as Guide cards in your chosen look." }],
+  },
+  {
     version: "2.34.0",
     slides: [{ title: "Urgent alerts in red", body: "When something needs fixing, + turns red. Tap it to see what, above the rest of the menu. On a computer the sidebar list turns red." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.30.0",
     slides: [{ title: "Guide: how am I doing?", body: "Under Plan my money, How am I doing? now tells it in dates: how far your money reaches, when the money you are spending came in, and what spending less would add." }],
-  },
-  {
-    version: "2.29.0",
-    slides: [{ title: "Guide: reconciling", body: "Reconcile an account on its own Guide card: enter the bank balance, untick what hasn't cleared, and finish." }],
   },
 ];
 
