@@ -1,6 +1,5 @@
 // Guide settings: six topic cards.
 // Same settings; bigger jobs open their regular sheet or Settings section.
-import { openSavedLocations } from "../spots.js";
 import { h, toast } from "../ui.js";
 import { phoneState, sendTest, setPhone } from "../views/settings/alerts.js";
 import { budgetsLabel, currentPrefs, openPause, openPushBudgets, pauseLabel, savePrefs } from "../views/settings/pushprefs.js";
@@ -10,12 +9,9 @@ import { deviceGet } from "../store.js";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js";
 import { THEMES, resolveTheme } from "../theme.js";
 import { LOOKS, lookSettings, setBudgetLook } from "../budgetlook.js";
-import { hasBudgetAccess } from "../account.js";
 import { openWhatsNew } from "../whatsnew.js";
-import { openImport } from "../views/transactions/import.js";
-import { openBankSheet } from "../views/bank.js";
 import { openCustomTheme } from "../views/settings/appearance.js";
-import { download, factoryReset, importFile, newBudget } from "../views/settings/data.js";
+import { download, factoryReset, importFile } from "../views/settings/data.js";
 import { runResult } from "../search/screen.js";
 
 // Device settings and the alert sign-up are read asynchronously; a card paints what was last read and repaints if it changed.
@@ -39,8 +35,6 @@ function full(ctx, tab, section) {
   ctx.guideAway(() => runResult(ctx, { act: "setting", section }));
 }
 const who = (ctx) => (ctx.account?.token ? ctx.account.me?.user?.displayName || ctx.account.me?.user?.name || "Signed in" : "Guest");
-const myBudgets = (ctx) => (ctx.state.budgets || []).filter((b) => !b.archived && hasBudgetAccess(ctx.account, b.id));
-
 const card = (tab, title, picks, more) => ({ tab, title, picks, ...more });
 
 export const SETTING_CARDS = {
@@ -49,7 +43,7 @@ export const SETTING_CARDS = {
     { label: "Alerts", small: alerts(), to: { id: "setalerts" } },
     { label: "People", small: who(ctx), to: { id: "setpeople" } },
     { label: "Budgets", small: s.budget.name, to: { id: "setbudgets" } },
-    { label: "Banks", small: ctx.account?.token ? "Bank sync" : "Sign in first", run: () => (ctx.account?.token ? openBankSheet(ctx) : full(ctx, "banks", "Bank sync")) },
+    { label: "Banks", small: ctx.account?.token ? "Bank sync" : "Sign in first", to: { id: "setbanks" } },
     { label: "Backup & phone", to: { id: "setbackup" } },
     { label: "About", small: `v${APP_VERSION}`, to: { id: "setabout" } },
   ], { say: "What is it about?" }),
@@ -91,27 +85,12 @@ export const SETTING_CARDS = {
     ], { say: st?.text || "" });
   },
 
-  setbudgets: (ctx, s) => card("Budgets", "Budgets", [
-    { label: "Switch budget", small: s.budget.name, to: { id: "setswitch" } },
-    !s.ro && { label: "New budget", run: () => newBudget(ctx) },
-    { label: "Rename, share, archive", run: () => full(ctx, "budgets", "") },
-    { label: "Payees", run: () => ctx.guideGo("payees") },
-    { label: "Saved locations", run: () => openSavedLocations(ctx) },
-    ctx.account?.token && { label: "Activity history", to: { id: "activity" } },
-  ]),
-
-  setswitch: (ctx, s) => card("Switch", "Which budget?", myBudgets(ctx).map((b) => ({
-    label: b.name,
-    small: b.id === s.budget.id ? "In use" : "",
-    run: () => { if (b.id !== s.budget.id) ctx.commit({ ...ctx.state, activeBudgetId: b.id, setupComplete: true }); },
-  }))),
-
   setbackup(ctx, s) {
     const err = h("div", { class: "set-budget-err" });
     return card("Backup & phone", "Backup & phone", [
       { label: "Save a backup", run: () => download(ctx) },
       { label: "Restore a backup", run: () => importFile(ctx, err) },
-      !s.ro && { label: "Import a bank CSV", run: () => openImport(ctx) },
+      !s.ro && { label: "Import a bank CSV", to: { id: "csvacct", d: { rows: [], headers: [], accountId: "" } } },
       { label: "Guide tab", small: "On", run: () => full(ctx, "device", "Guide tab (test)") },
       (canInstall() || (isIOS() && !isStandalone())) && { label: "Install app", run: async () => {
         if ((await promptInstall()).reason === "ios") full(ctx, "device", "This phone");

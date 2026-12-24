@@ -26,7 +26,7 @@ const total = (rows, key) => rows.reduce((n, r) => n + r[key], 0);
 
 // ---------- Activity ----------
 
-const noFilters = (budgetId) => ({ action: "", user: "", from: "", to: "", category: "", account: "", budgetId });
+export const activityOf = (budgetId) => ({ action: "", user: "", from: "", to: "", category: "", account: "", budgetId });
 const filtered = (f) => Object.entries(f).some(([k, v]) => k !== "budgetId" && v);
 const targets = (ctx, f) => activityBudgets(ctx).filter((b) => !f.budgetId || b.id === f.budgetId);
 const budgetOf = (ctx, ev) => (ctx.budget()?.id === ev.budgetId ? ctx.budget() : (ctx.state?.budgets || []).find((x) => x.id === ev.budgetId)) || {};
@@ -70,7 +70,7 @@ async function load(ctx, step, more = false) {
 }
 
 function activityCard(ctx, s, p) {
-  p.f ||= noFilters(s.budget.id);
+  p.f ||= activityOf(s.budget.id);
   if (!p.log) load(ctx, p);
   const shown = (p.log?.events || []).filter((ev) => !describeEvent(ev, budgetOf(ctx, ev)).hidden);
   const many = activityBudgets(ctx).length > 1;
@@ -170,7 +170,7 @@ function filterCard(ctx, s, p) {
       date("To", "to", "23:59:59"),
       h("div", { class: "gd-actions" },
         h("div", { class: "gd-edit" }, btn("Show results", { block: true, kind: "primary", onClick: () => ctx.guideBack() })),
-        filtered(f) ? h("div", { class: "gd-edit" }, btn("Clear", { block: true, kind: "ghost", onClick: () => set(noFilters(f.budgetId)) })) : null),
+        filtered(f) ? h("div", { class: "gd-edit" }, btn("Clear", { block: true, kind: "ghost", onClick: () => set(activityOf(f.budgetId)) })) : null),
       one ? h("button", { type: "button", class: "gd-more", text: "Export as CSV", onclick: exportCsv }) : null,
     ].filter(Boolean),
   };

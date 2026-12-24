@@ -6,7 +6,8 @@ import { deviceGet, deviceSet } from "../store.js";
 import { loadPlaces, whereAmI } from "../places.js";
 import { openSearch } from "../search/screen.js";
 import { openTx } from "../views/transactions.js";
-import { screenFor } from "./screens.js";
+import { screenFor, isSettings } from "./screens.js";
+import { barFor } from "./bar.js";
 import { payeesNear } from "./data.js";
 import { arrive, leave } from "./motion.js";
 import { currentLook, loadLook, paintChrome } from "./looks.js";
@@ -157,9 +158,15 @@ export function renderGuided(root, ctx) {
     });
 
     const pill = (label, run) => h("button", { type: "button", class: "gd-pill", text: label, onclick: run });
-    foot.replaceChildren(...(stack.at(-1).d
-      ? [pill("Back", () => ctx.guideBack()), pill("Cancel", () => ctx.guideCancel())]
-      : [pill("Full app", () => ctx.go("budget")), pill("Settings", () => { stack = [{ id: "home" }, { id: "settings" }]; show("rise"); })]));
+    const top = stack.at(-1);
+    const pills = {
+      back: ["Back", () => ctx.guideBack()],
+      // A draft drops every card of its flow; a single card just closes. Either way nothing unsaved is kept.
+      cancel: ["Cancel", view.cancel || (() => (top.d ? ctx.guideCancel() : ctx.guideBack()))],
+      full: ["Full app", () => ctx.go("budget")],
+      settings: ["Settings", () => { stack = [{ id: "home" }, { id: "settings" }]; show("rise"); }],
+    };
+    foot.replaceChildren(...barFor(top, view, stack.some(isSettings)).map((k) => pill(...pills[k])));
 
     if (how) requestAnimationFrame(() => arrive(look, scene, how));
     else scroller.scrollTop = shownScroll;

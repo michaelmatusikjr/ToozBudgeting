@@ -57,7 +57,7 @@ export function openManageAccess(ctx, budget) {
           }
           kids.push(btnRow(
             { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
-            { label: "Save", kind: "primary", onClick: () => save(members, original, draft, sheet, budget, ctx) },
+            { label: "Save", kind: "primary", onClick: () => saveAccess(members, original, draft, budget, () => { sheet.close(); ctx.render(); }) },
           ));
           host.replaceChildren(...kids);
         };
@@ -68,7 +68,8 @@ export function openManageAccess(ctx, budget) {
   });
 }
 
-async function save(members, original, draft, sheet, budget, ctx) {
+/** Saves a budget's roles, asking first when someone loses it. */
+export async function saveAccess(members, original, draft, budget, done) {
   const removed = members.filter((m) => original[m.userId] !== "none" && original[m.userId] != null && draft[m.userId] === "none" && !m.locked);
   const apply = async () => {
     const access = {};
@@ -79,8 +80,7 @@ async function save(members, original, draft, sheet, budget, ctx) {
     try {
       await setBudgetAccess(budget.id, access);
       toast("Access saved");
-      sheet.close();
-      ctx.render();
+      done();
     } catch (e) { toast(e.message); }
   };
   if (!removed.length) { await apply(); return; }
