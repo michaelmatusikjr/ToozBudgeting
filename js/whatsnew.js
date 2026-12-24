@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.36.1",
+    slides: [{ title: "Guide: press and hold, and Recent spending", body: "The What happened? button on Start now just says Recent spending. In the Guide's transaction list, press and hold a transaction to start selecting. Select several still works too." }],
+  },
+  {
     version: "2.36.0",
     slides: [{ title: "Guide: a few more stay put", body: "Assign by hand and the money check alert now open Guide cards instead of the full app." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.31.1",
     slides: [{ title: "Guide: Cancel and Back on transactions", body: "Filtering, picking several, changing them, duplicates and matching now use the same bottom buttons as the rest of the Guide." }],
-  },
-  {
-    version: "2.31.0",
-    slides: [{ title: "Guide: categories and goals", body: "Add, edit, reorder and archive categories and groups without leaving the Guide, and set each one's goal. Find it under Plan my money, Categories and goals." }],
   },
 ];
 
