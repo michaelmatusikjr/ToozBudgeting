@@ -202,8 +202,13 @@ export async function push(env, req, session) {
   const landed = [];
   for (const row of brief) {
     const s = sent.get(row.id);
-    if (row.t === s.sentT && row.dev === s.dev && !s.overridden) { applied++; landed.push(s); }
-    else differs.push(row.id);
+    const wrote = row.t === s.sentT && row.dev === s.dev;
+    if (wrote && !s.overridden) { applied++; landed.push(s); }
+    else {
+      differs.push(row.id);
+      // A new ask is always rewritten (server names), and its notice still has to go out.
+      if (wrote && s.kind === "ask") landed.push(s);
+    }
   }
   const changes = landed.filter((r) => r.kind !== "ask");
   if (changes.length) await insertActivity(env, session, changes, previousById);

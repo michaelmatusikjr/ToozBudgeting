@@ -7,7 +7,7 @@ import { friendlyDate } from "../friendly.js";
 import { isLocked, setTxCategory } from "../mutate.js";
 import { opApprove, opCategorize } from "../op.js";
 import { needsApproval, collectReminders, canWait } from "../notify.js";
-import { askToMe, askByMe } from "../asks.js";
+import { askToMe } from "../asks.js";
 import { myUserId } from "../spender.js";
 import { askLine, sendBack } from "../views/asks.js";
 import { openTx } from "../views/transactions.js";
@@ -32,8 +32,8 @@ export function reviewItems(budget, focus, me) {
     .filter((o) => o.short > 0.005));
   const alerts = collectReminders(budget, monthKey()).filter((n) => n.kind !== "unconfirmed" && n.kind !== "overspend")
     .map((n) => ({ key: n.id, alert: n }));
-  // What someone asked of me comes first; what I asked of someone else is theirs to do for now.
-  const all = [...txs, ...over, ...alerts].filter((i) => !askByMe(budget, i.key, me));
+  // What someone asked of me comes first. What I asked of someone else stays until it's done.
+  const all = [...txs, ...over, ...alerts];
   const asked = (i) => (askToMe(budget, i.key, me) ? 0 : 1);
   return orderItems(all.sort((a, b) => asked(a) - asked(b)), focus);
 }
