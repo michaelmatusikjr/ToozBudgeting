@@ -70,13 +70,22 @@ export const reachDate = (p) => (p?.buffer == null ? null : addDays(p.date, Math
 
 const BUFFER_GOALS = [7, 14, 30, 60, 90];
 
-// The next step above today's whole days, and the change since the month-end before (null without one).
+// Raw balance, so an overdrawn one is covered too.
+function dollarsTo(p, goal) {
+  let need = Math.max(1, Math.ceil(goal * p.perDay - p.balance - 1e-6));
+  if (Math.floor((p.balance + need) / p.perDay) < goal) need += 1;
+  return need;
+}
+
 export function bufferProgress(before, now) {
   if (now?.buffer == null) return null;
   const days = Math.floor(now.buffer);
   const goal = BUFFER_GOALS.find((g) => g > days) ?? (Math.floor(days / 30) + 1) * 30;
   const last = before?.buffer == null ? null : Math.floor(before.buffer);
-  return { days, goal, last, change: last == null ? null : days - last };
+  const step = BUFFER_GOALS.findLast((g) => g <= days);
+  const passed = days >= 120 ? Math.floor(days / 30) * 30 : step;
+  const reached = last != null && passed != null && last < passed ? passed : null;
+  return { days, goal, last, reached, need: dollarsTo(now, goal), change: last == null ? null : days - last };
 }
 
 const MONTH_DAYS = 365 / 12;

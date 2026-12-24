@@ -45,10 +45,18 @@ test("the reach date and what a smaller month would add", () => {
   assert.equal(extraDays(p, 4000), null);
 });
 
-test("buffer progress: next goal step and the change since last month", () => {
-  assert.deepEqual(bufferProgress({ buffer: 19.9 }, { buffer: 23.4 }), { days: 23, goal: 30, last: 19, change: 4 });
-  assert.equal(bufferProgress(undefined, { buffer: 30 }).goal, 60);
-  assert.equal(bufferProgress({ buffer: null }, { buffer: 95 }).change, null);
-  assert.equal(bufferProgress({ buffer: 95 }, { buffer: 95 }).goal, 120);
-  assert.equal(bufferProgress({ buffer: 5 }, { buffer: null }), null);
+test("buffer progress: next goal, the dollars to reach it and the change since last month", () => {
+  const at = (days, perDay = 10) => ({ buffer: days, balance: days * perDay, perDay });
+  assert.deepEqual(bufferProgress(at(98), at(88)), { days: 88, goal: 90, last: 98, reached: null, need: 20, change: -10 });
+  assert.equal(bufferProgress(at(19), at(31)).reached, 30);
+  assert.equal(bufferProgress(at(119), at(151)).reached, 150);
+  assert.equal(bufferProgress(at(95), at(95)).goal, 120);
+  assert.equal(bufferProgress(undefined, at(30)).change, null);
+  assert.equal(bufferProgress(at(5), { buffer: null }), null);
+  // Adding the amount really gets there, with awkward cents and with an overdrawn balance.
+  for (const [balance, perDay] of [[1234.56, 41.152], [0.1, 0.7 / 3], [-250, 12.34]]) {
+    const p = bufferProgress(undefined, { buffer: Math.max(0, balance) / perDay, balance, perDay });
+    assert.ok(Math.floor((balance + p.need) / perDay) >= p.goal);
+    assert.ok(Math.floor((balance + p.need - 2) / perDay) < p.goal);
+  }
 });

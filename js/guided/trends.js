@@ -21,11 +21,11 @@ export function bufferLead(ctx, s) {
   const p = bufferProgress(...insightSeries(s.budget, undefined, 2));
   const kicker = "Days of buffer";
   if (!p) return { kicker, title: "No number yet", say: "It shows once there is some spending to go by." };
-  const left = p.goal - p.days;
-  const toGo = `${left} more to reach your next goal.`;
+  const toGo = `${fmt(p.need).replace(/\.00$/, "")} more gets you to ${p.goal} days.`;
   const line = p.change == null ? `${toGo} Progress shows after a full month.`
+    : p.reached ? `You reached ${p.reached} days. ${toGo}`
     : p.change > 0 ? `Up ${nDays(p.change)}. ${toGo}`
-    : p.change < 0 ? `Down ${nDays(-p.change)}. ${left} to go, and you can win them back.`
+    : p.change < 0 ? toGo
     : `Holding steady. ${toGo}`;
   const pct = (n) => `${Math.min(100, (n / p.goal) * 100)}%`;
   return {

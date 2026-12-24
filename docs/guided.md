@@ -67,3 +67,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.37.0 (Dec 24, Mickey): the category card has a small "spent this month" line (`view.note`); a month in a category or group history opens that category's month (`catmonth` in `history.js`), not the whole budget's.
 - 2.38.1 (Dec 24): a pull-down whose screen redrew under the finger left the sync line stuck (Guide and full app). `js/pullsync.js` now listens for the touch on the touched element.
 - 2.38.0 (Dec 24, Mickey picked "Next goal bar"): Start opens on days of buffer in place of "What do you need?" (`bufferLead` in `js/guided/trends.js`; goal steps and the last month-end comparison in `bufferProgress`, `js/insights.js`, same figure as Insights).
+- 2.38.2 (Dec 24, Mickey): the buffer card's line is in dollars ("$X more gets you to 90 days"); days left to the goal are never tied to winning back last month's drop. The full app has no such line.

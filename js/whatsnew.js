@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.38.2",
+    slides: [{ title: "Guide: days of buffer in dollars", body: "The buffer card on Start now says how many more dollars get you to your next goal." }],
+  },
+  {
     version: "2.38.1",
     slides: [{ title: "Sync line no longer sticks", body: "If the screen redrew while you were pulling down to sync, the line under the title stayed there. It now goes away or syncs as it should." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.32.3",
     slides: [{ title: "Sent requests", body: "The person you ask now gets a notification. In the Guide, what you sent stays on your list, marked with who has it, until it is done." }],
-  },
-  {
-    version: "2.32.2",
-    slides: [{ title: "Pop-ups follow your theme", body: "The Saved, Undo and changed-amount pop-ups now use your theme colors. The Guide keeps its own looks." }],
   },
 ];
 
