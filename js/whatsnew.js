@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.31.0",
+    version: "2.32.0",
     slides: [{ title: "Guide: payee list", body: "Your payees are Guide cards: search and filter them, and merge look-alike names one card at a time." }],
+  },
+  {
+    version: "2.31.0",
+    slides: [{ title: "Guide: categories and goals", body: "Add, edit, reorder and archive categories and groups without leaving the Guide, and set each one's goal. Find it under Plan my money, Categories and goals." }],
   },
   {
     version: "2.30.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.24.0",
     slides: [{ title: "Guide: your transactions", body: "Open What happened?, then All transactions. Filter the list, change several at once, sort out duplicates and match card payments without leaving the Guide." }],
-  },
-  {
-    version: "2.23.0",
-    slides: [{ title: "Guide: your household", body: "People is now all Guide cards: your name, household members, roles, invites, removing someone and signing out." }],
   },
 ];
 

@@ -7,9 +7,6 @@ import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { openTx } from "../views/transactions.js";
 import { editDraft, startTransfer } from "./purchase.js";
-import { openCategorySheet } from "../views/budget/catsheet.js";
-import { categoryForm, openNote } from "../views/budget/category.js";
-import { openGroup } from "../views/budget/sheets.js";
 import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
 import { runResult } from "../search/screen.js";
@@ -114,7 +111,7 @@ export const CARDS = {
       title: g.name,
       body: [big(left(total), total < -0.005),
         ...cats.map((c) => row(ctx, { id: "cat", cat: c.id }, c.name, null, left(s.avail(c.id)))),
-        edit("Edit", () => openGroup(ctx, g))],
+        s.ro ? null : edit("Edit", () => ctx.guideTo({ id: "gedit", group: g.id }))],
       links: [{ label: "History", to: { id: "cathist", group: g.id } }],
     };
   },
@@ -128,7 +125,7 @@ export const CARDS = {
       kicker: "Archived category",
       title: c.name,
       body: [fact(["Group", (s.budget.categoryGroups || []).find((g) => g.id === c.groupId)?.name || "None"]),
-        edit("Edit", () => openCategorySheet(ctx, c, { categoryForm, openNote })),
+        s.ro ? null : edit("Edit or restore", () => ctx.guideTo({ id: "cedit", cat: c.id })),
         ...txRows(ctx, s.budget, mine, LAST)],
       links: [{ label: "History", to: { id: "cathist", cat: c.id } }],
     };
