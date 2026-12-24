@@ -732,7 +732,7 @@ await tp.close();
     await gp.setViewportSize({ width: 390, height: 844 });
     await gd.getByText("What do you need?").waitFor({ timeout: 3000 });
     // The saved purchase opens from its Guide card into the same questions, filled in.
-    await gd.getByRole("button", { name: /^What happened/ }).click();
+    await gd.getByRole("button", { name: /^Recent spending/ }).click();
     await gd.locator(".gd-row", { hasText: "8.75" }).first().click({ timeout: 3000 });
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren()); // the Saved pop-up sits over Edit
     await gd.getByRole("button", { name: "Edit", exact: true }).click({ timeout: 3000 });
@@ -821,7 +821,7 @@ await tp.close();
     console.log("28-guide-split: saved");
     // Payee editing: its card, a new name, then a merge.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
-    await gd.getByRole("button", { name: /^What happened/ }).click();
+    await gd.getByRole("button", { name: /^Recent spending/ }).click();
     await gd.locator(".gd-row", { hasText: "Smoke Split Shop" }).first().click({ timeout: 3000 });
     await gp.screenshot({ path: join(shots, "29a-tx.png") });
     await gd.locator(".gd-home").click();
@@ -855,7 +855,7 @@ await tp.close();
     // Past months: the list, one month, and a category's history.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();
-    await gd.locator(".gd-pick", { hasText: "What happened?" }).click({ timeout: 3000 });
+    await gd.locator(".gd-pick", { hasText: "Recent spending" }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "Past months" }).click({ timeout: 10000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30a-past-months.png") });
@@ -883,7 +883,7 @@ await tp.close();
     // The transaction list: filter it, then change two rows at once.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();
-    await gd.getByRole("button", { name: /^What happened/ }).click();
+    await gd.getByRole("button", { name: /^Recent spending/ }).click();
     await gd.getByRole("button", { name: "All transactions" }).click({ timeout: 12000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30g-list.png") });
@@ -892,14 +892,20 @@ await tp.close();
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30h-filters.png") });
     await gd.getByRole("button", { name: /^Show \d+ transaction/ }).click({ timeout: 3000 });
-    await gd.getByRole("button", { name: "Select several" }).click({ timeout: 3000 });
+    // Press and hold a row to start picking; lifting the finger keeps it picked.
+    const held = gd.locator(".gd-hold").first();
+    await held.hover();
+    await gp.mouse.down();
+    await gp.waitForTimeout(800);
+    await gp.mouse.up();
+    await gd.getByRole("button", { name: "Change 1 selected" }).waitFor({ timeout: 3000 });
     await gd.getByRole("button", { name: "Select all" }).click();
     await gp.screenshot({ path: join(shots, "30i-select.png") });
     await gd.getByRole("button", { name: /^Change \d+ selected/ }).click();
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30j-change.png") });
     await gd.locator(".gd-pick", { hasText: /^(Unclear|Clear)/ }).click({ timeout: 3000 });
-    await gd.getByRole("button", { name: "Select several" }).waitFor({ timeout: 3000 });
+    await gd.getByRole("button", { name: /^Filters/ }).waitFor({ timeout: 3000 });
     console.log("30-guide-list: filtered and changed");
     // A duplicate pair and a card payment half waiting, each answered on its own card.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());

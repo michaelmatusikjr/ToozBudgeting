@@ -8,6 +8,10 @@ const RELEASES = [
     slides: [{ title: "Guide: category spending", body: "A category's card now shows what you have spent this month. In its History, tapping a month shows only that category's spending and transactions." }],
   },
   {
+    version: "2.36.1",
+    slides: [{ title: "Guide: press and hold, and Recent spending", body: "The What happened? button on Start now just says Recent spending. In the Guide's transaction list, press and hold a transaction to start selecting. Select several still works too." }],
+  },
+  {
     version: "2.36.0",
     slides: [{ title: "Guide: a few more stay put", body: "Assign by hand and the money check alert now open Guide cards instead of the full app." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.32.0",
     slides: [{ title: "Guide: payee list", body: "Your payees are Guide cards: search and filter them, and merge look-alike names one card at a time." }],
-  },
-  {
-    version: "2.31.1",
-    slides: [{ title: "Guide: Cancel and Back on transactions", body: "Filtering, picking several, changing them, duplicates and matching now use the same bottom buttons as the rest of the Guide." }],
   },
 ];
 

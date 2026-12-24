@@ -131,7 +131,7 @@ const menu = (ctx, s, here) => {
       t.all && { label: "Needs you", small: t.now ? `${t.now} thing${t.now === 1 ? "" : "s"}` : "When you have time", warn: t.now > 0, to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
       { label: "My accounts", to: { id: "accounts" } },
-      { label: "What happened?", small: "Recent spending", to: { id: "recent" } },
+      { label: "Recent spending", to: { id: "recent" } },
     ],
     links: [
       { label: "I'm at a store: remember this spot", to: { id: "remember" } },

@@ -127,3 +127,6 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-order .bud-group-name { color: var(--ink); }
 .gd-order .arr-name { padding: 0 4px; overflow-wrap: anywhere; }
 .gd-order .bud-handle { color: var(--ink); width: 52px; }
+.gd .gd-hold { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gd-stick { position: sticky; bottom: 0; z-index: 4; }
+.gd .gd-stick .btn:disabled { opacity: 1; filter: saturate(.3); }
