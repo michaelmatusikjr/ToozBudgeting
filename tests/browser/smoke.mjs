@@ -834,6 +834,22 @@ await tp.close();
     await gd.locator(".gd-row", { hasText: "Smoke Grocer" }).click({ timeout: 3000 });
     await gd.getByRole("heading", { name: "Smoke Grocer" }).waitFor({ timeout: 3000 });
     console.log("29-guide-payee: renamed, categorized and merged");
+    // Past months: the list, one month, and a category's history.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gd.locator(".gd-home").click();
+    await gd.locator(".gd-pick", { hasText: "What happened?" }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Past months" }).click({ timeout: 10000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "30a-past-months.png") });
+    await gd.locator(".gd-row").first().click({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "30b-month.png") });
+    await gd.locator(".gd-row").first().click({ timeout: 3000 });
+    await gd.locator(".gd-kicker", { hasText: "History" }).waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "30c-category-history.png") });
+    console.log("30-guide-history: opened");
+    await gd.locator(".gd-home").click();
     // The transaction list: filter it, then change two rows at once.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();

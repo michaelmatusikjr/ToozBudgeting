@@ -10,7 +10,8 @@ import { makeLinkInvite, joinMessage } from "../login.js";
 import { shareJoinButton } from "../views/login.js";
 import { logLine, saveRole, OWNER_HINT, PICK_HINT } from "../views/household.js";
 import { confirmSignOut } from "../views/settings/page.js";
-import { openActivity, activityBudgets } from "../views/activity.js";
+import { activityBudgets } from "../views/activity.js";
+import { activityOf } from "./history.js";
 import { syncStatus } from "../sync.js";
 import { row, link, primary, say, sub, fact } from "./parts.js";
 import { loaded, stale } from "./load.js";
@@ -133,7 +134,7 @@ export const PEOPLE = {
     return card(m.name, m.name, [
       m.email ? fact(["Email", m.email]) : null,
       fact(["Access", roleLine(m, ctx.state?.budgets)]),
-      activityBudgets(ctx).length ? row("Activity", "", () => ctx.guideAway(() => openActivity(ctx, { person: m }))) : null,
+      activityBudgets(ctx).length ? row("Activity", "", () => ctx.guideTo({ id: "activity", f: { ...activityOf(""), user: m.userId } })) : null,
       isMe ? row("Change my name", "", () => ctx.guideTo({ id: "pme" })) : null,
       owner && !isMe ? row("Role and budgets", "", () => ctx.guideTo({ id: "prole", who: m.userId, draft: { role: householdRoleOf(m), budgets: { ...(m.budgetRoles || {}) } } })) : null,
       owner && !isMe ? link(["Remove from household", async () => {

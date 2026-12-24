@@ -4,7 +4,7 @@ import { openPicker } from "../ui/picker.js";
 import { canManageBudgetAccess, hasBudgetAccess, listBudgetAccess, listDeletedBudgets, budgetAccessControl } from "../account.js";
 import { switchBudget, setArchived, removeBudget, renameTo, createBudget, exportActivity } from "../views/settings/data.js";
 import { saveAccess } from "../views/access.js";
-import { openActivity } from "../views/activity.js";
+import { activityOf } from "./history.js";
 import { openSavedLocations } from "../spots.js";
 import { row, link, primary, say, sub, fact } from "./parts.js";
 import { loaded, stale } from "./load.js";
@@ -38,7 +38,7 @@ export const BUDGETS = {
       ...deleted.map((r) => row(r.name || r.id, "Export activity", () => exportActivity(r.id), r.daysLeft == null ? "" : `${r.daysLeft} day${r.daysLeft === 1 ? "" : "s"} left`)),
       s.ro ? null : primary("New budget", () => ctx.guideTo({ id: "bnew", d: { name: "" } })),
       link(["Payees", () => ctx.guideGo("payees")], ["Saved locations", () => openSavedLocations(ctx)]),
-      ctx.account?.token ? link(["Activity history", () => ctx.guideAway(() => openActivity(ctx, {}))]) : null,
+      ctx.account?.token ? link(["Activity history", () => ctx.guideTo({ id: "activity" })]) : null,
     ]);
   },
 
@@ -53,7 +53,7 @@ export const BUDGETS = {
       !b.archived && !active && !s.ro ? primary("Switch to this budget", () => { switchBudget(ctx, b.id); toast(`Switched to ${b.name}`); }) : null,
       b.archived ? null : row("Rename", "", to("bname")),
       manage ? row("Who can use it", "", () => ctx.guideTo({ id: "baccess", b: b.id, draft: {} })) : null,
-      manage ? row("Activity", "", () => ctx.guideAway(() => openActivity(ctx, { budget: b }))) : null,
+      manage ? row("Activity", "", () => ctx.guideTo({ id: "activity", f: activityOf(b.id) })) : null,
       b.archived && !s.ro ? primary("Restore", () => { setArchived(ctx, b.id, false); toast(`${b.name} restored`); }) : null,
       !b.archived && !active && !s.ro ? link(["Archive", () => { setArchived(ctx, b.id, true); toast(`${b.name} archived`); }]) : null,
       b.archived && !active && !s.ro ? link(["Delete", () => ctx.guideTo({ id: "bdel", b: b.id })]) : null,

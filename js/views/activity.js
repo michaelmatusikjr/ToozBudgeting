@@ -13,7 +13,7 @@ import { openEventDetail } from "./activitydetail.js";
 import { bankRowsOf, openBankSync } from "./banksyncdetail.js";
 import { friendlyDate, friendlyError } from "../friendly.js";
 
-const ACTIONS = [
+export const ACTIONS = [
   ["", "All actions"],
   ["categorized", "Categorized"],
   ["approved", "Approved"],
@@ -42,7 +42,7 @@ export function budgetHue(id) {
   return n;
 }
 
-function triggerDownload(blob, filename) {
+export function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = h("a", { href: url, download: filename });
   document.body.append(a);
@@ -60,7 +60,7 @@ const ACT_CACHE = "activityCache";
 const ACT_KEEP = 8;
 const ACT_EVENTS = 100;
 /** The last few activity lists stay on this device, so Activity still shows something offline. */
-async function keepForOffline(key, events, people) {
+export async function keepForOffline(key, events, people) {
   const all = { ...((await deviceGet(ACT_CACHE)) || {}) };
   delete all[key];
   all[key] = { at: Date.now(), events: events.slice(0, ACT_EVENTS), people };
@@ -68,6 +68,9 @@ async function keepForOffline(key, events, people) {
   for (const k of keys.slice(0, Math.max(0, keys.length - ACT_KEEP))) delete all[k];
   await deviceSet(ACT_CACHE, all);
 }
+
+/** The offline copy of the list these filters gave last. */
+export const savedActivity = async (filters) => (await deviceGet(ACT_CACHE))?.[JSON.stringify(filters)];
 
 /** Merge pages from several budgets, newest first. */
 export function mergeEvents(lists) {
@@ -93,7 +96,7 @@ export function openActivity(ctx, scope) {
     body: (host) => {
       const budgetsInView = () => (filters.budgetId ? allowed.filter((b) => b.id === filters.budgetId) : allowed);
       const offlineCopy = async () => {
-        const saved = (await deviceGet(ACT_CACHE))?.[JSON.stringify(filters)];
+        const saved = await savedActivity(filters);
         if (!saved) { host.replaceChildren(h("p", { class: "error", text: "Activity needs a connection." })); return; }
         events = saved.events; people = saved.people || people; cursors = {};
         savedAt = saved.at;
