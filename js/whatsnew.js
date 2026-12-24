@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.39.1",
+    slides: [{ title: "Guide: slower buffer messages", body: "The buffer card on Start now changes every 10 seconds instead of 6." }],
+  },
+  {
     version: "2.39.0",
     slides: [{ title: "Guide: the buffer card takes turns", body: "The card on Start now rotates through your progress, how much less to spend a month to reach the next goal, and the calculation in words. Tap it for your trends." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.34.0",
     slides: [{ title: "Urgent alerts in red", body: "When something needs fixing, + turns red. Tap it to see what, above the rest of the menu. On a computer the sidebar list turns red." }],
-  },
-  {
-    version: "2.33.0",
-    slides: [{ title: "Guide: the last few screens", body: "Restore, erase, the server address, payee reset lists and words to strip, and archiving or deleting an account with money in it are now Guide cards." }],
   },
 ];
 

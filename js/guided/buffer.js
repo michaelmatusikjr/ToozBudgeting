@@ -4,7 +4,7 @@ import { insightSeries, reachDate, bufferProgress } from "../insights.js";
 import { fmt } from "../util.js";
 import { nice, nDays } from "./trends.js";
 
-const EVERY_MS = 6000;
+const EVERY_MS = 10000;
 // Kept across redraws, so a sync doesn't jump back to the first message.
 let at = 0;
 
