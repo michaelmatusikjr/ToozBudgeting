@@ -1,4 +1,4 @@
-// Budget insights from the transactions: days of buffer and age of money, for the last month-ends. No DOM.
+// Days of buffer and age of money by month-end. No DOM.
 import { txBalanceEffect } from "./calc.js";
 import { todayKey, addDays } from "./util.js";
 
@@ -6,7 +6,7 @@ const DAY = 86400000;
 const days = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / DAY);
 const monthEnd = (key) => { const [y, m] = key.split("-").map(Number); return `${key}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; };
 
-/** Oldest money is spent first; each spend's age is the average age in days of the dollars it used. */
+/** Oldest money is spent first; a spend is as old as its dollars on average. */
 export function spendAges(budget) {
   const cash = new Set((budget.accounts || []).filter((a) => !a.archived).map((a) => a.id));
   const events = (budget.transactions || [])
@@ -32,6 +32,18 @@ export function spendAges(budget) {
   return out;
 }
 
+// Over this, a purchase can be left out as one-time.
+export const LARGE = 300;
+const isSpend = (t) => t.type === "expense" && t.subtype !== "starting_balance";
+const isLarge = (t) => isSpend(t) && Number(t.amount) > LARGE;
+export const leftOut = (t) => t.buffer === "out" && isLarge(t);
+
+export function largeSpends(budget, today = todayKey()) {
+  const from = addDays(today, -90);
+  return (budget.transactions || []).filter((t) => isLarge(t) && t.date > from && t.date <= today)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
 function figuresOn(budget, date) {
   const cash = (budget.accounts || []).filter((a) => !a.archived);
   const ids = new Set(cash.map((a) => a.id));
@@ -41,7 +53,7 @@ function figuresOn(budget, date) {
   for (const t of budget.transactions || []) {
     if (!t.date || t.date > date) continue;
     if (ids.has(t.accountId)) balance += txBalanceEffect(t, false);
-    if (t.type === "expense" && t.subtype !== "starting_balance" && t.date > from) spent += Number(t.amount) || 0;
+    if (isSpend(t) && !leftOut(t) && t.date > from) spent += Number(t.amount) || 0;
   }
   return { balance, perDay: spent / 90 };
 }
@@ -65,20 +77,19 @@ export function insightSeries(budget, today = todayKey(), months = 12) {
   return out;
 }
 
-// Whole days only.
 export const reachDate = (p) => (p?.buffer == null ? null : addDays(p.date, Math.trunc(p.buffer)));
 
 const MONTH_DAYS = 365 / 12;
 const BUFFER_GOALS = [7, 14, 30, 60, 90];
 
-// Raw balance, so an overdrawn one is covered too.
+// Raw balance covers an overdraft.
 function dollarsTo(p, goal) {
   let need = Math.max(1, Math.ceil(goal * p.perDay - p.balance - 1e-6));
   if (Math.floor((p.balance + need) / p.perDay) < goal) need += 1;
   return need;
 }
 
-// The cut in monthly spending at which today's money lasts `goal` days; null with no money to stretch.
+// Monthly cut that makes the money last `goal` days; null with none.
 function monthlyCut(p, goal) {
   if (p.balance <= 0) return null;
   let cut = Math.max(1, Math.ceil((p.perDay - p.balance / goal) * MONTH_DAYS - 1e-6));
@@ -97,7 +108,7 @@ export function bufferProgress(before, now) {
   return { days, goal, last, reached, need: dollarsTo(now, goal), less: monthlyCut(now, goal), change: last == null ? null : days - last };
 }
 
-// Saving for a step is spread so it takes no more than this share of a month's spending.
+// Spread so a step takes at most this share of monthly spending.
 const EASY_CUT = 0.1;
 
 export function bufferSteps(p) {

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress } from "../js/insights.js";
+import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOut } from "../js/insights.js";
+import { setBufferChoice, replaceTransaction } from "../js/mutate.js";
 
 const budget = () => ({
   accounts: [{ id: "chk", balance: 0 }, { id: "old", balance: 0, archived: true }],
@@ -65,4 +66,25 @@ test("one more day, week and month: the dollars at today's spending, spread so t
   const steps = bufferSteps({ buffer: 30.5, balance: 3050, perDay: 100 });
   assert.deepEqual(steps.map((x) => [x.more, x.need, x.months, x.less]), [[1, 50, 1, 50], [7, 650, 3, 217], [30, 2950, 10, 295]]);
   assert.deepEqual(bufferSteps({ buffer: null }), []);
+});
+
+test("a large purchase left out drops from the daily spend, not from the balance", () => {
+  const tx = (id, amount, date) => ({ id, accountId: "c", type: "expense", amount, date });
+  const b = { accounts: [{ id: "c", balance: 5000 }], transactions: [tx("big", 900, "2026-12-01"), tx("small", 90, "2026-12-02"), tx("old", 900, "2026-08-01"), tx("edge", 300, "2026-12-03")] };
+  assert.deepEqual(largeSpends(b, "2026-12-15").map((t) => t.id), ["big"]);
+  const at = (budget) => insightSeries(budget, "2026-12-15", 1)[0];
+  const out = setBufferChoice(b, "big", "out");
+  assert.equal(at(out).balance, at(b).balance);
+  assert.equal(at(b).perDay, 1290 / 90);
+  assert.equal(at(out).perDay, 390 / 90);
+  assert.equal(at(setBufferChoice(out, "big", "in")).perDay, at(b).perDay);
+  // Edited down to a small one, it counts again.
+  assert.equal(leftOut({ ...out.transactions[0], amount: 200 }), false);
+});
+
+test("editing a transaction keeps its buffer choice", () => {
+  const start = { accounts: [{ id: "c", balance: 0 }], creditCards: [], categories: [], transactions: [{ id: "x", accountId: "c", type: "expense", amount: 500, date: "2026-12-01", payee: "Sofa" }] };
+  const res = replaceTransaction(setBufferChoice(start, "x", "out"), "x", { accountId: "c", type: "expense", amount: 600, date: "2026-12-01", payee: "Sofa" });
+  assert.equal(res.error, undefined);
+  assert.equal(res.budget.transactions.find((t) => t.id === "x").buffer, "out");
 });

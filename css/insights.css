@@ -16,3 +16,9 @@
 .ins-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .ins-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 @media (min-width: 960px) { .ins-card { max-width: 720px; } }
+/* Large purchases: count toward the buffer or leave out. */
+.ins-big { border-top: 1px solid var(--line); padding: 12px 0; }
+.ins-big-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ins-big-top span { font-weight: 700; white-space: nowrap; }
+.ins-big small { display: block; color: var(--muted); margin: 2px 0 8px; }
+.ins-big .ins-seg button { min-height: 44px; padding: 8px 16px; }

@@ -1,6 +1,6 @@
 // The top of Guide Start: days of buffer, shown as messages that take turns.
 import { h } from "../ui.js";
-import { insightSeries, reachDate, bufferProgress } from "../insights.js";
+import { insightSeries, reachDate, bufferProgress, largeSpends, leftOut } from "../insights.js";
 import { fmt } from "../util.js";
 import { nice, nDays } from "./trends.js";
 
@@ -36,9 +36,9 @@ const spendLess = (p, now) => p.less && [
   h("p", { class: "gd-buf-note", text: `You average ${whole((now.perDay * 365) / 12)} a month over the last 90 days.` }),
 ];
 
-const inWords = (p, now) => [
+const inWords = (p, now, out) => [
   kick("How it works"),
-  h("p", { class: "gd-buf-words", text: `You spent ${whole(now.perDay * 90)} in the last 90 days, about ${whole(now.perDay)} a day. Your cash accounts hold ${whole(now.balance)}. ${p.days ? `At that rate your money lasts until ${nice(reachDate(now))}.` : "That isn't a full day of spending yet."}` }),
+  h("p", { class: "gd-buf-words", text: `You spent ${whole(now.perDay * 90)} in the last 90 days, about ${whole(now.perDay)} a day.${out ? ` That leaves out ${out} large purchase${out === 1 ? "" : "s"}.` : ""} Your cash accounts hold ${whole(now.balance)}. ${p.days ? `At that rate your money lasts until ${nice(reachDate(now))}.` : "That isn't a full day of spending yet."}` }),
 ];
 
 function rotate(slides) {
@@ -64,7 +64,7 @@ export function bufferLead(ctx, s) {
     tap: open,
     // The label is what says the card opens; the card's own tap covers the rest of it.
     lead: [h("div", { class: "gd-buf" },
-      rotate([progress(p), spendLess(p, now), inWords(p, now)].filter(Boolean)),
+      rotate([progress(p), spendLess(p, now), inWords(p, now, largeSpends(s.budget).filter(leftOut).length)].filter(Boolean)),
       h("button", { type: "button", class: "gd-buf-open", text: "Trends ›", "aria-label": "See trends" }))],
   };
 }

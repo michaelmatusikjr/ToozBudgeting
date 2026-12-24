@@ -1,6 +1,7 @@
 // Insights: days of buffer and age of money as trend charts over 6 or 12 months.
 import { h } from "../ui.js";
-import { insightSeries } from "../insights.js";
+import { insightSeries, largeSpends, LARGE } from "../insights.js";
+import { largeList } from "./bufferlarge.js";
 import { monthLabelShort } from "../util.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -65,6 +66,10 @@ export function renderInsights(root, ctx, repaint) {
   root.append(
     h("div", { class: "ins-top" }, seg),
     card("Days of buffer", "How many days your cash accounts would last at your spending over the last 90 days. Credit card balances are not subtracted.", series, "buffer", "days"),
+    largeSpends(ctx.budget()).length ? h("section", { class: "ins-card" },
+      h("h2", { class: "ins-title", text: "Large purchases" }),
+      h("p", { class: "hint", text: `Over $${LARGE} in the last 90 days. Leave out the one-time ones you wouldn't make with no income.` }),
+      ...largeList(ctx, repaint)) : null,
     card("Age of money", "How old the money was when you spent it, averaged over your last 10 spends. Older is better: it means you spend last month's income, not this week's.", series, "age", "days"),
   );
 }

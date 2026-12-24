@@ -1,6 +1,7 @@
 // Guide money trends, told as dates.
 import { h } from "../ui.js";
-import { insightSeries, reachDate, bufferSteps } from "../insights.js";
+import { insightSeries, reachDate, bufferSteps, largeSpends, LARGE } from "../insights.js";
+import { largeList, largeSummary } from "../views/bufferlarge.js";
 import { fmt, monthLabel, todayKey } from "../util.js";
 import { sub, say } from "./parts.js";
 
@@ -24,6 +25,8 @@ export const TRENDS = {
     const to = reachDate(now);
     const then = reachDate(before);
     const came = now.age == null ? null : reachDate({ date: now.date, buffer: -now.age });
+    const large = largeSpends(s.budget);
+    const asks = large.filter((t) => !t.buffer).length;
     return {
       tab: "Trends",
       kicker: "Your money reaches",
@@ -35,8 +38,17 @@ export const TRENDS = {
         came ? h("p", { class: "gd-big", text: `came in around ${nice(came)}` }) : null,
         came ? say(`${nDays(Math.round(now.age))} old. Older is better.`) : null,
       ].filter(Boolean),
-      picks: [to && { label: "Get more buffer", small: `${whole(bufferSteps(now)[1].need)} more adds a week`, to: { id: "trendmove" } }],
+      picks: [large.length && { label: "Large purchases", small: largeSummary(large), warn: asks > 0 && !s.ro, to: { id: "trendlarge" } }, to && { label: "Get more buffer", small: `${whole(bufferSteps(now)[1].need)} more adds a week`, to: { id: "trendmove" } }],
       links: [{ label: "Month by month", to: { id: "trendmonths" } }],
+    };
+  },
+
+  trendlarge(ctx) {
+    return {
+      tab: "Large purchases",
+      title: "Large purchases",
+      say: `Over ${whole(LARGE)} in the last 90 days. Leave out the one-time ones you wouldn't make with no income.`,
+      body: largeList(ctx, () => ctx.render()),
     };
   },
 

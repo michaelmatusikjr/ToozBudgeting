@@ -6,3 +6,4 @@ Mick asked for a tab with budget insights; he picked "Trend charts" of three opt
 - `js/views/insights.js` draws a plain SVG line chart per figure (6 or 12 months, `ctx.ui.insRange`), `css/insights.css` styles it. No chart library.
 - Not built yet: a plain-language summary line, more insights.
 - Desktop content column is 960 px wide (`css/polish.css`).
+- Dec 24 (2.40.0): expenses over $300 (`LARGE`) in the last 90 days are listed with Count it / Leave out (`js/views/bufferlarge.js`, on Guide Trends and in Insights). The choice is `buffer: "out" | "in"` on the transaction, so it syncs to the household; view-only people see it but can't change it. Only the daily spend changes, never a balance.

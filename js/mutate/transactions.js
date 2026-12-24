@@ -223,9 +223,13 @@ export function replaceTransaction(budget, id, form) {
 // An edit rebuilds the transaction: restore its bank link so it stays pending until the bank clears it.
 function keepBankFields(budget, id, old) {
   const keep = {};
-  for (const k of ["bankId", "bankAccountId", "bankPending", "bankName", "bankPfc", "merged"]) if (old[k] !== undefined) keep[k] = old[k];
+  for (const k of ["bankId", "bankAccountId", "bankPending", "bankName", "bankPfc", "merged", "buffer"]) if (old[k] !== undefined) keep[k] = old[k];
   if (!Object.keys(keep).length) return budget;
   return { ...budget, transactions: budget.transactions.map((t) => t.id === id ? { ...t, ...keep } : t) };
+}
+
+export function setBufferChoice(budget, txId, choice) {
+  return touch(budget, { transactions: (budget.transactions || []).map((t) => t.id === txId ? { ...t, buffer: choice } : t) });
 }
 
 export function isLocked(budget, tx) {

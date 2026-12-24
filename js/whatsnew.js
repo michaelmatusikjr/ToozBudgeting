@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.40.0",
+    slides: [{ title: "Days of buffer: large purchases", body: "Purchases over $300 are now listed under Trends in the Guide and under Insights. Leave out the one-time ones and they stop counting against your days of buffer, for everyone who shares the budget." }],
+  },
+  {
     version: "2.39.4",
     slides: [{ title: "Guide: a smaller trends label", body: "On Start's buffer card, See trends is now a small Trends label beside the title, which leaves the card shorter. Tapping the card still opens your trends." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.37.0",
     slides: [{ title: "Guide: category spending", body: "A category's card now shows what you have spent this month. In its History, tapping a month shows only that category's spending and transactions." }],
-  },
-  {
-    version: "2.36.1",
-    slides: [{ title: "Guide: press and hold, and Recent spending", body: "The What happened? button on Start now just says Recent spending. In the Guide's transaction list, press and hold a transaction to start selecting. Select several still works too." }],
   },
 ];
 
