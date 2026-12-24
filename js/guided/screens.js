@@ -17,6 +17,7 @@ import { categoryForm, openNote, openAddCategory } from "../views/budget/categor
 import { MOVES, startMove } from "./move.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
+import { PAYEE_LIST } from "./payeelist.js";
 import { ACCOUNTS, archivedAccounts } from "./account.js";
 import { RECONCILE } from "./reconcile.js";
 import { openAuto } from "../views/budget/fund.js";
@@ -148,6 +149,7 @@ export const SCREENS = {
   ...MOVES,
   ...SPLITS,
   ...PAYEES,
+  ...PAYEE_LIST,
   ...TXLIST,
   ...TXFIX,
   ...ACCOUNTS,

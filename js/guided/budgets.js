@@ -37,7 +37,7 @@ export const BUDGETS = {
       deleted.length ? sub("Deleted (kept 30 days)") : null,
       ...deleted.map((r) => row(r.name || r.id, "Export activity", () => exportActivity(r.id), r.daysLeft == null ? "" : `${r.daysLeft} day${r.daysLeft === 1 ? "" : "s"} left`)),
       s.ro ? null : primary("New budget", () => ctx.guideTo({ id: "bnew", d: { name: "" } })),
-      link(["Payees", () => ctx.guideGo("payees")], ["Saved locations", () => openSavedLocations(ctx)]),
+      link(["Payees", () => ctx.guideTo({ id: "plist" })], ["Saved locations", () => openSavedLocations(ctx)]),
       ctx.account?.token ? link(["Activity history", () => ctx.guideTo({ id: "activity" })]) : null,
     ]);
   },

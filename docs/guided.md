@@ -55,3 +55,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.28.0 (Dec 23): Budgets, Banks and CSV import are Guide cards (`budgets.js`, `banks.js`, `csvimport.js`). Bottom buttons live in `js/guided/bar.js` (Mickey: no Settings button inside settings; edits and flows show Cancel); a screen opts in with `bar` on its view.
 - 2.28.1 (Dec 24): the activity filter card uses the shared bottom bar with `bar: "back"`.
 - 2.29.0 (Dec 24): reconciling is a Guide card (`js/guided/reconcile.js`), with the full screen's ticking and suggestion rules.
+- 2.30.0 (Dec 24): the payee list and merge suggestions are Guide cards (`js/guided/payeelist.js`), reached from Settings, Budgets, Payees. Words to strip and reset lists stay on the full screen.

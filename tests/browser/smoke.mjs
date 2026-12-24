@@ -951,6 +951,27 @@ await tp.close();
     await gd.getByRole("button", { name: /and finish$|^Finish$/ }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "Reconcile", exact: true }).waitFor({ timeout: 3000 });
     console.log("31-guide-reconcile: finished");
+    // The payee list, a filter-free search, and two look-alike names merged from the suggestion card.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gp.evaluate(async () => {
+      const { ctx } = await import("./js/app.js");
+      const b = ctx.budget();
+      const [one, two] = b.transactions.filter((t) => t.type === "expense").slice(-2);
+      ctx.updateBudget((x) => ({ ...x, transactions: x.transactions.map((t) => (t.id === one.id ? { ...t, payee: "Smoke Bakery", originalPayee: "Smoke Bakery" } : t.id === two.id ? { ...t, payee: "Smoke Bakery Co", originalPayee: "Smoke Bakery Co" } : t)) }));
+    });
+    await gd.locator(".gd-home").click();
+    await gd.locator(".gd-pill", { hasText: "Settings" }).click({ timeout: 5000 });
+    await gd.getByRole("button", { name: /^Budgets/ }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Payees", exact: true }).click({ timeout: 8000 });
+    await gd.getByLabel("Search payees").fill("Smoke Bakery");
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "31e-payees.png") });
+    await gd.getByRole("button", { name: /possible duplicate/ }).click({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "31f-suggest.png") });
+    await gd.getByRole("button", { name: /^Merge \d/ }).click({ timeout: 3000 });
+    console.log("31-guide-payees: listed and merged");
+    await gd.locator(".gd-home").click();
     // The full form has one location control, a switch that starts off.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-pill", { hasText: "Full app" }).click({ timeout: 3000 });
