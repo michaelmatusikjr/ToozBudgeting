@@ -27,5 +27,5 @@ export function addButton(ctx, notes) {
   if (fix.length) button.setAttribute("aria-label", `${onBudget ? "Add" : "Add transaction"}, ${fix.length} to fix`);
   const mark = fix.length ? h("span", { class: "fix-n", "aria-hidden": "true", text: String(fix.length) })
     : later ? h("span", { class: "fix-dot", "aria-hidden": "true" }) : null;
-  return h("div", { class: "nav-add" }, button, mark);
+  return h("div", { class: fix.length ? "nav-add urgent" : "nav-add" }, button, mark);
 }

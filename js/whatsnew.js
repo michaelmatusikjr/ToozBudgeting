@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.33.0",
+    slides: [{ title: "Urgent alerts in red", body: "When something needs fixing, + turns red. Tap it to see what, above the rest of the menu. On a computer the sidebar list turns red." }],
+  },
+  {
     version: "2.32.3",
     slides: [{ title: "Sent requests", body: "The person you ask now gets a notification. In the Guide, what you sent stays on your list, marked with who has it, until it is done." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.28.1",
     slides: [{ title: "Guide: activity filter", body: "The activity filter card now has one Back button at the bottom, like other cards where changes apply right away." }],
-  },
-  {
-    version: "2.28.0",
-    slides: [{ title: "Guide: settings and a smarter bottom bar", body: "Budgets, bank sync and bank file import are now Guide cards. While you edit something, the bottom shows Cancel, and Settings screens no longer show a Settings button." }],
   },
 ];
 

@@ -35,15 +35,20 @@ export function flushPendingOverrun() {
 
 const SHOWN = 3; // more would push the + menu off a small phone
 
-/** The "to fix" list over the + menu and in the desktop sidebar. With `always`, it stays as the way in even with no alerts. */
+/** The "to fix" list over the + menu and in the desktop sidebar; red while anything is urgent. With `always`, it stays as the way in even with no alerts. */
 export function alertCard(ctx, notes, before, always = false) {
   const { fix, total } = alertSummary(notes);
   if (!total && !always) return null;
   const row = (cls, text, run) => h("button", { type: "button", class: cls, text: `${text} ›`, onclick: (e) => { e.stopPropagation(); before?.(); run(); } });
   const all = () => { ctx.ui.notifOpen = true; ctx.render(); };
-  return h("div", { class: "fix-card" },
-    fix.length ? h("div", { class: "fix-h", text: `${fix.length} to fix` }) : null,
-    ...fix.slice(0, SHOWN).map((n) => row("fix-row", n.title, () => runAlertAction(ctx, n))),
+  const urgent = (n) => {
+    const b = row("fix-row", "", () => runAlertAction(ctx, n));
+    b.replaceChildren(h("span", { text: n.title }), h("span", { class: "fix-go", "aria-hidden": "true", text: "Fix" }));
+    return b;
+  };
+  return h("div", { class: fix.length ? "fix-card urgent" : "fix-card" },
+    fix.length ? h("div", { class: "fix-h", text: fix.length === 1 ? "Needs fixing" : `${fix.length} need fixing` }) : null,
+    ...fix.slice(0, SHOWN).map(urgent),
     row("fix-row fix-all", total ? `All alerts (${total})` : "No alerts", all),
   );
 }
