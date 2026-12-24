@@ -93,7 +93,7 @@ export const SETTING_CARDS = {
   },
 
   setabout: () => card("About", `ToozBudget v${APP_VERSION}`, [
-    { label: "What's new", run: () => openWhatsNew() },
+    { label: "What's new", run: () => openWhatsNew(undefined, (note) => !note.full) },
     { label: "Privacy", run: () => window.open("./privacy.html", "_blank") },
     { label: "Terms", run: () => window.open("./terms.html", "_blank") },
   ]),

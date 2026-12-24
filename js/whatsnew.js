@@ -1,4 +1,5 @@
 // What's new, text only, listed under Settings. To add a release, add it at the top of RELEASES; keep the last 10.
+// A note about something only the full app has gets `full: true`, and the Guide leaves it out.
 import { h, openSheet } from "./ui.js";
 import { APP_VERSION } from "./util.js";
 

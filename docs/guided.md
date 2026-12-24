@@ -72,3 +72,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.39.1 (Dec 24, Mickey): the buffer card changes every 10 s, not 6 ("too fast").
 - 2.39.2 (Dec 24, Mickey): Trends › Get more buffer shows the dollars for one more day, week and month of buffer (`bufferSteps`), no dates, each with a smaller monthly cut that saves it up (at most a tenth of monthly spending).
 - 2.39.3 (Dec 24, Mickey): Guide settings hold only what changes the Guide (the full app colors, Available pills and spending bars are full app only). The full app Settings mentions the Guide only at its on/off switch; its What's new leaves out notes that name the Guide.
+- Dec 24: the Guide's What's new leaves out slides tagged `full: true` in `js/whatsnew.js` (full app only). None of the notes listed then needed the tag.
