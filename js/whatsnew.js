@@ -4,8 +4,8 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.32.0",
-    slides: [{ title: "Guide: payee list", body: "Your payees are Guide cards: search and filter them, and merge look-alike names one card at a time." }],
+    version: "2.31.1",
+    slides: [{ title: "Guide: Cancel and Back on transactions", body: "Filtering, picking several, changing them, duplicates and matching now use the same bottom buttons as the rest of the Guide." }],
   },
   {
     version: "2.31.0",

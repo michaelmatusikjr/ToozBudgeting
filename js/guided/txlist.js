@@ -70,8 +70,7 @@ export const TXLIST = {
     const allOn = !!picked && rows.length > 0 && picked.size === rows.length;
     const top = picked
       ? [h("div", { class: "gd-mores" },
-          more(allOn ? "Deselect all" : "Select all", () => { if (allOn) picked.clear(); else rows.forEach((t) => picked.add(t.id)); ctx.render(); }),
-          more("Done", () => { st.picked = null; ctx.render(); })),
+          more(allOn ? "Deselect all" : "Select all", () => { if (allOn) picked.clear(); else rows.forEach((t) => picked.add(t.id)); ctx.render(); })),
         h("div", { class: "gd-edit" }, btn(picked.size ? `Change ${picked.size} selected` : "Tap the ones to change", { block: true, kind: "primary", disabled: !picked.size, onClick: () => ctx.guideTo({ id: "txbulk", list: st }) }))]
       : [row("Filters", on.length ? `${on.length} on` : "", () => ctx.guideTo({ id: "txfilter", list: st })),
         on.length ? h("p", { class: "gd-say", text: `${on.join(" · ")}. ${plural(rows.length)}, net ${signed(netOfRows(budget, rows))}.` }) : null,
@@ -80,6 +79,7 @@ export const TXLIST = {
         !s.ro && rows.length ? h("div", { class: "gd-mores" }, more("Select several", () => { st.picked = new Set(); ctx.render(); })) : null];
     return {
       tab: "Transactions",
+      ...(picked && { bar: "cancel", cancel: () => { st.picked = null; ctx.render(); } }),
       title: "Transactions",
       body: [
         ...top,
@@ -122,6 +122,7 @@ export const TXLIST = {
     count();
     return {
       tab: "Filters",
+      bar: "back",
       tight: true,
       title: "Show which?",
       body: [
@@ -157,6 +158,7 @@ export const TXLIST = {
     const account = () => openPicker({ title: "Account", options: accountSelectOptions(budget).slice(1), onPick: (v) => { bulkAccount(ctx, ids, v); done(); } });
     return {
       tab: "Change",
+      bar: "cancel",
       title: `${ids.length} selected`,
       say: "What should change? Reconciled ones keep their account.",
       picks: [
