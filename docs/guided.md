@@ -56,6 +56,6 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.31.1 (Dec 24): the transaction cards use the shared bottom bar (`bar.js`); Cancel leaves picking several.
 - 2.28.1 (Dec 24): the activity filter card uses the shared bottom bar with `bar: "back"`.
 - 2.29.0 (Dec 24): reconciling is a Guide card (`js/guided/reconcile.js`), with the full screen's ticking and suggestion rules.
-- 2.32.0 (Dec 24): the payee list and merge suggestions are Guide cards (`js/guided/payeelist.js`), reached from Settings, Budgets, Payees. Words to strip and reset lists stay on the full screen.
 - 2.30.0 (Dec 24, Mickey picked "Dates instead of charts"): How am I doing? is Guide cards (`js/guided/trends.js`), with the math (`reachDate`, `extraDays`) in `js/insights.js`. The full app keeps its charts.
 - 2.31.0 (Dec 24): categories and goals are Guide cards (`js/guided/categories.js`): list, add, edit, goal, leftover money, drag to order, groups, archive. Both forms save through `js/views/budget/catsave.js`, which stays if the tab is removed, as does the `.gd-lead` scroller line in `shared.js`.
+- 2.32.0 (Dec 24): the payee list and merge suggestions are Guide cards (`js/guided/payeelist.js`), reached from Settings, Budgets, Payees. Words to strip and reset lists stay on the full screen.

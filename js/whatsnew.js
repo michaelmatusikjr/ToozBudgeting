@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.32.0",
+    slides: [{ title: "Guide: payee list", body: "Your payees are Guide cards: search and filter them, and merge look-alike names one card at a time." }],
+  },
+  {
     version: "2.31.1",
     slides: [{ title: "Guide: Cancel and Back on transactions", body: "Filtering, picking several, changing them, duplicates and matching now use the same bottom buttons as the rest of the Guide." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.25.0",
     slides: [{ title: "Guide: your accounts", body: "Add, rename, archive, delete and restore accounts on the Guide tab, and move money between them from an account's card." }],
-  },
-  {
-    version: "2.24.0",
-    slides: [{ title: "Guide: your transactions", body: "Open What happened?, then All transactions. Filter the list, change several at once, sort out duplicates and match card payments without leaving the Guide." }],
   },
 ];
 
