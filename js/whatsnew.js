@@ -8,6 +8,10 @@ const RELEASES = [
     slides: [{ title: "Guide: categories and goals", body: "Add, edit, reorder and archive categories and groups without leaving the Guide, and set each one's goal. Find it under Plan my money, Categories and goals." }],
   },
   {
+    version: "2.28.1",
+    slides: [{ title: "Guide: activity filter", body: "The activity filter card now has one Back button at the bottom, like other cards where changes apply right away." }],
+  },
+  {
     version: "2.28.0",
     slides: [{ title: "Guide: settings and a smarter bottom bar", body: "Budgets, bank sync and bank file import are now Guide cards. While you edit something, the bottom shows Cancel, and Settings screens no longer show a Settings button." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.21.0",
     slides: [{ title: "Locations are saved only when you turn it on", body: "A new purchase no longer saves where you are. Turn on Save this location, in the Guide or the full app, to keep it. Saved locations stay; remove them under Settings, Saved locations. In the Guide, Split or transfer now opens the form without the keypad over it." }],
-  },
-  {
-    version: "2.20.1",
-    slides: [{ title: "Guide: matching pop-ups", body: "On the Guide tab, the Saved, Undo and changed-amount pop-ups now match your chosen look, each with its own entrance." }],
   },
 ];
 
