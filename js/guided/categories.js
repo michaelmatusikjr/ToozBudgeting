@@ -98,6 +98,7 @@ export const CATEGORIES = {
         c.creditCardId || c.archived ? null : row("Group", groupName(s.budget, c.groupId), to("cgroup")),
         c.creditCardId ? null : row("Goal", "", to("cgoal"), goalText(now.goal) || "No goal"),
         c.creditCardId ? null : row("Leftover money", "", to("croll"), now.goal?.type === "date" ? "Rolls over up to the goal" : rollover),
+        c.creditCardId ? null : row("Days of buffer", now.bufferAlways ? "✓" : "", () => change(ctx, c.id, { bufferAlways: !now.bufferAlways }), now.bufferAlways ? "Always counted" : "Large purchases can be left out"),
         row("Note", "", to("cnote"), now.note),
         row(`Note for ${monthLabel(s.month)}`, "", to("cmonth"), note),
         primary("Done", () => ctx.guideBack()),

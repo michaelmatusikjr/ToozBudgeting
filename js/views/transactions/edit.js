@@ -12,6 +12,7 @@ import { splitBar } from "./splitbar.js";
 import { learnPlace, loadPlaces, nearbyPayee, savePlaces, whereAmI } from "../../places.js";
 import { saveTx } from "./savetx.js";
 import { mergeLink } from "./mergelink.js";
+import { bufferControl } from "../bufferlarge.js";
 import { orderCategoryOptions, seemsCardPayment } from "./catorder.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
@@ -406,6 +407,8 @@ export function openTx(ctx, existing, opts = {}) {
           }));
         }
         if (form.splits) kids.push(splitEditor());
+        const buffer = editing && bufferControl(ctx, existing.id);
+        if (buffer) kids.push(buffer);
         if (editing && existing.type === "payment" && existing.paymentLinkStatus && existing.paymentLinkStatus !== "linked" && !ctx.txReadOnly(existing)) {
           kids.push(h("button", { type: "button", class: "tx-split-toggle", text: "⛓️ Enter the other side of this payment", onclick: () => { sheet.close(); openMissingSide(ctx, existing); } }));
         }

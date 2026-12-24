@@ -11,7 +11,7 @@ const rolloverIn = (cat, month) => (cat.rolloverChanges || []).filter((c) => c.m
 export function categorySettings(cat, month, today = monthKey()) {
   return {
     name: cat.name, groupId: cat.groupId, icon: cat.icon || "", note: userNote(cat),
-    rollover: rolloverIn(cat, month), rolloverMax: cat.rolloverMax || 0,
+    bufferAlways: !!cat.bufferAlways, rollover: rolloverIn(cat, month), rolloverMax: cat.rolloverMax || 0,
     goal: cat.creditCardId ? cat.goal || null : goalFor(cat, goalChangeMonth(month, today)),
   };
 }
@@ -37,6 +37,6 @@ export function saveCategory(ctx, cat, next) {
   const goalChanged = withGoal !== cat;
   // The old written change list stays (shown as Earlier changes); new changes go to the month-by-month history.
   const goalChanges = cat.creditCardId ? cat.goalChanges : nextGoalChanges(cat, null, null);
-  ctx.updateBudget((b) => setCategory(b, { ...withGoal, ...(icon || cat.icon ? { icon } : {}), name: titled, groupId, note, goalChanges, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0 }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
+  ctx.updateBudget((b) => setCategory(b, { ...withGoal, ...(icon || cat.icon ? { icon } : {}), bufferAlways: !!next.bufferAlways, name: titled, groupId, note, goalChanges, rollover: cat.rollover || "rollover", rolloverChanges, rolloverMax: rollover === "max" ? max : 0 }), goalChanged ? { op: opGoal(ctx.budget(), cat) } : undefined);
   return "";
 }

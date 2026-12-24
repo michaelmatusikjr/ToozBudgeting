@@ -1,7 +1,7 @@
 // The top of Guide Start: days of buffer, shown as messages that take turns.
 import { h } from "../ui.js";
-import { insightSeries, reachDate, bufferProgress, largeSpends, leftOut } from "../insights.js";
-import { fmt } from "../util.js";
+import { insightSeries, reachDate, bufferProgress, leftOutSpends } from "../insights.js";
+import { addDays, todayKey, fmt } from "../util.js";
 import { nice, nDays } from "./trends.js";
 
 const EVERY_MS = 10000;
@@ -64,7 +64,7 @@ export function bufferLead(ctx, s) {
     tap: open,
     // The label is what says the card opens; the card's own tap covers the rest of it.
     lead: [h("div", { class: "gd-buf" },
-      rotate([progress(p), spendLess(p, now), inWords(p, now, largeSpends(s.budget).filter(leftOut).length)].filter(Boolean)),
+      rotate([progress(p), spendLess(p, now), inWords(p, now, leftOutSpends(s.budget).filter((t) => t.date > addDays(todayKey(), -90)).length)].filter(Boolean)),
       h("button", { type: "button", class: "gd-buf-open", text: "Trends ›", "aria-label": "See trends" }))],
   };
 }

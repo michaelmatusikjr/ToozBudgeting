@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOut } from "../js/insights.js";
-import { setBufferChoice, replaceTransaction } from "../js/mutate.js";
+import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOutSpends, outAmount } from "../js/insights.js";
+import { setBufferChoice, setAlwaysCounted, replaceTransaction } from "../js/mutate.js";
 
 const budget = () => ({
   accounts: [{ id: "chk", balance: 0 }, { id: "old", balance: 0, archived: true }],
@@ -78,8 +78,11 @@ test("a large purchase left out drops from the daily spend, not from the balance
   assert.equal(at(b).perDay, 1290 / 90);
   assert.equal(at(out).perDay, 390 / 90);
   assert.equal(at(setBufferChoice(out, "big", "in")).perDay, at(b).perDay);
+  // Answered ones leave the list; left-out ones are listed whatever their age.
+  assert.deepEqual(largeSpends(out, "2026-12-15"), []);
+  assert.deepEqual(leftOutSpends(setBufferChoice(out, "old", "out")).map((t) => t.id), ["big", "old"]);
   // Edited down to a small one, it counts again.
-  assert.equal(leftOut({ ...out.transactions[0], amount: 200 }), false);
+  assert.equal(outAmount(out, { ...out.transactions[0], amount: 200 }), 0);
 });
 
 test("editing a transaction keeps its buffer choice", () => {
@@ -87,4 +90,16 @@ test("editing a transaction keeps its buffer choice", () => {
   const res = replaceTransaction(setBufferChoice(start, "x", "out"), "x", { accountId: "c", type: "expense", amount: 600, date: "2026-12-01", payee: "Sofa" });
   assert.equal(res.error, undefined);
   assert.equal(res.budget.transactions.find((t) => t.id === "x").buffer, "out");
+});
+
+test("an always-counted category is never listed or left out, and only its part of a split", () => {
+  const split = { id: "s", accountId: "c", type: "expense", amount: 500, date: "2026-12-01", buffer: "out", splits: [{ categoryId: "rent", amount: 400 }, { categoryId: "fun", amount: 100 }] };
+  const rent = { id: "r", accountId: "c", type: "expense", amount: 900, date: "2026-12-02", categoryId: "rent" };
+  const b = { accounts: [{ id: "c", balance: 5000 }], categories: [{ id: "rent" }, { id: "fun" }], transactions: [rent, split] };
+  const always = setAlwaysCounted(setBufferChoice(b, "r", "out"), "rent", true);
+  assert.equal(outAmount(always, always.transactions[0]), 0);
+  assert.equal(outAmount(always, always.transactions[1]), 100);
+  assert.deepEqual(largeSpends(setAlwaysCounted(b, "rent", true), "2026-12-15"), []);
+  // Unmarking brings the earlier choice back.
+  assert.equal(outAmount(setAlwaysCounted(always, "rent", false), always.transactions[0]), 900);
 });

@@ -7,3 +7,4 @@ Mick asked for a tab with budget insights; he picked "Trend charts" of three opt
 - Not built yet: a plain-language summary line, more insights.
 - Desktop content column is 960 px wide (`css/polish.css`).
 - Dec 24 (2.40.0): expenses over $300 (`LARGE`) in the last 90 days are listed with Count it / Leave out (`js/views/bufferlarge.js`, on Guide Trends and in Insights). The choice is `buffer: "out" | "in"` on the transaction, so it syncs to the household; view-only people see it but can't change it. Only the daily spend changes, never a balance.
+- Dec 24 (2.41.0): only unanswered purchases are listed; the choice is shown and changed on the transaction (edit sheet, View details, Guide card). "Left out of buffer" lists every excluded one, any age. A category with `bufferAlways` is always counted and never listed; it wins over an earlier "out", and for a split only the other lines can be left out.

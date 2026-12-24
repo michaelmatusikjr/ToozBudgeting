@@ -20,7 +20,7 @@ export function categoryForm(ctx, cat, host, close) {
   const today = monthKey();
   const past = month < today;
   let tab = cat.creditCardId ? "note" : "goal";
-  let { name, groupId, icon, note, rollover, rolloverMax, goal: startGoal } = categorySettings(cat, month, today);
+  let { name, groupId, icon, note, rollover, rolloverMax, bufferAlways, goal: startGoal } = categorySettings(cat, month, today);
   let nameError = "";
   // A target change counts from the month in view (this month when a past one is in view); earlier months keep theirs.
   const goalMonth = goalChangeMonth(month, today);
@@ -130,11 +130,16 @@ export function categoryForm(ctx, cat, host, close) {
       ta.addEventListener("input", () => { note = ta.value; });
       kids.push(field("Note", ta));
     }
+    if (!cat.creditCardId) {
+      const box = h("input", { type: "checkbox", checked: bufferAlways });
+      box.addEventListener("change", () => { bufferAlways = box.checked; });
+      kids.push(h("label", { class: "ins-check" }, h("span", { text: "Always count in days of buffer" }), box));
+    }
     const actions = btnRow(
       { label: "Cancel", kind: "ghost", onClick: () => close() },
       { label: "Save", onClick: () => {
         const goal = cat.creditCardId ? (cat.goal || null) : (goalType ? { type: goalType, target: goalTarget, ...(goalType === "date" ? { targetDate: goalDate } : {}) } : null);
-        const error = saveCategory(ctx, cat, { name, groupId, icon, note, rollover, rolloverMax, goal });
+        const error = saveCategory(ctx, cat, { name, groupId, icon, note, rollover, rolloverMax, bufferAlways, goal });
         if (error) { nameError = error; paint(); return; }
         close();
       }},

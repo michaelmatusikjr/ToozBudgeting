@@ -14,6 +14,7 @@ import { updateEls } from "../bankpills.js";
 import { describeEvent } from "../activitytext.js";
 import { openDisplayName } from "./payees/sheets.js";
 import { art } from "../art.js";
+import { bufferControl } from "./bufferlarge.js";
 
 const bankRowFor = (ev, ids) => bankRowsOf(ev)?.bankRows.find((r) => ids.includes(r.id));
 
@@ -109,7 +110,7 @@ export function openTxDetails(ctx, tx, { onEdit, onClose } = {}) {
       const rows = detailRows(budget, tx);
       const dl = h("dl", { class: "txd-list" });
       for (const [k, v] of rows) dl.append(h("dt", { text: k }), h("dd", { text: v }));
-      append(host, h("section", { class: "txd-sec" }, dl));
+      append(host, h("section", { class: "txd-sec" }, dl), bufferControl(ctx, tx.id));
       if (!sb && (names.original || names.bank)) {
         const pl = h("dl", { class: "txd-list" });
         pl.append(h("dt", { text: "Shown as" }), h("dd", { text: names.shown }));

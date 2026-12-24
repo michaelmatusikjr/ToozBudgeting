@@ -35,14 +35,28 @@ export function spendAges(budget) {
 // Over this, a purchase can be left out as one-time.
 export const LARGE = 300;
 const isSpend = (t) => t.type === "expense" && t.subtype !== "starting_balance";
-const isLarge = (t) => isSpend(t) && Number(t.amount) > LARGE;
-export const leftOut = (t) => t.buffer === "out" && isLarge(t);
+export const isLarge = (t) => isSpend(t) && Number(t.amount) > LARGE;
+const alwaysIds = (budget) => new Set((budget.categories || []).filter((c) => c.bufferAlways).map((c) => c.id));
+const lines = (t) => (t.splits?.length ? t.splits : [t]);
+export const isAlways = (budget, t) => { const ids = alwaysIds(budget); return lines(t).every((l) => ids.has(l.categoryId)); };
 
+/** Dollars of it that don't count. An always-counted category wins over an earlier "leave out". */
+export function outAmount(budget, t) {
+  if (t.buffer !== "out" || !isLarge(t)) return 0;
+  const ids = alwaysIds(budget);
+  if (!t.splits?.length) return ids.has(t.categoryId) ? 0 : Number(t.amount);
+  return t.splits.filter((l) => !ids.has(l.categoryId)).reduce((s, l) => s + Math.abs(Number(l.amount) || 0), 0);
+}
+
+const newest = (list) => list.sort((a, b) => b.date.localeCompare(a.date));
+
+/** Unanswered ones inside the 90 days that today's figure is built from. */
 export function largeSpends(budget, today = todayKey()) {
   const from = addDays(today, -90);
-  return (budget.transactions || []).filter((t) => isLarge(t) && t.date > from && t.date <= today)
-    .sort((a, b) => b.date.localeCompare(a.date));
+  return newest((budget.transactions || []).filter((t) => isLarge(t) && !t.buffer && t.date > from && t.date <= today && !isAlways(budget, t)));
 }
+
+export const leftOutSpends = (budget) => newest((budget.transactions || []).filter((t) => t.date && outAmount(budget, t) > 0.005));
 
 function figuresOn(budget, date) {
   const cash = (budget.accounts || []).filter((a) => !a.archived);
@@ -53,7 +67,7 @@ function figuresOn(budget, date) {
   for (const t of budget.transactions || []) {
     if (!t.date || t.date > date) continue;
     if (ids.has(t.accountId)) balance += txBalanceEffect(t, false);
-    if (isSpend(t) && !leftOut(t) && t.date > from) spent += Number(t.amount) || 0;
+    if (isSpend(t) && t.date > from) spent += (Number(t.amount) || 0) - outAmount(budget, t);
   }
   return { balance, perDay: spent / 90 };
 }

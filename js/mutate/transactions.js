@@ -232,6 +232,10 @@ export function setBufferChoice(budget, txId, choice) {
   return touch(budget, { transactions: (budget.transactions || []).map((t) => t.id === txId ? { ...t, buffer: choice } : t) });
 }
 
+export function setAlwaysCounted(budget, catId, on) {
+  return touch(budget, { categories: (budget.categories || []).map((c) => c.id === catId ? { ...c, bufferAlways: !!on } : c) });
+}
+
 export function isLocked(budget, tx) {
   if (!tx) return false;
   if (tx.subtype === "starting_balance") return true;

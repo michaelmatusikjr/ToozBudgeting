@@ -22,3 +22,10 @@
 .ins-big-top span { font-weight: 700; white-space: nowrap; }
 .ins-big small { display: block; color: var(--muted); margin: 2px 0 8px; }
 .ins-big .ins-seg button { min-height: 44px; padding: 8px 16px; }
+.ins-link { display: block; background: none; border: 0; padding: 0; min-height: 44px; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-align: left; }
+.ins-none { color: var(--muted); }
+.ins-check { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--line); }
+.ins-check input { width: 22px; height: 22px; }
+.ins-own { margin: 12px 0; }
+.ins-own small { display: block; color: var(--muted); margin: 2px 0 8px; }
+.ins-own .ins-seg button { min-height: 44px; padding: 8px 16px; }
