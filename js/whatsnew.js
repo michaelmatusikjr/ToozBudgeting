@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.39.2",
+    version: "2.39.3",
     slides: [{ title: "Settings show only what applies", body: "Settings now show only what changes something where you are. Color choices that did nothing on this screen are gone." }],
+  },
+  {
+    version: "2.39.2",
+    slides: [{ title: "Guide: get more buffer", body: "Under Trends, Get more buffer now shows the money it takes to add a day, a week and a month of buffer, and what to spend less to get there." }],
   },
   {
     version: "2.39.1",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.36.0",
     slides: [{ title: "Guide: a few more stay put", body: "Assign by hand and the money check alert now open Guide cards instead of the full app." }],
-  },
-  {
-    version: "2.35.0",
-    slides: [{ title: "Guide: every screen stays in the Guide", body: "Cover it, Fund my goals, category details, full transactions, saved locations and the other remaining screens now show as Guide cards in your chosen look." }],
   },
 ];
 

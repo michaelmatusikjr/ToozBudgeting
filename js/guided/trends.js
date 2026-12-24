@@ -1,10 +1,11 @@
 // Guide money trends, told as dates.
 import { h } from "../ui.js";
-import { insightSeries, reachDate, extraDays } from "../insights.js";
+import { insightSeries, reachDate, bufferSteps } from "../insights.js";
 import { fmt, monthLabel, todayKey } from "../util.js";
 import { sub, say } from "./parts.js";
 
-const CUTS = [100, 250, 500];
+const STEP = { 1: "day", 7: "week", 30: "month" };
+const whole = (n) => fmt(n).replace(/\.00$/, "");
 export const nice = (key) => new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(key.slice(0, 4) === todayKey().slice(0, 4) ? {} : { year: "numeric" }) });
 export const nDays = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
@@ -34,7 +35,7 @@ export const TRENDS = {
         came ? h("p", { class: "gd-big", text: `came in around ${nice(came)}` }) : null,
         came ? say(`${nDays(Math.round(now.age))} old. Older is better.`) : null,
       ].filter(Boolean),
-      picks: [to && now.balance > 0 && { label: "What would move the date?", small: `${fmt(CUTS[0])} less a month adds ${nDays(extraDays(now, CUTS[0]))}`, to: { id: "trendmove" } }],
+      picks: [to && { label: "Get more buffer", small: `${whole(bufferSteps(now)[1].need)} more adds a week`, to: { id: "trendmove" } }],
       links: [{ label: "Month by month", to: { id: "trendmonths" } }],
     };
   },
@@ -43,13 +44,12 @@ export const TRENDS = {
     const [now] = insightSeries(s.budget, undefined, 1);
     if (!reachDate(now)) return null;
     return {
-      tab: "Move it",
-      title: "Spend less each month",
-      say: "How much later your money would reach.",
-      body: CUTS.filter((c) => extraDays(now, c) != null).map((c) => {
-        const more = extraDays(now, c);
-        return h("div", { class: "gd-fact" }, h("span", { text: `${fmt(c)} less` }), h("b", { text: `${nDays(more)} later, ${nice(reachDate({ date: now.date, buffer: now.buffer + more }))}` }));
-      }),
+      tab: "More buffer",
+      title: "Get more buffer",
+      say: "The extra money it takes, at what you spend now.",
+      body: bufferSteps(now).map((x) => h("div", { class: "gd-step" },
+        h("div", {}, h("span", { text: `One more ${STEP[x.more]}` }), h("b", { text: `${whole(x.need)} more` })),
+        h("p", { text: `Spend ${whole(x.less)} less ${x.months === 1 ? "over the next month" : `a month for the next ${x.months} months`} and you'll get there.` }))),
     };
   },
 

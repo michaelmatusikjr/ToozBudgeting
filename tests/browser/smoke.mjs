@@ -977,6 +977,10 @@ await tp.close();
     await gd.getByText("Your money reaches").waitFor({ timeout: 3000 });
     await gp.waitForTimeout(1500);
     await gp.screenshot({ path: join(shots, "33-trends.png") });
+    await gd.locator(".gd-pick", { hasText: "Get more buffer" }).click({ timeout: 3000 });
+    await gd.locator(".gd-step").first().waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "33b-more-buffer.png") });
     console.log("33-guide-trends: opened");
     // The payee list, a filter-free search, and two look-alike names merged from the suggestion card.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spendAges, insightSeries, reachDate, extraDays, bufferProgress } from "../js/insights.js";
+import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress } from "../js/insights.js";
 
 const budget = () => ({
   accounts: [{ id: "chk", balance: 0 }, { id: "old", balance: 0, archived: true }],
@@ -37,12 +37,10 @@ test("days of buffer is cash over the daily spend of the last 90 days; no spendi
   assert.equal(insightSeries({ accounts: [{ id: "c", balance: 50 }], transactions: [] }, "2026-12-15", 1)[0].buffer, null);
 });
 
-test("the reach date and what a smaller month would add", () => {
+test("the reach date", () => {
   const p = { date: "2026-12-24", balance: 3000, perDay: 100, buffer: 30 };
   assert.equal(reachDate(p), "2027-01-23");
   assert.equal(reachDate({ ...p, buffer: null }), null);
-  assert.equal(extraDays(p, 304.1667), 3);
-  assert.equal(extraDays(p, 4000), null);
 });
 
 test("buffer progress: next goal, the dollars to reach it and the change since last month", () => {
@@ -61,4 +59,10 @@ test("buffer progress: next goal, the dollars to reach it and the change since l
     if (balance <= 0) assert.equal(p.less, null);
     else assert.ok(Math.floor(balance / (perDay - p.less / (365 / 12))) >= p.goal);
   }
+});
+
+test("one more day, week and month: the dollars at today's spending, spread so the cut stays small", () => {
+  const steps = bufferSteps({ buffer: 30.5, balance: 3050, perDay: 100 });
+  assert.deepEqual(steps.map((x) => [x.more, x.need, x.months, x.less]), [[1, 50, 1, 50], [7, 650, 3, 217], [30, 2950, 10, 295]]);
+  assert.deepEqual(bufferSteps({ buffer: null }), []);
 });
