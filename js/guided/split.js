@@ -7,6 +7,8 @@ import { fmt, todayKey, round2 } from "../util.js";
 import { accountSelectOptions, availableIn, splitCatOptions, transferSelectOptions, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions } from "../views/transactions/catorder.js";
 import { saveDraft } from "./purchase.js";
+import { dragSplit, shareSplit } from "../splitshare.js";
+import { splitBar } from "../views/transactions/splitbar.js";
 
 const catLabel = (s, id) => s.budget.categories.find((c) => c.id === id)?.name || "Choose";
 export const splitLeft = (d) => round2(d.form.amount - d.lines.reduce((n, l) => n + l.amount, 0));
@@ -19,35 +21,61 @@ function pickCategory(ctx, s, d, value, onPick) {
   openPicker({ title: "Category", options, value, noKeyboard: true, onPick: (v) => { if (v) onPick(v); } });
 }
 
+/** A typed amount stays put; the untyped lines make up the rest. */
+function typeAmount(ctx, d, line, name) {
+  pad(name, line.amount, (n) => { line.amount = n; line.typed = true; shareSplit(d.form.amount, d.lines); ctx.render(); });
+}
+
 export const SPLITS = {
   split(ctx, s, p) {
     const d = p.d;
     const f = d.form;
     if (d.saved) return null;
-    d.lines ||= f.categoryId && s.cats.some((c) => c.id === f.categoryId && !c.creditCardId) ? [{ categoryId: f.categoryId, amount: 0 }] : [];
-    const left = splitLeft(d);
-    const ready = d.lines.length > 0 && Math.abs(left) < 0.005 && d.lines.every((l) => l.categoryId && l.amount > 0);
+    d.lines ||= f.categoryId && s.cats.some((c) => c.id === f.categoryId && !c.creditCardId) ? [{ categoryId: f.categoryId, amount: f.amount }] : [];
+    const painters = [];
+    const leftText = h("span");
+    const leftSum = h("b");
+    let saveBtn = null;
+    // Updated in place: a repaint would replace the bar under the finger.
+    const sync = () => {
+      const left = splitLeft(d);
+      for (const paint of painters) paint();
+      leftText.textContent = left < -0.004 ? "Too much by" : "Left to assign";
+      leftSum.textContent = fmt(Math.abs(left));
+      saveBtn.disabled = !(d.lines.length && Math.abs(left) < 0.005 && d.lines.every((l) => l.categoryId && l.amount > 0));
+    };
+    const rows = d.lines.map((line) => {
+      const name = catLabel(s, line.categoryId);
+      const amount = h("button", { type: "button", class: "gd-amt", "aria-label": `Type the amount for ${name}`, onclick: () => typeAmount(ctx, d, line, name) });
+      const bar = splitBar({ total: f.amount, value: line.amount, label: name, onDrag: (v) => { dragSplit(f.amount, d.lines, line, v); sync(); } });
+      painters.push(() => { amount.textContent = fmt(line.amount); bar.set(line.amount, f.amount); });
+      return h("div", { class: "gd-split" },
+        h("div", {}, h("button", { type: "button", text: `${name} ›`, onclick: () => ctx.guideTo({ id: "splitline", d, line }) }), amount), bar);
+    });
     const add = () => pickCategory(ctx, s, d, "", (categoryId) => {
-      const line = { categoryId, amount: 0 };
-      d.lines.push(line);
+      d.lines.push({ categoryId, amount: 0 });
+      shareSplit(f.amount, d.lines);
       ctx.render();
-      pad(catLabel(s, categoryId), Math.max(0, splitLeft(d)), (n) => { line.amount = n; ctx.render(); });
     });
     const save = () => {
       // One line is just a category.
       const one = d.lines.length === 1;
       saveDraft(ctx, s.budget, d, { ...f, categoryId: one ? d.lines[0].categoryId : "", categoryConfirmed: true, splits: one ? null : d.lines.map((l) => ({ ...l })) });
     };
+    const saveRow = h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save }));
+    saveBtn = saveRow.querySelector("button");
+    sync();
     return {
       tab: "Split",
       tight: true,
       title: `Split ${fmt(f.amount)}`,
-      retitle: () => pad("Amount", f.amount, (n) => { if (n > 0) { f.amount = n; ctx.render(); } }),
+      retitle: () => pad("Amount", f.amount, (n) => { if (n > 0) { f.amount = n; shareSplit(n, d.lines); ctx.render(); } }),
       body: [
-        ...d.lines.map((line) => row(catLabel(s, line.categoryId), fmt(line.amount), () => ctx.guideTo({ id: "splitline", d, line }))),
+        ...rows,
+        rows.length > 1 ? h("p", { class: "gd-sub", text: "Drag a bar; the others adjust." }) : null,
         row("Add a category", "", add),
-        h("div", { class: "gd-fact" }, h("span", { text: left < -0.004 ? "Too much by" : "Left to assign" }), h("b", { text: fmt(Math.abs(left)) })),
-        h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", disabled: !ready, onClick: save })),
+        h("div", { class: "gd-fact" }, leftText, leftSum),
+        saveRow,
         link(["Transfer instead", () => ctx.guideTo({ id: "xfer", d })]),
       ],
     };
@@ -64,9 +92,9 @@ export const SPLITS = {
       title: name,
       body: [
         row("Category", name, () => pickCategory(ctx, s, d, line.categoryId, (v) => { line.categoryId = v; ctx.render(); })),
-        row("Amount", fmt(line.amount), () => pad(name, line.amount || Math.max(0, splitLeft(d)), (n) => { line.amount = n; ctx.render(); })),
+        row("Amount", fmt(line.amount), () => typeAmount(ctx, d, line, name)),
         h("div", { class: "gd-edit" }, btn("Done", { block: true, kind: "primary", onClick: () => ctx.guideBack() })),
-        link(["Remove this line", () => { d.lines.splice(d.lines.indexOf(line), 1); ctx.guideBack(); }]),
+        link(["Remove this line", () => { d.lines.splice(d.lines.indexOf(line), 1); shareSplit(d.form.amount, d.lines); ctx.guideBack(); }]),
       ],
     };
   },
