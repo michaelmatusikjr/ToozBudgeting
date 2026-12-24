@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.26.0",
+    version: "2.27.0",
     slides: [{ title: "Guide: categories and goals", body: "Add, edit, reorder and archive categories and groups without leaving the Guide, and set each one's goal. Find it under Plan my money, Categories and goals." }],
+  },
+  {
+    version: "2.26.0",
+    slides: [{ title: "Guide: looking back", body: "Past months, a category's or group's history month by month, and who changed what, with filters and export, now open as Guide cards." }],
   },
   {
     version: "2.25.0",
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.19.1",
     slides: [{ title: "Busiest accounts first in dropdowns", body: "Account dropdowns list your busiest accounts first, in the Guide and the full app." }],
-  },
-  {
-    version: "2.19.0",
-    slides: [{ title: "Guide: a shorter check card", body: "Check and save is now one line each for amount, category, account, date and note, and fits without scrolling. Tap a line to change it. Money in or out is the +/− button on the amount keypad." }],
   },
 ];
 

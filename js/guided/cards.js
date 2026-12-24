@@ -20,10 +20,10 @@ const left = (n) => (n < -0.005 ? `${fmt(-n)} over` : `${fmt(n)} left`);
 export const who = (b, t) => displayName(b, t.originalPayee || t.payee) || (t.subtype === "starting_balance" ? "Starting balance" : t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
 const newest = (list) => [...list].reverse().sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-const big = (text, warn) => h("p", { class: `gd-big${warn ? " warn" : ""}`, text });
-const fact = ([k, v]) => h("div", { class: "gd-fact" }, h("span", { text: k }), h("b", { text: v }));
+export const big = (text, warn) => h("p", { class: `gd-big${warn ? " warn" : ""}`, text });
+export const fact = ([k, v]) => h("div", { class: "gd-fact" }, h("span", { text: k }), h("b", { text: v }));
 const edit = (label, run) => h("div", { class: "gd-edit" }, btn(label, { block: true, kind: "primary", onClick: run }));
-const row = (ctx, to, title, sub, amount) => h("button", { type: "button", class: "gd-row", onclick: () => ctx.guideTo(to) },
+export const row = (ctx, to, title, sub, amount) => h("button", { type: "button", class: "gd-row", onclick: () => ctx.guideTo(to) },
   h("span", {}, h("b", { text: title }), sub ? h("small", { text: sub }) : null),
   h("span", { class: "gd-amt", text: amount }));
 
@@ -113,6 +113,7 @@ export const CARDS = {
       body: [big(left(total), total < -0.005),
         ...cats.map((c) => row(ctx, { id: "cat", cat: c.id }, c.name, null, left(s.avail(c.id)))),
         s.ro ? null : edit("Edit", () => ctx.guideTo({ id: "gedit", group: g.id }))],
+      links: [{ label: "History", to: { id: "cathist", group: g.id } }],
     };
   },
 
@@ -127,6 +128,7 @@ export const CARDS = {
       body: [fact(["Group", (s.budget.categoryGroups || []).find((g) => g.id === c.groupId)?.name || "None"]),
         s.ro ? null : edit("Edit or restore", () => ctx.guideTo({ id: "cedit", cat: c.id })),
         ...txRows(ctx, s.budget, mine, LAST)],
+      links: [{ label: "History", to: { id: "cathist", cat: c.id } }],
     };
   },
 

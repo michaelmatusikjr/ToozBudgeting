@@ -30,6 +30,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd .gd-links button { background: none; color: var(--ink); min-height: 44px; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 600; }
 .gd-lead .gd-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; color: var(--ink); padding: 10px 0; min-height: 52px; border-top: 1px solid var(--line); }
 .gd-lead h1 + .gd-row { margin-top: 14px; }
+.gd-lead h1 + .gd-fact { margin-top: 14px; }
 .gd-row small { display: block; color: var(--muted); }
 .gd-amt { white-space: nowrap; font-weight: 600; }
 .gd-pills { display: flex; gap: 7px; overflow-x: auto; justify-content: safe center; padding-top: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); scrollbar-width: none; }
@@ -70,6 +71,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) { .gd *, .gd::before, .gd::after, .gd *::before, .gd *::after { animation: none !important; transition: none !important; } }
 .gd-cats { display: flex; flex-wrap: wrap; gap: 8px; }
 .gd .gd-cats button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: none; color: var(--ink); border: 1.5px solid var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+.gd .gd-cats button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .gd-lead :is(.ssel, .input) { margin-top: 8px; width: 100%; }
 /* Stores near you: small pin buttons, so they never read as menu tiles. Each look shapes them. */
 .gd-stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; margin: 16px 8px 14px; }

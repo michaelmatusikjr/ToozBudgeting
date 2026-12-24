@@ -26,6 +26,7 @@ import { FUTURE } from "./future.js";
 import { CARDS } from "./cards.js";
 import { TXLIST } from "./txlist.js";
 import { TXFIX } from "./txfix.js";
+import { HISTORY } from "./history.js";
 import { SETTING_CARDS } from "./settings.js";
 import { PEOPLE } from "./people.js";
 import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
@@ -134,6 +135,7 @@ const menu = (ctx, s, here) => {
 export const SCREENS = {
   ...FUTURE,
   ...CARDS,
+  ...HISTORY,
   ...SETTING_CARDS,
   ...PEOPLE,
   ...PURCHASE,
@@ -194,8 +196,9 @@ export const SCREENS = {
         edit && { label: "Put money here", run: () => startMove(ctx, { to: c.id }) },
         edit && !c.creditCardId && { label: "Fund a later month", to: { id: "catmonths", cat: c.id } },
         edit && av > 0.005 && { label: "Take money out", run: () => startMove(ctx, { from: c.id }) },
+        { label: "History", small: "Month by month", to: { id: "cathist", cat: c.id } },
         edit && { label: "Edit category", small: "Name, goal, note", to: { id: "cedit", cat: c.id } },
-        { label: "Look closer", small: "Activity and history", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
+        { label: "Look closer", small: "All activity", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
       ],
     };
   },
@@ -213,7 +216,7 @@ export const SCREENS = {
       !s.ro && { label: "Fund a later month", to: { id: "months" } },
       { label: "Categories and goals", small: "Add, edit, reorder", to: { id: "cats" } },
       { label: "Assign by hand", small: "The full budget", run: () => ctx.guideGo("budget") },
-      { label: "Past months", run: () => openHistory(ctx) },
+      { label: "Past months", to: { id: "past" } },
       { label: "How am I doing?", small: "Days of buffer, age of money", run: () => openHistory(ctx, "insights") },
     ],
   }),
@@ -247,7 +250,11 @@ export const SCREENS = {
           h("b", { text: who(t) }),
           h("span", { class: "gd-amt", text: fmtSigned(signed(t)) })),
       ]).filter(Boolean),
-      links: [{ label: "All transactions", button: true, to: { id: "txlist" } }],
+      links: [
+        { label: "All transactions", button: true, to: { id: "txlist" } },
+        { label: "Past months", to: { id: "past" } },
+        ctx.account?.token && { label: "Who changed what", to: { id: "activity" } },
+      ],
     };
   },
 };
