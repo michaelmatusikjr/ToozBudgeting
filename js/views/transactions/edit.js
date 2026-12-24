@@ -7,6 +7,8 @@ import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
+import { dragSplit, shareSplit } from "../../splitshare.js";
+import { splitBar } from "./splitbar.js";
 import { learnPlace, loadPlaces, nearbyPayee, savePlaces, whereAmI } from "../../places.js";
 import { saveTx } from "./savetx.js";
 import { mergeLink } from "./mergelink.js";
@@ -195,18 +197,27 @@ export function openTx(ctx, existing, opts = {}) {
       const splitEditor = () => {
         const box = h("div", { class: "tx-split-ed" });
         box.append(h("label", { class: "field-label", text: "Split categories" }));
+        const painters = [];
+        // In place: a repaint would take the field from under the keypad or the bar from under the finger.
+        const sync = (typing) => { for (const p of painters) p(typing); refreshActions(); };
+        const retotal = (v) => { form.amount = Math.abs(v); shareSplit(form.amount, form.splits); sync(); };
         box.append(field("Total transaction amount", h("div", { class: "tx-amt-row" },
           signToggle(form.isRefund, (refund) => { form.isRefund = refund; paint(); }),
           h("div", { class: "tx-amt-box" },
             amountInput({
               value: Math.abs(form.amount) || 0,
               placeholder: "0.00",
-              onChange: (v) => { form.amount = Math.abs(v); refreshActions(); },
-              onCommit: (v) => { form.amount = Math.abs(v); refreshActions(); },
+              onChange: retotal,
+              onCommit: retotal,
             }),
           ),
         )));
         form.splits.forEach((sp, i) => {
+          const typed = (v) => { sp.amount = Math.abs(v); sp.typed = true; shareSplit(form.amount, form.splits); sync(sp); };
+          const field = amountInput({ value: sp.amount || 0, placeholder: "0.00", onChange: typed, onCommit: typed });
+          const bar = splitBar({ total: Math.abs(form.amount), value: sp.amount || 0, label: (budget.categories || []).find((c) => c.id === sp.categoryId)?.name || `line ${i + 1}`,
+            onDrag: (v) => { dragSplit(form.amount, form.splits, sp, v); sync(); } });
+          painters.push((typing) => { if (typing !== sp) field.setAmount(sp.amount); bar.set(sp.amount, Math.abs(form.amount)); });
           const row = h("div", { class: "tx-split-ed-row" },
             h("div", { class: "tx-split-ed-cat" }, searchableSel({
               noKeyboard: true,
@@ -215,23 +226,18 @@ export function openTx(ctx, existing, opts = {}) {
               options: () => ordered(splitCatOptions(budget)),
               onChange: (v) => { sp.categoryId = v; refreshActions(); },
             })),
-            h("div", { class: "tx-split-ed-amt" }, amountInput({
-              value: sp.amount || 0,
-              placeholder: "0.00",
-              onChange: (v) => { sp.amount = Math.abs(v); refreshActions(); },
-              onCommit: (v) => { sp.amount = Math.abs(v); refreshActions(); },
-            })),
+            h("div", { class: "tx-split-ed-amt" }, field),
             h("button", {
               type: "button", class: "tx-split-x", text: "×", "aria-label": "Remove split",
               onclick: () => {
                 if (form.splits.length <= 1) return;
                 const next = form.splits.filter((_, j) => j !== i);
                 if (next.length === 1) cancelSplit();
-                else { form.splits = next; paint(); }
+                else { form.splits = next; shareSplit(form.amount, next); paint(); }
               },
             }),
           );
-          box.append(row);
+          box.append(row, bar);
         });
         box.append(h("div", { class: "tx-split-ed-actions" },
           h("button", { type: "button", class: "tx-split-add", text: "+ Add category", onclick: () => { form.splits.push({ categoryId: "", amount: 0 }); paint(); } }),
@@ -393,7 +399,7 @@ export function openTx(ctx, existing, opts = {}) {
               if (!form.amount) return;
               form.preSplitCategoryId = form.categoryId;
               form.preSplitAmount = form.amount;
-              form.splits = [{ categoryId: form.categoryId || "", amount: 0 }, { categoryId: "", amount: 0 }];
+              form.splits = [{ categoryId: form.categoryId || "", amount: Math.abs(form.amount) }, { categoryId: "", amount: 0 }];
               form.categoryId = "";
               paint();
             },

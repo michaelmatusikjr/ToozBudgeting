@@ -714,7 +714,6 @@ await tp.close();
     };
     await gd.getByRole("button", { name: "Split", exact: true }).click();
     await gd.getByText("Split $8.75").waitFor({ timeout: 3000 });
-    if (!(await gd.getByRole("button", { name: "Save", exact: true }).isDisabled())) errors.push("25: an unfinished split can be saved");
     await fit("25e-split");
     await gd.getByRole("button", { name: "Transfer instead" }).click();
     await gd.getByText("Transfer $8.75").waitFor({ timeout: 3000 });
@@ -783,21 +782,40 @@ await tp.close();
       await gp.locator(".dock-key.done").dispatchEvent("pointerdown");
       await gp.waitForTimeout(900);
     };
-    const line = async (nth, digits) => {
+    const line = async (nth) => {
       await gd.getByRole("button", { name: /^Add a category/ }).click();
       await gp.locator('.pick-list [role="option"]').nth(nth).click();
-      await keys(digits);
+      await gp.waitForTimeout(900);
     };
     await gd.getByRole("button", { name: "I bought something" }).click({ timeout: 3000 });
-    await keys("99");
+    await keys("5555");
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-pick", { hasText: "Someone else" }).click({ timeout: 3000 });
     await gd.locator(".gd-lead input").fill("Smoke Split Shop");
     await gd.getByRole("button", { name: "Next", exact: true }).click();
     await gd.getByRole("button", { name: "Split", exact: true }).click({ timeout: 3000 });
-    await line(0, "44");
-    await line(1, "55");
-    await gp.screenshot({ path: join(shots, "28a-split.png") });
+    await line(0);
+    await line(1);
+    const bars = gd.locator(".split-bar");
+    const sums = () => gd.locator(".gd-split .gd-amt").allInnerTexts();
+    await bars.nth(1).fill("20");
+    if ((await sums()).join() !== "$35.55,$20.00") errors.push(`28: after dragging, the lines read ${await sums()}`);
+    // A typed amount stays put; dragging the other stops at what is left.
+    await gd.locator(".gd-split .gd-amt").first().click();
+    await keys("12");
+    await bars.nth(1).fill("55");
+    if ((await sums()).join() !== "$0.12,$55.43") errors.push(`28: after typing, the lines read ${await sums()}`);
+    await bars.nth(1).fill("30");
+    for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
+      await gp.evaluate((look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
+      await gp.waitForTimeout(700);
+      await gp.screenshot({ path: join(shots, `28a-split-${id}.png`) });
+    }
+    await gp.evaluate(() => { document.querySelector(".gd").dataset.look = "atelier"; document.body.dataset.look = "atelier"; });
+    await gd.locator(".gd-split").nth(1).locator("button").first().click();
+    await gd.getByRole("button", { name: "Remove this line" }).click({ timeout: 3000 });
+    await line(1);
+    await gd.locator(".split-bar").nth(1).fill("55");
     await gd.getByRole("button", { name: "Save", exact: true }).click({ timeout: 3000 });
     await gd.getByText("What do you need?").waitFor({ timeout: 3000 });
     console.log("28-guide-split: saved");
@@ -939,6 +957,15 @@ await tp.close();
     if (!(await gp.locator(".tx-spot input").isChecked())) errors.push("29f: the location switch does not turn on");
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "29f-location-switch.png") });
+    // The same bars in the full form.
+    await gp.locator(".tx-sheet input.amount-input").first().click();
+    await keys("5555");
+    await gp.locator(".tx-split-toggle").click({ timeout: 3000 });
+    const full = gp.locator(".tx-split-ed .split-bar");
+    await full.nth(1).fill("20");
+    const typed = () => gp.locator(".tx-split-ed-amt input").evaluateAll((els) => els.map((e) => e.value).join());
+    if ((await typed()) !== "$35.55,$20.00") errors.push(`29g: the full form's bars read ${await typed()}`);
+    await gp.screenshot({ path: join(shots, "29g-full-split.png") });
     // Guide categories: add, set a goal, order by drag, archive. Dragging inside the card needs a real browser.
     await gp.evaluate(async () => { document.querySelector("#toasts")?.replaceChildren(); });
     await gp.reload({ waitUntil: "networkidle" });

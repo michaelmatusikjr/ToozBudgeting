@@ -104,6 +104,10 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-dupe { border-top: 1px solid var(--line); padding-bottom: 8px; margin-top: 8px; }
 .gd-lead .gd-dupe .gd-row { border-top: 0; }
 .gd .gd-dupe .btn { min-height: 48px; }
+.gd-split { border-top: 1px solid var(--line); padding: 2px 0 4px; }
+.gd-split > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.gd .gd-split button { background: none; color: var(--ink); min-height: 44px; padding: 0; text-align: left; font: inherit; overflow-wrap: anywhere; }
+.gd .gd-split button.gd-amt { font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; }
 /* Categories: group headings in the list, and the drag-to-order rows in the look's own colors. */
 .gd .gd-group { display: flex; justify-content: space-between; gap: 12px; width: calc(100% + 2 * var(--pad)); text-align: left; }
 .gd-order { margin-top: 12px; }
