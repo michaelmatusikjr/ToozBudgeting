@@ -1,13 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import nodeCrypto from "node:crypto";
 import { setup, grantAccess } from "./helpers.mjs";
 
 const rec = (id, kind, body, t, dev = "devA") => ({ id, kind, body, t, dev, deleted: false, budgetId: "Family" });
 const txBody = (extra = {}) => ({ id: "t1", type: "expense", amount: 64.18, categoryId: null, payee: "Target", ...extra });
 const askBody = (from, to, extra = {}) => ({ id: "a1", key: "tx:t1", from, to, fromName: "Fake", toName: "Fake", title: "Target, $64.18", status: "open", at: 1, ...extra });
 
-async function house() {
-  const t = setup();
+async function house(env) {
+  const t = setup(env);
   const olivia = await t.signIn("mickey@example.com", { name: "Olivia" });
   for (const email of ["sam@example.com", "out@example.com"]) await t.call("POST", "/household/invites", { email, role: "member" }, olivia.auth);
   const sam = await t.signIn("sam@example.com", { name: "Sam" });
@@ -47,4 +48,24 @@ test("a Spender who was asked may set that transaction's category and nothing el
   const ok = await push(sam, [set({}, 5), rec("ask:a1", "ask", askBody(oid, sid, { status: "done", fromName: "Olivia", toName: "Sam" }), 5, "devS")]);
   assert.deepEqual(ok.denied, []);
   assert.deepEqual((await push(sam, [set({ categoryId: "c2" }, 6)])).denied, ["tx:t1"], "answered, so no longer allowed");
+});
+
+test("the person asked gets a notice for a new ask, and the asker one when it is done", async () => {
+  const sent = [];
+  const vapid = nodeCrypto.createECDH("prime256v1");
+  vapid.generateKeys();
+  const { t, olivia, sam, push, oid, sid } = await house({
+    VAPID_PUBLIC_KEY: vapid.getPublicKey("base64url"), VAPID_PRIVATE_KEY: vapid.getPrivateKey("base64url"),
+    PUSH_FETCH: async (url) => { sent.push(String(url)); return new Response(null, { status: 201 }); },
+  });
+  for (const [who, name] of [[olivia, "olivia"], [sam, "sam"]]) {
+    const ua = nodeCrypto.createECDH("prime256v1");
+    ua.generateKeys();
+    const keys = { p256dh: ua.getPublicKey("base64url"), auth: nodeCrypto.randomBytes(16).toString("base64url") };
+    await t.call("POST", "/push/subscribe", { subscription: { endpoint: `https://web.push.apple.com/${name}`, keys } }, who.auth);
+  }
+  await push(olivia, [rec("ask:a1", "ask", askBody(oid, sid), 2)]);
+  assert.deepEqual(sent, ["https://web.push.apple.com/sam"]);
+  await push(sam, [rec("ask:a1", "ask", askBody(oid, sid, { status: "done", fromName: "Olivia", toName: "Sam" }), 3, "devS")]);
+  assert.deepEqual(sent.slice(1), ["https://web.push.apple.com/olivia"]);
 });
