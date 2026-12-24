@@ -29,6 +29,9 @@ import { TXFIX } from "./txfix.js";
 import { HISTORY } from "./history.js";
 import { SETTING_CARDS } from "./settings.js";
 import { PEOPLE } from "./people.js";
+import { BUDGETS } from "./budgets.js";
+import { CSV } from "./csvimport.js";
+import { BANKS } from "./banks.js";
 import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
 
 const short = (n) => n < -0.005;
@@ -138,6 +141,9 @@ export const SCREENS = {
   ...HISTORY,
   ...SETTING_CARDS,
   ...PEOPLE,
+  ...BUDGETS,
+  ...CSV,
+  ...BANKS,
   ...PURCHASE,
   ...MOVES,
   ...SPLITS,
@@ -258,6 +264,9 @@ export const SCREENS = {
     };
   },
 };
+
+/** The Settings card and everything under it, however it was reached. */
+export const isSettings = (step) => [SETTING_CARDS, PEOPLE, BUDGETS, CSV, BANKS].some((set) => step.id in set);
 
 export function screenFor(ctx, step, here) {
   return SCREENS[step.id]?.(ctx, info(ctx), step, here) || null;

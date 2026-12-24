@@ -6,6 +6,83 @@ import { addTransaction } from "../../mutate.js";
 import { parseCSV, guessColumnMapping, prepareImportRows } from "../../csv.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, withAvailable } from "./fields.js";
 
+// ---------- shared with the Guide's import cards ----------
+/** The columns to use: the account's remembered ones if the file still has them, else a guess. */
+export function mappingFor(budget, accountId, headers) {
+  const remembered = budget.csvMappings?.[accountId];
+  const needed = remembered
+    ? [remembered.dateCol, remembered.payeeCol, ...(remembered.amountMode === "split" ? [remembered.debitCol, remembered.creditCol] : [remembered.amountCol])]
+    : [];
+  const templateValid = remembered && needed.every((col) => col && headers.includes(col));
+  const mapping = templateValid ? remembered : guessColumnMapping(headers);
+  return {
+    dateCol: mapping.dateCol || "",
+    payeeCol: mapping.payeeCol || "",
+    amountMode: mapping.amountMode || "single",
+    amountCol: mapping.amountCol || "",
+    signConvention: mapping.signConvention || "neg-expense",
+    debitCol: mapping.debitCol || "",
+    creditCol: mapping.creditCol || "",
+    mappingSource: templateValid ? "template" : ((mapping.dateCol || mapping.payeeCol) ? "guess" : "none"),
+  };
+}
+export const mappingReady = (m) => !!(m.dateCol && m.payeeCol && (m.amountMode === "single" ? m.amountCol : (m.debitCol && m.creditCol)));
+const columnsOf = (st) => ({
+  dateCol: st.dateCol, payeeCol: st.payeeCol, amountCol: st.amountCol,
+  debitCol: st.debitCol, creditCol: st.creditCol,
+  amountMode: st.amountMode, signConvention: st.signConvention,
+});
+
+/** The rows to review, each with the category its payee usually gets. `rejected` counts unreadable ones. */
+export function reviewRows(budget, st) {
+  const parsed = prepareImportRows(st.rows, st.headers, columnsOf(st), budget.transactions, st.accountId);
+  for (const p of parsed) {
+    if (p.skip || p.duplicate) continue;
+    const displayed = displayName(budget, toTitleCase(p.payee));
+    p.categoryId = p.amount > 0 ? (payeeDefaultCategory(budget, displayed) || payeeSuggestedCategory(budget, displayed) || "") : RTA;
+  }
+  return parsed;
+}
+
+/** Adds the reviewed rows and remembers the columns for this account. Returns what happened. */
+export function importRows(ctx, budget, st) {
+  const map = columnsOf(st);
+  let b = { ...budget, csvMappings: { ...(budget.csvMappings || {}), [st.accountId]: map } };
+  let added = 0; let skipped = 0; let dup = 0;
+  const seen = new Set((b.transactions || []).map((t) => `${t.accountId}|${t.date}|${Math.abs(t.amount)}|${(t.originalPayee || t.payee || "").toLowerCase()}`));
+  for (const parsed of st.parsedTxs) {
+    const named = toTitleCase((parsed.payee || "").trim());
+    if (parsed.skip || !named) { skipped++; continue; }
+    const key = `${st.accountId}|${parsed.date}|${Math.abs(parsed.amount)}|${named.toLowerCase()}`;
+    if (parsed.duplicate || seen.has(key)) { skipped++; continue; }
+    seen.add(key);
+    const chosen = parsed.categoryId || "";
+    const isRta = chosen === RTA;
+    const expense = !isRta && parsed.amount > 0;
+    const defCat = payeeDefaultCategory(b, named) || "";
+    const sugCat = payeeSuggestedCategory(b, named) || "";
+    const confirmed = !chosen || isRta || chosen === defCat || (chosen !== sugCat);
+    const res = addTransaction(b, {
+      date: parsed.date, payee: named, amount: Math.abs(parsed.amount),
+      accountId: st.accountId,
+      categoryId: isRta ? RTA : chosen,
+      // A charge sent to Ready to Assign stays a charge (money out of Ready to Assign).
+      type: isRta ? (parsed.amount > 0 ? "expense" : "income") : (expense ? "expense" : "income"),
+      isRefund: !isRta && parsed.amount < 0,
+      categoryConfirmed: !!confirmed,
+      cleared: true,
+    });
+    if (res.error) continue;
+    b = res.budget;
+    added++;
+    if ((b.pendingDuplicates || []).length > dup) dup = (b.pendingDuplicates || []).length;
+  }
+  const importOp = { action: "transaction-added", label: `Added ${added} transaction${added === 1 ? "" : "s"}` };
+  ctx.updateBudget(() => b, { op: importOp });
+  return `Imported ${added}${skipped ? `, skipped ${skipped}` : ""}${dup ? `, ${dup} possible duplicates` : ""}`;
+}
+
+// ---------- the sheet ----------
 export function openImport(ctx) {
   if (ctx.readOnly()) { toast("View only — importing is turned off"); return; }
   const budget = ctx.budget();
@@ -36,12 +113,6 @@ export function openImport(ctx) {
         if (el) setText(el, t);
       };
 
-      const mappingNow = () => ({
-        dateCol: st.dateCol, payeeCol: st.payeeCol, amountCol: st.amountCol,
-        debitCol: st.debitCol, creditCol: st.creditCol,
-        amountMode: st.amountMode, signConvention: st.signConvention,
-      });
-
       const colSelect = (label, key) => {
         const sel = h("select", { class: "input" }, h("option", { value: "", text: "Select..." }));
         for (const hd of st.headers) sel.append(h("option", { value: hd, plain: hd }));
@@ -52,38 +123,13 @@ export function openImport(ctx) {
 
       const goToMap = () => {
         if (st.rows.length < 2 || !st.accountId) return;
-        const remembered = budget.csvMappings?.[st.accountId];
-        const needed = remembered
-          ? [remembered.dateCol, remembered.payeeCol, ...(remembered.amountMode === "split" ? [remembered.debitCol, remembered.creditCol] : [remembered.amountCol])]
-          : [];
-        const templateValid = remembered && needed.every((col) => col && st.headers.includes(col));
-        const mapping = templateValid ? remembered : guessColumnMapping(st.headers);
-        Object.assign(st, {
-          dateCol: mapping.dateCol || "",
-          payeeCol: mapping.payeeCol || "",
-          amountMode: mapping.amountMode || "single",
-          amountCol: mapping.amountCol || "",
-          signConvention: mapping.signConvention || "neg-expense",
-          debitCol: mapping.debitCol || "",
-          creditCol: mapping.creditCol || "",
-          mappingSource: templateValid ? "template" : ((mapping.dateCol || mapping.payeeCol) ? "guess" : "none"),
-          step: "map",
-        });
+        Object.assign(st, mappingFor(budget, st.accountId, st.headers), { step: "map" });
         paint();
       };
 
       const goToReview = () => {
-        const map = mappingNow();
-        const ready = st.dateCol && st.payeeCol && (st.amountMode === "single" ? st.amountCol : (st.debitCol && st.creditCol));
-        if (!ready) return;
-        const parsed = prepareImportRows(st.rows, st.headers, map, budget.transactions, st.accountId);
-        for (const p of parsed) {
-          if (p.skip || p.duplicate) continue;
-          const named = toTitleCase(p.payee);
-          const displayed = displayName(budget, named);
-          const expense = p.amount > 0;
-          p.categoryId = expense ? (payeeDefaultCategory(budget, displayed) || payeeSuggestedCategory(budget, displayed) || "") : RTA;
-        }
+        if (!mappingReady(st)) return;
+        const parsed = reviewRows(budget, st);
         st.parsedTxs = parsed;
         if (parsed.rejected) toast(`${parsed.rejected} row${parsed.rejected === 1 ? " was" : "s were"} left out: the date or amount couldn't be read`);
         st.step = "review";
@@ -91,41 +137,9 @@ export function openImport(ctx) {
       };
 
       const finishImport = () => {
-        const map = mappingNow();
-        let b = { ...budget, csvMappings: { ...(budget.csvMappings || {}), [st.accountId]: map } };
-        let added = 0; let skipped = 0; let dup = 0;
-        const seen = new Set((b.transactions || []).map((t) => `${t.accountId}|${t.date}|${Math.abs(t.amount)}|${(t.originalPayee || t.payee || "").toLowerCase()}`));
-        for (const parsed of st.parsedTxs) {
-          const named = toTitleCase((parsed.payee || "").trim());
-          if (parsed.skip || !named) { skipped++; continue; }
-          const key = `${st.accountId}|${parsed.date}|${Math.abs(parsed.amount)}|${named.toLowerCase()}`;
-          if (parsed.duplicate || seen.has(key)) { skipped++; continue; }
-          seen.add(key);
-          const chosen = parsed.categoryId || "";
-          const isRta = chosen === RTA;
-          const expense = !isRta && parsed.amount > 0;
-          const defCat = payeeDefaultCategory(b, named) || "";
-          const sugCat = payeeSuggestedCategory(b, named) || "";
-          const confirmed = !chosen || isRta || chosen === defCat || (chosen !== sugCat);
-          const res = addTransaction(b, {
-            date: parsed.date, payee: named, amount: Math.abs(parsed.amount),
-            accountId: st.accountId,
-            categoryId: isRta ? RTA : chosen,
-            // A charge sent to Ready to Assign stays a charge (money out of Ready to Assign).
-            type: isRta ? (parsed.amount > 0 ? "expense" : "income") : (expense ? "expense" : "income"),
-            isRefund: !isRta && parsed.amount < 0,
-            categoryConfirmed: !!confirmed,
-            cleared: true,
-          });
-          if (res.error) continue;
-          b = res.budget;
-          added++;
-          if ((b.pendingDuplicates || []).length > dup) dup = (b.pendingDuplicates || []).length;
-        }
-        const importOp = { action: "transaction-added", label: `Added ${added} transaction${added === 1 ? "" : "s"}` };
-        ctx.updateBudget(() => b, { op: importOp });
+        const done = importRows(ctx, budget, st);
         sheet.close();
-        toast(`Imported ${added}${skipped ? `, skipped ${skipped}` : ""}${dup ? `, ${dup} possible duplicates` : ""}`);
+        toast(done);
       };
 
       const paintSelect = () => {
@@ -189,7 +203,7 @@ export function openImport(ctx) {
           kids.push(colSelect("Debit Column (expenses)", "debitCol"));
           kids.push(colSelect("Credit Column (income)", "creditCol"));
         }
-        const ready = st.dateCol && st.payeeCol && (st.amountMode === "single" ? st.amountCol : (st.debitCol && st.creditCol));
+        const ready = mappingReady(st);
         kids.push(h("div", { class: "tx-form-actions" }, btnRow(
           { label: "Back", kind: "ghost", onClick: () => { st.step = "select"; paint(); } },
           { label: "Next: review", kind: "primary", disabled: !ready, onClick: goToReview },

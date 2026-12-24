@@ -10,7 +10,8 @@ import { makeLinkInvite, joinMessage } from "../login.js";
 import { shareJoinButton } from "../views/login.js";
 import { logLine, saveRole, OWNER_HINT, PICK_HINT } from "../views/household.js";
 import { confirmSignOut } from "../views/settings/page.js";
-import { openActivity, activityBudgets } from "../views/activity.js";
+import { activityBudgets } from "../views/activity.js";
+import { activityOf } from "./history.js";
 import { syncStatus } from "../sync.js";
 import { row, link, primary, say, sub, fact } from "./parts.js";
 import { loaded, stale } from "./load.js";
@@ -45,7 +46,7 @@ function entry(ctx, { tab, title, value = "", placeholder, button = "Save", type
     busy = false;
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-  return card(tab, title, [input, hint ? say(hint) : null, primary(button, go)]);
+  return card(tab, title, [input, hint ? say(hint) : null, primary(button, go)], { bar: "cancel" });
 }
 
 const signOutLink = (ctx, inside) => link([inside ? "Sign out" : "Back to sign in", () => confirmSignOut(ctx, inside)]);
@@ -133,7 +134,7 @@ export const PEOPLE = {
     return card(m.name, m.name, [
       m.email ? fact(["Email", m.email]) : null,
       fact(["Access", roleLine(m, ctx.state?.budgets)]),
-      activityBudgets(ctx).length ? row("Activity", "", () => ctx.guideAway(() => openActivity(ctx, { person: m }))) : null,
+      activityBudgets(ctx).length ? row("Activity", "", () => ctx.guideTo({ id: "activity", f: { ...activityOf(""), user: m.userId } })) : null,
       isMe ? row("Change my name", "", () => ctx.guideTo({ id: "pme" })) : null,
       owner && !isMe ? row("Role and budgets", "", () => ctx.guideTo({ id: "prole", who: m.userId, draft: { role: householdRoleOf(m), budgets: { ...(m.budgetRoles || {}) } } })) : null,
       owner && !isMe ? link(["Remove from household", async () => {
@@ -156,7 +157,7 @@ export const PEOPLE = {
         try { await saveRole(m, p.draft.role, budgetRolesOf(ctx, ctx.account, p.draft)); toast("Saved"); changed(ctx); ctx.guideBack(); }
         catch (e) { toast(e.message); busy = false; }
       }),
-    ]);
+    ], { bar: "cancel" });
   },
 
   pinv(ctx, s, p) {

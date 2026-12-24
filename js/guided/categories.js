@@ -88,7 +88,7 @@ export const CATEGORIES = {
     const note = noteOf(s.budget, s.month, c);
     const rollover = ROLLOVER_OPTS.find((o) => o.value === now.rollover)?.title || "";
     return {
-      tab: c.name,
+      bar: "back", tab: c.name,
       tight: false,
       kicker: c.archived ? "Archived category" : "Category",
       title: c.name,
@@ -116,11 +116,11 @@ export const CATEGORIES = {
   cname: card((ctx, s, p, c) => {
     const save = (value) => { if (change(ctx, c.id, { name: value })) ctx.guideBack(); };
     const el = input("Category name", c.name, "", save);
-    return { tab: "Name", kicker: c.name, title: "Name", body: [el, primary("Save", () => save(el.value))] };
+    return { bar: "cancel", tab: "Name", kicker: c.name, title: "Name", body: [el, primary("Save", () => save(el.value))] };
   }),
 
   cgroup: card((ctx, s, p, c) => ({
-    tab: "Group",
+    bar: "back", tab: "Group",
     tight: false,
     kicker: c.name,
     title: "Which group?",
@@ -147,7 +147,7 @@ export const CATEGORIES = {
     };
     const history = [...goalHistoryLines(c), ...goalChangeLines(c).slice().reverse()];
     return {
-      tab: "Goal",
+      bar: "back", tab: "Goal",
       tight: false,
       kicker: c.name,
       title: "What kind of goal?",
@@ -173,7 +173,7 @@ export const CATEGORIES = {
       ctx.guideCut(ctx.guideDepth() - 2);
     };
     return {
-      tab: "Check",
+      bar: "flow", tab: "Check",
       kicker: c.name,
       title: fmt(d.target),
       body: [
@@ -187,11 +187,12 @@ export const CATEGORIES = {
 
   croll: card((ctx, s, p, c, now) => {
     const goal = now.goal?.type;
-    if (goal === "date") return { tab: "Leftover", kicker: c.name, title: "Leftover money", body: [say("With a by-month goal, leftover money rolls over up to the goal and the rest returns to Ready to Assign.")] };
+    if (goal === "date") return { bar: "back", tab: "Leftover", kicker: c.name, title: "Leftover money", body: [say("With a by-month goal, leftover money rolls over up to the goal and the rest returns to Ready to Assign.")] };
     const floor = goal === "savings" ? now.goal.target || 0 : 0;
     const done = (patch) => { if (change(ctx, c.id, patch)) ctx.guideBack(); };
     const limit = () => openPad({ title: floor ? `Most to keep, at least ${fmt(floor)}` : "Most to keep", value: Math.max(now.rolloverMax, floor), onCommit: (n) => done({ rollover: "max", rolloverMax: Math.max(Math.abs(n), floor) }) });
     return {
+      bar: "back",
       tab: "Leftover",
       tight: false,
       kicker: c.name,
@@ -205,14 +206,14 @@ export const CATEGORIES = {
   cnote: card((ctx, s, p, c, now) => {
     const ta = h("textarea", { class: "input", rows: "5", "aria-label": "Note", placeholder: "Add a note about this category..." });
     ta.value = now.note;
-    return { tab: "Note", kicker: c.name, title: "Note", body: [ta, primary("Save", () => { if (change(ctx, c.id, { note: ta.value })) ctx.guideBack(); })] };
+    return { bar: "cancel", tab: "Note", kicker: c.name, title: "Note", body: [ta, primary("Save", () => { if (change(ctx, c.id, { note: ta.value })) ctx.guideBack(); })] };
   }),
 
   cmonth: card((ctx, s, p, c) => {
     const ta = h("textarea", { class: "input", rows: "4", "aria-label": "Month note" });
     ta.value = noteOf(s.budget, s.month, c);
     return {
-      tab: "Month note",
+      bar: "cancel", tab: "Month note",
       kicker: c.name,
       title: `Note for ${monthLabel(s.month)}`,
       body: [ta, primary("Save", () => {
@@ -254,7 +255,7 @@ export const CATEGORIES = {
       ctx.guideBack();
     };
     const el = input("Group name", "", "e.g. Kids, Business, Medical", save);
-    return { tab: "New group", tight: true, kicker: "New group", title: "What's it called?", body: [el, primary("Add group", () => save(el.value))], opened: () => el.focus() };
+    return { bar: "cancel", tab: "New group", tight: true, kicker: "New group", title: "What's it called?", body: [el, primary("Add group", () => save(el.value))], opened: () => el.focus() };
   },
 
   gedit(ctx, s, p) {
@@ -272,7 +273,7 @@ export const CATEGORIES = {
     };
     const el = input("Group name", g.name, "", save);
     return {
-      tab: g.name,
+      bar: "back", tab: g.name,
       kicker: "Category group",
       title: g.name,
       body: [
@@ -291,7 +292,7 @@ export const CATEGORIES = {
   corder(ctx, s) {
     if (s.ro) return null;
     return {
-      tab: "Order",
+      bar: "back", tab: "Order",
       title: "Change the order",
       say: "Drag ≡ to move a category or a whole group.",
       body: [h("div", { class: "bud-groups gd-order" }, ...groupsOf(s.budget).map((g) => {
