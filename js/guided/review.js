@@ -14,6 +14,7 @@ import { openTx } from "../views/transactions.js";
 import { openCover, withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { startMove } from "./move.js";
+import { blankTxFilters } from "../views/transactions/filters.js";
 import { FIXED_CATEGORY, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
 import { categoryUsage, orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { applyDraft } from "../views/transactions/reviewdraft.js";
@@ -51,6 +52,7 @@ function alertRun(ctx, n) {
     const account = card || budget.accounts.find((a) => a.id === id);
     if (account) return ctx.guideTo({ id: "account", acc: account.id });
   }
+  if (n.kind === "moneycheck") return ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), dateFrom: `${n.targetMonth}-01`, dateTo: `${n.targetMonth}-31` }, locked: true });
   if (n.kind === "merge") return ctx.guideTo({ id: "psug" });
   if (n.kind === "overspend") return openCover(ctx, n.targetMonth || String(n.id || "").split(":")[1] || monthKey());
   return ctx.guideAway(() => runAlertAction(ctx, n));

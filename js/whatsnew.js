@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.36.0",
+    version: "2.37.0",
     slides: [{ title: "Guide: category spending", body: "A category's card now shows what you have spent this month. In its History, tapping a month shows only that category's spending and transactions." }],
+  },
+  {
+    version: "2.36.0",
+    slides: [{ title: "Guide: a few more stay put", body: "Assign by hand and the money check alert now open Guide cards instead of the full app." }],
   },
   {
     version: "2.35.0",
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.31.1",
     slides: [{ title: "Guide: Cancel and Back on transactions", body: "Filtering, picking several, changing them, duplicates and matching now use the same bottom buttons as the rest of the Guide." }],
-  },
-  {
-    version: "2.31.0",
-    slides: [{ title: "Guide: categories and goals", body: "Add, edit, reorder and archive categories and groups without leaving the Guide, and set each one's goal. Find it under Plan my money, Categories and goals." }],
   },
 ];
 
