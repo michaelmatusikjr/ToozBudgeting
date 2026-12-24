@@ -230,7 +230,7 @@ export const SCREENS = {
       !s.ro && { label: "Move money", run: () => startMove(ctx) },
       !s.ro && { label: "Fund a later month", to: { id: "months" } },
       { label: "Categories and goals", small: "Add, edit, reorder", to: { id: "cats" } },
-      { label: "Assign by hand", small: "The full budget", run: () => ctx.guideGo("budget") },
+      !s.ro && { label: "Assign by hand", small: "Category by category", to: { id: "massign", m: s.month } },
       { label: "Past months", to: { id: "past" } },
       { label: "How am I doing?", small: "How far your money reaches", to: { id: "trends" } },
     ],
@@ -247,7 +247,6 @@ export const SCREENS = {
     links: [
       !s.ro && { label: "Add an account or card", run: () => ctx.guideTo({ id: "anew", d: { kind: "checking", name: "", balance: null } }) },
       archivedAccounts(s.budget).length && { label: `Archived (${archivedAccounts(s.budget).length})`, to: { id: "aold" } },
-      { label: "All accounts", run: () => ctx.guideGo("accounts") },
     ],
   }),
 

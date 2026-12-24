@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.36.0",
+    slides: [{ title: "Guide: a few more stay put", body: "Assign by hand and the money check alert now open Guide cards instead of the full app." }],
+  },
+  {
     version: "2.35.0",
     slides: [{ title: "Guide: every screen stays in the Guide", body: "Cover it, Fund my goals, category details, full transactions, saved locations and the other remaining screens now show as Guide cards in your chosen look." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.31.0",
     slides: [{ title: "Guide: categories and goals", body: "Add, edit, reorder and archive categories and groups without leaving the Guide, and set each one's goal. Find it under Plan my money, Categories and goals." }],
-  },
-  {
-    version: "2.30.0",
-    slides: [{ title: "Guide: how am I doing?", body: "Under Plan my money, How am I doing? now tells it in dates: how far your money reaches, when the money you are spending came in, and what spending less would add." }],
   },
 ];
 
