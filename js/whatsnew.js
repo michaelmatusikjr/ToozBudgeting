@@ -4,6 +4,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.33.0",
+    slides: [{ title: "Guide: the last few screens", body: "Restore, erase, the server address, payee reset lists and words to strip, and archiving or deleting an account with money in it are now Guide cards." }],
+  },
+  {
     version: "2.32.2",
     slides: [{ title: "Pop-ups follow your theme", body: "The Saved, Undo and changed-amount pop-ups now use your theme colors. The Guide keeps its own looks." }],
   },
@@ -38,10 +42,6 @@ const RELEASES = [
   {
     version: "2.28.0",
     slides: [{ title: "Guide: settings and a smarter bottom bar", body: "Budgets, bank sync and bank file import are now Guide cards. While you edit something, the bottom shows Cancel, and Settings screens no longer show a Settings button." }],
-  },
-  {
-    version: "2.27.0",
-    slides: [{ title: "Split with sliders", body: "Drag a bar under each category to split a purchase, in the Guide and the full app. Tap an amount to type it exactly; a typed amount stays put." }],
   },
 ];
 

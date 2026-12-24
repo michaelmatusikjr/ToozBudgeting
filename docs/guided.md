@@ -59,3 +59,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.30.0 (Dec 24, Mickey picked "Dates instead of charts"): How am I doing? is Guide cards (`js/guided/trends.js`), with the math (`reachDate`, `extraDays`) in `js/insights.js`. The full app keeps its charts.
 - 2.31.0 (Dec 24): categories and goals are Guide cards (`js/guided/categories.js`): list, add, edit, goal, leftover money, drag to order, groups, archive. Both forms save through `js/views/budget/catsave.js`, which stays if the tab is removed, as does the `.gd-lead` scroller line in `shared.js`.
 - 2.32.0 (Dec 24): the payee list and merge suggestions are Guide cards (`js/guided/payeelist.js`), reached from Settings, Budgets, Payees. Words to strip and reset lists stay on the full screen.
+- 2.33.0 (Dec 24): restore, erase, server address and the payee reset lists are Guide cards (`js/guided/upkeep.js`); blocked archive and delete cases are too (`js/guided/closeacct.js`).
