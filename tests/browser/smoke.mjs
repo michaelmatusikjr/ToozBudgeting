@@ -835,6 +835,8 @@ await tp.close();
     await gd.getByRole("heading", { name: "Smoke Grocer" }).waitFor({ timeout: 3000 });
     console.log("29-guide-payee: renamed, categorized and merged");
     // The transaction list: filter it, then change two rows at once.
+    // Toasts from the steps before and from these changes sit over the card's lower buttons; let taps through them.
+    await gp.addStyleTag({ content: "#toasts, #toasts * { pointer-events: none !important; }" });
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();
     await gd.getByRole("button", { name: /^What happened/ }).click();
@@ -893,7 +895,7 @@ await tp.close();
     if (!(await gp.locator(".tx-spot input").isChecked())) errors.push("29f: the location switch does not turn on");
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "29f-location-switch.png") });
-  } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n").slice(0,30).join(" ")}`); await gp.screenshot({ path: join(shots, "fail.png") }); }
+  } catch (e) { errors.push(`24-guide-looks: ${e.message.split("\n").slice(0,12).join(" ")}`); await gp.screenshot({ path: join(shots, "fail.png") }); }
   await gp.context().close();
 }
 
