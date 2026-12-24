@@ -157,6 +157,8 @@ function filterCard(ctx, s, p) {
   };
   return {
     tab: "Filter",
+    // Filters apply as they are picked.
+    bar: "back",
     title: "Show which activity?",
     body: [
       sub("Who"),

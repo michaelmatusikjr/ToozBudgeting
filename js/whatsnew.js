@@ -4,8 +4,16 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.28.1",
+    version: "2.29.1",
     slides: [{ title: "Guide: Cancel and Back on transactions", body: "Filtering, picking several, changing them, duplicates and matching now use the same bottom buttons as the rest of the Guide." }],
+  },
+  {
+    version: "2.29.0",
+    slides: [{ title: "Guide: reconciling", body: "Reconcile an account on its own Guide card: enter the bank balance, untick what hasn't cleared, and finish." }],
+  },
+  {
+    version: "2.28.1",
+    slides: [{ title: "Guide: activity filter", body: "The activity filter card now has one Back button at the bottom, like other cards where changes apply right away." }],
   },
   {
     version: "2.28.0",
@@ -35,14 +43,6 @@ const RELEASES = [
     version: "2.22.0",
     slides: [{ title: "Guide: splits, transfers and payees", body: "Split a purchase a line per category, or make it a transfer, without leaving the Guide. A payee's Edit now changes its name, category and locations, and merges it, there too." },
       { title: "One location switch", body: "A new transaction has one Save this location switch, off until you turn it on." }],
-  },
-  {
-    version: "2.21.0",
-    slides: [{ title: "Locations are saved only when you turn it on", body: "A new purchase no longer saves where you are. Turn on Save this location, in the Guide or the full app, to keep it. Saved locations stay; remove them under Settings, Saved locations. In the Guide, Split or transfer now opens the form without the keypad over it." }],
-  },
-  {
-    version: "2.20.1",
-    slides: [{ title: "Guide: matching pop-ups", body: "On the Guide tab, the Saved, Undo and changed-amount pop-ups now match your chosen look, each with its own entrance." }],
   },
 ];
 

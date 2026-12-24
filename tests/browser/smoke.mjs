@@ -942,6 +942,15 @@ await tp.close();
     await gd.getByRole("button", { name: "Save", exact: true }).click();
     await gd.getByRole("button", { name: "Reconcile" }).waitFor({ timeout: 3000 });
     console.log("31-guide-accounts: added, renamed and transferred");
+    // Reconciling that account: a different bank balance is adjusted and finished.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gd.getByRole("button", { name: "Reconcile", exact: true }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: /^Bank says/ }).click({ timeout: 3000 });
+    await keys("99");
+    await gp.screenshot({ path: join(shots, "31d-reconcile.png") });
+    await gd.getByRole("button", { name: /and finish$|^Finish$/ }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Reconcile", exact: true }).waitFor({ timeout: 3000 });
+    console.log("31-guide-reconcile: finished");
     // The full form has one location control, a switch that starts off.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-pill", { hasText: "Full app" }).click({ timeout: 3000 });

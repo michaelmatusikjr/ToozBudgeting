@@ -26,7 +26,7 @@ export function nextTicks(checked, prevIds, nextIds, startOn = () => true) {
 export const startsTicked = (tx) => !!tx.cleared && !tx.bankPending;
 
 /** Transactions on this account that block reconciling: no category, or a category not yet confirmed. */
-const uncategorized = (txs) => txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
+export const uncategorized = (txs) => txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
 
 export function openReconcile(ctx, a, card, computed, after) {
   const budget = ctx.budget();
