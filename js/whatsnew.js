@@ -4,8 +4,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.29.1",
+    version: "2.30.1",
     slides: [{ title: "Guide: Cancel and Back on transactions", body: "Filtering, picking several, changing them, duplicates and matching now use the same bottom buttons as the rest of the Guide." }],
+  },
+  {
+    version: "2.30.0",
+    slides: [{ title: "Guide: how am I doing?", body: "Under Plan my money, How am I doing? now tells it in dates: how far your money reaches, when the money you are spending came in, and what spending less would add." }],
   },
   {
     version: "2.29.0",
@@ -38,11 +42,6 @@ const RELEASES = [
   {
     version: "2.23.0",
     slides: [{ title: "Guide: your household", body: "People is now all Guide cards: your name, household members, roles, invites, removing someone and signing out." }],
-  },
-  {
-    version: "2.22.0",
-    slides: [{ title: "Guide: splits, transfers and payees", body: "Split a purchase a line per category, or make it a transfer, without leaving the Guide. A payee's Edit now changes its name, category and locations, and merges it, there too." },
-      { title: "One location switch", body: "A new transaction has one Save this location switch, off until you turn it on." }],
   },
 ];
 
