@@ -9,6 +9,10 @@ const RELEASES = [
     slides: [{ title: "No more default categories", body: "A payee's category is now only a suggestion, and your old defaults became suggestions. Bank and imported transactions wait for you to confirm the category." }],
   },
   {
+    version: "2.41.2",
+    slides: [{ title: "Bank sync message stays up", body: "After you tap a bank sync notification, the message stays until you close it with ✕ or swipe it away." }],
+  },
+  {
     version: "2.41.1",
     slides: [{ title: "Guide: a shorter buffer card", body: "The buffer card on Start no longer mentions purchases that are left out." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.39.1",
     slides: [{ title: "Guide: slower buffer messages", body: "The buffer card on Start now changes every 10 seconds instead of 6." }],
-  },
-  {
-    version: "2.39.0",
-    slides: [{ title: "Guide: the buffer card takes turns", body: "The card on Start now rotates through your progress, how much less to spend a month to reach the next goal, and the calculation in words. Tap it for your trends." }],
   },
 ];
 

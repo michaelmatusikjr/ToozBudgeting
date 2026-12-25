@@ -178,6 +178,12 @@ export async function rememberItems(ctx, items) {
 
 /** Quietly check for new bank transactions when the app opens or comes back. */
 let lastAuto = 0;
+let tappedAt = 0;
+let lastShown = null;
+export function bankTapped(ctx) {
+  tappedAt = Date.now();
+  if (lastShown && tappedAt - lastShown.at < 15000) ctx.toast(lastShown.text, { sticky: true });
+}
 export async function bankOnOpen(ctx, { force = false } = {}) {
   if (!force && Date.now() - lastAuto < 5 * 60000) return;
   lastAuto = Date.now();
@@ -188,7 +194,10 @@ export async function bankOnOpen(ctx, { force = false } = {}) {
     try {
       const res = await pullBank(ctx);
       const st = res?.stats;
-      if (st && (st.added || st.updated || st.removed)) ctx.toast(`Bank sync: ${statsLine(st)}`);
+      if (st && (st.added || st.updated || st.removed)) {
+        lastShown = { text: `Bank sync: ${statsLine(st)}`, at: Date.now() };
+        ctx.toast(lastShown.text, { sticky: Date.now() - tappedAt < 60000 });
+      }
     } catch (e) {
       await saveBankState({ error: e.message });
     }

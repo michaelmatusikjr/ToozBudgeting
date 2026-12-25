@@ -25,6 +25,10 @@
 
 /* "What changed" bubble (js/changepill.js). */
 .toast { touch-action: none; }
+#toasts { flex-direction: column; align-items: center; gap: 12px; }
+.toast-x { background: none; border: 0; padding: 0; color: inherit; font-size: 16px; min-width: var(--tap); min-height: var(--tap); margin: -6px -6px -6px 0; }
+.toast.bubble .toast-x { position: absolute; top: 6px; right: 6px; margin: 0; }
+.toast.bubble.sticky { padding-top: 40px; }
 .toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .toast.bubble { position: relative; flex-direction: column; flex-wrap: nowrap; gap: 10px; width: min(300px, 100%); padding: 14px 16px; border-radius: 24px; text-align: center; border-width: 2px; }
 .bubble .toast-text { align-self: stretch; }
