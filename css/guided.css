@@ -44,8 +44,19 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-big { font-size: 2rem; font-weight: 700; margin: 0 0 6px; }
 .gd-big.warn { color: var(--danger); }
 .gd .gd-card .btn { min-height: 52px; }
-.gd .gd-later, .gd .gd-more { background: none; color: var(--ink); min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
-.gd .gd-later { margin-top: auto; }
+.gd .gd-more { background: none; color: var(--ink); min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.gd-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 4px; }
+.gd-line h1 { min-width: 0; }
+.gd-line .gd-big { margin: 0 0 0 auto; }
+.gd .gd-card .gd-yes { flex-direction: column; gap: 2px; min-height: 64px; }
+.gd-yes small, .gd-tiles small { font-size: .8rem; font-weight: 500; opacity: .75; }
+.gd-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gd-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.gd .gd-tiles > button, .gd .gd-tiles .ssel-trigger, .gd .gd-keys > button { width: 100%; height: 100%; margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--input-bg); color: var(--ink); box-shadow: 0 2px 0 var(--line); font: inherit; font-weight: 600; overflow-wrap: anywhere; }
+.gd .gd-tiles > button, .gd .gd-tiles .ssel-trigger { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 8px; text-align: center; }
+.gd-tiles small.neg { color: var(--danger); opacity: 1; }
+.gd-keys { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+.gd .gd-keys > button { flex: 1; min-width: 0; min-height: 48px; padding: 6px; font-size: .95rem; }
 .gd-count { text-align: center; color: var(--muted); margin: 10px 0 0; position: relative; z-index: 1; }
 .gd-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 1.25rem; font-weight: 600; padding-bottom: 12vh; }
 .gd-done.under { visibility: hidden; }
@@ -162,3 +173,6 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-step div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .gd-step b { font-size: 1.35rem; white-space: nowrap; }
 .gd-step p { margin: 4px 0 0; font-size: .9rem; color: var(--muted); }
+.gd-tiles .ssel-trigger::after { display: none; }
+.gd .gd-tiles .ssel-trigger { background-image: none; }
+.gd .gd-tiles .ssel-value { flex: none; color: var(--ink); }

@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.43.0",
+    slides: [{ title: "Guide: a tighter review card", body: "Likely categories are now tiles that show what's left in each. All categories opens the full list, and Details, Ask someone and Later sit along the bottom." }],
+  },
+  {
     version: "2.42.0",
     slides: [{ title: "No more default categories", body: "A payee's category is now only a suggestion, and your old defaults became suggestions. Bank and imported transactions wait for you to confirm the category." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.39.2",
     slides: [{ title: "Guide: get more buffer", body: "Under Trends, Get more buffer now shows the money it takes to add a day, a week and a month of buffer, and what to spend less to get there." }],
-  },
-  {
-    version: "2.39.1",
-    slides: [{ title: "Guide: slower buffer messages", body: "The buffer card on Start now changes every 10 seconds instead of 6." }],
   },
 ];
 

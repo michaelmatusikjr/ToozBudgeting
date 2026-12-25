@@ -75,3 +75,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - Dec 24: the Guide's What's new leaves out slides tagged `full: true` in `js/whatsnew.js` (full app only). None of the notes listed then needed the tag.
 - 2.39.4 (Dec 24, Mickey: "takes up way too much space"): "See trends ›" is now "Trends ›" on the card's title line, adding no height.
 - 2.40.1 (Dec 24, Mickey picked Clear navy, then Spheres): Liquid glass redrawn; its colors, backdrop, tiles and sync animation are in `css/guide-glass.css`.
+- 2.43.0 (Dec 25, Mickey picked category tiles): the review card puts payee and amount on one line, the suggested and likely categories are tiles with what's left (`.gd-tiles`, last tile opens all categories), and Details, Ask someone and Later are a button row (`.gd-keys`). Mockups: project files `guide-review-card/`.

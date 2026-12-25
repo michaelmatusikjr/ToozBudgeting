@@ -62,19 +62,22 @@ function txCard(ctx, { tx }) {
   const budget = ctx.budget();
   const payee = displayName(budget, tx.originalPayee || tx.payee) || "No payee";
   const account = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === tx.accountId)?.name;
-  const ro = !!ctx.txReadOnly(tx);
-  const open = h("button", { type: "button", class: "gd-more", text: "Open the whole transaction", onclick: () => openTx(ctx, tx) });
   const kids = [
     h("p", { class: "gd-kicker", text: [friendlyDate(tx.date), account].filter(Boolean).join(" · ") }),
-    h("h1", { text: payee }),
-    h("p", { class: "gd-big", text: amountLabel(budget, tx) }),
+    h("div", { class: "gd-line" }, h("h1", { text: payee }), h("p", { class: "gd-big", text: amountLabel(budget, tx) })),
   ];
-  if (ro) return [...kids, open];
+  if (ctx.txReadOnly(tx)) return kids;
   if (!tx.accountId) return [...kids, h("p", { class: "gd-say", text: "It has no account yet." }), btn("Pick an account", { block: true, onClick: () => openTx(ctx, tx) })];
   const name = budget.categories.find((c) => c.id === tx.categoryId)?.name || (tx.categoryId === RTA ? "Ready to Assign" : "");
   const save = (categoryId, op) => withUndo(ctx, "Saved", () => ctx.updateBudget((b) => applyDraft(b, { [tx.id]: { categoryId } }), { op }));
-  if (name) kids.push(btn(`Approve ${name}`, { block: true, onClick: () => save(tx.categoryId, opApprove(budget, tx)) }));
   const available = availableIn(budget, (tx.date || todayKey()).slice(0, 7));
+  const left = (id) => (id in available ? h("small", { class: available[id] < -0.005 ? "neg" : "", text: `${fmt(available[id])} left` }) : null);
+  if (name) {
+    const yes = btn(`Approve ${name}`, { block: true, onClick: () => save(tx.categoryId, opApprove(budget, tx)) });
+    yes.classList.add("gd-yes");
+    yes.append(...[left(tx.categoryId)].filter(Boolean));
+    kids.push(yes);
+  }
   const choices = withAvailable(catOptionsForAccount(budget, tx.accountId, [{ value: RTA, label: "Ready to Assign" }]).filter((o) => o.value), available);
   const options = orderCategoryOptions(budget, choices, { payee, cardPayment: seemsCardPayment(tx), available, usage: categoryUsage(budget) });
   const choose = (v) => {
@@ -87,26 +90,34 @@ function txCard(ctx, { tx }) {
   };
   // The Approve button already offers the filled-in category.
   const usual = options.filter((o) => o.group?.startsWith("Used for ") && !(name && o.value === tx.categoryId)).slice(0, 3);
-  if (usual.length) kids.push(h("div", { class: "gd-cats" }, ...usual.map((o) => h("button", { type: "button", text: o.label, onclick: () => choose(o.value) }))));
-  kids.push(searchableSel({
+  const all = searchableSel({
     noKeyboard: true,
     value: "",
-    placeholder: name ? "Choose a different category" : "Choose a category",
+    placeholder: "All categories",
     heading: [h("div", { class: "ssel-head-cap", text: `Category for ${payee} ${amountLabel(budget, tx)}` })],
     options,
     onChange: choose,
-  }));
-  return [...kids, open];
+  });
+  kids.push(h("div", { class: "gd-tiles" },
+    ...usual.map((o) => h("button", { type: "button", onclick: () => choose(o.value) }, h("span", { text: o.label }), left(o.value))),
+    all));
+  return kids;
 }
 
 /** A card with its hand-off lines: who asked and why on top, "Ask someone" or "send it back" underneath. */
 function cardParts(ctx, item, repaint) {
   const ask = askToMe(ctx.budget(), item.key, myUserId(ctx.account));
-  if (!ask) return [...cardBody(ctx, item), item.alert && canWait(item.alert) ? null : askLine(ctx, item.key, { cls: "gd-more", then: repaint })];
+  const details = item.tx ? h("button", { type: "button", class: "gd-key", text: "Details", onclick: () => openTx(ctx, item.tx) }) : null;
+  const hand = ask
+    ? h("button", { type: "button", class: "gd-key", text: "Send it back", onclick: () => { sendBack(ctx, ask); repaint(); } })
+    : item.alert && canWait(item.alert) ? null : askLine(ctx, item.key, { cls: "gd-key", then: repaint });
+  // "Ask someone" is a key in the row; "Asked Sam" and "sent this back" are lines above it.
+  const line = hand && hand.tagName !== "BUTTON";
   return [
-    h("p", { class: "gd-asks", text: ask.note ? `${ask.fromName} asks: “${ask.note}”` : `${ask.fromName} asks you to take care of this` }),
+    ask ? h("p", { class: "gd-asks", text: ask.note ? `${ask.fromName} asks: “${ask.note}”` : `${ask.fromName} asks you to take care of this` }) : null,
     ...cardBody(ctx, item),
-    h("button", { type: "button", class: "gd-more", text: "I don’t know, send it back", onclick: () => { sendBack(ctx, ask); repaint(); } }),
+    line ? hand : null,
+    h("div", { class: "gd-keys" }, details, line ? null : hand),
   ];
 }
 
@@ -171,7 +182,7 @@ export function reviewDeck(ctx, step, home) {
       card.style.opacity = "0";
       setTimeout(paint, 240);
     };
-    card.append(h("button", { type: "button", class: "gd-later", text: "Deal with it later", onclick: () => away(-1) }));
+    card.querySelector(".gd-keys").append(h("button", { type: "button", class: "gd-key", text: "Later", onclick: () => away(-1) }));
     draggable(card, away);
     deck.replaceChildren(done, card, h("p", { class: "gd-count", text: items.length > 1 ? `${items.length - 1} more after this. Swipe to set one aside.` : "Last one." }));
   };
