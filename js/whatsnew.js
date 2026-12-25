@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.41.1",
+    slides: [{ title: "Guide: a shorter buffer card", body: "The buffer card on Start no longer mentions purchases that are left out." }],
+  },
+  {
     version: "2.41.0",
     slides: [{ title: "Days of buffer: tidier choices", body: "An answered large purchase leaves the list, and you can change it on the transaction itself. There is a new list of everything left out, and you can mark categories that always count." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.38.2",
     slides: [{ title: "Guide: days of buffer in dollars", body: "The buffer card on Start now says how many more dollars get you to your next goal." }],
-  },
-  {
-    version: "2.38.1",
-    slides: [{ title: "Sync line no longer sticks", body: "If the screen redrew while you were pulling down to sync, the line under the title stayed there. It now goes away or syncs as it should." }],
   },
 ];
 
