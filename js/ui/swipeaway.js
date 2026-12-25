@@ -22,3 +22,12 @@ export function swipeAway(el, done) {
   el.addEventListener("pointerup", () => end(false));
   el.addEventListener("pointercancel", () => end(true));
 }
+
+/** A sticky toast stays until its ✕ or a swipe; later toasts stack with it instead of replacing it. */
+export function keepUp(el) {
+  const x = document.createElement("button");
+  Object.assign(x, { className: "toast-x", type: "button", textContent: "✕", onclick: () => el.remove() });
+  x.setAttribute("aria-label", "Dismiss");
+  el.classList.add("sticky");
+  el.append(x);
+}

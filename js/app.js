@@ -19,7 +19,7 @@ import { renderSettings } from "./views/settings.js";
 import { registerSW, setBusyCheck } from "./pwa.js";
 import { scheduleLocal, needsApproval } from "./notify.js";
 import { pushCleanupOnce, clearBadge, refreshBankPush } from "./push.js";
-import { bankOnOpen, bankPulling } from "./banksync.js";
+import { bankOnOpen, bankPulling, bankTapped } from "./banksync.js";
 import { normalizeBudget } from "./mutate.js";
 import { startThemeClock } from "./theme.js";
 import { migrateTheme } from "./thememigrate.js";
@@ -215,6 +215,7 @@ export const ctx = {
 function applyHash() {
   const tapped = location.hash.endsWith("~n"); // sw.js marks a tapped notification
   const parts = location.hash.replace(/^#|~n$/g, "").split("/").filter(Boolean);
+  if (tapped && parts[0] === "banksync") bankTapped(ctx);
   if (tapped && guidedFromPush(ctx, parts)) return;
   const [nav, a, b] = parts;
   if (nav === "budget" || nav === "transactions" || nav === "accounts" || nav === "payees" || nav === "insights" || nav === "settings") ctx.nav = nav === "transactions" ? "transactions" : nav;

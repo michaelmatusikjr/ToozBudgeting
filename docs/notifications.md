@@ -47,3 +47,5 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 - 2026-12-23 (2.5.2, Worker 2.10.2): Mickey removed 2.5.1's report of where a test went (it said this PC hadn't received a test that had popped up). The button shows a short toast again; the per-test tag stays.
 - 2026-12-23 (2.8.0, Worker 2.11.0; Mickey chose 60 days): a sign-up whose device hasn't opened the app in 60 days is removed by the cron, after a notice 3 days ahead (`worker-bank/src/pushquiet.js`, times in `meta` `pushseen:`, no migration). Opening = the app's /push/status or /push/subscribe call, made at launch and on return (at most every 6 h). Signed-out devices are removed without a notice; a pause postpones both.
 - 2026-12-24 (2.34.0): Mickey wanted alerts harder to miss and picked a red bubble that shows only when + is tapped, above the menu. While anything is fix-now, + and its list (and the desktop sidebar list) are red.
+
+- Dec 25 (2.41.2): the "Bank sync: …" message that follows a tapped bank sync notice is sticky (✕ or swipe); other toasts stack with it.

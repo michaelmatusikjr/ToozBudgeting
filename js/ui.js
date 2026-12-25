@@ -2,7 +2,7 @@
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js";
 import { art, artLabel, stripEmoji } from "./art.js";
 import { popIn, growFromTap } from "./ui/motion.js";
-import { swipeAway } from "./ui/swipeaway.js";
+import { swipeAway, keepUp } from "./ui/swipeaway.js";
 export { art, artLabel, stripEmoji };
 
 export function h(tag, attrs, ...kids) {
@@ -92,10 +92,10 @@ let toastTimer = null;
 let toastExtra = null;
 /** A second line for the next toast (js/changepill.js): returns a node or null. */
 export function setToastExtra(fn) { toastExtra = fn; }
-export function toast(message, { action, label, short, ms = 4200 } = {}) {
+export function toast(message, { action, label, short, sticky, ms = 4200 } = {}) {
   const host = toastHost();
   if (!host) return;
-  clear(host);
+  for (const old of [...host.children]) if (sticky || !old.classList.contains("sticky")) old.remove();
   const extra = toastExtra?.();
   const [mArt, mText] = artLabel((extra && short) || message); // the bubble already names the category
   if (!message && !extra) return;
@@ -103,12 +103,14 @@ export function toast(message, { action, label, short, ms = 4200 } = {}) {
   const el = h("div", { class: extra ? "toast bubble" : "toast", role: "status" }, h("span", { class: "toast-text" },
     message ? h("span", { class: "toast-msg" }, mText === undefined ? mArt : [mArt, mText]) : null, extra));
   const buttons = [extra?.querySelector(".chg-see"),
-    action ? h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); clear(host); } }) : null].filter(Boolean);
+    action ? h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); el.remove(); } }) : null].filter(Boolean);
   if (buttons.length) el.append(extra ? h("span", { class: "toast-btns" }, buttons) : buttons[0]);
   el.querySelector(".chg-see")?.addEventListener("click", () => el.remove()); // the list says the same
+  if (sticky) keepUp(el);
   swipeAway(el, () => el.remove());
   host.append(el);
   if (!document.body.dataset.look) popIn([el], { small: true }); // each Guide look has its own entrance
+  if (sticky) return;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { if (host.contains(el)) el.remove(); }, extra ? ms * 2 : ms); // a bubble has more to read
 }
