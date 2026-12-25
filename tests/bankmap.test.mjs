@@ -96,13 +96,13 @@ test("card charges and card refunds", () => {
   assert.equal(accountBalances(r.budget)[card], 45, "card owes 60 - 15");
 });
 
-test("a payee's default category is used and confirmed", () => {
+test("a payee's category is filled in but waits to be confirmed", () => {
   let { b, chk, cat } = fixture();
   b = addTransaction(b, { date: "2026-11-01", payee: "Kroger", amount: 10, accountId: chk, categoryId: cat("Groceries") }).budget;
-  b = setPayeeCategory(b, "Kroger", cat("Groceries"), "default");
+  b = setPayeeCategory(b, "Kroger", cat("Groceries"));
   const r = applyBankBatch(b, batch({ added: [T("k1", "p-chk", 33, { merchant_name: "Kroger" })] }));
   assert.equal(tx(r.budget, "k1").categoryId, cat("Groceries"));
-  assert.equal(tx(r.budget, "k1").categoryConfirmed, true);
+  assert.equal(tx(r.budget, "k1").categoryConfirmed, false);
 });
 
 test("a card payment links both sides through Pay", () => {
@@ -323,10 +323,10 @@ test("a bank-side payment waits even when the card is known, and a hand-picked c
   assert.equal(findBankTx(r.budget, "bp7").type, "payment");
 });
 
-test("a payee with no default or suggested category comes in with none, even if a category name fits Plaid's", () => {
+test("a payee with no suggested category comes in with none, even if a category name fits Plaid's", () => {
   const b = { categories: [{ id: "h", name: "Furniture/household" }, { id: "g", name: "Groceries" }], payees: [] };
   for (const pfc of ["GENERAL_MERCHANDISE", "FOOD_AND_DRINK_GROCERIES"]) {
-    assert.deepEqual(suggestCategory(b, "New Place", { pfc: { primary: pfc, detailed: pfc } }), { categoryId: "", confirmed: false });
+    assert.deepEqual(suggestCategory(b, "New Place", { pfc: { primary: pfc, detailed: pfc } }), "");
   }
 });
 

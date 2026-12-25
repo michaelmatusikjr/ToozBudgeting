@@ -23,10 +23,10 @@ export function combinedList(budget) {
   return [...map].map(([name, originals]) => ({ name, originals: originals.sort() })).sort(byName);
 }
 
-/** Each payee (by the name it shows) that fills in a category, with its line ("Default · Groceries"). */
+/** Each payee (by the name it shows) that fills in a category, with its line ("Suggested · Groceries"). */
 export function categoryList(budget) {
   const names = new Set();
-  for (const p of budget.payees || []) if (p.defaultCategoryId || p.suggestedCategoryId) names.add(shown(p));
+  for (const p of budget.payees || []) if (p.suggestedCategoryId) names.add(shown(p));
   return [...names].map((name) => ({ name, text: payeeStatus(budget, name).text })).sort(byName);
 }
 
@@ -46,7 +46,7 @@ export function undoCombined(budget, name) {
 
 export function clearPayeeCategory(budget, name) {
   return touch(budget, {
-    payees: (budget.payees || []).map((p) => shown(p) === name ? { ...p, defaultCategoryId: "", suggestedCategoryId: "" } : p),
+    payees: (budget.payees || []).map((p) => shown(p) === name ? { ...p, suggestedCategoryId: "" } : p),
   });
 }
 

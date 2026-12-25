@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v2068";
+const CACHE = "tooz-shell-v2069";
 const SHELL = [
   "./",
   "./index.html",
@@ -102,6 +102,7 @@ const SHELL = [
   "./js/mutate/assign.js",
   "./js/mutate/categories.js",
   "./js/mutate/ledgerIncome.js",
+  "./js/mutate/payeeDefaults.js",
   "./js/mutate/lifecycle.js",
   "./js/mutate/normalize.js",
   "./js/mutate/transactions.js",

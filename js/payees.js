@@ -82,17 +82,12 @@ function sameMerchant(a, b) {
   if (a.compact === b.compact) return true;
   const [s, l] = a.words.length <= b.words.length ? [a, b] : [b, a];
   if (s.words.length === 1 && l.words.length > 1 && COMMON.has(s.words[0])) return false;
-  // A cut-off last word ("Well Within Chiroprac") counts only after at least one whole word, so "Apple" never
-  // matches "Applebee's".
+  // A cut-off last word counts only after a whole word, so "Apple" never matches "Applebee's".
   if (s.words.every((w, i) => w === l.words[i] || (i > 0 && i === s.words.length - 1 && w.length >= 4 && l.words[i]?.startsWith(w)))) return true;
   return Math.min(a.compact.length, b.compact.length) >= 8 && editDistanceAtMostOne(a.compact, b.compact);
 }
 
-/**
- * Groups of payee names that look like the same merchant (see sameMerchant). Every member of a group matches every
- * other, so a short name like "Zelle" or "Texas" can't pull unrelated names together. The same inputs return the
- * last answer.
- */
+// Every member of a group matches every other, so a short name like "Zelle" can't pull unrelated names together.
 export function buildMergeGroups(canonicals, rejected = [], excludeWords = []) {
   if (!canonicals || canonicals.length < 2) return [];
   const memoKey = JSON.stringify([canonicals, rejected, excludeWords]);
@@ -230,14 +225,6 @@ export function originalsForCanonical(budget, canonical) {
   return [...(index.get(canonical) || [])];
 }
 
-export function payeeDefaultCategory(budget, canonical) {
-  if (!canonical) return "";
-  for (const p of budget?.payees || []) {
-    if (shownName(p) === canonical && p.defaultCategoryId) return p.defaultCategoryId;
-  }
-  return "";
-}
-
 export function payeeSuggestedCategory(budget, canonical) {
   if (!canonical) return "";
   for (const p of budget?.payees || []) {
@@ -262,23 +249,13 @@ export function mostUsedCategory(budget, canonical, txs) {
 }
 
 export function payeeCategoryState(budget, name) {
-  const def = payeeDefaultCategory(budget, name);
-  const sug = payeeSuggestedCategory(budget, name);
-  return { mode: def ? "default" : sug ? "suggested" : "none", catId: def || sug || "" };
+  const catId = payeeSuggestedCategory(budget, name);
+  return { mode: catId ? "suggested" : "none", catId };
 }
 
-export function ensurePayee(list, originalName, defaultCategoryId = "", suggestedCategoryId = "") {
-  if (!originalName) return list;
-  const existing = list.find((p) => p.name === originalName);
-  if (existing) {
-    if ((!existing.defaultCategoryId && defaultCategoryId) || (!existing.suggestedCategoryId && suggestedCategoryId)) {
-      return list.map((p) => p.name === originalName
-        ? { ...p, defaultCategoryId: p.defaultCategoryId || defaultCategoryId || "", suggestedCategoryId: p.suggestedCategoryId || suggestedCategoryId || "" }
-        : p);
-    }
-    return list;
-  }
-  return [...list, { id: uid(), name: originalName, defaultCategoryId: defaultCategoryId || "", suggestedCategoryId: suggestedCategoryId || "", canonicalName: originalName }];
+export function ensurePayee(list, originalName) {
+  if (!originalName || list.some((p) => p.name === originalName)) return list;
+  return [...list, { id: uid(), name: originalName, suggestedCategoryId: "", canonicalName: originalName }];
 }
 
 export function prunePayees(list, transactions) {

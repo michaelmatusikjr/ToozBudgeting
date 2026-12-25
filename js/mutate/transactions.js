@@ -1,6 +1,6 @@
 // Budget mutations: transactions and card payment partners.
 import { uid, toTitleCase, todayKey, addDays, isCard, isBank, ccPayCat, isPayFrom, payFromId, round2, RTA } from "../util.js";
-import { ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName, payeeDefaultCategory, mostUsedCategory } from "../payees.js";
+import { ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName, mostUsedCategory } from "../payees.js";
 import { touch } from "./assign.js";
 
 const PAY_DAYS = 5 * 86400000;
@@ -103,7 +103,7 @@ export function addTransaction(budget, form) {
   if (!rtaOutflow && (form.categoryId === RTA || form.type === "income")) {
     const tx = { ...base, type: "income", categoryId: null, amount: amountAbs };
     const updates = { transactions: [...existing, tx] };
-    updates.payees = ensurePayee(budget.payees || [], originalPayee, "");
+    updates.payees = ensurePayee(budget.payees || [], originalPayee);
     updates.pendingDuplicates = withDupes(budget, tx, existing);
     return { budget: touch(budget, updates) };
   }
@@ -137,8 +137,8 @@ export function addTransaction(budget, form) {
     ...(splits ? { splits } : form.categoryId ? { categoryId: form.categoryId, categoryConfirmed: form.categoryConfirmed !== false } : {}),
   };
   const updates = { transactions: [...existing, tx] };
-  updates.payees = ensurePayee(budget.payees || [], originalPayee, "");
-  if (!splits && !payeeDefaultCategory(budget, displayed)) {
+  updates.payees = ensurePayee(budget.payees || [], originalPayee);
+  if (!splits) {
     const learned = mostUsedCategory(budget, displayed, updates.transactions);
     if (learned) updates.payees = updates.payees.map((p) => p.name === originalPayee ? { ...p, suggestedCategoryId: learned } : p);
   }
@@ -310,7 +310,7 @@ export function updateTransaction(budget, txId, patch) {
       : scan(budget, txs);
   }
   let payees = b.payees || [];
-  if (next.originalPayee) payees = ensurePayee(payees, next.originalPayee, "");
+  if (next.originalPayee) payees = ensurePayee(payees, next.originalPayee);
   return touch(b, { transactions: txs, payees: prunePayees(payees, txs) });
 }
 

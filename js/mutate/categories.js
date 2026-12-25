@@ -69,7 +69,7 @@ export function setCanonical(budget, originalNames, canonicalName) {
   const name = canonicalName.trim();
   if (!name) return budget;
   let payees = [...(budget.payees || [])];
-  for (const n of originalNames) payees = ensurePayee(payees, n, "");
+  for (const n of originalNames) payees = ensurePayee(payees, n);
   payees = payees.map((p) => originalNames.includes(p.name) ? { ...p, canonicalName: name } : p);
   return touch(budget, { payees: prunePayees(payees, budget.transactions) });
 }
@@ -103,7 +103,7 @@ export function addPayee(budget, typed) {
   const lower = titled.toLowerCase();
   const known = canonicalNames(budget).find((n) => n.toLowerCase() === lower);
   if (known) return { budget, name: known };
-  const record = { id: uid(), name: titled, canonicalName: titled, defaultCategoryId: "", suggestedCategoryId: "", added: true };
+  const record = { id: uid(), name: titled, canonicalName: titled, suggestedCategoryId: "", added: true };
   // A leftover record under this name (renamed away since) would swallow the new one.
   const others = (budget.payees || []).filter((p) => p.name !== titled);
   return { budget: touch(budget, { payees: [...others, record] }), name: titled };
@@ -115,7 +115,7 @@ export function removePayee(budget, name) {
 }
 
 export function unmergeOriginal(budget, originalName) {
-  let payees = ensurePayee(budget.payees || [], originalName, "");
+  let payees = ensurePayee(budget.payees || [], originalName);
   payees = payees.map((p) => p.name === originalName ? { ...p, canonicalName: p.name } : p);
   return touch(budget, { payees: prunePayees(payees, budget.transactions) });
 }
@@ -125,23 +125,15 @@ export function unmergeAll(budget) {
   return touch(budget, { payees: prunePayees(payees, budget.transactions) });
 }
 
-export function setPayeeCategory(budget, canonical, categoryId, which) {
+export function setPayeeCategory(budget, canonical, categoryId) {
   const originals = originalsForCanonical(budget, canonical);
   let payees = [...(budget.payees || [])];
   for (const name of originals) {
     const existing = payees.find((p) => p.name === name);
     if (existing) {
-      payees = payees.map((p) => p.name === name ? {
-        ...p,
-        defaultCategoryId: which === "default" ? categoryId : (p.defaultCategoryId || ""),
-        suggestedCategoryId: which === "suggested" ? categoryId : (p.suggestedCategoryId || ""),
-      } : p);
+      payees = payees.map((p) => p.name === name ? { ...p, suggestedCategoryId: categoryId } : p);
     } else {
-      payees.push({
-        id: uid(), name, canonicalName: canonical,
-        defaultCategoryId: which === "default" ? categoryId : "",
-        suggestedCategoryId: which === "suggested" ? categoryId : "",
-      });
+      payees.push({ id: uid(), name, canonicalName: canonical, suggestedCategoryId: categoryId });
     }
   }
   return touch(budget, { payees });
@@ -176,7 +168,7 @@ export const DEFAULT_CATS = [
 
 export function clearPayeeCategories(budget) {
   return touch(budget, {
-    payees: (budget.payees || []).map((p) => ({ ...p, defaultCategoryId: "", suggestedCategoryId: "" })),
+    payees: (budget.payees || []).map((p) => ({ ...p, suggestedCategoryId: "" })),
   });
 }
 

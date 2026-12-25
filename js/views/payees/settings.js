@@ -31,7 +31,7 @@ export const RESET_LISTS = [
     lede: "Payees that fill in a category on new transactions. Reset one and it fills in nothing until you set it again.",
     items: (b) => categoryList(b).map((x) => ({ id: x.name, name: x.name, sub: x.text })),
     one: (b, id) => clearPayeeCategory(b, id), oneToast: "Category cleared",
-    all: { title: "Clear every payee's category?", message: "You'll lose every payee's default and suggested category. New transactions won't be filled in until you set them again.", confirm: "Reset all", danger: true },
+    all: { title: "Clear every payee's category?", message: "You'll lose every payee's suggested category. New transactions won't be filled in until you set them again.", confirm: "Reset all", danger: true },
     allDo: (b) => clearPayeeCategories(b), allToast: "Payee categories cleared",
   },
   {
@@ -63,7 +63,7 @@ export function payeeSettingsCard(ctx) {
   const open = !!ctx.ui.payeeAdvanced;
   return h("div", { class: "set-card set-rows" },
     h("div", { class: "set-row" },
-      h("span", { class: "set-row-l" }, h("span", { text: "Payees and their default categories" })),
+      h("span", { class: "set-row-l" }, h("span", { text: "Payees and their suggested categories" })),
       btn("Open", { kind: "quiet small", onClick: () => openPayeesSheet(ctx) }),
     ),
     h("div", { class: "set-row" },

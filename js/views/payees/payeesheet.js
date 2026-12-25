@@ -8,7 +8,7 @@ import { forgetPlaces, loadPlaces, spotsByPayee } from "../../places.js";
 import { openSpot, spotRow } from "../../spots.js";
 import { openDisplayName } from "./sheets.js";
 
-const MODES = [["none", "None"], ["default", "Default"], ["suggested", "Suggested"]];
+const MODES = [["none", "None"], ["suggested", "Suggested"]];
 
 function txCount(budget, name) {
   return (budget.transactions || []).reduce((n, t) => n + (t.subtype !== "starting_balance" && displayName(budget, t.originalPayee || t.payee) === name ? 1 : 0), 0);

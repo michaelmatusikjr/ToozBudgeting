@@ -1,7 +1,7 @@
 // Transactions: CSV import.
 import { h, setText, btn, openSheet, field, toast, searchableSel, btnRow, append, clear } from "../../ui.js";
 import { fmt, toTitleCase, RTA, todayKey } from "../../util.js";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../../payees.js";
+import { displayName, payeeSuggestedCategory } from "../../payees.js";
 import { addTransaction } from "../../mutate.js";
 import { parseCSV, guessColumnMapping, prepareImportRows } from "../../csv.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, withAvailable } from "./fields.js";
@@ -39,7 +39,7 @@ export function reviewRows(budget, st) {
   for (const p of parsed) {
     if (p.skip || p.duplicate) continue;
     const displayed = displayName(budget, toTitleCase(p.payee));
-    p.categoryId = p.amount > 0 ? (payeeDefaultCategory(budget, displayed) || payeeSuggestedCategory(budget, displayed) || "") : RTA;
+    p.categoryId = p.amount > 0 ? payeeSuggestedCategory(budget, displayed) : RTA;
   }
   return parsed;
 }
@@ -59,9 +59,8 @@ export function importRows(ctx, budget, st) {
     const chosen = parsed.categoryId || "";
     const isRta = chosen === RTA;
     const expense = !isRta && parsed.amount > 0;
-    const defCat = payeeDefaultCategory(b, named) || "";
     const sugCat = payeeSuggestedCategory(b, named) || "";
-    const confirmed = !chosen || isRta || chosen === defCat || (chosen !== sugCat);
+    const confirmed = !chosen || isRta || chosen !== sugCat;
     const res = addTransaction(b, {
       date: parsed.date, payee: named, amount: Math.abs(parsed.amount),
       accountId: st.accountId,
@@ -234,7 +233,6 @@ export function openImport(ctx) {
           };
           st.parsedTxs.forEach((p, i) => {
             const named = displayName(budget, toTitleCase(p.payee || ""));
-            const defCat = named ? payeeDefaultCategory(budget, named) : "";
             const sugCat = named ? payeeSuggestedCategory(budget, named) : "";
             const isRTA = p.categoryId === RTA;
             const isPositive = p.amount > 0;
@@ -246,7 +244,7 @@ export function openImport(ctx) {
             if (isRTA) meta.push("· to Ready to Assign");
             else if (!isPositive) meta.push("· refund or return");
             else meta.push("expense");
-            if ((defCat || sugCat) && !isRTA && isPositive) meta.push(`${defCat ? "Default" : "Suggested"} pre-filled`);
+            if (sugCat && !isRTA && isPositive) meta.push("Suggested pre-filled");
             const skip = h("input", { type: "checkbox", checked: !!p.skip });
             skip.addEventListener("change", () => { p.skip = skip.checked; paint(); });
             const row = h("div", { class: `tx-import-row${p.duplicate ? " dup" : ""}${p.skip ? " skipped" : ""}` },

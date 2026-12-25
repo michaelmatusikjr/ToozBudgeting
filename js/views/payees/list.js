@@ -77,7 +77,7 @@ export function openPayeesSheet(ctx) {
   }
 
   sheet = openSheet({
-    title: "Payees and their default categories",
+    title: "Payees and their suggested categories",
     onClose: () => { ui.selectedPayees = new Set(); },
     body: (host) => {
       host.append(h("p", { class: "lede", text: "Tap a payee to choose what its new transactions get. Press and hold one to pick payees to combine." }), search, dyn);

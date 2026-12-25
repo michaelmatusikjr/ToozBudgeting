@@ -8,11 +8,11 @@ const budget = () => ({
   rejectedMerges: ["Shell|||Shell Oil", "Target|||Tarjay"],
   mergeExcludeWords: ["TST*", "SQ*"],
   payees: [
-    { name: "WAL-MART #12", canonicalName: "Walmart", defaultCategoryId: "groc", suggestedCategoryId: "" },
-    { name: "WALMART.COM", canonicalName: "Walmart", defaultCategoryId: "", suggestedCategoryId: "" },
-    { name: "Walmart", canonicalName: "Walmart", defaultCategoryId: "", suggestedCategoryId: "" },
-    { name: "KROGER 44", canonicalName: "Kroger", defaultCategoryId: "", suggestedCategoryId: "groc" },
-    { name: "Shell", canonicalName: "Shell", defaultCategoryId: "", suggestedCategoryId: "" },
+    { name: "WAL-MART #12", canonicalName: "Walmart", suggestedCategoryId: "groc" },
+    { name: "WALMART.COM", canonicalName: "Walmart", suggestedCategoryId: "" },
+    { name: "Walmart", canonicalName: "Walmart", suggestedCategoryId: "" },
+    { name: "KROGER 44", canonicalName: "Kroger", suggestedCategoryId: "groc" },
+    { name: "Shell", canonicalName: "Shell", suggestedCategoryId: "" },
   ],
 });
 
@@ -23,7 +23,7 @@ test("each list counts what its Reset all would change", () => {
     { name: "Kroger", originals: ["KROGER 44"] },
     { name: "Walmart", originals: ["WAL-MART #12", "WALMART.COM"] },
   ]);
-  assert.deepEqual(categoryList(b).map((x) => [x.name, x.text]), [["Kroger", "Suggested · Groceries"], ["Walmart", "Default · Groceries"]]);
+  assert.deepEqual(categoryList(b).map((x) => [x.name, x.text]), [["Kroger", "Suggested · Groceries"], ["Walmart", "Suggested · Groceries"]]);
   assert.deepEqual(wordList(b), ["TST*", "SQ*"]);
   assert.deepEqual(wordList({}), ["TST*"]);
 });
@@ -33,7 +33,7 @@ test("resetting one item leaves the others alone", () => {
   assert.deepEqual(allowCombine(b, "Shell|||Shell Oil").rejectedMerges, ["Target|||Tarjay"]);
   const un = undoCombined(b, "Walmart");
   assert.deepEqual(combinedList(un).map((x) => x.name), ["Kroger"]);
-  assert.equal(un.payees.find((p) => p.name === "WAL-MART #12").defaultCategoryId, "groc");
+  assert.equal(un.payees.find((p) => p.name === "WAL-MART #12").suggestedCategoryId, "groc");
   const cleared = clearPayeeCategory(b, "Walmart");
   assert.deepEqual(categoryList(cleared).map((x) => x.name), ["Kroger"]);
   assert.deepEqual(removeWord(b, "TST*").mergeExcludeWords, ["SQ*"]);

@@ -4,7 +4,7 @@ import { h, art, btn, openSheet, field, textInput, toast, confirmDialog, confirm
 import { askLine } from "../asks.js";
 import { txKey } from "../../asks.js";
 import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
+import { displayName, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
 import { dragSplit, shareSplit } from "../../splitshare.js";
@@ -37,7 +37,7 @@ export function openTx(ctx, existing, opts = {}) {
   let more = false;
   let filled = "", shownCat = ""; // the category the payee filled in, and the one on screen
   // A new purchase can start with a payee or category already chosen.
-  const start = existing ? {} : { payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeDefaultCategory(budget, opts.payee) || payeeSuggestedCategory(budget, opts.payee) : "") };
+  const start = existing ? {} : { payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeSuggestedCategory(budget, opts.payee) : "") };
   const form = {
     date: existing?.date || start.date || todayKey(),
     payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : start.payee,
@@ -80,9 +80,7 @@ export function openTx(ctx, existing, opts = {}) {
 
       const applyPayeeCategory = (name) => {
         const displayed = displayName(budget, name.trim());
-        const def = payeeDefaultCategory(budget, displayed);
-        const sug = payeeSuggestedCategory(budget, displayed);
-        const autoCat = def || sug || "";
+        const autoCat = payeeSuggestedCategory(budget, displayed);
         // A fill goes with its name: typing on past a match takes it back.
         if (filled && form.categoryId === filled) form.categoryId = "";
         filled = "";
@@ -90,7 +88,7 @@ export function openTx(ctx, existing, opts = {}) {
           form.categoryId = filled = autoCat;
           if (autoCat === RTA && !editing) form.isRefund = true;
           // Typing it yourself: a suggestion you can see when you save counts as confirmed.
-          form.categoryConfirmed = !!def || !editing;
+          form.categoryConfirmed = !editing;
         }
       };
 

@@ -3,6 +3,7 @@ import { uid, RTA } from "../util.js";
 import { stamp } from "./assign.js";
 import { reindexIfNeeded } from "./categories.js";
 import { ledgerIncomeMigration } from "./ledgerIncome.js";
+import { withoutDefaultCategory } from "./payeeDefaults.js";
 
 export function normalizeBudget(b) {
   const txs = (b.transactions || []).map((tx) => {
@@ -27,8 +28,8 @@ export function normalizeBudget(b) {
     inflowAdjust: migrated.inflowAdjust,
     transactions: migrated.transactions,
     payees: (b.payees || []).map((p) => ({
-      id: p.id || uid(), name: p.name, defaultCategoryId: p.defaultCategoryId || "",
-      suggestedCategoryId: p.suggestedCategoryId || "", canonicalName: p.canonicalName || p.name,
+      id: p.id || uid(), name: p.name,
+      suggestedCategoryId: withoutDefaultCategory(p).suggestedCategoryId, canonicalName: p.canonicalName || p.name,
     })),
     mergeExcludeWords: b.mergeExcludeWords || ["TST*"],
     asks: b.asks || [],

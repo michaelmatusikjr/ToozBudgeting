@@ -106,7 +106,7 @@ export const PAYEES = {
       kicker: name,
       title: "New purchases",
       say: mode === "none" ? MODE_HELP.none : MODE_HELP[mode](cat?.label || "The category"),
-      body: [option("none", "Don't fill in"), option("default", "Always fill in"), option("suggested", "Suggest, I confirm"),
+      body: [option("none", "Don't fill in"), option("suggested", "Suggest, I confirm"),
         mode === "none" ? null : row("Category", cat?.label || "Choose", () => pick(mode))].filter(Boolean),
     };
   }),

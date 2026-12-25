@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { toTitleCase, fixApostropheCaps } from "../js/util.js";
 import { payeeFromPlaid } from "../js/bankmap.js";
-import { displayName, payeeDefaultCategory, canonicalNames, originalsForCanonical } from "../js/payees.js";
+import { displayName, payeeSuggestedCategory, canonicalNames, originalsForCanonical } from "../js/payees.js";
 
 test("title case keeps the letter after an apostrophe small", () => {
   assert.equal(toTitleCase("newk's"), "Newk's");
@@ -27,11 +27,11 @@ test("bank names in capitals come out right", () => {
 
 test("names stored with the old capital show right and keep their category", () => {
   const budget = {
-    payees: [{ id: "p1", name: "Newk'S", canonicalName: "Newk'S", defaultCategoryId: "food" }],
+    payees: [{ id: "p1", name: "Newk'S", canonicalName: "Newk'S", suggestedCategoryId: "food" }],
     transactions: [{ id: "t1", payee: "Newk'S", originalPayee: "Newk'S" }, { id: "t2", payee: "Newk's", originalPayee: "Newk's" }],
   };
   assert.equal(displayName(budget, "Newk'S"), "Newk's");
-  assert.equal(payeeDefaultCategory(budget, "Newk's"), "food");
+  assert.equal(payeeSuggestedCategory(budget, "Newk's"), "food");
   assert.deepEqual(canonicalNames(budget), ["Newk's"]);
   assert.deepEqual(originalsForCanonical(budget, "Newk's").sort(), ["Newk'S", "Newk's"]);
 });

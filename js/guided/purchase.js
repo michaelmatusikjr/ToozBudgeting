@@ -3,7 +3,7 @@ import { h, btn, openPad, textInput, toast, isTouchUi } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { friendlyDate } from "../friendly.js";
 import { fmt, todayKey, RTA } from "../util.js";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../payees.js";
+import { displayName, payeeSuggestedCategory } from "../payees.js";
 import { isLocked, deleteTransactions } from "../mutate.js";
 import { opDeleteTx } from "../op.js";
 import { whereAmI } from "../places.js";
@@ -14,7 +14,7 @@ import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccount
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { payeeCategories, recentPayees } from "./data.js";
 
-const usual = (budget, name) => payeeDefaultCategory(budget, name) || payeeSuggestedCategory(budget, name) || "";
+const usual = payeeSuggestedCategory;
 
 /** A new payee brings its category along; one picked by hand stays. */
 function setPayee(budget, d, name) {

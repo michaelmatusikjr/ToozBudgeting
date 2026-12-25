@@ -1,5 +1,5 @@
 // Guided data, pure.
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "../payees.js";
+import { displayName, payeeSuggestedCategory } from "../payees.js";
 import { nearbyPayee } from "../places.js";
 import { addDays } from "../util.js";
 
@@ -76,7 +76,7 @@ export function payeeCategories(budget, payee, max = 3) {
     if (t.type !== "expense" || nameOf(budget, t) !== payee) continue;
     for (const p of t.splits || [t]) if (live.has(p.categoryId)) counts.set(p.categoryId, (counts.get(p.categoryId) || 0) + 1);
   }
-  const set = payeeDefaultCategory(budget, payee) || payeeSuggestedCategory(budget, payee);
+  const set = payeeSuggestedCategory(budget, payee);
   const ids = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));
   return [...new Set([set, ...ids])].filter((id) => live.has(id)).slice(0, max);
 }

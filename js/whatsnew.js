@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.42.0",
+    slides: [{ title: "No more default categories", body: "A payee's category is now only a suggestion, and your old defaults became suggestions. Bank and imported transactions wait for you to confirm the category." }],
+  },
+  {
     version: "2.41.1",
     slides: [{ title: "Guide: a shorter buffer card", body: "The buffer card on Start no longer mentions purchases that are left out." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.39.0",
     slides: [{ title: "Guide: the buffer card takes turns", body: "The card on Start now rotates through your progress, how much less to spend a month to reach the next goal, and the calculation in words. Tap it for your trends." }],
-  },
-  {
-    version: "2.38.2",
-    slides: [{ title: "Guide: days of buffer in dollars", body: "The buffer card on Start now says how many more dollars get you to your next goal." }],
   },
 ];
 

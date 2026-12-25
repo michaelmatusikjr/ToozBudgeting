@@ -7,7 +7,7 @@
  */
 import { toTitleCase, isCard, isBank, ccPayCat, makePayFrom, RTA, dateDiffDays, round2, todayKey } from "./util.js";
 import { addTransaction, updateTransaction, deleteTransactions, isLocked, touch } from "./mutate.js";
-import { displayName, payeeDefaultCategory, payeeSuggestedCategory } from "./payees.js";
+import { displayName, payeeSuggestedCategory } from "./payees.js";
 import { mergeNote } from "./bankmerge.js";
 
 export const BANK_CUTOVER_DEFAULT = "2026-11-27";
@@ -90,11 +90,7 @@ const NOT_SPENDING = new Set(["INCOME", "TRANSFER_IN", "TRANSFER_OUT", "LOAN_PAY
 /** Never guessed from Plaid's category (Mickey, Dec 22). */
 export function suggestCategory(budget, named) {
   const shown = displayName(budget, named);
-  const def = payeeDefaultCategory(budget, shown) || payeeDefaultCategory(budget, named);
-  if (def) return { categoryId: def, confirmed: true };
-  const sug = payeeSuggestedCategory(budget, shown) || payeeSuggestedCategory(budget, named);
-  if (sug) return { categoryId: sug, confirmed: false };
-  return { categoryId: "", confirmed: false };
+  return payeeSuggestedCategory(budget, shown) || payeeSuggestedCategory(budget, named);
 }
 
 /** +1 when an app transaction moved money the way a positive Plaid amount does. */
@@ -235,13 +231,13 @@ export function formFor(budget, target, t, batchCardSide = [], batchBankSide = [
   if (target.card) {
     if (t.amount > 0) {
       const s = suggestCategory(budget, named);
-      return { ...base, type: "expense", categoryId: s.categoryId, categoryConfirmed: s.confirmed };
+      return { ...base, type: "expense", categoryId: s, categoryConfirmed: false };
     }
     if (looksLikeCardPayment(t) || t.pfc?.primary === "TRANSFER_IN") {
       return { ...base, categoryId: makePayFrom(pairWith || resolvePayFrom(budget, target.id, t, batchBankSide)) };
     }
     const s = suggestCategory(budget, named);
-    return { ...base, type: "expense", isRefund: true, categoryId: s.categoryId, categoryConfirmed: false };
+    return { ...base, type: "expense", isRefund: true, categoryId: s, categoryConfirmed: false };
   }
   if (t.amount > 0) {
     if (looksLikeCardPayment(t)) {
@@ -250,11 +246,11 @@ export function formFor(budget, target, t, batchCardSide = [], batchBankSide = [
       if (cat) return { ...base, categoryId: cat.id };
     }
     const s = suggestCategory(budget, named);
-    return { ...base, type: "expense", categoryId: s.categoryId, categoryConfirmed: s.confirmed };
+    return { ...base, type: "expense", categoryId: s, categoryConfirmed: false };
   }
   if (t.pfc && !NOT_SPENDING.has(t.pfc.primary)) {
     const s = suggestCategory(budget, named);
-    return { ...base, type: "expense", isRefund: true, categoryId: s.categoryId, categoryConfirmed: false };
+    return { ...base, type: "expense", isRefund: true, categoryId: s, categoryConfirmed: false };
   }
   return { ...base, type: "income", categoryId: RTA };
 }

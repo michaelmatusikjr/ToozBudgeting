@@ -1,34 +1,31 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeeCategoryState, payeeDefaultCategory, payeeSuggestedCategory } from "../js/payees.js";
+import { payeeCategoryState, payeeSuggestedCategory } from "../js/payees.js";
+import { normalizeBudget } from "../js/mutate.js";
 
 function budgetWith(payees) {
   return { payees, transactions: [], categories: [{ id: "groc", name: "Groceries" }, { id: "din", name: "Dining Out" }] };
 }
 
-test("when a payee has no default, the suggested category is shown", () => {
-  const b = budgetWith([
-    { name: "Whole Foods", canonicalName: "Whole Foods", defaultCategoryId: "", suggestedCategoryId: "groc" },
-  ]);
-  assert.equal(payeeDefaultCategory(b, "Whole Foods"), "");
+test("a payee's suggested category is shown", () => {
+  const b = budgetWith([{ name: "Whole Foods", canonicalName: "Whole Foods", suggestedCategoryId: "groc" }]);
   assert.equal(payeeSuggestedCategory(b, "Whole Foods"), "groc");
-  const state = payeeCategoryState(b, "Whole Foods");
-  assert.equal(state.mode, "suggested");
-  assert.equal(state.catId, "groc");
+  assert.deepEqual(payeeCategoryState(b, "Whole Foods"), { mode: "suggested", catId: "groc" });
 });
 
-test("a default category wins over a suggested one", () => {
-  const b = budgetWith([
-    { name: "Starbucks", canonicalName: "Starbucks", defaultCategoryId: "din", suggestedCategoryId: "groc" },
-  ]);
-  const state = payeeCategoryState(b, "Starbucks");
-  assert.equal(state.mode, "default");
-  assert.equal(state.catId, "din");
+test("an old default category loads as the suggestion, and wins over an older one", () => {
+  const b = normalizeBudget({ payees: [
+    { name: "Starbucks", defaultCategoryId: "din", suggestedCategoryId: "groc" },
+    { name: "Kroger", suggestedCategoryId: "groc" },
+  ] });
+  assert.deepEqual(b.payees.map((p) => p.suggestedCategoryId), ["din", "groc"]);
+  assert.ok(b.payees.every((p) => !("defaultCategoryId" in p)));
+  assert.deepEqual(normalizeBudget(b).payees, b.payees);
 });
 
-test("a payee with neither default nor suggested is none", () => {
+test("a payee with no suggestion is none", () => {
   const b = budgetWith([
-    { name: "Unknown Co", canonicalName: "Unknown Co", defaultCategoryId: "", suggestedCategoryId: "" },
+    { name: "Unknown Co", canonicalName: "Unknown Co", suggestedCategoryId: "" },
   ]);
   const state = payeeCategoryState(b, "Unknown Co");
   assert.equal(state.mode, "none");

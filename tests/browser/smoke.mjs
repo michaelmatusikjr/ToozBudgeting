@@ -839,7 +839,7 @@ await tp.close();
     await gd.getByRole("button", { name: "Save", exact: true }).click();
     await gd.getByRole("heading", { name: "Smoke Renamed Shop" }).waitFor({ timeout: 3000 });
     await gd.getByRole("button", { name: /^New purchases/ }).click();
-    await gd.getByRole("button", { name: "Always fill in" }).click();
+    await gd.getByRole("button", { name: "Suggest, I confirm" }).click();
     await gp.locator('.pick-list [role="option"]').nth(0).click();
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "29d-category.png") });
