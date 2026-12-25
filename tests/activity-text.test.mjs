@@ -37,7 +37,7 @@ test("budget header changes say what, and bookkeeping-only entries are hidden", 
 test("money moves name both ends; bank syncs count and name what came in", () => {
   assert.equal(say("budget", null, { type: "undo", month: "2026-12", entries: [{ from: "g", to: "rta", amount: 5 }] }), "Undid a move: $5.00 from Groceries to Ready to Assign");
   const sync = describeEvent({ source: "bank", label: "🏦 Bank sync (applied on iPhone)", after: JSON.stringify({ bankRows: [{ t: "transaction", k: "added", id: "9", p: "Shell" }] }) }, budget);
-  assert.equal(sync.text, "🏦 Bank sync: 1 new (Shell) (applied on iPhone)");
+  assert.equal(sync.text, "🏦 Bank sync: 1 new (Shell)");
 });
 
 test("several items changed together are each listed", () => {
@@ -46,4 +46,11 @@ test("several items changed together are each listed", () => {
   assert.equal(out.changes.length, 2);
   const old = describeEvent(ev("category", cat, { ...cat, icon: "star" }, { label: "Edited the category Nails; Edited the category Groceries" }), budget);
   assert.equal(old.incomplete, true);
+});
+
+test("a category choice saved with payee records still reads as the category choice", () => {
+  const label = "Categorized Home Depot → Furniture · $25.18";
+  const out = describeEvent(ev("payee", null, { shownAs: ["Depop", "Venmo"] }, { action: "categorized", label }), budget);
+  assert.equal(out.text, label);
+  assert.equal(out.hidden, false);
 });

@@ -69,15 +69,14 @@ function moveText(budget, entry) {
   return `${verb}: ${total} from ${same("from")} to ${same("to")}`;
 }
 
+// The stored label also names the device that applied the sync; nobody needs to read that.
 function bankText(ev) {
-  const device = /\(applied on (.+)\)/.exec(ev.label || "")?.[1];
-  const tail = device ? ` (applied on ${device})` : "";
-  if (!bankRowsOf(ev)) return { text: `🏦 Bank sync${tail}: which transactions wasn’t saved`, hidden: false };
+  if (!bankRowsOf(ev)) return { text: `🏦 Bank sync: which transactions wasn’t saved`, hidden: false };
   const rows = bankShown(ev);
   const count = (k, word) => { const n = rows.filter((r) => r.k === k).length; return n ? `${n} ${word}` : ""; };
   const names = [...new Set(rows.map((r) => r.p).filter(Boolean))];
   const who = names.length ? ` (${names.slice(0, 2).join(", ")}${names.length > 2 ? `, +${names.length - 2}` : ""})` : "";
-  return { text: `🏦 Bank sync: ${[count("added", "new"), count("updated", "updated"), count("removed", "removed")].filter(Boolean).join(", ")}${who}${tail}`, hidden: !rows.length };
+  return { text: `🏦 Bank sync: ${[count("added", "new"), count("updated", "updated"), count("removed", "removed")].filter(Boolean).join(", ")}${who}`, hidden: !rows.length };
 }
 
 /**
@@ -95,6 +94,8 @@ export function describeEvent(ev, budget = {}, { focus = [] } = {}) {
   const move = moveEntryOf(after);
   if (move) return { text: moveText(budget, move), hidden: false, changes: [], incomplete: false };
   const kind = ev.targetKind || "";
+  // Payee records saved along with a purchase's category must not replace what the person did.
+  if (kind === "payee" && /^(categorized|approved)$/.test(ev.action) && parts.length) return { text: parts.join("; "), hidden: false, changes: [], incomplete: false };
   if (kind === "assignment" || !parts.length) return { text: label, hidden: true, changes: [], incomplete: false };
   if (!before && !after) return { text: parts.join("; "), hidden: false, changes: [], incomplete: true };
   const all = [{ kind, id: ev.targetId, before, after, categoryId: ev.categoryId }, ...also.map((p) => ({ kind: p.kind, id: p.id, before: p.before, after: p.after }))]

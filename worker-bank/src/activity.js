@@ -329,8 +329,10 @@ export function buildEvents({ session, landed, previousById }) {
     // A money move already lists each category and amount.
     if (pieces.some((p) => Array.isArray(p.after?.entries))) pieces = pieces.filter((p) => p.targetKind !== "assignmentCell");
     if (!pieces.length) continue;
-    const primary = combineMoves(detailFirst(pieces));
     const wanted = op?.action ? OP_ACTION[op.action] : null;
+    // Categorizing or approving is about the purchase, even when payee records were saved with it.
+    const purchase = /^(categorized|approved)$/.test(wanted) && pieces.find((p) => p.targetKind === "transaction" && p.action === wanted);
+    const primary = purchase || combineMoves(detailFirst(pieces));
     const src = sourceOf(recs[0], op, primary.budgetId);
     let finalAction = primary.action;
     if (src === "bank" || wanted === "bank-import") finalAction = "bank-import";

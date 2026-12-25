@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.43.1",
+    slides: [{ title: "Activity shows category choices", body: "A purchase someone categorized could show as a payee change. It now shows as the category choice. Bank sync lines no longer say which app applied them." }],
+  },
+  {
     version: "2.43.0",
     slides: [{ title: "Guide: a tighter review card", body: "Likely categories are now tiles that show what's left in each. All categories opens the full list, and Details, Ask someone and Later sit along the bottom." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.39.3",
     slides: [{ title: "Settings show only what applies", body: "Settings now show only what changes something where you are. Color choices that did nothing on this screen are gone." }],
-  },
-  {
-    version: "2.39.2",
-    slides: [{ title: "Guide: get more buffer", body: "Under Trends, Get more buffer now shows the money it takes to add a day, a week and a month of buffer, and what to spend less to get there." }],
   },
 ];
 
