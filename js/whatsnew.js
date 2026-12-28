@@ -9,6 +9,10 @@ const RELEASES = [
     slides: [{ title: "Guide: look up Amazon charges", body: "On a review card for an Amazon payee, tap the payee's name to open Your Transactions on Amazon." }],
   },
   {
+    version: "2.43.2",
+    slides: [{ title: "Instrument: readable buttons", body: "Count it and Leave out on large purchases were too faint to read in the Instrument look. They are now light keys with dark lettering." }],
+  },
+  {
     version: "2.43.1",
     slides: [{ title: "Activity shows category choices", body: "A purchase someone categorized could show as a payee change. It now shows as the category choice. Bank sync lines no longer say which app applied them." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.40.0",
     slides: [{ title: "Days of buffer: large purchases", body: "Purchases over $300 are now listed under Trends in the Guide and under Insights. Leave out the one-time ones and they stop counting against your days of buffer, for everyone who shares the budget." }],
-  },
-  {
-    version: "2.39.4",
-    slides: [{ title: "Guide: a smaller trends label", body: "On Start's buffer card, See trends is now a small Trends label beside the title, which leaves the card shorter. Tapping the card still opens your trends." }],
   },
 ];
 
