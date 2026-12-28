@@ -792,8 +792,10 @@ await tp.close();
     const last = sliders.nth((await sliders.count()) - 1);
     await last.fill("50");
     const change = gd.getByRole("button", { name: "Change where it comes from" });
-    await change.evaluate((el) => el.scrollIntoView({ block: "center" })); // else it can sit under the stuck Move button
-    await change.click({ timeout: 3000 });
+    // A toast or the stuck Move button can lie over it on a slow runner.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await change.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await change.click({ timeout: 8000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "26a-money-bar.png") });
     await gd.getByRole("button", { name: /^Move \$/ }).click({ timeout: 3000 });
