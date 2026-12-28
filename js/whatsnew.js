@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.45.1",
+    slides: [{ title: "Guide: AMZN payees get the Amazon link", body: "A payee named AMZN, as banks often write it, now links to Your Transactions on Amazon too." }],
+  },
+  {
     version: "2.45.0",
     slides: [{ title: "Guide: shortcuts", body: "Full app, Settings and I'm at a store are shortcuts under the tiles on Start, and the bottom buttons for Full app and Settings are gone. The Categories page buttons are shortcuts too. Plan no longer lists Assign by hand or How am I doing." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.41.0",
     slides: [{ title: "Days of buffer: tidier choices", body: "An answered large purchase leaves the list, and you can change it on the transaction itself. There is a new list of everything left out, and you can mark categories that always count." }],
-  },
-  {
-    version: "2.40.1",
-    slides: [{ title: "Calmer Liquid glass", body: "The Guide Liquid glass look is now clear navy over soft spheres, with frosted tiles and a matching sync animation." }],
   },
 ];
 
