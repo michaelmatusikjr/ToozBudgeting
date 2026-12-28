@@ -11,6 +11,7 @@ import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { payeeCategories } from "./data.js";
+import { payeeLink } from "./parts.js";
 import { bufferControl } from "../views/bufferlarge.js";
 
 const LAST = 5; // newest transactions on an account, payee or category card
@@ -48,7 +49,7 @@ export const CARDS = {
     return {
       tab: name,
       kicker: "Transaction",
-      title: name,
+      title: payeeLink(name),
       body: [big(signedAmount(s.budget, t)), ...facts.map(fact), bufferControl(ctx, t.id),
         edit(ctx.txReadOnly(t) ? "View" : "Edit", () => {
           const d = !ctx.txReadOnly(t) && editDraft(s.budget, t);
