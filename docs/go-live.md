@@ -65,3 +65,4 @@ It is a ToozBudgeting backup JSON (`app: "ToozBudgeting"`, `schemaVersion: 1`). 
 
 Ask Mickey for that file if you do not have it. Do not regenerate it by putting a token in the repo. The token, if needed, is the environment variable `YNAB_API_TOKEN`. Never print it.
 
+- Dec 28: a push to `main` can publish the commit before it. After a release, check that the newest Pages deployment (`gh api repos/{owner}/{repo}/deployments`) has the pushed sha; if not, the next push to `main` publishes it.
