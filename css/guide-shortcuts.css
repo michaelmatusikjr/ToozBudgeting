@@ -19,3 +19,6 @@
 .gd[data-look="stack"] .gd-picks:has(+ .gd-shorts) .gd-pick:last-child { min-height: 68px; padding-bottom: 18px; }
 /* On the dark readout the keys turn light, to stand out from it. */
 .gd[data-look="instrument"] .gd-lead .gd-short { background: #eeeff1; color: #26272b; box-shadow: 0 3px 0 #000a; }
+/* Seven passes on Start overlap closer, so the shortcuts stay on screen. */
+.gd[data-look="stack"] .gd-picks:has(> .gd-pick:nth-child(7)):has(+ .gd-shorts) .gd-pick { min-height: 100px; padding-top: 14px; padding-bottom: 46px; }
+.gd[data-look="stack"] .gd-picks:has(> .gd-pick:nth-child(7)):has(+ .gd-shorts) .gd-pick:last-child { min-height: 56px; padding-bottom: 14px; }
