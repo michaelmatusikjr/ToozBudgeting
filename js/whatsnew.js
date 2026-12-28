@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.46.3",
+    slides: [{ title: "Trends wait for three months", body: "Days of buffer, age of money and their charts now show once your spending goes back three months. Large purchases can still be checked before then." }],
+  },
+  {
     version: "2.46.2",
     slides: [{ title: "Guide: type the payee right away", body: "The payee card is now a name box, with no Someone else tap. A store is suggested only when you're at a saved spot." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.44.0",
     slides: [{ title: "Guide: look up Amazon charges", body: "On a review card for an Amazon payee, tap the payee's name to open Your Transactions on Amazon." }],
-  },
-  {
-    version: "2.43.2",
-    slides: [{ title: "Instrument: readable buttons", body: "Count it and Leave out on large purchases were too faint to read in the Instrument look. They are now light keys with dark lettering." }],
   },
 ];
 

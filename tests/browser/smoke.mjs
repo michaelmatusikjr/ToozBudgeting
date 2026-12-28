@@ -60,6 +60,10 @@ const sample = sampleWithShortGoal();
 // An account the reconcile sheet opens for: open lines to list, none waiting on a category.
 const recAccount = (() => {
   const b = sample.budgets[0];
+  // Trends wait for three months of spending, so one spend has to be older than that on any date.
+  const spend = b.transactions.find((t) => t.type === "expense");
+  const old = new Date(Date.now() - 100 * 86400000).toISOString().slice(0, 10);
+  b.transactions.push({ ...spend, id: "smoke-old-spend", date: old, amount: 1 });
   const blocks = (t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false);
   return [...b.accounts, ...b.creditCards].find((a) => {
     const txs = b.transactions.filter((t) => t.accountId === a.id);

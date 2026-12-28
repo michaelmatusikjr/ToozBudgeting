@@ -72,6 +72,13 @@ function figuresOn(budget, date) {
   return { balance, perDay: spent / 90 };
 }
 
+// No trend is stated until the spending history is as long as the 90 days the daily spend is averaged over.
+export const NEEDS_HISTORY = "Three months of spending is needed to make an assessment.";
+export function enoughHistory(budget, date = todayKey()) {
+  const from = addDays(date, -90);
+  return (budget.transactions || []).some((t) => isSpend(t) && t.date && t.date <= from);
+}
+
 export function insightSeries(budget, today = todayKey(), months = 12) {
   const ages = spendAges(budget);
   const out = [];
@@ -80,10 +87,11 @@ export function insightSeries(budget, today = todayKey(), months = 12) {
     const key = `${y}-${String(m).padStart(2, "0")}`;
     const date = i === 0 ? today : monthEnd(key);
     const { balance, perDay } = figuresOn(budget, date);
-    const recent = ages.filter((a) => a.date <= date).slice(-10);
+    const ready = enoughHistory(budget, date);
+    const recent = ready ? ages.filter((a) => a.date <= date).slice(-10) : [];
     out.unshift({
       month: key, date, balance, perDay,
-      buffer: perDay > 0.005 ? Math.max(0, balance) / perDay : null,
+      buffer: ready && perDay > 0.005 ? Math.max(0, balance) / perDay : null,
       age: recent.length ? recent.reduce((s, a) => s + a.age, 0) / recent.length : null,
     });
     m -= 1; if (m === 0) { m = 12; y -= 1; }

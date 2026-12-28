@@ -1,6 +1,6 @@
 // Insights: days of buffer and age of money as trend charts over 6 or 12 months.
 import { h } from "../ui.js";
-import { insightSeries, leftOutSpends, LARGE } from "../insights.js";
+import { insightSeries, leftOutSpends, enoughHistory, NEEDS_HISTORY, LARGE } from "../insights.js";
 import { largeList, outList, alwaysList } from "./bufferlarge.js";
 import { monthLabelShort } from "../util.js";
 
@@ -72,15 +72,16 @@ export function renderInsights(root, ctx, repaint) {
   const series = insightSeries(ctx.budget(), undefined, range);
   const seg = h("div", { class: "ins-seg", role: "group", "aria-label": "Range" },
     ...[6, 12].map((n) => h("button", { type: "button", class: range === n ? "on" : "", "aria-pressed": String(range === n), text: `${n} months`, onclick: () => { ctx.ui.insRange = n; repaint(); } })));
-  root.append(
-    h("div", { class: "ins-top" }, seg),
-    card("Days of buffer", "How many days your cash accounts would last at your spending over the last 90 days. Credit card balances are not subtracted.", series, "buffer", "days"),
+  const ready = enoughHistory(ctx.budget());
+  root.append(...[
+    ready ? h("div", { class: "ins-top" }, seg) : h("section", { class: "ins-card" }, h("h2", { class: "ins-title", text: "Trends" }), h("p", { class: "hint", text: NEEDS_HISTORY })),
+    ready && card("Days of buffer", "How many days your cash accounts would last at your spending over the last 90 days. Credit card balances are not subtracted.", series, "buffer", "days"),
     h("section", { class: "ins-card" },
       h("h2", { class: "ins-title", text: "Large purchases" }),
       h("p", { class: "hint", text: `Over $${LARGE} in the last 90 days, not answered yet. Leave out the one-time ones you wouldn't make with no income.` }),
       ...largeList(ctx, repaint, answeredIn.get(root) || answeredIn.set(root, new Set()).get(root)),
       fold(ctx, repaint, "out", `Left out of buffer (${leftOutSpends(ctx.budget()).length})`, outList),
       fold(ctx, repaint, "always", "Categories always counted", alwaysList)),
-    card("Age of money", "How old the money was when you spent it, averaged over your last 10 spends. Older is better: it means you spend last month's income, not this week's.", series, "age", "days"),
-  );
+    ready && card("Age of money", "How old the money was when you spent it, averaged over your last 10 spends. Older is better: it means you spend last month's income, not this week's.", series, "age", "days"),
+  ].filter(Boolean));
 }

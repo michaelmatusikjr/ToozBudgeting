@@ -1,6 +1,6 @@
 // Guide money trends, told as dates.
 import { h } from "../ui.js";
-import { insightSeries, reachDate, bufferSteps, largeSpends, leftOutSpends, LARGE } from "../insights.js";
+import { insightSeries, reachDate, bufferSteps, enoughHistory, NEEDS_HISTORY, largeSpends, leftOutSpends, LARGE } from "../insights.js";
 import { largeList, largeSummary, outList, alwaysList } from "../views/bufferlarge.js";
 import { fmt, monthLabel, todayKey } from "../util.js";
 import { sub, say } from "./parts.js";
@@ -29,6 +29,8 @@ export const TRENDS = {
     const then = reachDate(before);
     const came = now.age == null ? null : reachDate({ date: now.date, buffer: -now.age });
     const asks = largeSpends(s.budget).length;
+    const large = { label: "Large purchases", small: largeSummary(s.budget), warn: asks > 0 && !s.ro, to: { id: "trendlarge" } };
+    if (!enoughHistory(s.budget)) return { tab: "Trends", kicker: "Trends", title: "Not yet", body: [say(NEEDS_HISTORY)], picks: [large] };
     return {
       tab: "Trends",
       kicker: "Your money reaches",
@@ -40,7 +42,7 @@ export const TRENDS = {
         came ? h("p", { class: "gd-big", text: `came in around ${nice(came)}` }) : null,
         came ? say(`${nDays(Math.round(now.age))} old. Older is better.`) : null,
       ].filter(Boolean),
-      picks: [to && { label: "Large purchases", small: largeSummary(s.budget), warn: asks > 0 && !s.ro, to: { id: "trendlarge" } }, to && { label: "Get more buffer", small: `${whole(bufferSteps(now)[1].need)} more adds a week`, to: { id: "trendmove" } }],
+      picks: [to && large, to && { label: "Get more buffer", small: `${whole(bufferSteps(now)[1].need)} more adds a week`, to: { id: "trendmove" } }],
       links: [{ label: "Month by month", to: { id: "trendmonths" } }],
     };
   },

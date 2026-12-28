@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOutSpends, outAmount } from "../js/insights.js";
+import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOutSpends, outAmount, enoughHistory } from "../js/insights.js";
 import { setBufferChoice, setAlwaysCounted, replaceTransaction } from "../js/mutate.js";
 
 const budget = () => ({
@@ -29,7 +29,9 @@ test("a spend that uses two deposits averages their ages by amount", () => {
 });
 
 test("days of buffer is cash over the daily spend of the last 90 days; no spending means no figure", () => {
-  const s = insightSeries(budget(), "2026-12-15", 3);
+  const b = budget();
+  b.transactions.push({ id: "0", accountId: "gone", type: "expense", amount: 1, date: "2026-09-01" });
+  const s = insightSeries(b, "2026-12-15", 3);
   assert.equal(s.length, 3);
   assert.equal(s[2].month, "2026-12");
   const last = s[2];
@@ -102,4 +104,17 @@ test("an always-counted category is never listed or left out, and only its part 
   assert.deepEqual(largeSpends(setAlwaysCounted(b, "rent", true), "2026-12-15"), []);
   // Unmarking brings the earlier choice back.
   assert.equal(outAmount(setAlwaysCounted(always, "rent", false), always.transactions[0]), 900);
+});
+
+test("no trend until the first spend is 90 days old; a starting balance doesn't count", () => {
+  const b = { accounts: [{ id: "c", balance: 1000 }], transactions: [
+    { id: "0", accountId: "c", type: "expense", subtype: "starting_balance", amount: 50, date: "2026-01-01" },
+    { id: "1", accountId: "c", type: "expense", amount: 90, date: "2026-09-16" },
+    { id: "2", accountId: "c", type: "expense", amount: 90, date: "2026-12-01" },
+  ] };
+  assert.equal(enoughHistory(b, "2026-12-14"), false);
+  assert.equal(enoughHistory(b, "2026-12-15"), true);
+  const early = insightSeries(b, "2026-12-14", 1)[0];
+  assert.deepEqual([early.buffer, early.age], [null, null]);
+  assert.notEqual(insightSeries(b, "2026-12-15", 1)[0].buffer, null);
 });

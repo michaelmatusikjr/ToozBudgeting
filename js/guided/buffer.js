@@ -1,6 +1,6 @@
 // The top of Guide Start: days of buffer, shown as messages that take turns.
 import { h } from "../ui.js";
-import { insightSeries, reachDate, bufferProgress } from "../insights.js";
+import { insightSeries, reachDate, bufferProgress, enoughHistory, NEEDS_HISTORY } from "../insights.js";
 import { fmt } from "../util.js";
 import { nice, nDays } from "./trends.js";
 
@@ -58,8 +58,10 @@ function rotate(slides) {
 export function bufferLead(ctx, s) {
   const [before, now] = insightSeries(s.budget, undefined, 2);
   const p = bufferProgress(before, now);
-  if (!p) return { kicker: "Days of buffer", title: "No number yet", say: "It shows once there is some spending to go by." };
   const open = () => ctx.guideTo({ id: "trends" });
+  // Still opens Trends, where large purchases can be checked in the meantime.
+  if (!enoughHistory(s.budget)) return { tap: open, kicker: "Days of buffer", title: "Not yet", say: NEEDS_HISTORY };
+  if (!p) return { kicker: "Days of buffer", title: "No number yet", say: "It shows once there is some spending to go by." };
   return {
     tap: open,
     // The label is what says the card opens; the card's own tap covers the rest of it.
