@@ -5,8 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.45.1",
+    version: "2.45.2",
     slides: [{ title: "Large purchases: see your choice", body: "Count it and Leave out are now two buttons. After you tap one, it stays filled in with an Undo until you leave the page." }],
+  },
+  {
+    version: "2.45.1",
+    slides: [{ title: "Guide: AMZN payees get the Amazon link", body: "A payee named AMZN, as banks often write it, now links to Your Transactions on Amazon too." }],
   },
   {
     version: "2.45.0",
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.41.1",
     slides: [{ title: "Guide: a shorter buffer card", body: "The buffer card on Start no longer mentions purchases that are left out." }],
-  },
-  {
-    version: "2.41.0",
-    slides: [{ title: "Days of buffer: tidier choices", body: "An answered large purchase leaves the list, and you can change it on the transaction itself. There is a new list of everything left out, and you can mark categories that always count." }],
   },
 ];
 
