@@ -739,6 +739,38 @@ await tp.close();
     await gd.getByText("$8.75").first().waitFor({ timeout: 3000 });
     await gp.screenshot({ path: join(shots, "25d-edit.png") });
     console.log("25-guide-purchase: saved and reopened");
+    // Money in: a return asks for its category, income goes to Ready to Assign.
+    for (const [kind, shot] of [["A return", "25g-return"], ["Income", "25h-income"]]) {
+      await gd.locator(".gd-home").click();
+      await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+      await gd.getByRole("button", { name: "Money came in" }).click({ timeout: 3000 });
+      await gd.getByRole("button", { name: new RegExp(`^${kind}`) }).click({ timeout: 3000 });
+      for (const k of ["5", "0", "0"]) await gp.locator(".dock-key", { hasText: k }).first().dispatchEvent("pointerdown");
+      await gp.locator(".dock-key.done").dispatchEvent("pointerdown");
+      await gd.getByText(kind === "Income" ? "Who paid you?" : "Where was it?").waitFor({ timeout: 3000 });
+      await gp.waitForTimeout(900);
+      await gd.locator(".gd-pick").first().click();
+      if (kind === "A return") {
+        await gd.getByText("What was it spent from?").waitFor({ timeout: 3000 });
+        await gp.waitForTimeout(900);
+        await gp.screenshot({ path: join(shots, `${shot}-category.png`) });
+        await gd.locator(".gd-pick").first().click();
+      }
+      await gd.getByRole("button", { name: "Save", exact: true }).waitFor({ timeout: 3000 });
+      await gp.waitForTimeout(900);
+      await gp.screenshot({ path: join(shots, `${shot}.png`) });
+      if (!(await gd.locator(".gd-row", { hasText: "+$500.00" }).count())) errors.push(`${shot}: the amount should come in as money in`);
+      if (kind === "Income" && !(await gd.locator(".gd-row", { hasText: "Ready to Assign" }).count())) errors.push(`${shot}: income should go to Ready to Assign`);
+      await gd.getByRole("button", { name: "Save", exact: true }).click();
+      await gd.locator(".gd-slides").waitFor({ timeout: 3000 });
+    }
+    // Start with its shortcuts in every look.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
+      await gp.evaluate((look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
+      await gp.waitForTimeout(700);
+      await gp.screenshot({ path: join(shots, `25i-start-${id}.png`) });
+    }
     // Money moved by questions: from, to, amount, check.
     await gd.locator(".gd-home").click();
     await gd.getByRole("button", { name: /^Plan my money/ }).click({ timeout: 3000 });

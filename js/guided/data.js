@@ -94,3 +94,23 @@ export function recentPayees(budget, max = 12) {
   names.push(...[...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a)));
   return names.slice(0, max);
 }
+
+const incomes = (budget) => (budget.transactions || []).filter((t) => t.type === "income" && !t.transferAccountId && t.subtype !== "starting_balance")
+  .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+export function incomePayees(budget, max = 5) {
+  return [...new Set(incomes(budget).map((t) => nameOf(budget, t)).filter(Boolean))].slice(0, max);
+}
+
+/** Where the last income landed, else the first cash account. Never a card. */
+export function incomeAccountId(budget) {
+  const open = (budget.accounts || []).filter((a) => !a.archived).map((a) => a.id);
+  return incomes(budget).find((t) => open.includes(t.accountId))?.accountId || open[0] || "";
+}
+
+/** The account last used to buy at this payee. */
+export function returnAccountId(budget, payee) {
+  const open = new Set([...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived).map((a) => a.id));
+  return (budget.transactions || []).filter((t) => t.type === "expense" && open.has(t.accountId) && nameOf(budget, t) === payee)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.accountId || "";
+}

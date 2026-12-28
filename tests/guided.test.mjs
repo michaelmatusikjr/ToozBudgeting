@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek } from "../js/guided/data.js";
+import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek, incomePayees, incomeAccountId, returnAccountId } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 import { GUIDE_LOOKS, lookById } from "../js/guided/looks.js";
 import { changeSpot, placeCounts, placesAt, renamedPlaces, sharePlace, sharedWith, spotsByPayee } from "../js/places.js";
@@ -132,4 +132,20 @@ test("a location shared by two payees renames for both and leaves one when remov
   places = renamedPlaces(b, places, spot(), "Plaza");
   assert.equal(places.Shell[0][2], "Plaza");
   assert.deepEqual(changeSpot(places, spot(), null), { Shell: [[1, 1, "Plaza"]] });
+});
+
+test("money in: income lands in cash, a return goes back where it was bought", () => {
+  const b = {
+    accounts: [{ id: "a1" }, { id: "a2" }], creditCards: [{ id: "cc" }], payees: [],
+    transactions: [
+      { type: "income", payee: "Job", accountId: "a2", date: "2026-12-05" },
+      { type: "income", payee: "Side", accountId: "a1", date: "2026-12-01" },
+      { type: "expense", payee: "Target", accountId: "cc", date: "2026-12-06" },
+    ],
+  };
+  assert.deepEqual(incomePayees(b), ["Job", "Side"]);
+  assert.equal(incomeAccountId(b), "a2");
+  assert.equal(incomeAccountId({ accounts: [{ id: "a1" }], creditCards: [{ id: "cc" }] }), "a1");
+  assert.equal(returnAccountId(b, "Target"), "cc");
+  assert.equal(returnAccountId(b, "Nowhere"), "");
 });

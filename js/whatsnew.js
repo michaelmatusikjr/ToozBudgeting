@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.46.0",
+    slides: [{ title: "Guide: money came in", body: "A new shortcut on Start for income and returns. Income goes to Ready to Assign, and a return goes back to the category you pick." }],
+  },
+  {
     version: "2.45.4",
     slides: [{ title: "Guide: no more underlined buttons", body: "The underlined text buttons in Settings and elsewhere in the Guide are now shortcuts." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.43.0",
     slides: [{ title: "Guide: a tighter review card", body: "Likely categories are now tiles that show what's left in each. All categories opens the full list, and Details, Ask someone and Later sit along the bottom." }],
-  },
-  {
-    version: "2.42.0",
-    slides: [{ title: "No more default categories", body: "A payee's category is now only a suggestion, and your old defaults became suggestions. Bank and imported transactions wait for you to confirm the category." }],
   },
 ];
 

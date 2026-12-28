@@ -12,7 +12,8 @@ import { openTx } from "../views/transactions.js";
 import { saveTx } from "../views/transactions/savetx.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
-import { payeeCategories, recentPayees } from "./data.js";
+import { payeeCategories, recentPayees, incomePayees } from "./data.js";
+import { setReturnStore } from "./moneyin.js";
 
 const usual = payeeSuggestedCategory;
 
@@ -29,7 +30,7 @@ function setPayee(budget, d, name) {
   if (cat === RTA && !d.existing) f.isRefund = true;
 }
 
-function newDraft(budget, { payee = "", categoryId = "" } = {}) {
+export function newDraft(budget, { payee = "", categoryId = "" } = {}) {
   const d = { filled: "", existing: null, form: { date: todayKey(), payee: "", note: "", amount: 0, isRefund: false, accountId: defaultAccountId(budget), categoryId, transferAccountId: "", isTransfer: false, splits: null, type: "expense" } };
   if (payee) setPayee(budget, d, payee);
   d.fixedPayee = !!payee;
@@ -103,7 +104,7 @@ export const PURCHASE = {
     const next = () => ctx.guideTo({ id: p.d.transfer ? "xfer" : p.d.fixedPayee ? "buycheck" : "buypayee", d: p.d });
     return {
       tab: f.amount ? fmt(f.amount) : "Amount",
-      kicker: p.d.transfer ? "Transfer" : "I bought something",
+      kicker: p.d.transfer ? "Transfer" : p.d.kind === "income" ? "Income" : p.d.kind === "return" ? "A return" : "I bought something",
       title: "How much?",
       picks: [{ label: f.amount ? fmt(f.amount) : "Enter the amount", small: f.amount ? "Change" : "", wide: true, run: () => pad(p.d, next) }],
       links: f.amount ? [{ label: "Next", button: true, run: next }] : [],
@@ -115,10 +116,12 @@ export const PURCHASE = {
   buypayee(ctx, s, p, here) {
     const d = p.d;
     const done = (name) => {
-      setPayee(ctx.budget(), d, name);
+      // A return's category is asked for, never filled in.
+      if (d.kind === "return") { if (!p.again) { setReturnStore(ctx.budget(), d, name); ctx.guideTo({ id: "retcat", d }); return; } d.form.payee = name; }
+      else setPayee(ctx.budget(), d, name);
       if (p.again) ctx.guideBack(); else ctx.guideTo({ id: "buycheck", d });
     };
-    const view = { tab: d.form.payee || "Payee", kicker: fmt(d.form.amount), title: "Where was it?" };
+    const view = { tab: d.form.payee || "Payee", kicker: fmt(d.form.amount), title: d.kind === "income" ? "Who paid you?" : "Where was it?" };
     if (d.typing) {
       const names = payeeNames(s.budget);
       const matches = h("div", { class: "gd-cats" });
@@ -137,11 +140,12 @@ export const PURCHASE = {
       return { ...view, body: [input, matches, h("div", { class: "gd-edit" }, btn("Next", { block: true, onClick: go }))],
         links: [{ label: "Back to the list", run: () => { d.typing = false; ctx.render(); } }], opened: () => input.focus() };
     }
-    const names = [...new Set([...here.near, ...recentPayees(s.budget, 5)])].slice(0, 5);
+    const income = d.kind === "income";
+    const names = income ? incomePayees(s.budget, 5) : [...new Set([...here.near, ...recentPayees(s.budget, 5)])].slice(0, 5);
     return {
       ...view,
       picks: [
-        ...names.map((name) => ({ label: name, small: s.cats.find((c) => c.id === usual(s.budget, name))?.name, run: () => done(name) })),
+        ...names.map((name) => ({ label: name, small: income || d.kind === "return" ? "" : s.cats.find((c) => c.id === usual(s.budget, name))?.name, run: () => done(name) })),
         { label: "Someone else", small: "Type a name", run: () => { d.typing = true; d.typed = ""; ctx.render(); } },
       ],
       links: [{ label: "Skip", run: () => done("") }],
@@ -181,11 +185,11 @@ export const PURCHASE = {
         row("From", accounts.find((o) => o.value && o.value === f.accountId)?.label || "Choose", () => openPicker({ title: "Account", options: accounts, value: f.accountId, onPick: setAccount })),
         h("label", { class: "gd-row gd-date" }, ...inner("Date", f.date === todayKey() ? "Today" : friendlyDate(f.date)), date),
         d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; repaint(); ctx.guideFocus(".gd-lead input[type=text]"); }),
-        !editing && isTouchUi() ? row("Save this location", d.spot ? "On" : "Off", keep) : null,
+        !editing && !d.kind && isTouchUi() ? row("Save this location", d.spot ? "On" : "Off", keep) : null,
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
         h("div", { class: "gd-mores" },
-          d.split || isPaymentCategory(budget, f.categoryId) ? null : h("button", { type: "button", class: "gd-short", text: "Split", onclick: () => ctx.guideTo({ id: "split", d }) }),
-          h("button", { type: "button", class: "gd-short", text: "Transfer", onclick: () => ctx.guideTo({ id: "xfer", d }) }),
+          d.split || d.kind === "income" || isPaymentCategory(budget, f.categoryId) ? null : h("button", { type: "button", class: "gd-short", text: "Split", onclick: () => ctx.guideTo({ id: "split", d }) }),
+          d.kind ? null : h("button", { type: "button", class: "gd-short", text: "Transfer", onclick: () => ctx.guideTo({ id: "xfer", d }) }),
           editing ? h("button", { type: "button", class: "gd-short", text: "Delete", onclick: () => {
             withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [d.existing.id]), { op: opDeleteTx(d.existing) }));
             d.saved = true;

@@ -10,6 +10,7 @@ import { friendlyDate } from "../friendly.js";
 import { canWait } from "../notify.js";
 import { learnPlace, loadPlaces, newSpot, savePlaces } from "../places.js";
 import { PURCHASE, startPurchase } from "./purchase.js";
+import { MONEY_IN } from "./moneyin.js";
 import { askSpotName } from "../spots.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
@@ -135,6 +136,7 @@ const menu = (ctx, s, here) => {
       { label: "Recent spending", to: { id: "recent" } },
     ],
     shortcuts: [
+      !s.ro && { label: "Money came in", to: { id: "moneyin" } },
       { label: "I'm at a store: remember this spot", to: { id: "remember" } },
       { label: "Full app", run: () => ctx.go("budget") },
       { label: "Settings", to: { id: "settings" } },
@@ -153,6 +155,7 @@ export const SCREENS = {
   ...CSV,
   ...BANKS,
   ...PURCHASE,
+  ...MONEY_IN,
   ...MOVES,
   ...SPLITS,
   ...PAYEES,
