@@ -1,11 +1,33 @@
-// Swipe the bottom tab bar: left = Undo, right = Redo.
+// Undo and Redo: buttons and tab bar swipe.
 import { h, toast } from "../ui.js";
+import { art } from "../art.js";
 
 const pullText = (ctx, undo) => {
   const what = ctx.undoLabel(!undo);
   return `${undo ? "Undo" : "Redo"}${what ? ` · ${what}` : ""}`;
 };
 const UNDO_ARM = 96; // px of sideways drag before the button is "armed"
+
+/** One step back (or forward), saying what changed. */
+export function stepHistory(ctx, undo) {
+  const what = ctx.undoLabel(!undo);
+  if (undo) ctx.undo(); else ctx.redo();
+  const line = (w) => `${undo ? "↩ Undone" : "↪ Redone"}${w ? ` · ${w}` : ""}`;
+  toast(line(what), { short: line(what.split(" → ")[0]) });
+}
+
+/** The Guide's two buttons, over the same history. */
+export function undoButtons(ctx) {
+  const make = (undo) => h("button", { type: "button", class: "gd-find gd-undo", "aria-label": undo ? "Undo" : "Redo", onclick: () => stepHistory(ctx, undo) }, art(undo ? "undo" : "redo"));
+  const back = make(true), forward = make(false);
+  return {
+    els: [back, forward],
+    /** Greyed while something unsaved is open: stepping history under a draft could save stale values over it. */
+    sync(busy) {
+      for (const [el, undo] of [[back, true], [forward, false]]) el.disabled = busy || ctx.readOnly() || !ctx.canUndo(undo);
+    },
+  };
+}
 
 export function bindUndoSwipe(bar, ctx) {
   let x0 = 0, y0 = 0, tracking = false, lock = null, swiped = 0, pull = null, armed = false, dir = 0;
@@ -66,10 +88,7 @@ export function bindUndoSwipe(bar, ctx) {
     const run = armed, undo = dir < 0;
     reset(true);
     if (!run) return;
-    const what = ctx.undoLabel(!undo);
-    if (undo) ctx.undo(); else ctx.redo();
-    const line = (w) => `${undo ? "↩ Undone" : "↪ Redone"}${w ? ` · ${w}` : ""}`;
-    toast(line(what), { short: line(what.split(" → ")[0]) });
+    stepHistory(ctx, undo);
   });
   bar.addEventListener("touchcancel", () => { tracking = false; reset(true); });
   bar.addEventListener("click", (e) => {

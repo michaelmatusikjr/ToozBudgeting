@@ -881,7 +881,7 @@ await tp.close();
     await gd.locator(".gd-row", { hasText: "Smoke Split Shop" }).first().click({ timeout: 3000 });
     await gp.screenshot({ path: join(shots, "29a-tx.png") });
     await gd.locator(".gd-home").click();
-    await gp.locator(".gd-find").click();
+    await gp.locator(".gd-find:not(.gd-undo)").click();
     await gp.locator(".srch input").first().fill("Smoke Split Shop");
     await gp.locator(".srch-row", { has: gp.locator(".srch-detail", { hasText: "1 transaction" }) }).first().click({ timeout: 3000 });
     await gp.waitForTimeout(900);

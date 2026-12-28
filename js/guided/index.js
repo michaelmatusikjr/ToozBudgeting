@@ -8,6 +8,7 @@ import { openSearch } from "../search/screen.js";
 import { openTx } from "../views/transactions.js";
 import { screenFor } from "./screens.js";
 import { barFor } from "./bar.js";
+import { undoButtons } from "../app/undoswipe.js";
 import { payeesNear } from "./data.js";
 import { arrive, leave } from "./motion.js";
 import { currentLook, loadLook, paintChrome } from "./looks.js";
@@ -73,11 +74,13 @@ export function renderGuided(root, ctx) {
   const tabs = h("nav", { class: "gd-tabs", "aria-label": "Cards you've opened" });
   const foot = h("nav", { class: "gd-pills", "aria-label": "Quick access" });
   const look = currentLook().id;
+  const undo = undoButtons(ctx);
   paintChrome(true);
   const page = h("div", { class: "gd", "data-look": look },
     h("header", { class: "gd-top" },
       h("button", { type: "button", class: "gd-home", text: "ToozBudget", "aria-label": "Start over", onclick: () => { stack = [{ id: "home" }]; show("back"); } }),
-      h("button", { type: "button", class: "gd-find", text: "Search", onclick: () => ctx.guideAway(() => openSearch(ctx)) })),
+      h("div", { class: "gd-tools" }, ...undo.els,
+        h("button", { type: "button", class: "gd-find", text: "Search", onclick: () => ctx.guideAway(() => openSearch(ctx)) }))),
     tabs, stage, foot);
   const back = { label: "Guide", nav: "guided", reopen: () => {} };
   ctx.guideStart = () => { stack = [{ id: "home" }]; show("rise"); };
@@ -170,7 +173,9 @@ export function renderGuided(root, ctx) {
       // A draft drops every card of its flow; a single card just closes. Either way nothing unsaved is kept.
       cancel: ["Cancel", view.cancel || (() => (top.d ? ctx.guideCancel() : ctx.guideBack()))],
     };
-    foot.replaceChildren(...barFor(top, view).map((k) => pill(...pills[k])));
+    const keys = barFor(top, view);
+    foot.replaceChildren(...keys.map((k) => pill(...pills[k])));
+    undo.sync(keys.includes("cancel"));
 
     if (how) requestAnimationFrame(() => arrive(look, scene, how));
     else scroller.scrollTop = shownScroll;

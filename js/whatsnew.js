@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.48.0",
+    slides: [{ title: "Guide: undo and redo", body: "Two arrow buttons beside Search step a change back or put it back again. They are greyed out while you are partway through an entry." }],
+  },
+  {
     version: "2.47.1",
     slides: [{ title: "Guide: roomier money rows", body: "Category names no longer get squeezed by large amounts. The Fund button sits under the list instead of over it, and the bar at the top shows one total per month." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.45.2",
     slides: [{ title: "Guide: Amazon link on transaction details", body: "On a transaction's page for an Amazon payee, tap the payee's name at the top to open Your Transactions on Amazon." }],
-  },
-  {
-    version: "2.45.1",
-    slides: [{ title: "Guide: AMZN payees get the Amazon link", body: "A payee named AMZN, as banks often write it, now links to Your Transactions on Amazon too." }],
   },
 ];
 

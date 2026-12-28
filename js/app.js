@@ -1,4 +1,4 @@
-// App bootstrap: routing, rendering, undo/redo, keyboard shortcuts and start-up.
+// App bootstrap: routing, rendering, undo/redo, shortcuts and start-up.
 import { addButton } from "./app/addbutton.js";
 import { noteChange } from "./changepill.js";
 import { bankArrivals } from "./changes.js";
