@@ -175,7 +175,7 @@ function filterCard(ctx, s, p) {
       h("div", { class: "gd-actions" },
         h("div", { class: "gd-edit" }, btn("Show results", { block: true, kind: "primary", onClick: () => ctx.guideBack() })),
         filtered(f) ? h("div", { class: "gd-edit" }, btn("Clear", { block: true, kind: "ghost", onClick: () => set(activityOf(f.budgetId)) })) : null),
-      one ? h("button", { type: "button", class: "gd-more", text: "Export as CSV", onclick: exportCsv }) : null,
+      one ? h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "Export as CSV", onclick: exportCsv })) : null,
     ].filter(Boolean),
   };
 }

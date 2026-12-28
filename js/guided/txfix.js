@@ -37,7 +37,7 @@ export const TXFIX = {
       body: [
         side(ctx, budget, of(pair.newTxId), keep("left")),
         side(ctx, budget, of(pair.existingTxId), keep("right")),
-        h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-more", text: "They're different, keep both", onclick: keep("both") })),
+        h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "They're different, keep both", onclick: keep("both") })),
       ],
     };
   },

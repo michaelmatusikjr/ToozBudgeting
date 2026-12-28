@@ -184,9 +184,9 @@ export const PURCHASE = {
         !editing && isTouchUi() ? row("Save this location", d.spot ? "On" : "Off", keep) : null,
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
         h("div", { class: "gd-mores" },
-          d.split || isPaymentCategory(budget, f.categoryId) ? null : h("button", { type: "button", class: "gd-more", text: "Split", onclick: () => ctx.guideTo({ id: "split", d }) }),
-          h("button", { type: "button", class: "gd-more", text: "Transfer", onclick: () => ctx.guideTo({ id: "xfer", d }) }),
-          editing ? h("button", { type: "button", class: "gd-more", text: "Delete", onclick: () => {
+          d.split || isPaymentCategory(budget, f.categoryId) ? null : h("button", { type: "button", class: "gd-short", text: "Split", onclick: () => ctx.guideTo({ id: "split", d }) }),
+          h("button", { type: "button", class: "gd-short", text: "Transfer", onclick: () => ctx.guideTo({ id: "xfer", d }) }),
+          editing ? h("button", { type: "button", class: "gd-short", text: "Delete", onclick: () => {
             withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [d.existing.id]), { op: opDeleteTx(d.existing) }));
             d.saved = true;
             ctx.guideCancel();

@@ -120,11 +120,11 @@ export const MOVES = {
         ...[[d.from, -d.amount], [d.to, d.amount]].map(([id, n]) => h("div", { class: "gd-fact" }, h("span", { text: nameOf(budget, id) }), h("b", { text: fmt(round2(spot(s, id) + n)) }))),
         over ? h("p", { class: "gd-say", text: `${nameOf(budget, d.from)} only has ${fmt(max)}.` }) : null,
         h("div", { class: "gd-edit" }, btn(d.cover ? "Cover" : "Move", { block: true, kind: "primary", disabled: over, onClick: save })),
-        h("button", { type: "button", class: "gd-more", text: "Split between several", onclick: () => {
+        h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "Split between several", onclick: () => {
           if (d.cover) openCover(ctx, month, undefined, d.to);
           else openMove(ctx, d.from === RTA_ID ? undefined : d.from, d.to === RTA_ID ? "rta" : d.to);
           ctx.guideCut(d.depth);
-        } }),
+        } })),
       ].filter(Boolean),
     };
   },

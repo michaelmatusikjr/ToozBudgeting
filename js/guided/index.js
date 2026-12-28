@@ -129,8 +129,9 @@ export function renderGuided(root, ctx) {
     let view = screenFor(ctx, stack[stack.length - 1], here);
     while (!view && stack.length > 1) { stack.pop(); view = screenFor(ctx, stack[stack.length - 1], here); }
     const picks = (view.picks || []).filter(Boolean);
-    const links = (view.links || []).filter(Boolean);
-    const shorts = (view.shortcuts || []).filter(Boolean);
+    const links = (view.links || []).filter((l) => l?.button);
+    // Every other text link is a shortcut too.
+    const shorts = [...(view.links || []).filter((l) => l && !l.button), ...(view.shortcuts || []).filter(Boolean)];
     const scene = h("div", { class: "gd-scene" }, ...(view.deck ? [view.deck()] : [
       h("section", { class: `gd-lead${view.body?.length ? " listy" : ""}${view.tap ? " tappable" : ""}`, onclick: view.tap },
         ...(view.lead || [
@@ -144,7 +145,7 @@ export function renderGuided(root, ctx) {
       picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
         h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}`, onclick: act(p) },
           h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
-      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: l.button ? "gd-all" : "", text: l.label, onclick: act(l) }))) : null,
+      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: "gd-all", text: l.label, onclick: act(l) }))) : null,
       shorts.length ? h("div", { class: "gd-shorts", role: "group", "aria-label": "Shortcuts" }, ...shorts.map((p) => h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) }))) : null]).filter(Boolean));
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     const inner = !!view.body?.length && !picks.length;

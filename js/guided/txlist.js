@@ -13,7 +13,7 @@ import { who } from "./cards.js";
 import { row } from "./parts.js";
 
 const PAGE = 40;
-const more = (text, run) => h("button", { type: "button", class: "gd-more", text, onclick: run });
+const more = (text, run) => h("button", { type: "button", class: "gd-short", text, onclick: run });
 const signed = (n) => `${n >= 0 ? "+" : "−"}${fmt(Math.abs(n))}`;
 const plural = (n) => `${n} transaction${n === 1 ? "" : "s"}`;
 

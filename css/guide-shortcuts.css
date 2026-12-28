@@ -4,6 +4,9 @@
 .gd-short:first-child:nth-last-child(odd) { grid-column: span 2; }
 .gd .gd-short:active { transform: scale(.97); }
 .inner > .gd-shorts { flex: none; margin-top: 10px; }
+/* Inside a card they share one row, so the check cards still fit a phone. */
+.gd-mores { display: flex; gap: 8px; margin-top: 8px; }
+.gd .gd-mores > .gd-short { flex: 1; min-width: 0; min-height: 44px; }
 
 .gd[data-look="atelier"] .gd-short { border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px #b89a5a; font: 500 .98rem/1.2 var(--serif); }
 .gd[data-look="bank"] .gd-short { border-radius: 2px; background: none; color: var(--accent); box-shadow: inset 0 0 0 1px var(--line); font: 600 .7rem/1.5 var(--font); letter-spacing: .14em; text-transform: uppercase; }
@@ -14,3 +17,5 @@
 .gd[data-look="stack"] .gd-short { border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px #ffffff2e; }
 /* The last pass has nothing over it, so it gives up its tail to keep the shortcuts on screen. */
 .gd[data-look="stack"] .gd-picks:has(+ .gd-shorts) .gd-pick:last-child { min-height: 68px; padding-bottom: 18px; }
+/* On the dark readout the keys turn light, to stand out from it. */
+.gd[data-look="instrument"] .gd-lead .gd-short { background: #eeeff1; color: #26272b; box-shadow: 0 3px 0 #000a; }

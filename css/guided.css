@@ -28,7 +28,6 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-pick.wide, .gd-pick:last-child:nth-child(odd) { grid-column: span 2; }
 .gd .gd-pick:active, .gd .gd-pill:active { transform: scale(.97); }
 .gd-links { display: flex; flex-direction: column; align-items: center; margin-top: 14px; }
-.gd .gd-links button { background: none; color: var(--ink); min-height: 44px; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; font-weight: 600; }
 .gd-lead .gd-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; color: var(--ink); padding: 10px 0; min-height: 52px; border-top: 1px solid var(--line); }
 .gd-lead h1 + .gd-row { margin-top: 14px; }
 .gd-lead h1 + .gd-fact { margin-top: 14px; }
@@ -44,7 +43,6 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-big { font-size: 2rem; font-weight: 700; margin: 0 0 6px; }
 .gd-big.warn { color: var(--danger); }
 .gd .gd-card .btn { min-height: 52px; }
-.gd .gd-more { background: none; color: var(--ink); min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .gd-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 4px; }
 .gd-line h1 { min-width: 0; }
 .gd-out { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
@@ -61,7 +59,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-count { text-align: center; color: var(--muted); margin: 10px 0 0; position: relative; z-index: 1; }
 .gd-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 1.25rem; font-weight: 600; padding-bottom: 12vh; }
 .gd-done.under { visibility: hidden; }
-.gd .gd-links button.gd-all { align-self: stretch; margin: 0 8px; min-height: 52px; border: 1.5px solid var(--accent); border-radius: 99px; text-decoration: none; }
+.gd .gd-links button.gd-all { align-self: stretch; margin: 0 8px; min-height: 52px; background: none; color: var(--ink); font-weight: 600; border: 1.5px solid var(--accent); border-radius: 99px; }
 .gd-asks { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); font-weight: 600; overflow-wrap: anywhere; }
 .gd-fact { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .gd-fact span { color: var(--muted); flex: none; }
@@ -105,7 +103,6 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .tight .gd-sub { margin-top: 8px; }
 .tight .gd-fact { padding: 6px 0; }
 .tight .gd-edit { margin: 8px 0 0; }
-.gd-mores { display: flex; justify-content: center; gap: 24px; }
 .gd-date { position: relative; }
 .gd-date input { position: absolute; inset: 0; width: 100%; opacity: 0; }
 .gd-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
