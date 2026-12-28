@@ -6,7 +6,7 @@ import { deviceGet, deviceSet } from "../store.js";
 import { loadPlaces, whereAmI } from "../places.js";
 import { openSearch } from "../search/screen.js";
 import { openTx } from "../views/transactions.js";
-import { screenFor, isSettings } from "./screens.js";
+import { screenFor } from "./screens.js";
 import { barFor } from "./bar.js";
 import { payeesNear } from "./data.js";
 import { arrive, leave } from "./motion.js";
@@ -130,6 +130,7 @@ export function renderGuided(root, ctx) {
     while (!view && stack.length > 1) { stack.pop(); view = screenFor(ctx, stack[stack.length - 1], here); }
     const picks = (view.picks || []).filter(Boolean);
     const links = (view.links || []).filter(Boolean);
+    const shorts = (view.shortcuts || []).filter(Boolean);
     const scene = h("div", { class: "gd-scene" }, ...(view.deck ? [view.deck()] : [
       h("section", { class: `gd-lead${view.body?.length ? " listy" : ""}${view.tap ? " tappable" : ""}`, onclick: view.tap },
         ...(view.lead || [
@@ -143,7 +144,8 @@ export function renderGuided(root, ctx) {
       picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
         h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}`, onclick: act(p) },
           h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
-      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: l.button ? "gd-all" : "", text: l.label, onclick: act(l) }))) : null]).filter(Boolean));
+      links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: l.button ? "gd-all" : "", text: l.label, onclick: act(l) }))) : null,
+      shorts.length ? h("div", { class: "gd-shorts", role: "group", "aria-label": "Shortcuts" }, ...shorts.map((p) => h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) }))) : null]).filter(Boolean));
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     const inner = !!view.body?.length && !picks.length;
     if (inner) scene.classList.add("inner");
@@ -165,10 +167,8 @@ export function renderGuided(root, ctx) {
       back: ["Back", () => ctx.guideBack()],
       // A draft drops every card of its flow; a single card just closes. Either way nothing unsaved is kept.
       cancel: ["Cancel", view.cancel || (() => (top.d ? ctx.guideCancel() : ctx.guideBack()))],
-      full: ["Full app", () => ctx.go("budget")],
-      settings: ["Settings", () => { stack = [{ id: "home" }, { id: "settings" }]; show("rise"); }],
     };
-    foot.replaceChildren(...barFor(top, view, stack.some(isSettings)).map((k) => pill(...pills[k])));
+    foot.replaceChildren(...barFor(top, view).map((k) => pill(...pills[k])));
 
     if (how) requestAnimationFrame(() => arrive(look, scene, how));
     else scroller.scrollTop = shownScroll;

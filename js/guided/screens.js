@@ -134,8 +134,10 @@ const menu = (ctx, s, here) => {
       { label: "My accounts", to: { id: "accounts" } },
       { label: "Recent spending", to: { id: "recent" } },
     ],
-    links: [
+    shortcuts: [
       { label: "I'm at a store: remember this spot", to: { id: "remember" } },
+      { label: "Full app", run: () => ctx.go("budget") },
+      { label: "Settings", to: { id: "settings" } },
     ],
   };
 };
@@ -232,9 +234,7 @@ export const SCREENS = {
       !s.ro && { label: "Move money", run: () => startMove(ctx) },
       !s.ro && { label: "Fund a later month", to: { id: "months" } },
       { label: "Categories and goals", small: "Add, edit, reorder", to: { id: "cats" } },
-      !s.ro && { label: "Assign by hand", small: "Category by category", to: { id: "massign", m: s.month } },
       { label: "Past months", to: { id: "past" } },
-      { label: "How am I doing?", small: "How far your money reaches", to: { id: "trends" } },
     ],
   }),
 
@@ -274,9 +274,6 @@ export const SCREENS = {
     };
   },
 };
-
-/** The Settings card and everything under it, however it was reached. */
-export const isSettings = (step) => [SETTING_CARDS, PEOPLE, BUDGETS, CSV, BANKS].some((set) => step.id in set);
 
 export function screenFor(ctx, step, here) {
   return SCREENS[step.id]?.(ctx, info(ctx), step, here) || null;

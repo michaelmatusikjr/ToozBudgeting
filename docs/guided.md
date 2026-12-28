@@ -7,7 +7,7 @@ Mickey asked (Dec 23) for a test "guided budget": the card idea from the church 
 - Code: `js/guided/` (screens are data in `screens.js`), `css/guided.css`, `css/guide-looks.css`, `tests/guided.test.mjs`.
 
 ## Removing it
-Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test.mjs` and this file; drop their lines in `sw.js` and `index.html`; in `js/app.js` remove the `guided` lines (import, `applyHash`, the early branch in `paintInner`, the bar item, `initGuided` in `boot`); remove the "Guide tab (test)" line and import in `js/views/settings/page.js`. `opts.payee`/`opts.categoryId` in `openTx` and the `runAlertAction` export can stay or go.
+Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `css/guide-shortcuts.css`, `tests/guided.test.mjs` and this file; drop their lines in `sw.js` and `index.html`; in `js/app.js` remove the `guided` lines (import, `applyHash`, the early branch in `paintInner`, the bar item, `initGuided` in `boot`); remove the "Guide tab (test)" line and import in `js/views/settings/page.js`. `opts.payee`/`opts.categoryId` in `openTx` and the `runAlertAction` export can stay or go.
 
 - 1.77.2 (Dec 23): colors came from the selected theme (Mickey), until 2.6.0.
 - 1.78.0 (Dec 23): review deck (`review.js`; set-aside cards return on the next review), later-month funding (`future.js`), and tapped notifications open the review when the tab is on (`sw.js` marks them `~n`; `push.js` picks the card). Removal also means that `~n` mark in `sw.js`, the `tapped` lines in `applyHash`, and the `openFunding` export.
@@ -76,3 +76,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `tests/guided.test
 - 2.39.4 (Dec 24, Mickey: "takes up way too much space"): "See trends ›" is now "Trends ›" on the card's title line, adding no height.
 - 2.40.1 (Dec 24, Mickey picked Clear navy, then Spheres): Liquid glass redrawn; its colors, backdrop, tiles and sync animation are in `css/guide-glass.css`.
 - 2.43.0 (Dec 25, Mickey picked category tiles): the review card puts payee and amount on one line, the suggested and likely categories are tiles with what's left (`.gd-tiles`, last tile opens all categories), and Details, Ask someone and Later are a button row (`.gd-keys`). Mockups: project files `guide-review-card/`.
+- 2.44.0 (Dec 28, Mickey): shortcuts (`view.shortcuts`, `css/guide-shortcuts.css`, one style per look) as in ToozDaily. Full app and Settings are shortcuts on Start only and left the bottom bar; "I'm at a store" and the Categories and goals buttons are shortcuts; Plan lost Assign by hand (the `massign` card stays for past months) and How am I doing (the Start header opens Trends).

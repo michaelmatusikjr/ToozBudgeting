@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.44.0",
+    slides: [{ title: "Guide: shortcuts", body: "Full app, Settings and I'm at a store are shortcuts under the tiles on Start, and the bottom buttons for Full app and Settings are gone. The Categories page buttons are shortcuts too. Plan no longer lists Assign by hand or How am I doing." }],
+  },
+  {
     version: "2.43.1",
     slides: [{ title: "Activity shows category choices", body: "A purchase someone categorized could show as a payee change. It now shows as the category choice. Bank sync lines no longer say which app applied them." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.39.4",
     slides: [{ title: "Guide: a smaller trends label", body: "On Start's buffer card, See trends is now a small Trends label beside the title, which leaves the card shorter. Tapping the card still opens your trends." }],
-  },
-  {
-    version: "2.39.3",
-    slides: [{ title: "Settings show only what applies", body: "Settings now show only what changes something where you are. Color choices that did nothing on this screen are gone." }],
   },
 ];
 

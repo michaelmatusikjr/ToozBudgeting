@@ -3,9 +3,8 @@
 // saves only on its own button; `bar: "back"` where changes save as they are made; `bar: "flow"` or a
 // step with a draft (`d`) for several cards in a row. `view.cancel` overrides where Cancel goes.
 
-/** Which buttons show: any of "back", "cancel", "full", "settings". */
-export function barFor(step, view, inSettings) {
+/** Which buttons show: any of "back", "cancel". */
+export function barFor(step, view) {
   if (step.d || view.bar === "flow") return ["back", "cancel"];
-  if (view.bar) return [view.bar];
-  return inSettings ? ["full"] : ["full", "settings"];
+  return view.bar ? [view.bar] : [];
 }

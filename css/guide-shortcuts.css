@@ -1,0 +1,16 @@
+/* Guide shortcuts: side jobs under the tiles, shorter and quieter than them in every look. */
+.gd-shorts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 18px 8px 0; position: relative; }
+.gd .gd-short { min-height: 48px; padding: 8px 10px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); font-size: .9rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; transition: transform .1s; }
+.gd-short:first-child:nth-last-child(odd) { grid-column: span 2; }
+.gd .gd-short:active { transform: scale(.97); }
+.inner > .gd-shorts { flex: none; margin-top: 10px; }
+
+.gd[data-look="atelier"] .gd-short { border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px #b89a5a; font: 500 .98rem/1.2 var(--serif); }
+.gd[data-look="bank"] .gd-short { border-radius: 2px; background: none; color: var(--accent); box-shadow: inset 0 0 0 1px var(--line); font: 600 .7rem/1.5 var(--font); letter-spacing: .14em; text-transform: uppercase; }
+.gd[data-look="glass"] .gd-short { border-radius: 99px; background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff3d; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.gd[data-look="instrument"] .gd-shorts { gap: 12px; margin-inline: 2px; }
+.gd[data-look="instrument"] .gd-short { border-radius: 8px; background: #26272b; color: #fff; box-shadow: 0 3px 0 #0c0c0e; font: 700 .74rem/1.35 var(--display); text-transform: uppercase; }
+.gd[data-look="instrument"] .gd-short:active { transform: translateY(2px); box-shadow: 0 1px 0 #0c0c0e; }
+.gd[data-look="stack"] .gd-short { border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px #ffffff2e; }
+/* The last pass has nothing over it, so it gives up its tail to keep the shortcuts on screen. */
+.gd[data-look="stack"] .gd-picks:has(+ .gd-shorts) .gd-pick:last-child { min-height: 68px; padding-bottom: 18px; }

@@ -68,8 +68,8 @@ export const CATEGORIES = {
           ...cats.map((c) => row(c.name, "", () => ctx.guideTo(s.ro ? { id: "cat", cat: c.id } : { id: "cedit", cat: c.id }), goalText(goalFor(c, s.month)))),
         ];
       }),
-      links: [
-        !s.ro && { label: "Add a category", button: true, run: () => startCategory(ctx) },
+      shortcuts: [
+        !s.ro && { label: "Add a category", run: () => startCategory(ctx) },
         !s.ro && { label: "Add a group", to: { id: "gadd" } },
         !s.ro && { label: "Change the order", to: { id: "corder" } },
         archived && { label: `Archived (${archived})`, to: { id: "carch" } },
