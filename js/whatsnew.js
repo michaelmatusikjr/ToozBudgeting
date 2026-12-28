@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.47.1",
+    slides: [{ title: "Guide: roomier money rows", body: "Category names no longer get squeezed by large amounts. The Fund button sits under the list instead of over it, and the bar at the top shows one total per month." }],
+  },
+  {
     version: "2.47.0",
     slides: [{ title: "Guide: fund and move money with sliders", body: "Funding goals and moving money are now one card. A bar shows where the money comes from, and every category gets a slider. Change where it comes from to choose the sources yourself." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.45.1",
     slides: [{ title: "Guide: AMZN payees get the Amazon link", body: "A payee named AMZN, as banks often write it, now links to Your Transactions on Amazon too." }],
-  },
-  {
-    version: "2.45.0",
-    slides: [{ title: "Guide: shortcuts", body: "Full app, Settings and I'm at a store are shortcuts under the tiles on Start, and the bottom buttons for Full app and Settings are gone. The Categories page buttons are shortcuts too. Plan no longer lists Assign by hand or How am I doing." }],
   },
 ];
 

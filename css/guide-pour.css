@@ -14,12 +14,14 @@
 .gd-pour-row { padding: 8px 0 2px; border-top: 1px solid var(--line); }
 .gd-pour-row[hidden] { display: none; }
 .gd-pour-top { display: flex; align-items: center; gap: 8px; }
-.gd-pour-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.gd-pour-name small { display: block; color: var(--muted); }
-.gd .gd-pour-val { background: none; color: var(--ink); min-height: 44px; padding: 0; font-weight: 600; white-space: nowrap; }
+.gd-pour-name { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.gd-pour-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; color: var(--muted); }
+.gd .gd-pour-val { background: none; color: var(--ink); min-height: 36px; padding: 0; font-weight: 700; white-space: nowrap; }
 .gd-pour-row input { display: block; width: 100%; height: 34px; margin: 0; accent-color: var(--accent); }
 /* The handle drags; everywhere else a finger still scrolls. */
 .gd-pour-drag { display: grid; place-items: center; width: 28px; min-height: 44px; color: var(--muted); cursor: grab; touch-action: none; }
 .gd-lead .gd-cats + .gd-kicker { margin-top: 12px; }
-/* Solid behind the stuck button, so what scrolls under it does not mix with it. */
-.gd-lead > .gd-edit.gd-stick { margin: 0; padding: 8px 0; background: inherit; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+/* The action stays under the card, so it never covers a row. */
+.inner > .gd-foot { flex: none; margin: 10px 8px 0; }
+.gd .gd-foot .btn { min-height: 52px; }
+.gd .gd-foot .btn:disabled { opacity: .5; }

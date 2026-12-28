@@ -792,7 +792,7 @@ await tp.close();
     const last = sliders.nth((await sliders.count()) - 1);
     await last.fill("50");
     const change = gd.getByRole("button", { name: "Change where it comes from" });
-    // A toast or the stuck Move button can lie over it on a slow runner.
+    // A toast can lie over it on a slow runner.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await change.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await change.click({ timeout: 8000 });

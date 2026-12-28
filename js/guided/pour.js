@@ -97,6 +97,7 @@ function save(ctx, d, f) {
 function slider(name, onInput, onType, onDrag) {
   const val = h("button", { type: "button", class: "gd-pour-val", onclick: onType });
   const sub = h("small");
+  const of = h("small");
   const input = h("input", { type: "range", min: "0", step: "any", "aria-label": name });
   input.addEventListener("input", () => {
     const v = Number(input.value) || 0;
@@ -104,14 +105,16 @@ function slider(name, onInput, onType, onDrag) {
     onInput(v >= max - 0.5 ? max : Math.round(v));
   });
   const el = h("div", { class: "gd-pour-row" },
-    h("div", { class: "gd-pour-top" }, onDrag, h("span", { class: "gd-pour-name" }, h("b", { text: name }), sub), val), input);
-  return { el, set({ max, value, text, note }) {
+    h("div", { class: "gd-pour-top" }, onDrag, h("b", { class: "gd-pour-name", text: name }), val),
+    h("div", { class: "gd-pour-facts" }, sub, of), input);
+  return { el, set({ max, value, text, note, goal = "" }) {
     input.max = String(max);
     input.value = String(value);
     input.disabled = max < 0.005;
-    input.setAttribute("aria-valuetext", text);
+    input.setAttribute("aria-valuetext", goal ? `${text} ${goal}` : text);
     val.textContent = text;
     sub.textContent = note;
+    of.textContent = goal;
   } };
 }
 
@@ -166,11 +169,16 @@ export const POUR = {
       total.textContent = fmt(now.total);
       note.textContent = now.short > 0.005 ? `${fmt(now.short)} still needs a source` : `${fmt(round2(now.pool - now.total))} more available`;
       note.classList.toggle("warn", now.short > 0.005);
-      const used = now.sources.filter((x) => now.take[x.key] > 0);
-      bar.replaceChildren(...used.map((x, i) => h("i", { class: `c${i % 6}`, style: `flex-grow:${now.take[x.key]}` })),
+      // One segment per month, so a budget funded ahead doesn't list every category up here.
+      const by = new Map();
+      for (const x of now.sources.filter((o) => now.take[o.key] > 0)) {
+        const from = x.key === RTA ? x.name : x.fromMonth && x.fromMonth !== s.month ? monthLabel(x.fromMonth).split(" ")[0] : "This month";
+        by.set(from, round2((by.get(from) || 0) + now.take[x.key]));
+      }
+      const used = [...by];
+      bar.replaceChildren(...used.map(([, n], i) => h("i", { class: `c${i % 6}`, style: `flex-grow:${n}` })),
         ...(now.short > 0.005 ? [h("i", { class: "short", style: `flex-grow:${now.short}` })] : []));
-      key.replaceChildren(...used.map((x, i) => h("span", {}, h("i", { class: `c${i % 6}` }),
-        `${x.name}${x.fromMonth && x.fromMonth !== s.month ? ` (${monthLabel(x.fromMonth).split(" ")[0]})` : ""} ${fmt(now.take[x.key])}`)));
+      key.replaceChildren(...used.map(([from, n], i) => h("span", {}, h("i", { class: `c${i % 6}` }), `${from} ${fmt(n)}`)));
     });
 
     const goals = d.mode === "fund" && !d.to;
@@ -191,7 +199,7 @@ export const POUR = {
         const value = d.amt[id] || 0;
         const need = d.need[id];
         const max = Math.max(value, Math.min(need || Infinity, room()));
-        row.set({ max, value, text: need ? `${fmt(value)} of ${fmt(need)}` : fmt(value), note: `${fmt(f.avail(id))} available${value ? `, then ${fmt(round2(f.avail(id) + value))}` : ""}` });
+        row.set({ max, value, text: fmt(value), goal: need ? `of ${fmt(need)}` : "", note: value ? `${fmt(f.avail(id))} → ${fmt(round2(f.avail(id) + value))}` : `${fmt(f.avail(id))} available` });
       });
       return row.el;
     });
@@ -266,8 +274,8 @@ export const POUR = {
         d.from ? null : h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: open ? "Hide where it comes from" : "Change where it comes from", onclick: () => { d.open = !open; ctx.render(); } })),
         open ? h("p", { class: "gd-sub", text: "Comes from" }) : null,
         ...gives,
-        h("div", { class: "gd-edit gd-stick" }, go),
       ].filter(Boolean),
+      foot: go,
     };
   },
 };
