@@ -5,8 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.44.0",
+    version: "2.45.0",
     slides: [{ title: "Guide: shortcuts", body: "Full app, Settings and I'm at a store are shortcuts under the tiles on Start, and the bottom buttons for Full app and Settings are gone. The Categories page buttons are shortcuts too. Plan no longer lists Assign by hand or How am I doing." }],
+  },
+  {
+    version: "2.44.0",
+    slides: [{ title: "Guide: look up Amazon charges", body: "On a review card for an Amazon payee, tap the payee's name to open Your Transactions on Amazon." }],
   },
   {
     version: "2.43.2",
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.40.1",
     slides: [{ title: "Calmer Liquid glass", body: "The Guide Liquid glass look is now clear navy over soft spheres, with frosted tiles and a matching sync animation." }],
-  },
-  {
-    version: "2.40.0",
-    slides: [{ title: "Days of buffer: large purchases", body: "Purchases over $300 are now listed under Trends in the Guide and under Insights. Leave out the one-time ones and they stop counting against your days of buffer, for everyone who shares the budget." }],
   },
 ];
 

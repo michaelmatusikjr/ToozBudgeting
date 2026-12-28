@@ -22,6 +22,14 @@ import { runAlertAction } from "../app/panels.js";
 import { orderItems } from "./data.js";
 
 const SWIPE = 90; // px sideways that sends a card away
+// Lists every Amazon charge, to find what a bank line paid for. Amazon asks for sign-in itself.
+export const AMAZON_TRANSACTIONS = "https://www.amazon.com/cpe/yourpayments/transactions";
+
+/** The payee heading; an Amazon payee's name is the link, so the card gets no extra row. */
+function payeeHeading(payee) {
+  if (!/amazon/i.test(payee)) return h("h1", { text: payee });
+  return h("h1", {}, h("a", { class: "gd-out", href: AMAZON_TRANSACTIONS, target: "_blank", rel: "noopener", draggable: "false", title: "Open your Amazon transactions", text: `${payee} \u2197` }));
+}
 
 export function reviewItems(budget, focus, me) {
   const txs = (budget.transactions || []).filter(needsApproval)
@@ -64,7 +72,7 @@ function txCard(ctx, { tx }) {
   const account = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === tx.accountId)?.name;
   const kids = [
     h("p", { class: "gd-kicker", text: [friendlyDate(tx.date), account].filter(Boolean).join(" · ") }),
-    h("div", { class: "gd-line" }, h("h1", { text: payee }), h("p", { class: "gd-big", text: amountLabel(budget, tx) })),
+    h("div", { class: "gd-line" }, payeeHeading(payee), h("p", { class: "gd-big", text: amountLabel(budget, tx) })),
   ];
   if (ctx.txReadOnly(tx)) return kids;
   if (!tx.accountId) return [...kids, h("p", { class: "gd-say", text: "It has no account yet." }), btn("Pick an account", { block: true, onClick: () => openTx(ctx, tx) })];

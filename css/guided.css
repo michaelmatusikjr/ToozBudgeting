@@ -47,6 +47,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd .gd-more { background: none; color: var(--ink); min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .gd-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 4px; }
 .gd-line h1 { min-width: 0; }
+.gd-out { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .gd-line .gd-big { margin: 0 0 0 auto; }
 .gd .gd-card .gd-yes { flex-direction: column; gap: 2px; min-height: 64px; }
 .gd-yes small, .gd-tiles small { font-size: .8rem; font-weight: 500; opacity: .75; }
