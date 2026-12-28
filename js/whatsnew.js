@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.46.1",
+    slides: [{ title: "Guide: Money came in is a tile", body: "It now sits with the main tiles on Start, right after I bought something." }],
+  },
+  {
     version: "2.46.0",
     slides: [{ title: "Guide: money came in", body: "A new shortcut on Start for income and returns. Income goes to Ready to Assign, and a return goes back to the category you pick." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.43.1",
     slides: [{ title: "Activity shows category choices", body: "A purchase someone categorized could show as a payee change. It now shows as the category choice. Bank sync lines no longer say which app applied them." }],
-  },
-  {
-    version: "2.43.0",
-    slides: [{ title: "Guide: a tighter review card", body: "Likely categories are now tiles that show what's left in each. All categories opens the full list, and Details, Ask someone and Later sit along the bottom." }],
   },
 ];
 

@@ -129,6 +129,7 @@ const menu = (ctx, s, here) => {
     stores: here.near.map((name) => ({ label: name, to: { id: "store", name } })),
     picks: [
       !s.ro && { label: "I bought something", run: () => buy(ctx) },
+      !s.ro && { label: "Money came in", to: { id: "moneyin" } },
       { label: "Can I spend?", small: "What's left", to: { id: "spend" } },
       t.all && { label: "Needs you", small: t.now ? `${t.now} thing${t.now === 1 ? "" : "s"}` : "When you have time", warn: t.now > 0, to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
@@ -136,7 +137,6 @@ const menu = (ctx, s, here) => {
       { label: "Recent spending", to: { id: "recent" } },
     ],
     shortcuts: [
-      !s.ro && { label: "Money came in", to: { id: "moneyin" } },
       { label: "I'm at a store: remember this spot", to: { id: "remember" } },
       { label: "Full app", run: () => ctx.go("budget") },
       { label: "Settings", to: { id: "settings" } },
