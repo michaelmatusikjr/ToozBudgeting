@@ -79,3 +79,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `css/guide-shortcu
 - 2.44.0 (Dec 28, Mickey): on a review card whose payee contains "Amazon", the payee name is a link (`.gd-out`) to Amazon's Your Transactions page (`AMAZON_TRANSACTIONS` in `review.js`). The address has not been opened signed in.
 - 2.45.0 (Dec 28, Mickey): shortcuts (`view.shortcuts`, `css/guide-shortcuts.css`, one style per look) as in ToozDaily. Full app and Settings are shortcuts on Start only and left the bottom bar; "I'm at a store" and the Categories and goals buttons are shortcuts; Plan lost Assign by hand (the `massign` card stays for past months) and How am I doing (the Start header opens Trends).
 - 2.45.1 (Dec 28, Mickey): the Amazon link also shows for payees containing "AMZN".
+- 2.45.2 (Dec 28, Mickey): the transaction details page heading has the same link; `payeeLink` and `AMAZON_TRANSACTIONS` moved to `parts.js`.
