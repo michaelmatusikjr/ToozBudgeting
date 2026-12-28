@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.43.2",
+    slides: [{ title: "Instrument: readable buttons", body: "Count it and Leave out on large purchases were too faint to read in the Instrument look. They are now light keys with dark lettering." }],
+  },
+  {
     version: "2.43.1",
     slides: [{ title: "Activity shows category choices", body: "A purchase someone categorized could show as a payee change. It now shows as the category choice. Bank sync lines no longer say which app applied them." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.39.4",
     slides: [{ title: "Guide: a smaller trends label", body: "On Start's buffer card, See trends is now a small Trends label beside the title, which leaves the card shorter. Tapping the card still opens your trends." }],
-  },
-  {
-    version: "2.39.3",
-    slides: [{ title: "Settings show only what applies", body: "Settings now show only what changes something where you are. Color choices that did nothing on this screen are gone." }],
   },
 ];
 
