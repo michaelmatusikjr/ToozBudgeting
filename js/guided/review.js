@@ -27,7 +27,7 @@ export const AMAZON_TRANSACTIONS = "https://www.amazon.com/cpe/yourpayments/tran
 
 /** The payee heading; an Amazon payee's name is the link, so the card gets no extra row. */
 function payeeHeading(payee) {
-  if (!/amazon/i.test(payee)) return h("h1", { text: payee });
+  if (!/amazon|amzn/i.test(payee)) return h("h1", { text: payee });
   return h("h1", {}, h("a", { class: "gd-out", href: AMAZON_TRANSACTIONS, target: "_blank", rel: "noopener", draggable: "false", title: "Open your Amazon transactions", text: `${payee} \u2197` }));
 }
 
