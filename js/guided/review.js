@@ -13,7 +13,7 @@ import { askLine, sendBack } from "../views/asks.js";
 import { openTx } from "../views/transactions.js";
 import { openCover, withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
-import { startMove } from "./move.js";
+import { startMove } from "./pour.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { FIXED_CATEGORY, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
 import { categoryUsage, orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
@@ -54,7 +54,10 @@ function alertRun(ctx, n) {
   }
   if (n.kind === "moneycheck") return ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), dateFrom: `${n.targetMonth}-01`, dateTo: `${n.targetMonth}-31` }, locked: true });
   if (n.kind === "merge") return ctx.guideTo({ id: "psug" });
-  if (n.kind === "overspend") return openCover(ctx, n.targetMonth || String(n.id || "").split(":")[1] || monthKey());
+  if (n.kind === "overspend") {
+    const month = n.targetMonth || String(n.id || "").split(":")[1] || monthKey();
+    return month === monthKey() ? startMove(ctx, { cover: true }) : openCover(ctx, month);
+  }
   return ctx.guideAway(() => runAlertAction(ctx, n));
 }
 

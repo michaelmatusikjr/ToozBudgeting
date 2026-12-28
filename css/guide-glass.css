@@ -1,4 +1,4 @@
-/* Liquid glass look: clear navy, soft spheres behind frosted tiles, and its sync animation. */
+/* Liquid glass look. */
 .gd[data-look="glass"], body[data-look="glass"] { --bg: #141a2b; --bg-2: #262e45; --surface: #1f2638; --input-bg: #283049; --ink: #eef0f6; --ink-2: #e0e4ee; --muted: #c3c9da; --line: #ffffff24; --accent: #a9bce8; --accent-ink: #141a2b; --navy: #eef0f6; --on-navy: #141a2b; --navy-ink: #eef0f6; --on-navy-soft: #3f4860; --danger: #ffb3c4; --danger-soft: #43283a; --good: #8ff0c8; --shadow: 0 8px 22px #0004; --card-shadow: none; --day: #38415e; --day-line: #ffffff2b; color-scheme: dark; }
 
 /* The spheres give the tiles something to blur, which is what makes them read as glass. */

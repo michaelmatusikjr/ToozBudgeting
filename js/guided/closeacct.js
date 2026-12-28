@@ -11,7 +11,7 @@ import { withUndo } from "../views/budget/move.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { startTransfer } from "./purchase.js";
-import { startMove } from "./move.js";
+import { startMove } from "./pour.js";
 
 /** Transactions that block reconciling or closing an account; each opens in the review deck. */
 export const fixRows = (ctx, budget, list) => list.map((t) => row(displayName(budget, t.originalPayee || t.payee) || "No payee", fmt(Math.abs(t.amount)),

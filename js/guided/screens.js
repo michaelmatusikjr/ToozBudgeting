@@ -15,7 +15,7 @@ import { askSpotName } from "../spots.js";
 import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
 import { CATEGORIES, startCategory } from "./categories.js";
-import { MOVES, startMove } from "./move.js";
+import { POUR, startMove } from "./pour.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
 import { PAYEE_LIST } from "./payeelist.js";
@@ -23,10 +23,9 @@ import { UPKEEP } from "./upkeep.js";
 import { CLOSING } from "./closeacct.js";
 import { ACCOUNTS, archivedAccounts } from "./account.js";
 import { RECONCILE } from "./reconcile.js";
-import { openAuto } from "../views/budget/fund.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
-import { FUTURE } from "./future.js";
+import { FUTURE, laterMonths } from "./future.js";
 import { CARDS } from "./cards.js";
 import { TXLIST } from "./txlist.js";
 import { TXFIX } from "./txfix.js";
@@ -156,7 +155,7 @@ export const SCREENS = {
   ...BANKS,
   ...PURCHASE,
   ...MONEY_IN,
-  ...MOVES,
+  ...POUR,
   ...SPLITS,
   ...PAYEES,
   ...PAYEE_LIST,
@@ -214,9 +213,9 @@ export const SCREENS = {
       picks: [
         edit && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startMove(ctx, { to: c.id, cover: true }) },
         edit && !c.creditCardId && { label: "I bought something", run: () => buy(ctx, { categoryId: c.id }) },
-        edit && need > 0.005 && { label: "Fund the goal", small: fmt(need), run: () => startMove(ctx, { to: c.id }) },
+        edit && need > 0.005 && { label: "Fund the goal", small: fmt(need), run: () => startMove(ctx, { mode: "fund", to: c.id }) },
         edit && { label: "Put money here", run: () => startMove(ctx, { to: c.id }) },
-        edit && !c.creditCardId && { label: "Fund a later month", to: { id: "catmonths", cat: c.id } },
+        edit && !c.creditCardId && { label: "Fund a later month", run: () => startMove(ctx, { mode: "fund", to: c.id, month: laterMonths(s.budget, s.month)[0] }) },
         edit && av > 0.005 && { label: "Take money out", run: () => startMove(ctx, { from: c.id }) },
         { label: "History", small: "Month by month", to: { id: "cathist", cat: c.id } },
         edit && { label: "Edit category", small: "Name, goal, note", to: { id: "cedit", cat: c.id } },
@@ -233,7 +232,7 @@ export const SCREENS = {
     title: fmt(s.snap.free),
     warn: short(s.snap.free),
     picks: [
-      !s.ro && { label: "Fund my goals", run: () => openAuto(ctx) },
+      !s.ro && { label: "Fund my goals", run: () => startMove(ctx, { mode: "fund" }) },
       !s.ro && { label: "Move money", run: () => startMove(ctx) },
       !s.ro && { label: "Fund a later month", to: { id: "months" } },
       { label: "Categories and goals", small: "Add, edit, reorder", to: { id: "cats" } },

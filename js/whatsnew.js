@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.47.0",
+    slides: [{ title: "Guide: fund and move money with sliders", body: "Funding goals and moving money are now one card. A bar shows where the money comes from, and every category gets a slider. Change where it comes from to choose the sources yourself." }],
+  },
+  {
     version: "2.46.3",
     slides: [{ title: "Trends wait for three months", body: "Days of buffer, age of money and their charts now show once your spending goes back three months. Large purchases can still be checked before then." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.45.0",
     slides: [{ title: "Guide: shortcuts", body: "Full app, Settings and I'm at a store are shortcuts under the tiles on Start, and the bottom buttons for Full app and Settings are gone. The Categories page buttons are shortcuts too. Plan no longer lists Assign by hand or How am I doing." }],
-  },
-  {
-    version: "2.44.0",
-    slides: [{ title: "Guide: look up Amazon charges", body: "On a review card for an Amazon payee, tap the payee's name to open Your Transactions on Amazon." }],
   },
 ];
 

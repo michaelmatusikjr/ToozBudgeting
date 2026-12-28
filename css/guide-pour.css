@@ -1,0 +1,25 @@
+/* Money bar. */
+.gd-lead .gd-pour-bar { display: flex; gap: 2px; height: 18px; margin: 10px 0 6px; border-radius: 99px; overflow: hidden; background: var(--line); }
+.gd-pour-bar i { flex-basis: 0; min-width: 3px; }
+.gd-pour-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; }
+.gd-pour-key i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 3px; }
+.gd-pour-bar .c0, .gd-pour-key .c0 { background: var(--accent); }
+.gd-pour-bar .c1, .gd-pour-key .c1 { background: var(--brass, #b59a5b); }
+.gd-pour-bar .c2, .gd-pour-key .c2 { background: color-mix(in srgb, var(--accent) 50%, var(--surface)); }
+.gd-pour-bar .c3, .gd-pour-key .c3 { background: color-mix(in srgb, var(--brass, #b59a5b) 45%, var(--surface)); }
+.gd-pour-bar .c4, .gd-pour-key .c4 { background: var(--muted); }
+.gd-pour-bar .c5, .gd-pour-key .c5 { background: color-mix(in srgb, var(--accent) 55%, var(--brass, #b59a5b)); }
+.gd-pour-bar .short { background: repeating-linear-gradient(45deg, var(--danger) 0 4px, transparent 4px 8px); }
+.gd-note.warn, .gd-say.warn { color: var(--danger); font-weight: 600; }
+.gd-pour-row { padding: 8px 0 2px; border-top: 1px solid var(--line); }
+.gd-pour-row[hidden] { display: none; }
+.gd-pour-top { display: flex; align-items: center; gap: 8px; }
+.gd-pour-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.gd-pour-name small { display: block; color: var(--muted); }
+.gd .gd-pour-val { background: none; color: var(--ink); min-height: 44px; padding: 0; font-weight: 600; white-space: nowrap; }
+.gd-pour-row input { display: block; width: 100%; height: 34px; margin: 0; accent-color: var(--accent); }
+/* The handle drags; everywhere else a finger still scrolls. */
+.gd-pour-drag { display: grid; place-items: center; width: 28px; min-height: 44px; color: var(--muted); cursor: grab; touch-action: none; }
+.gd-lead .gd-cats + .gd-kicker { margin-top: 12px; }
+/* Solid behind the stuck button, so what scrolls under it does not mix with it. */
+.gd-lead > .gd-edit.gd-stick { margin: 0; padding: 8px 0; background: inherit; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }

@@ -1,11 +1,8 @@
 // Guided funding of later months.
-import { toast, openAmountPad } from "../ui.js";
 import { fmt, monthKey, monthLabel, nextMonth, round2 } from "../util.js";
 import { budgetSnapshot, monthAccessible } from "../calc.js";
 import { goalNeedOf } from "../fundone.js";
-import { moveMoney } from "../mutate.js";
-import { undoToast } from "../views/budget/move.js";
-import { openFunding } from "../views/budget/fund.js";
+import { startMove } from "./pour.js";
 
 /** Later months that are open, nearest first. */
 export function laterMonths(budget, today = monthKey(), max = 6) {
@@ -18,18 +15,6 @@ function monthInfo(budget, month) {
   const snap = budgetSnapshot(budget, month, monthKey());
   const need = round2((budget.categories || []).filter((c) => !c.archived).reduce((n, c) => n + Math.max(0, goalNeedOf(c, snap, month)), 0));
   return { snap, need };
-}
-
-function assign(ctx, month, cat) {
-  openAmountPad({ title: `Add to ${cat.name}, ${monthLabel(month)}`, value: 0, onCommit: (n) => {
-    const amount = round2(n);
-    if (!(amount > 0)) return;
-    const { free } = budgetSnapshot(ctx.budget(), month, monthKey());
-    if (amount > free + 0.005) { toast(`Only ${fmt(Math.max(0, free))} is in Ready to Assign`); return; }
-    const label = `Assigned ${fmt(amount)} to ${cat.name} for ${monthLabel(month)}`;
-    ctx.updateBudget((b) => moveMoney(b, month, null, cat.id, amount), { op: { action: "move", label } });
-    undoToast(ctx, label);
-  } });
 }
 
 const catNote = (snap, c, month) => {
@@ -60,7 +45,7 @@ export const FUTURE = {
       warn: snap.free < -0.005,
       say: need > 0.005 ? `Its goals still need ${fmt(need)}.` : "Its goals are funded.",
       picks: s.ro ? [] : [
-        need > 0.005 && { label: "Fund its goals", run: () => openFunding(ctx, { month: p.m }) },
+        need > 0.005 && { label: "Fund its goals", run: () => startMove(ctx, { mode: "fund", month: p.m }) },
         { label: "Add to one category", to: { id: "mgroups", m: p.m } },
       ],
     };
@@ -81,20 +66,9 @@ export const FUTURE = {
       tab: g.name,
       kicker: `${monthLabel(p.m)} · ${fmt(snap.free)} to assign`,
       title: g.name,
-      picks: s.cats.filter((c) => c.groupId === g.id && !c.creditCardId).map((c) => ({ label: c.name, small: catNote(snap, c, p.m), run: () => assign(ctx, p.m, c) })),
+      picks: s.cats.filter((c) => c.groupId === g.id && !c.creditCardId).map((c) => ({ label: c.name, small: catNote(snap, c, p.m), run: () => startMove(ctx, { mode: "fund", month: p.m, to: c.id }) })),
     };
   },
 
-  catmonths(ctx, s, p) {
-    const c = s.cats.find((x) => x.id === p.cat);
-    if (!c) return null;
-    return {
-      tab: "Later months",
-      kicker: c.name,
-      title: "Which month?",
-      say: `${fmt(s.snap.free)} is ready to assign.`,
-      picks: laterMonths(s.budget, s.month).map((m) => ({ label: monthLabel(m), small: catNote(monthInfo(s.budget, m).snap, c, m), run: () => assign(ctx, m, c) })),
-    };
-  },
 };
 

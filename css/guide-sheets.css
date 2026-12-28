@@ -1,4 +1,4 @@
-/* Over the Guide, a full-app sheet is shown as one more Guide card. Pickers stay as they are. */
+/* Full-app sheets as Guide cards. */
 body[data-look] .scrim:not(.pick-scrim) { background: var(--bg); align-items: stretch; padding: calc(env(safe-area-inset-top) + 12px) max(14px, calc((100% - 620px) / 2)) calc(68px + env(safe-area-inset-bottom)); }
 body[data-look] .scrim:not(.pick-scrim) .sheet { max-width: none; max-height: none; border-radius: 18px; box-shadow: var(--shadow); }
 body[data-look] .scrim:not(.pick-scrim) .sheet-title { font-size: 1.6rem; line-height: 1.15; }
