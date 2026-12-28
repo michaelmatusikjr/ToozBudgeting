@@ -5,8 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.45.2",
+    version: "2.45.3",
     slides: [{ title: "Guide: no more underlined buttons", body: "The underlined text buttons in Settings and elsewhere in the Guide are now shortcuts." }],
+  },
+  {
+    version: "2.45.2",
+    slides: [{ title: "Guide: Amazon link on transaction details", body: "On a transaction's page for an Amazon payee, tap the payee's name at the top to open Your Transactions on Amazon." }],
   },
   {
     version: "2.45.1",
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.41.2",
     slides: [{ title: "Bank sync message stays up", body: "After you tap a bank sync notification, the message stays until you close it with ✕ or swipe it away." }],
-  },
-  {
-    version: "2.41.1",
-    slides: [{ title: "Guide: a shorter buffer card", body: "The buffer card on Start no longer mentions purchases that are left out." }],
   },
 ];
 
