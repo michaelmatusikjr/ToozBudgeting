@@ -6,13 +6,12 @@ import { fmt, todayKey, RTA } from "../util.js";
 import { displayName, payeeSuggestedCategory } from "../payees.js";
 import { isLocked, deleteTransactions } from "../mutate.js";
 import { opDeleteTx } from "../op.js";
-import { whereAmI } from "../places.js";
+import { loadPlaces, whereAmI } from "../places.js";
 import { withUndo } from "../views/budget/move.js";
 import { openTx } from "../views/transactions.js";
 import { saveTx } from "../views/transactions/savetx.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
-import { payeeCategories, recentPayees, incomePayees } from "./data.js";
 import { setReturnStore } from "./moneyin.js";
 
 const usual = payeeSuggestedCategory;
@@ -121,34 +120,43 @@ export const PURCHASE = {
       else setPayee(ctx.budget(), d, name);
       if (p.again) ctx.guideBack(); else ctx.guideTo({ id: "buycheck", d });
     };
-    const view = { tab: d.form.payee || "Payee", kicker: fmt(d.form.amount), title: d.kind === "income" ? "Who paid you?" : "Where was it?" };
-    if (d.typing) {
-      const names = payeeNames(s.budget);
-      const matches = h("div", { class: "gd-cats" });
-      const input = textInput({ value: d.typed || "", placeholder: "Who was it?" });
-      input.setAttribute("autocapitalize", "words");
-      input.setAttribute("autocorrect", "off");
-      const go = () => { const v = input.value.trim(); if (v) { d.typing = false; done(v); } };
-      const suggest = () => {
-        const q = input.value.trim().toLowerCase();
-        matches.replaceChildren(...(q ? names.filter((n) => n.toLowerCase().includes(q)).slice(0, 6) : [])
-          .map((n) => h("button", { type: "button", text: n, onclick: () => { d.typing = false; done(n); } })));
-      };
-      input.addEventListener("input", () => { d.typed = input.value; suggest(); });
-      input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-      suggest();
-      return { ...view, body: [input, matches, h("div", { class: "gd-edit" }, btn("Next", { block: true, onClick: go }))],
-        links: [{ label: "Back to the list", run: () => { d.typing = false; ctx.render(); } }], opened: () => input.focus() };
-    }
     const income = d.kind === "income";
-    const names = income ? incomePayees(s.budget, 5) : [...new Set([...here.near, ...recentPayees(s.budget, 5)])].slice(0, 5);
+    const names = payeeNames(s.budget);
+    const matches = h("div", { class: "gd-cats" });
+    const input = textInput({ value: d.typed || "", placeholder: "Type a name" });
+    input.setAttribute("autocapitalize", "words");
+    input.setAttribute("autocorrect", "off");
+    input.setAttribute("aria-label", income ? "Who paid you?" : "Payee");
+    const pick = (name) => { d.typed = ""; done(name); };
+    const go = () => { const v = input.value.trim(); if (v) pick(v); };
+    const next = h("div", { class: "gd-edit" }, btn("Next", { block: true, onClick: go }));
+    // Suggestions step aside while a name is being typed.
+    const suggest = () => {
+      const q = input.value.trim().toLowerCase();
+      matches.replaceChildren(...(q ? names.filter((n) => n.toLowerCase().includes(q)).slice(0, 6) : [])
+        .map((n) => h("button", { type: "button", text: n, onclick: () => pick(n) })));
+      next.hidden = !q;
+      const tiles = input.closest(".gd-scene")?.querySelector(".gd-picks");
+      if (tiles) tiles.hidden = !!q;
+    };
+    input.addEventListener("input", () => { d.typed = input.value; suggest(); });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    suggest();
+    // Only a saved spot here is a reason to suggest a payee.
+    const near = income ? [] : here.near.slice(0, 5);
     return {
-      ...view,
-      picks: [
-        ...names.map((name) => ({ label: name, small: income || d.kind === "return" ? "" : s.cats.find((c) => c.id === usual(s.budget, name))?.name, run: () => done(name) })),
-        { label: "Someone else", small: "Type a name", run: () => { d.typing = true; d.typed = ""; ctx.render(); } },
-      ],
-      links: [{ label: "Skip", run: () => done("") }],
+      tab: d.form.payee || "Payee",
+      kicker: fmt(d.form.amount),
+      title: income ? "Who paid you?" : "Where was it?",
+      body: [input, matches, next],
+      picks: near.map((name) => ({ label: name, small: d.kind ? "" : s.cats.find((c) => c.id === usual(s.budget, name))?.name, run: () => pick(name) })),
+      links: [{ label: "Skip", run: () => pick("") }],
+      // A phone's keyboard would cover a suggestion, so there the cursor waits for an empty card.
+      opened: () => {
+        suggest();
+        if (!near.length || !isTouchUi()) input.focus();
+        if (!income && !near.length && Object.keys(loadPlaces(s.budget.id)).length) here.locate().then(() => { if (input.isConnected && !input.value && here.near.length) ctx.render(); });
+      },
     };
   },
 

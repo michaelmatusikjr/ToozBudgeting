@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek, incomePayees, incomeAccountId, returnAccountId } from "../js/guided/data.js";
+import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek, incomeAccountId, returnAccountId } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 import { GUIDE_LOOKS, lookById } from "../js/guided/looks.js";
 import { changeSpot, placeCounts, placesAt, renamedPlaces, sharePlace, sharedWith, spotsByPayee } from "../js/places.js";
@@ -143,7 +143,6 @@ test("money in: income lands in cash, a return goes back where it was bought", (
       { type: "expense", payee: "Target", accountId: "cc", date: "2026-12-06" },
     ],
   };
-  assert.deepEqual(incomePayees(b), ["Job", "Side"]);
   assert.equal(incomeAccountId(b), "a2");
   assert.equal(incomeAccountId({ accounts: [{ id: "a1" }], creditCards: [{ id: "cc" }] }), "a1");
   assert.equal(returnAccountId(b, "Target"), "cc");

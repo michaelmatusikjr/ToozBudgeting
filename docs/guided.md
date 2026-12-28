@@ -83,3 +83,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `css/guide-shortcu
 - 2.45.4 (Dec 28, Mickey): no underlined text buttons in the Guide. `view.links` without `button` render as shortcuts; buttons inside a card are `.gd-short` in a `.gd-mores` row. The Amazon payee name and split amounts stay underlined text.
 - 2.46.0 (Dec 28, Mickey): "Money came in" shortcut on Start (`js/guided/moneyin.js`): income or a return, then amount, payee and the check card. A return asks its category and takes the account last used at that store; income takes the account of the last income, never a card.
 - 2.46.1 (Dec 28, Mickey): "Money came in" is a main tile after "I bought something", not a shortcut.
+- 2.46.2 (Dec 28, Mickey): the payee card has its text box from the start (no "Someone else"). Typing narrows all payees. Suggestions are only stores saved at this spot (none for income); with none the box takes the cursor, and recent payees are not listed.

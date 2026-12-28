@@ -98,10 +98,6 @@ export function recentPayees(budget, max = 12) {
 const incomes = (budget) => (budget.transactions || []).filter((t) => t.type === "income" && !t.transferAccountId && t.subtype !== "starting_balance")
   .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-export function incomePayees(budget, max = 5) {
-  return [...new Set(incomes(budget).map((t) => nameOf(budget, t)).filter(Boolean))].slice(0, max);
-}
-
 /** Where the last income landed, else the first cash account. Never a card. */
 export function incomeAccountId(budget) {
   const open = (budget.accounts || []).filter((a) => !a.archived).map((a) => a.id);

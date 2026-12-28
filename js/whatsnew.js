@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.46.2",
+    slides: [{ title: "Guide: type the payee right away", body: "The payee card is now a name box, with no Someone else tap. A store is suggested only when you're at a saved spot." }],
+  },
+  {
     version: "2.46.1",
     slides: [{ title: "Guide: Money came in is a tile", body: "It now sits with the main tiles on Start, right after I bought something." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.43.2",
     slides: [{ title: "Instrument: readable buttons", body: "Count it and Leave out on large purchases were too faint to read in the Instrument look. They are now light keys with dark lettering." }],
-  },
-  {
-    version: "2.43.1",
-    slides: [{ title: "Activity shows category choices", body: "A purchase someone categorized could show as a payee change. It now shows as the category choice. Bank sync lines no longer say which app applied them." }],
   },
 ];
 
