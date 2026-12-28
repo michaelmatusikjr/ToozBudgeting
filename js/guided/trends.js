@@ -18,6 +18,9 @@ function track(days, to) {
     h("div", { class: "gd-reach-bar" }, h("i", { style: `width:${share}%` })));
 }
 
+// Ids answered on each open Large purchases card; a new visit starts empty.
+const answeredIn = new WeakMap();
+
 export const TRENDS = {
   trends(ctx, s) {
     const series = insightSeries(s.budget, undefined, 2);
@@ -42,13 +45,14 @@ export const TRENDS = {
     };
   },
 
-  trendlarge(ctx, s) {
+  trendlarge(ctx, s, step) {
+    if (!answeredIn.has(step)) answeredIn.set(step, new Set());
     const out = leftOutSpends(s.budget).length;
     return {
       tab: "Large purchases",
       title: "Large purchases",
       say: `Over ${whole(LARGE)} in the last 90 days, not answered yet. Leave out the one-time ones you wouldn't make with no income.`,
-      body: largeList(ctx, () => ctx.render()),
+      body: largeList(ctx, () => ctx.render(), answeredIn.get(step)),
       links: [
         { label: `Left out of buffer (${out})`, to: { id: "trendout" } },
         { label: "Categories always counted", to: { id: "trendalways" } },

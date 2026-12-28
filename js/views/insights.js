@@ -65,6 +65,8 @@ function fold(ctx, repaint, key, label, list) {
     ...(open ? list(ctx, repaint) : []));
 }
 
+const answeredIn = new WeakMap();
+
 export function renderInsights(root, ctx, repaint) {
   const range = ctx.ui.insRange || 12;
   const series = insightSeries(ctx.budget(), undefined, range);
@@ -76,7 +78,7 @@ export function renderInsights(root, ctx, repaint) {
     h("section", { class: "ins-card" },
       h("h2", { class: "ins-title", text: "Large purchases" }),
       h("p", { class: "hint", text: `Over $${LARGE} in the last 90 days, not answered yet. Leave out the one-time ones you wouldn't make with no income.` }),
-      ...largeList(ctx, repaint),
+      ...largeList(ctx, repaint, answeredIn.get(root) || answeredIn.set(root, new Set()).get(root)),
       fold(ctx, repaint, "out", `Left out of buffer (${leftOutSpends(ctx.budget()).length})`, outList),
       fold(ctx, repaint, "always", "Categories always counted", alwaysList)),
     card("Age of money", "How old the money was when you spent it, averaged over your last 10 spends. Older is better: it means you spend last month's income, not this week's.", series, "age", "days"),

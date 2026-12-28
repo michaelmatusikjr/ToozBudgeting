@@ -20,7 +20,7 @@ export function largeSummary(budget) {
 function choose(ctx, t, choice, after) {
   const budget = ctx.budget();
   const what = `${nameOf(budget, t)} (${fmt(t.amount)})`;
-  const label = choice === "out" ? `Left ${what} out of days of buffer` : `Counted ${what} in days of buffer`;
+  const label = !choice ? `Undid the days of buffer choice for ${what}` : choice === "out" ? `Left ${what} out of days of buffer` : `Counted ${what} in days of buffer`;
   withUndo(ctx, "Saved", () => ctx.updateBudget((b) => setBufferChoice(b, t.id, choice), { op: { action: "transaction-edited", label } }));
   after();
 }
@@ -32,23 +32,28 @@ export function alwaysCount(ctx, cat, on, after) {
 }
 
 function buttons(ctx, t, name, after) {
-  const option = (choice, text) => h("button", { type: "button", class: t.buffer === choice ? "on" : "", "aria-pressed": String(t.buffer === choice), text, onclick: () => { if (t.buffer !== choice) choose(ctx, t, choice, after); } });
-  return h("div", { class: "ins-seg", role: "group", "aria-label": `${name} in days of buffer` }, option("in", "Count it"), option("out", "Leave out"));
+  const option = (choice, text, done) => h("button", { type: "button", class: t.buffer === choice ? "on" : "", "aria-pressed": String(t.buffer === choice), text: t.buffer === choice ? done : text, onclick: () => { if (t.buffer !== choice) choose(ctx, t, choice, after); } });
+  return h("div", { class: "ins-two", role: "group", "aria-label": `${name} in days of buffer` }, option("in", "Count it", "Counted"), option("out", "Leave out", "Left out"));
 }
 
-/** Purchases nobody has answered for; an answered one moves to its transaction details. */
-export function largeList(ctx, repaint) {
+/** Purchases nobody has answered for. `answered` holds the ids answered during this visit: they stay, with Undo, until the visit ends. */
+export function largeList(ctx, repaint, answered) {
   const budget = ctx.budget();
-  const list = largeSpends(budget);
+  const kept = (budget.transactions || []).filter((t) => t.buffer && answered.has(t.id) && isLarge(t));
+  const list = [...largeSpends(budget), ...kept].sort((a, b) => b.date.localeCompare(a.date));
   if (!list.length) return none("Nothing to check.");
   return list.map((t) => {
     const name = nameOf(budget, t);
     const cat = !t.splits?.length && (budget.categories || []).find((c) => c.id === t.categoryId && !c.creditCardId);
+    const after = () => { answered.add(t.id); repaint(); };
+    const said = t.buffer === "out" ? "You left this one out." : "You counted this one.";
     return h("div", { class: "ins-big", "data-txid": t.id },
       top(name, fmt(t.amount)),
-      h("small", { text: [day(t.date), cat?.name, "Counted until you choose"].filter(Boolean).join(" · ") }),
-      ctx.readOnly() ? null : buttons(ctx, t, name, repaint),
-      ctx.readOnly() || !cat ? null : h("button", { type: "button", class: "ins-link", text: `Always count ${cat.name}`, onclick: () => alwaysCount(ctx, cat, true, repaint) }));
+      h("small", { text: [day(t.date), cat?.name, t.buffer ? null : "Counted until you choose"].filter(Boolean).join(" · ") }),
+      ctx.readOnly() ? null : buttons(ctx, t, name, after),
+      t.buffer ? h("div", { class: "ins-said", role: "status" }, h("span", { text: said }),
+        ctx.readOnly() ? null : h("button", { type: "button", class: "ins-link", text: "Undo", onclick: () => choose(ctx, t, undefined, repaint) })) : null,
+      t.buffer || ctx.readOnly() || !cat ? null : h("button", { type: "button", class: "ins-link", text: `Always count ${cat.name}`, onclick: () => alwaysCount(ctx, cat, true, repaint) }));
   });
 }
 
