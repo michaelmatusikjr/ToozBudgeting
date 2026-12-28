@@ -5,8 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.45.3",
+    version: "2.45.4",
     slides: [{ title: "Guide: no more underlined buttons", body: "The underlined text buttons in Settings and elsewhere in the Guide are now shortcuts." }],
+  },
+  {
+    version: "2.45.3",
+    slides: [{ title: "Large purchases: see your choice", body: "Count it and Leave out are now two buttons. After you tap one, it stays filled in with an Undo until you leave the page." }],
   },
   {
     version: "2.45.2",
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.42.0",
     slides: [{ title: "No more default categories", body: "A payee's category is now only a suggestion, and your old defaults became suggestions. Bank and imported transactions wait for you to confirm the category." }],
-  },
-  {
-    version: "2.41.2",
-    slides: [{ title: "Bank sync message stays up", body: "After you tap a bank sync notification, the message stays until you close it with ✕ or swipe it away." }],
   },
 ];
 
