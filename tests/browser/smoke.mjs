@@ -766,7 +766,7 @@ await tp.close();
     }
     // Start with its shortcuts in every look.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
-    for (const id of ["atelier", "bank", "glass", "instrument", "stack"]) {
+    for (const id of ["bank", "glass", "instrument", "stack", "atelier"]) {
       await gp.evaluate((look) => { document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
       await gp.waitForTimeout(700);
       await gp.screenshot({ path: join(shots, `25i-start-${id}.png`) });
