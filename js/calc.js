@@ -2,6 +2,8 @@
 import { monthKey, prevMonth, nextMonth, round2, todayKey, RTA } from "./util.js";
 import { goalFor } from "./goalhistory.js";
 
+export const countedCategory = (tx) => (tx.categoryConfirmed === false ? null : tx.categoryId);
+
 const EMPTY = Object.freeze({});
 const spentCache = new WeakMap();
 const baseSpentCache = new WeakMap();
@@ -37,7 +39,7 @@ export function inflowsOf(budget) {
     else if (tx.type === "adjustment") add(mk, amt);
     else if (tx.type === "expense") {
       if (tx.splits?.length) { for (const sp of tx.splits) if (sp.categoryId === RTA) add(mk, -(Number(sp.amount) || 0)); }
-      else if (tx.categoryId === RTA) add(mk, -amt);
+      else if (countedCategory(tx) === RTA) add(mk, -amt);
     }
   }
   for (const [mk, v] of Object.entries(budget.inflowAdjust || {})) add(mk, Number(v) || 0);
@@ -88,7 +90,7 @@ function baseSpentByMonthCat(budget) {
           if (!sp.categoryId) continue;
           add(mk, sp.categoryId, Number(sp.amount));
         }
-      } else if (tx.categoryId) {
+      } else if (countedCategory(tx)) {
         add(mk, tx.categoryId, Number(tx.amount));
       }
     }
@@ -160,7 +162,7 @@ function fundingLines(budget) {
     if (tx.splits?.length && tx.type === "expense") {
       tx.splits.forEach((sp, sub) => lines.push({ tx, date: tx.date, idx, sub, amount: Number(sp.amount) || 0, categoryId: sp.categoryId }));
     } else {
-      lines.push({ tx, date: tx.date, idx, sub: 0, amount: Number(tx.amount) || 0, categoryId: tx.categoryId });
+      lines.push({ tx, date: tx.date, idx, sub: 0, amount: Number(tx.amount) || 0, categoryId: countedCategory(tx) });
     }
   });
   lines.sort(cmpLine);
@@ -596,7 +598,7 @@ export function moneyGap(budget, mk, today = monthKey()) {
   for (const tx of budget.transactions || []) {
     if (!tx.date || tx.date > end) continue;
     if (bal[tx.accountId] !== undefined) bal[tx.accountId] += txBalanceEffect(tx, cards.has(tx.accountId));
-    if (tx.type === "expense" && !tx.categoryId && !tx.splits?.length && !cards.has(tx.accountId)) uncategorized += Number(tx.amount) || 0;
+    if (tx.type === "expense" && !countedCategory(tx) && !tx.splits?.length && !cards.has(tx.accountId)) uncategorized += Number(tx.amount) || 0;
   }
   let have = 0;
   for (const a of budget.accounts || []) have += bal[a.id];

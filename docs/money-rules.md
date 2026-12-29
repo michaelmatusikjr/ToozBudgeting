@@ -64,3 +64,7 @@ Still open, and left alone on purpose:
 - When the month's goals are all funded and money is left: savings goals, next month's goals, or leave it. "Fund all future months" is gone.
 - The line under the month no longer mentions short goals (Mick, 1.74.1); Auto-Assign is offered whenever a goal is short.
 - 1.32.1 (Mick, Dec 14): the sheet's total and Move stay at the bottom (`.fg-foot`, sticky inside `.sheet-body`) while the lists scroll; shared with Fund goals and Cover overspending.
+
+## Suggested categories don't count (Dec 29, 2.54.0)
+- Mick picked "Suggest only": an expense with `categoryConfirmed === false` counts as uncategorized (`countedCategory` in `js/calc.js`, and the category activity views). The stored id is only the suggestion, so no data migration.
+- Review cards offer `suggestionFor` (the payee's suggestion now, else the stored one) as a tile marked Suggested.

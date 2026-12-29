@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.54.0",
+    slides: [{ title: "Suggestions wait for you", body: "A suggested category no longer counts against its amount left until you pick it, including on purchases already waiting. Those purchases show the same Suggested choice when you review them." }],
+  },
+  {
     version: "2.53.0",
     slides: [{ title: "Guide: cover all overspending at once", body: "One card lists every overspent category with its own slider. Add where the money comes from, and search the category list by name. Move money and Cover are also more compact, and money you can take from lists this month before later months." }],
   },
@@ -58,10 +62,6 @@ const RELEASES = [
   {
     version: "2.51.1",
     slides: [{ title: "Editing a transfer keeps its direction", body: "Saving a change from the receiving account no longer turns the transfer around. That side now reads Transfer from, and each side keeps its own bank link and cleared mark. A transfer that already turned around stays as it is." }],
-  },
-  {
-    version: "2.51.0",
-    slides: [{ title: "Guide: fund goals from Move money", body: "Taking from Ready to Assign, Auto-assign goals fills in this month's unmet goals and offers the next month while money is left. When adding categories you can pick several at once with Select several or by holding one." }],
   },
 ];
 

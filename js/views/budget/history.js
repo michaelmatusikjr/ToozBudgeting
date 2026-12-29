@@ -27,7 +27,7 @@ function axisMoney(v) {
 
 /** What a transaction spent, as [category id, amount]; money sent to Ready to Assign isn't spending. */
 const spentLines = (tx) => (tx.type !== "expense" || tx.subtype === "starting_balance" ? []
-  : (tx.splits?.length ? tx.splits : [tx]).filter((l) => l.categoryId !== RTA).map((l) => [l.categoryId || "", Number(l.amount) || 0]));
+  : (tx.splits?.length ? tx.splits : [tx]).filter((l) => l.categoryId !== RTA && l.categoryConfirmed !== false).map((l) => [l.categoryId || "", Number(l.amount) || 0]));
 
 /** A month's spending as [category id, amount], largest first, adding up to budgetHistoryData's `spent`; "" is no category. */
 export function spentByCategory(budget, month) {

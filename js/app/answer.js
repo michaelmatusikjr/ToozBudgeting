@@ -1,6 +1,7 @@
 // Answering a hand-off.
 import { h, btn, toast, openSheet, searchableSel } from "../ui.js";
 import { todayKey, RTA } from "../util.js";
+import { suggestionFor } from "../payees.js";
 import { myUserId } from "../spender.js";
 import { isLocked, setTxCategory } from "../mutate.js";
 import { opCategorize } from "../op.js";
@@ -48,10 +49,11 @@ function categoryAnswer(ctx, tx, done) {
     done();
     withUndo(ctx, "Saved", () => ctx.updateBudget((b) => applyDraft(b, { [tx.id]: { categoryId: v } }), { op: opCategorize(budget, tx, v === RTA ? null : v) }));
   };
-  const name = budget.categories.find((c) => c.id === tx.categoryId)?.name;
+  const suggested = suggestionFor(budget, tx);
+  const name = budget.categories.find((c) => c.id === suggested)?.name;
   return [
     h("p", { class: "hint", text: amountLabel(budget, tx) }),
-    name ? btn(`Approve ${name}`, { block: true, onClick: () => pick(tx.categoryId) }) : null,
+    name ? btn(`Suggested: ${name}`, { block: true, kind: "ghost", onClick: () => pick(suggested) }) : null,
     searchableSel({
       noKeyboard: true, value: "", placeholder: name ? "Choose a different category" : "Choose a category",
       options: orderCategoryOptions(budget, choices, { payee, cardPayment: seemsCardPayment(tx), available, usage: categoryUsage(budget) }),

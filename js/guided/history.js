@@ -259,7 +259,7 @@ export const HISTORY = {
     const ids = new Set(p.group ? all.filter((c) => c.groupId === of.id).map((c) => c.id) : [of.id]);
     const r = categoryHistoryData(s.budget, [...ids]).find((x) => x.month === p.month);
     if (!r) return null;
-    const mine = (s.budget.transactions || []).filter((t) => String(t.date).startsWith(p.month) && (t.splits?.length ? t.splits.some((x) => ids.has(x.categoryId)) : ids.has(t.categoryId)))
+    const mine = (s.budget.transactions || []).filter((t) => String(t.date).startsWith(p.month) && t.categoryConfirmed !== false && (t.splits?.length ? t.splits.some((x) => ids.has(x.categoryId)) : ids.has(t.categoryId)))
       .reverse().sort((a, b) => b.date.localeCompare(a.date));
     // A split shows only the part that belongs here.
     const amount = (t) => (t.splits?.length ? fmtSigned(-t.splits.filter((x) => ids.has(x.categoryId)).reduce((n, x) => n + Number(x.amount), 0)) : signedAmount(s.budget, t));

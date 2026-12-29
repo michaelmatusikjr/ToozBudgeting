@@ -233,6 +233,13 @@ export function payeeSuggestedCategory(budget, canonical) {
   return "";
 }
 
+/** The payee's suggestion now, so two waiting purchases agree. */
+export function suggestionFor(budget, tx) {
+  const s = payeeSuggestedCategory(budget, displayName(budget, tx.originalPayee || tx.payee));
+  const live = (budget.categories || []).some((c) => c.id === s && !c.archived && !c.creditCardId);
+  return tx.type === "expense" && live ? s : tx.categoryId || "";
+}
+
 /** The category this payee's confirmed, unsplit expenses use most (ties go to the latest), so one odd purchase can't stick. */
 export function mostUsedCategory(budget, canonical, txs) {
   const cats = new Set((budget.categories || []).filter((c) => !c.creditCardId).map((c) => c.id));

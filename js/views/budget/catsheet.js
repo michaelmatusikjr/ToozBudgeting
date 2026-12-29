@@ -19,7 +19,7 @@ export function monthRows(budget, catId, month) {
   const rows = [];
   for (const t of budget.transactions || []) {
     if (String(t.date || "").slice(0, 7) !== month) continue;
-    const parts = t.splits ? t.splits.filter((s) => s.categoryId === catId) : (t.categoryId === catId ? [t] : []);
+    const parts = t.splits ? t.splits.filter((s) => s.categoryId === catId) : (t.categoryId === catId && t.categoryConfirmed !== false ? [t] : []);
     if (!parts.length) continue;
     const sum = parts.reduce((n, p) => n + (t.splits ? Math.abs(Number(p.amount) || 0) * (Number(t.amount) < 0 ? -1 : 1) : Number(p.amount) || 0), 0);
     rows.push({ tx: t, amount: round2(t.type === "income" ? sum : -sum) });

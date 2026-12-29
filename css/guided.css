@@ -56,6 +56,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .gd .gd-tiles > button, .gd .gd-tiles .ssel-trigger, .gd .gd-keys > button { width: 100%; height: 100%; margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--input-bg); color: var(--ink); box-shadow: 0 2px 0 var(--line); font: inherit; font-weight: 600; overflow-wrap: anywhere; }
 .gd .gd-tiles > button, .gd .gd-tiles .ssel-trigger { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 8px; text-align: center; }
+.gd .gd-tiles small.gd-tag { color: var(--accent); opacity: 1; }
 .gd-tiles small.neg { color: var(--danger); opacity: 1; }
 .gd-keys { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
 .gd .gd-keys > button { flex: 1; min-width: 0; min-height: 48px; padding: 6px; font-size: .95rem; }

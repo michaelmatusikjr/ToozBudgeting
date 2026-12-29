@@ -2,7 +2,7 @@
 import { h, btn, toast, searchableSel } from "../ui.js";
 import { fmt, monthKey, monthLabel, todayKey, RTA } from "../util.js";
 import { available, ccMismatches, overspentMonths } from "../calc.js";
-import { displayName } from "../payees.js";
+import { displayName, suggestionFor } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { isLocked, setTxCategory } from "../mutate.js";
 import { opApprove, opCategorize } from "../op.js";
@@ -71,16 +71,9 @@ function txCard(ctx, { tx }) {
   ];
   if (ctx.txReadOnly(tx)) return kids;
   if (!tx.accountId) return [...kids, h("p", { class: "gd-say", text: "It has no account yet." }), btn("Pick an account", { block: true, onClick: () => openPicker({ title: "Account", options: accountSelectOptions(budget).slice(1), onPick: (v) => withUndo(ctx, "Saved", () => bulkAccount(ctx, [tx.id], v)) }) })];
-  const name = budget.categories.find((c) => c.id === tx.categoryId)?.name || (tx.categoryId === RTA ? "Ready to Assign" : "");
   const save = (categoryId, op) => withUndo(ctx, "Saved", () => ctx.updateBudget((b) => applyDraft(b, { [tx.id]: { categoryId } }), { op }));
   const available = availableIn(budget, (tx.date || todayKey()).slice(0, 7));
   const left = (id) => (id in available ? h("small", { class: available[id] < -0.005 ? "neg" : "", text: `${fmt(available[id])} left` }) : null);
-  if (name) {
-    const yes = btn(`Approve ${name}`, { block: true, onClick: () => save(tx.categoryId, opApprove(budget, tx)) });
-    yes.classList.add("gd-yes");
-    yes.append(...[left(tx.categoryId)].filter(Boolean));
-    kids.push(yes);
-  }
   const choices = withAvailable(catOptionsForAccount(budget, tx.accountId, [{ value: RTA, label: "Ready to Assign" }]).filter((o) => o.value), available);
   const options = orderCategoryOptions(budget, choices, { payee, cardPayment: seemsCardPayment(tx), available, usage: categoryUsage(budget) });
   const choose = (v) => {
@@ -91,8 +84,8 @@ function txCard(ctx, { tx }) {
     }
     save(v, opCategorize(budget, tx, v === RTA ? null : v));
   };
-  // The Approve button already offers the filled-in category.
-  const usual = options.filter((o) => o.group?.startsWith("Used for ") && !(name && o.value === tx.categoryId)).slice(0, 3);
+  const suggested = options.find((o) => o.value === suggestionFor(budget, tx));
+  const usual = options.filter((o) => o.group?.startsWith("Used for ") && o !== suggested).slice(0, suggested ? 2 : 3);
   const all = searchableSel({
     noKeyboard: true,
     value: "",
@@ -101,8 +94,10 @@ function txCard(ctx, { tx }) {
     options,
     onChange: choose,
   });
+  const tile = (o, tag) => h("button", { type: "button", onclick: () => choose(o.value) }, tag ? h("small", { class: "gd-tag", text: tag }) : null, h("span", { text: o.label }), left(o.value));
   kids.push(h("div", { class: "gd-tiles" },
-    ...usual.map((o) => h("button", { type: "button", onclick: () => choose(o.value) }, h("span", { text: o.label }), left(o.value))),
+    suggested ? tile(suggested, "Suggested") : null,
+    ...usual.map((o) => tile(o)),
     all));
   return kids;
 }
