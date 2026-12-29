@@ -217,14 +217,14 @@ export function replaceTransaction(budget, id, form) {
   const drop = payPartner && !stillPayment ? [id, payPartner.id] : [id];
   const cleared = deleteTransactions(budget, drop, { withPaymentPartner: false });
   const next = { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared };
-  // addTransaction sends from accountId, so a receiving entry is rebuilt from its sender's side and keeps its id.
+  // addTransaction sends from accountId, so rebuild a receiving entry from the sender's side.
   if (next.transferAccountId && isIncomingTransfer(budget, old)) {
     Object.assign(next, { accountId: form.transferAccountId, transferAccountId: form.accountId, id: partner?.id, partnerId: id });
   }
   const res = addTransaction(cleared, next);
   if (res.error) return res;
   let budgetOut = keepBankFields(res.budget, id, old);
-  // A transfer's other entry has its own bank link and cleared mark, as long as it stays on the same account.
+  // The other entry keeps its bank link and cleared mark while on the same account.
   if (partner && form.transferAccountId === partner.accountId) {
     budgetOut = keepBankFields(budgetOut, partner.id, partner);
     budgetOut = { ...budgetOut, transactions: budgetOut.transactions.map((t) => t.id === partner.id ? { ...t, cleared: !!partner.cleared } : t) };
