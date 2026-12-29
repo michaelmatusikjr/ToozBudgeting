@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.51.0",
+    slides: [{ title: "Guide: fund goals from Move money", body: "Taking from Ready to Assign, Auto-assign goals fills in this month's unmet goals and offers the next month while money is left. When adding categories you can pick several at once with Select several or by holding one." }],
+  },
+  {
     version: "2.50.1",
     slides: [{ title: "Guide: clearer Move money list", body: "Each category's name and this month's available amount share the first line, with what's assigned in later months underneath. Long names wrap under the name." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.46.3",
     slides: [{ title: "Trends wait for three months", body: "Days of buffer, age of money and their charts now show once your spending goes back three months. Large purchases can still be checked before then." }],
-  },
-  {
-    version: "2.46.2",
-    slides: [{ title: "Guide: type the payee right away", body: "The payee card is now a name box, with no Someone else tap. A store is suggested only when you're at a saved spot." }],
   },
 ];
 

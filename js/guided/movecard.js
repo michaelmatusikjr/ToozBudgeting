@@ -1,11 +1,12 @@
 // Guide Move money.
-import { h, btn, toast, openAmountPad } from "../ui.js";
+import { h, btn, toast, openAmountPad, confirmModal, bindLongPress } from "../ui.js";
 import { fmt, monthKey, monthLabel, round2 } from "../util.js";
 import { accountBalances, available, budgetSnapshot } from "../calc.js";
 import { transferMoney } from "../mutate.js";
 import { goalNeedOf } from "../fundone.js";
+import { sortKey } from "../views/budget/shared.js";
 import { catName, undoToast } from "../views/budget/move.js";
-import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor } from "./moveplan.js";
+import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, nextAuto } from "./moveplan.js";
 
 /** Without `main`, the category is asked first. dir "to" sends from main, "from" brings into it. */
 export function startMoneyMove(ctx, { main, dir } = {}) {
@@ -25,14 +26,14 @@ const availIn = (budget, id, m) => (id === RTA ? freeNow(budget) : available(bud
 const short = (n) => monthLabel(n).split(" ")[0];
 
 /** One selector row, the same on both selectors: this month's money, then what is noted about it. */
-function catRow(budget, r, run) {
+function catRow(budget, r, run, on) {
   const av = availIn(budget, r.id, monthKey());
   const later = r.id === RTA ? 0 : assignedLater(budget, r.id);
   const notes = [
     r.bad ? `Overspent ${fmt(-availIn(budget, r.id, r.month))} in ${short(r.month)}` : r.need ? `Goal needs ${fmt(r.need)}` : r.assigned ? `${fmt(r.assigned)} assigned in ${short(r.month)}` : "",
     later && !r.assigned ? `${fmt(later)} assigned later` : "",
   ].filter(Boolean);
-  return h("button", { type: "button", class: "gd-row gd-move-row", onclick: run },
+  return h("button", { type: "button", class: `gd-row gd-move-row${on === undefined ? "" : on ? " gd-move-pick on" : " gd-move-pick"}`, "aria-pressed": on === undefined ? null : String(on), onclick: run },
     h("b", { text: catName(budget, r.id) }),
     h("span", { class: `gd-amt${av < -0.005 ? " gd-move-bad" : ""}`, text: `${fmt(av)}\u00a0›` }),
     notes.length ? h("small", { class: r.bad ? "gd-move-bad" : "", text: notes.join(" · ") }) : null);
@@ -73,6 +74,51 @@ function save(ctx, d) {
   ctx.guideCut(d.depth);
 }
 
+/** Fills the next month's goals from Ready to Assign, then offers the one after while money is left. */
+function autoAssign(ctx, d) {
+  const budget = ctx.budget();
+  const by = { saved: ctx.ui.goalFundOrder || [], sortKey };
+  const money = () => round2(held(budget, RTA, monthKey()) - total(d));
+  if (!(money() > 0.005)) { toast("Nothing left in Ready to Assign"); return; }
+  const found = nextAuto(budget, d.items, money(), by);
+  if (!found) { toast("No goals left to fill in an open month"); return; }
+  d.items.push(...found.rows);
+  ctx.render();
+  const after = money() > 0.005 && nextAuto(budget, d.items, money(), by);
+  if (after) confirmModal({ title: `Auto-assign ${short(after.month)} too?`, body: `${fmt(money())} is still in Ready to Assign.`, yes: "Yes", no: "No", onYes: () => autoAssign(ctx, d) });
+}
+
+/** Drag, or arrow keys, to change which goal is filled first. */
+function handle(ctx, d, item, name) {
+  const move = (to) => {
+    const from = d.items.indexOf(item);
+    if (to < 0 || to >= d.items.length || to === from) return;
+    d.items.splice(to, 0, ...d.items.splice(from, 1));
+    ctx.ui.goalFundOrder = [...new Set([...d.items.map((i) => i.id), ...(ctx.ui.goalFundOrder || [])])];
+    // The month's goals are filled again from the top with the same total.
+    const goals = d.items.filter((i) => i.month === item.month && i.want > 0);
+    let left = round2(goals.reduce((n, i) => n + i.n, 0));
+    for (const i of goals) { i.n = round2(Math.min(i.want, left)); left = round2(left - i.n); }
+    ctx.render();
+  };
+  const el = h("span", { class: "gd-pour-drag", role: "button", tabindex: "0", "aria-label": `Move ${name} up or down`, text: "⠿" });
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    el.setPointerCapture?.(e.pointerId);
+    const boxes = [...el.closest(".gd-move-rows").children];
+    el.addEventListener("pointerup", (up) => {
+      let to = boxes.findIndex((r) => { const b = r.getBoundingClientRect(); return up.clientY < b.top + b.height / 2; });
+      if (to < 0) to = boxes.length;
+      move(to > d.items.indexOf(item) ? to - 1 : to);
+    }, { once: true });
+  });
+  el.addEventListener("keydown", (e) => {
+    const step = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+    if (step) { e.preventDefault(); move(d.items.indexOf(item) + step); }
+  });
+  return el;
+}
+
 export const MOVECARD = {
   move(ctx, s, p) {
     const d = p.d;
@@ -85,16 +131,40 @@ export const MOVECARD = {
     };
   },
 
+  // A tap adds one category. "Select several", or holding a row, ticks any number and adds them together.
   movepick(ctx, s, p) {
     const d = p.d;
     if (d.done || s.ro) return null;
     const groups = moveChoices(s.budget, d.dir, [d.main.id, ...d.items.map((i) => i.id)]);
+    const listed = groups.flatMap((g) => g.rows);
+    const picked = d.multi;
+    const add = (rows) => { d.items.push(...rows.map((r) => ({ id: r.id, month: r.month, n: 0 }))); d.multi = null; ctx.guideBack(); };
+    const toggle = (id) => { if (!picked.delete(id)) picked.add(id); ctx.render(); };
+    const row = (r) => {
+      const el = catRow(s.budget, r, () => {
+        // The finger lifting after a hold taps the redrawn row: it must not untick it.
+        if (Date.now() - (ctx.ui.longPressAt || 0) < 800) return;
+        if (picked) toggle(r.id); else add([r]);
+      }, picked ? picked.has(r.id) : undefined);
+      if (!picked) {
+        const hold = () => { ctx.ui.longPressAt = Date.now(); d.multi = new Set([r.id]); ctx.render(); };
+        bindLongPress(el, hold);
+        el.addEventListener("contextmenu", (e) => e.preventDefault());
+      }
+      return el;
+    };
+    const chosen = picked ? listed.filter((r) => picked.has(r.id)) : [];
+    const go = picked ? btn(chosen.length > 1 ? `Add ${chosen.length} categories` : "Add category", { block: true, kind: "primary", onClick: () => add(chosen) }) : null;
+    if (go) go.disabled = !chosen.length;
     return {
       tab: "Category",
       title: d.dir === "to" ? "Move to which?" : "Take from which?",
       say: groups.length ? amountsAre() : "Nothing else has money to give.",
-      body: groups.flatMap((g) => [h("p", { class: "gd-sub", text: g.title }),
-        ...g.rows.map((r) => catRow(s.budget, r, () => { d.items.push({ id: r.id, month: r.month, n: 0 }); ctx.guideBack(); }))]),
+      body: [
+        listed.length > 1 ? h("button", { type: "button", class: "gd-short gd-move-add", text: picked ? "Select one" : "Select several", onclick: () => { d.multi = picked ? null : new Set(); ctx.render(); } }) : null,
+        ...groups.flatMap((g) => [h("p", { class: "gd-sub", text: g.title }), ...g.rows.map(row)]),
+      ].filter(Boolean),
+      foot: go,
     };
   },
 
@@ -130,6 +200,7 @@ export const MOVECARD = {
       ctx.render();
     } }, h("i", {}, h("span")), h("b", { text: d.dir === "to" ? "To" : "From" }));
 
+    const fromRta = d.main.id === RTA && d.dir === "to";
     const card = (id) => (budget.creditCards || []).find((c) => c.id === budget.categories.find((x) => x.id === id)?.creditCardId);
     const rows = d.items.map((i, k) => {
       const name = catName(budget, i.id);
@@ -169,7 +240,7 @@ export const MOVECARD = {
         warn.textContent = from.n > 0 && lack > 0.005 && (d.dir === "from" || !k) ? `${c.name} will be ${fmt(lack)} short for its payment.` : "";
       });
       return h("div", { class: "gd-move-box" },
-        h("div", { class: "gd-pour-top" }, h("b", { class: "gd-pour-name", text: name }), val,
+        h("div", { class: "gd-pour-top" }, fromRta && i.want > 0 ? handle(ctx, d, i, name) : null, h("b", { class: "gd-pour-name", text: name }), val,
           h("button", { type: "button", class: "gd-move-x", "aria-label": `Remove ${name}`, text: "×", onclick: () => { d.items.splice(k, 1); ctx.render(); } })),
         i.id === RTA ? null : stepper(monthsFor(budget, i.id, d.dir === "to"), i.month, (m) => { i.month = m; i.n = 0; ctx.render(); }),
         facts, input, warn);
@@ -181,8 +252,9 @@ export const MOVECARD = {
     return {
       tab: d.dir === "to" ? "Move from" : "Move to",
       tight: true,
-      body: [head, sw, ...rows,
-        h("button", { type: "button", class: "gd-short gd-move-add", text: "+ Add a category", onclick: () => ctx.guideTo({ id: "movepick", d }) })],
+      body: [head, sw, h("div", { class: "gd-move-rows" }, ...rows),
+        fromRta ? h("button", { type: "button", class: "gd-short gd-move-add", text: "Auto-assign goals", onclick: () => autoAssign(ctx, d) }) : null,
+        h("button", { type: "button", class: "gd-short gd-move-add", text: "+ Add a category", onclick: () => { d.multi = null; ctx.guideTo({ id: "movepick", d }); } })].filter(Boolean),
       foot: go,
     };
   },

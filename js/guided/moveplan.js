@@ -2,7 +2,8 @@
 import { monthKey, nextMonth, prevMonth, round2 } from "../util.js";
 import { available, budgetSnapshot, budgetStart, monthAccessible, overspentMonths } from "../calc.js";
 import { goalFor } from "../goalhistory.js";
-import { goalNeedOf } from "../fundone.js";
+import { transferMoney } from "../mutate.js";
+import { goalNeedOf, goalOrder } from "../fundone.js";
 
 export const RTA = "rta";
 
@@ -55,7 +56,7 @@ export function held(budget, id, month, today = monthKey()) {
   return most;
 }
 
-/** The selector's groups: [{ title, rows: [{ id, month, note, bad }] }]. A category appears once. */
+/** Selector groups; a category appears once. */
 export function moveChoices(budget, dir, skip, today = monthKey()) {
   const cats = (budget.categories || []).filter((c) => !c.archived);
   const seen = new Set(skip);
@@ -83,10 +84,38 @@ export function moveChoices(budget, dir, skip, today = monthKey()) {
   return groups;
 }
 
-/** "to": money leaves the main row for the others. "from": the others send it to the main row. */
+/** "to": the main row gives. "from": the others do. */
 export function moveList(dir, main, items) {
   return items.filter((i) => i.n > 0.005).map((i) => {
     const [a, b] = dir === "to" ? [main, i] : [i, main];
     return { from: a.id === RTA ? null : a.id, fromMonth: a.month, to: b.id === RTA ? null : b.id, toMonth: b.month, amount: round2(i.n) };
   });
+}
+
+/** A month's unmet goals in saved order while money lasts; a savings goal starts at zero, listed once. */
+export function autoRows(budget, month, money, items, by, today = monthKey()) {
+  const snap = budgetSnapshot(budget, month, today);
+  const savings = (c) => goalFor(c, month)?.type === "savings";
+  const unmet = (c) => (savings(c) ? (goalFor(c, month).target || 0) - (snap.available[c.id] || 0) : goalNeedOf(c, snap, month)) > 0.005;
+  const listed = (c) => items.some((i) => i.id === c.id && (i.month === month || savings(c)));
+  const cats = (budget.categories || []).filter((c) => !c.archived && unmet(c) && !listed(c));
+  let left = round2(Math.max(0, money));
+  return goalOrder(cats, month, by.saved, by.sortKey, budget.categoryGroups || [])
+    .sort((a, b) => savings(a) - savings(b))
+    .map((c) => {
+      const want = savings(c) ? 0 : goalNeedOf(c, snap, month);
+      const n = round2(Math.min(want, left));
+      left = round2(left - n);
+      return { id: c.id, month, n, want };
+    });
+}
+
+/** The first month from now with a goal still to fill, counting the card's rows. */
+export function nextAuto(budget, items, money, by, today = monthKey()) {
+  const preview = transferMoney(budget, today, moveList("to", { id: RTA, month: today }, items));
+  for (const month of moveMonths(preview, today).filter((m) => m >= today)) {
+    const rows = autoRows(preview, month, money, items, by, today);
+    if (rows.some((r) => r.want > 0)) return { month, rows };
+  }
+  return null;
 }
