@@ -5,6 +5,16 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.55.0",
+    slides: [
+      { title: "Messages stay out of the way", body: "Messages like Saved are a small pill in their own space above the bottom buttons, so they don't cover anything. The bubble that shows a category's money changing looks the same and stays 6 seconds." },
+      { title: "Paying a card too much", body: "Before you save, one line says if a card payment is more than you owe. You can still save it." },
+      { title: "Payees and overdrawn accounts", body: "The payee list no longer shows transfers. Reconcile in the full app keeps the minus sign on an overdrawn balance." },
+      { title: "Guide: Recent activity", body: "Recent spending is now called Recent activity, because the list also shows paychecks and transfers." },
+      { title: "Guide: the top of the screen", body: "On an iPhone, the strip behind the clock takes the color of the Guide look you use, and changes when you switch looks." },
+    ],
+  },
+  {
     version: "2.54.5",
     slides: [{ title: "Guide: Auto-assign names the month", body: "The button says which month it will fill, notes the months already funded, and puts the month's name over the goals it adds." }],
   },
@@ -39,13 +49,6 @@ const RELEASES = [
   {
     version: "2.52.5",
     slides: [{ title: "Guide: simpler covering", body: "Cover it works on just the one overspent category, and where the money comes from is on the same screen with its sliders." }],
-  },
-  {
-    version: "2.52.4",
-    slides: [
-      { title: "Reconcile starts empty", body: "Your bank's balance is no longer filled in for you. Enter it, and Finish turns on. If the balance is zero, type 0." },
-      { title: "Guide: no Skip for the payee", body: "Every purchase, return and paycheck needs a payee to save, so the payee card no longer offers to skip it." },
-    ],
   },
 ];
 

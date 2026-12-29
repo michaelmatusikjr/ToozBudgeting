@@ -2,7 +2,7 @@
 import { row, link, primary, say, sub } from "./parts.js";
 import { h, textInput } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
-import { displayName, originalsForCanonical, payeeDirectory, getSharedWordsDefault } from "../payees.js";
+import { displayName, originalsForCanonical, payeeCounts, payeeDirectory, getSharedWordsDefault } from "../payees.js";
 import { rejectMerge, setCanonical } from "../mutate.js";
 import { loadPlaces, placeCounts } from "../places.js";
 import { PAYEE_FILTERS, payeeStatus } from "../views/payees/status.js";
@@ -11,19 +11,9 @@ import { withUndo } from "../views/budget/move.js";
 
 const FILTERS = [...PAYEE_FILTERS, ["location", "Has location"]];
 
-function countsOf(budget) {
-  const n = new Map();
-  for (const t of budget.transactions || []) {
-    if (t.subtype === "starting_balance") continue;
-    const name = displayName(budget, t.originalPayee || t.payee);
-    if (name) n.set(name, (n.get(name) || 0) + 1);
-  }
-  return n;
-}
-
 export const PAYEE_LIST = {
   plist(ctx, s, p) {
-    const counts = countsOf(s.budget);
+    const counts = payeeCounts(s.budget);
     const added = new Set((s.budget.payees || []).filter((x) => x.added).map((x) => displayName(s.budget, x.name)));
     const spots = placeCounts(s.budget, loadPlaces(s.budget.id));
     const filter = p.filter || "all";
@@ -62,7 +52,7 @@ export const PAYEE_LIST = {
     }
     const key = names.join("|");
     if (p.key !== key) Object.assign(p, { key, off: new Set(), keep: getSharedWordsDefault(names) });
-    const counts = countsOf(s.budget);
+    const counts = payeeCounts(s.budget);
     const picked = names.filter((n) => !p.off.has(n));
     const input = textInput({ value: p.keep, placeholder: picked[0] || "Name to keep" });
     input.setAttribute("aria-label", "Name to keep");

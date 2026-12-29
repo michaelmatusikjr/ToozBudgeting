@@ -129,7 +129,7 @@ const menu = (ctx, s, here) => {
       items.length && { label: "Needs you", small: howMany(items), warn: items.some(isNow), to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
       { label: "My accounts", to: { id: "accounts" } },
-      { label: "Recent spending", to: { id: "recent" } },
+      { label: "Recent activity", to: { id: "recent" } },
     ],
     shortcuts: [
       { label: "I'm at a store: remember this spot", to: { id: "remember" } },

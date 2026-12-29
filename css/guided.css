@@ -1,5 +1,6 @@
 /* Guide layout; looks add color. */
 .gd { --pad: 20px; --day: var(--bg-2); --day-line: var(--line); --serif: ui-serif, "New York", Georgia, serif; isolation: isolate; color: var(--ink); position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); }
+.gd-cap { position: fixed; inset: 0 0 auto; height: 12px; z-index: 1; pointer-events: none; -webkit-mask: linear-gradient(#000 3px, transparent 7px); mask: linear-gradient(#000 3px, transparent 7px); }
 .gd button { font: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gd-top, .gd-tabs, .gd-pills, .gd-scene { padding-inline: max(14px, calc((100% - 620px) / 2)); }
 .gd-top { display: flex; justify-content: space-between; align-items: center; min-height: 58px; position: relative; z-index: 2; }
@@ -14,7 +15,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-tabs[hidden] { display: none; }
 .gd .gd-tab { background: var(--navy); color: var(--on-navy); border-radius: 11px 11px 0 0; min-height: 40px; padding: 0 13px; font-size: .9rem; }
 .gd .gd-tab[aria-current] { background: var(--surface); color: var(--ink); font-weight: 600; }
-.gd-stage { flex: 1; min-height: 0; position: relative; }
+.gd-stage { flex: 1; min-height: 0; position: relative; margin-bottom: var(--note); }
 .gd-scene { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
 .gd-tabs[hidden] + .gd-stage .gd-scene { padding-top: 8px; }
 .gd-lead { background: var(--surface); border-radius: 18px; padding: 24px var(--pad) 40px; box-shadow: var(--shadow); }

@@ -11,10 +11,10 @@ import { loadPlaces, whereAmI } from "../places.js";
 import { withUndo } from "../views/budget/move.js";
 import { openTx } from "../views/transactions.js";
 import { saveTx } from "../views/transactions/savetx.js";
-import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
+import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, overpaidText, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { setReturnStore } from "./moneyin.js";
-import { showProblem, splitProblem } from "./split.js";
+import { overpaid, showProblem, splitProblem } from "./split.js";
 import { shareSplit } from "../splitshare.js";
 
 const usual = payeeSuggestedCategory;
@@ -212,6 +212,7 @@ export const PURCHASE = {
         h("label", { class: "gd-row gd-date" }, ...inner("Date", friendlyDate(f.date)), date),
         d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; repaint(); ctx.guideFocus(".gd-lead input[type=text]"); }),
         !editing && !d.kind && isTouchUi() ? row("Save this location", d.spot ? "On" : "Off", keep) : null,
+        overpaid(overpaidText(f, budget, d.existing)),
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
         h("div", { class: "gd-mores" },
           d.split || d.kind === "income" || isPaymentCategory(budget, f.categoryId) ? null : h("button", { type: "button", class: "gd-short", text: "Split", onclick: () => ctx.guideTo({ id: "split", d }) }),

@@ -93,3 +93,25 @@ test("a new transaction starts on the account used most in the last 30 days", ()
   assert.equal(at([...before, tx("visa", "2026-12-01"), tx("chk", "2026-12-02")]), "chk", "a tie: most in the last 100");
   assert.equal(at([...before, tx("visa", "2026-10-04")]), "chk", "nothing lately: most in the last 100");
 });
+
+test("a card payment larger than what the card owes says so", async () => {
+  const { overpaidText } = await import("../js/views/transactions/fields.js");
+  const b = { accounts: [{ id: "chk", balance: 0 }], creditCards: [{ id: "visa", balance: 450 }, { id: "amex", balance: -20 }], categories: [{ id: "pay", creditCardId: "visa" }, { id: "food" }], transactions: [] };
+  const line = (form, existing, budget = b) => overpaidText({ accountId: "chk", ...form }, budget, existing);
+  assert.equal(line({ amount: 4500, categoryId: "pay" }), "This is $4,050.00 more than you owe.");
+  assert.equal(line({ amount: 450, categoryId: "pay" }), "");
+  assert.equal(line({ amount: 500, isTransfer: true, transferAccountId: "visa" }), "This is $50.00 more than you owe.");
+  assert.equal(line({ amount: 500, isTransfer: true, incoming: true, accountId: "visa", transferAccountId: "chk" }), "This is $50.00 more than you owe.", "seen from the card");
+  assert.equal(line({ amount: 5, isTransfer: true, transferAccountId: "amex" }), "This is $5.00 more than you owe.", "a card with a credit owes nothing");
+  assert.equal(line({ amount: 9000, categoryId: "food" }), "");
+  assert.equal(line({ amount: 9000, isTransfer: true, accountId: "visa", transferAccountId: "chk" }), "", "money taken from a card");
+  const paid = { ...b, transactions: [{ id: "p1", type: "payment", accountId: "chk", amount: 450, paymentLinkId: "p2", date: "2026-12-01" }, { id: "p2", type: "payment", accountId: "visa", amount: 450, paymentLinkId: "p1", date: "2026-12-01" }] };
+  assert.equal(line({ amount: 450, categoryId: "pay" }, paid.transactions[0], paid), "", "an edited payment doesn't count against itself");
+});
+
+test("payee lists leave out money moved between accounts", async () => {
+  const { payeeCounts } = await import("../js/payees.js");
+  const tx = (payee, more) => ({ type: "expense", payee, accountId: "chk", ...more });
+  const n = payeeCounts({ payees: [], transactions: [tx("Shop"), tx("Shop"), tx("Transfer Station"), tx("Transfer Co"), tx("Transfer"), tx("Transfer to Savings 1234"), tx("TRANSFER FROM CHK"), tx("Transfer : Savings"), tx("Move", { type: "transfer" }), tx("Visa payment", { type: "payment" }), tx("Shop", { transferAccountId: "sav" })] });
+  assert.deepEqual([...n], [["Shop", 2], ["Transfer Station", 1], ["Transfer Co", 1]]);
+});

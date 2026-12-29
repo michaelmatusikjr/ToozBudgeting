@@ -4,7 +4,7 @@ import { PROPS, deriveCustom, enforceContrast } from "../theme.js";
 
 const KEY = "guideLook";
 
-/** In the order they are offered. `bg` must match --bg in css/guide-looks/<id>.css. */
+/** `bg` must match the look's --bg. */
 export const GUIDE_LOOKS = [
   { id: "atelier", name: "Atelier", hint: "Warm paper, gilt rules, deep green cards", bg: "#e9e2d4", swatch: "#24382f" },
   { id: "bank", name: "Private bank", hint: "Near black with gold hairlines", bg: "#0b0b0d", swatch: "#c6a45c" },
@@ -35,7 +35,7 @@ function dressBody(on) {
   for (const p of PROPS) body.style.removeProperty(p);
   if (!on) { delete body.dataset.look; return; }
   body.dataset.look = current.id;
-  // The colors a look doesn't name are worked out from the ones it does; :where lets the stylesheet win.
+  // Colors a look doesn't name; :where lets the stylesheet win.
   const cs = getComputedStyle(body);
   const [surface, ink, accent] = ["--surface", "--ink", "--accent"].map((p) => six(cs.getPropertyValue(p)));
   const { vars } = deriveCustom({ bg: current.bg, surface, ink, accent });
@@ -45,13 +45,24 @@ function dressBody(on) {
   enforceContrast(body);
 }
 
+/** iOS colors the clock strip from a fixed top bar, read when one is added. */
+function capTop(color) {
+  const old = document.querySelector(".gd-cap");
+  if (old?.dataset.c === color) return;
+  old?.remove();
+  if (!color) return;
+  const cap = Object.assign(document.createElement("div"), { className: "gd-cap" });
+  cap.dataset.c = cap.style.backgroundColor = color;
+  document.body.append(cap);
+}
+
 let was = null;
-/** While the Guide is up, the status bar and overscroll take its background; leaving puts the theme's back. */
 export function paintChrome(on) {
   const root = globalThis.document?.documentElement;
   if (!root) return;
   const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
   dressBody(on);
+  capTop(on ? current.bg : "");
   if (on) {
     was ||= metas.map((m) => m.content);
     for (const m of metas) m.content = current.bg;

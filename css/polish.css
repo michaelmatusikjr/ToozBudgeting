@@ -89,8 +89,8 @@ body.hide-amounts .topbar { padding-top: 10px; }
 
 /* Keypad sheets stay up. */
 @media (max-width: 639px) {
-  .scrim.had-pad > .sheet { height: calc(100dvh - var(--kb) - env(safe-area-inset-top) - 8px); max-height: calc(100dvh - var(--kb) - env(safe-area-inset-top) - 8px); }
-  .pad-open .scrim.had-pad > .sheet { max-height: calc(100dvh - var(--pad) - env(safe-area-inset-top) - 8px); }
+  .scrim.had-pad > .sheet { height: calc(100dvh - var(--lift) - env(safe-area-inset-top) - 8px); max-height: calc(100dvh - var(--lift) - env(safe-area-inset-top) - 8px); }
+  .pad-open .scrim.had-pad > .sheet { max-height: calc(100dvh - var(--pad) - var(--note) - env(safe-area-inset-top) - 8px); }
 }
 
 /* Alerts on the + and in the sidebar. */

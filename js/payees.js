@@ -170,6 +170,18 @@ export function isAccountPayee(budget, name) {
   return set.has(stripped) || (!!sk && set.has(sk));
 }
 
+const MOVED = /^transfer(\s*:.*|\s+(to|from)\b.*)?$/i;
+/** Uses per payee, for the lists. Moved money isn't a payee; "Transfer Station" is. */
+export function payeeCounts(budget) {
+  const n = new Map();
+  for (const t of budget.transactions || []) {
+    if (t.subtype === "starting_balance" || t.transferAccountId || ["transfer", "payment"].includes(t.type)) continue;
+    const name = displayName(budget, t.originalPayee || t.payee);
+    if (name && !MOVED.test(name.trim())) n.set(name, (n.get(name) || 0) + 1);
+  }
+  return n;
+}
+
 export function payeeDirectory(budget) {
   return canonicalNames(budget).filter((n) => n && !isAccountPayee(budget, n));
 }

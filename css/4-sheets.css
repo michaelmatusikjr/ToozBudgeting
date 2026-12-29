@@ -250,7 +250,7 @@
 .bulk-tool:active, .bulk-link:active { filter: brightness(1.15); }
 .bulk-space { height: 56px; }
 @media (min-width: 960px) {
-  .bulk { position: sticky; bottom: 12px; margin-top: 12px; border-radius: 18px; padding: 0 10px 8px; }
+  .bulk { position: sticky; bottom: calc(12px + var(--note)); margin-top: 12px; border-radius: 18px; padding: 0 10px 8px; }
   .bulk-space { display: none; }
 }
 

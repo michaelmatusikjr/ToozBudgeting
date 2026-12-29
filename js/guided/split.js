@@ -6,7 +6,7 @@ import { friendlyDate } from "../friendly.js";
 import { fmt, isIncomingTransfer, makePayFrom, todayKey, round2 } from "../util.js";
 import { displayName } from "../payees.js";
 import { isLocked } from "../mutate.js";
-import { accountSelectOptions, availableIn, splitCatOptions, withAvailable } from "../views/transactions/fields.js";
+import { overpaidText, accountSelectOptions, availableIn, splitCatOptions, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions } from "../views/transactions/catorder.js";
 import { deleteDraft, saveDraft } from "./purchase.js";
 import { dragSplit, shareSplit } from "../splitshare.js";
@@ -23,6 +23,8 @@ export function editTransfer(budget, t) {
     accountId: (flip ? other : t.accountId) || "", categoryId: "", transferAccountId: "", splits: null, isRefund: false,
   } };
 }
+
+export const overpaid = (text) => (text ? h("p", { class: "gd-say warn", role: "status", text }) : null);
 
 /** What the transfer card saves, seen from the side that was opened. */
 export function transferForm(budget, d) {
@@ -182,6 +184,7 @@ export const SPLITS = {
         row("To", named(targets, d.to), () => openPicker({ title: "To", options: targets, value: d.to, onPick: (v) => { d.to = v; ctx.render(); } })),
         h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${friendlyDate(f.date)}\u00a0›` }), date),
         d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; ctx.render(); ctx.guideFocus(".gd-lead input[type=text]"); }),
+        overpaid(d.to && f.accountId ? overpaidText(transferForm(s.budget, d), s.budget, d.existing) : ""),
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
         d.flip === undefined ? null : h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "Delete", onclick: () => deleteDraft(ctx, d) })),
       ],

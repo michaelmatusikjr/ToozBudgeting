@@ -216,16 +216,16 @@ button.pill { color: var(--ink); }
   .side .nav-btn.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .view { padding: 8px 32px 48px; }
   #toasts { bottom: 24px; }
-  .scrim { padding: 24px; }
+  .scrim { padding: 24px 24px calc(24px + var(--note)); }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
-.gate { justify-content: flex-start; overflow: auto; padding-bottom: calc(28px + var(--kb) + env(safe-area-inset-bottom)); }
+.gate { justify-content: flex-start; overflow: auto; padding-bottom: calc(28px + var(--lift) + env(safe-area-inset-bottom)); }
 .gate-card { margin-top: 8px; margin-bottom: auto; }
 .steps { flex-wrap: nowrap; overflow-x: auto; }
 .steps span { white-space: nowrap; }
-.sheet { max-height: min(85vh, calc(100dvh - var(--kb) - 16px)); }
+.sheet { max-height: min(85vh, calc(100dvh - var(--lift) - 16px)); }
 .lede, .hint { white-space: pre-wrap; }
 .view-head { flex-wrap: wrap; align-items: flex-end; }
 .month-nav { flex: 1 1 100%; min-width: 0px; }

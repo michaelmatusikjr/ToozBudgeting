@@ -14,7 +14,7 @@ import { saveTx } from "./savetx.js";
 import { mergeLink } from "./mergelink.js";
 import { bufferControl } from "../bufferlarge.js";
 import { orderCategoryOptions, seemsCardPayment } from "./catorder.js";
-import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
+import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, overpaidText, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
 export function openTx(ctx, existing, opts = {}) {
   const budget = ctx.budget();
@@ -121,7 +121,7 @@ export function openTx(ctx, existing, opts = {}) {
         const saveBtn = host.querySelector(".btn-row .btn.primary");
         if (saveBtn) saveBtn.disabled = !formCanSave(form, budget) || !!ctx.txReadOnly(existing);
         const miss = host.querySelector(".tx-missing");
-        if (miss) miss.textContent = missingText(form, budget);
+        if (miss) miss.textContent = missingText(form, budget) || overpaidText(form, budget, existing);
         const splitBtn = host.querySelector(".tx-split-toggle");
         if (splitBtn) splitBtn.disabled = !form.amount;
         paintBalance();
@@ -467,7 +467,7 @@ export function openTx(ctx, existing, opts = {}) {
               btn("Save transaction", { kind: "primary", disabled: !formCanSave(form, budget), onClick: save }),
             ));
           }
-          kids.push(h("p", { class: "tx-missing", "aria-live": "polite", text: missingText(form, budget) }));
+          kids.push(h("p", { class: "tx-missing", "aria-live": "polite", text: missingText(form, budget) || overpaidText(form, budget, existing) }));
           kids.push(h("div", { class: "tx-form-actions" }, ...actions));
         }
         clear(host);

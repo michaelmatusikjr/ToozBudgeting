@@ -627,6 +627,7 @@ await tStep("50-touch-budget-fab", async () => {
   if (!m.inBar || Math.abs(m.off) > 2) throw new Error("the + button isn't in the middle of the tab bar");
   if (m.bar) throw new Error("the desktop button row shows on a touch phone");
   await tp.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await tp.waitForFunction(() => !document.querySelector("#notes > *"), null, { timeout: 8000 }); // a message lifts the totals bar while it shows
   await tp.waitForTimeout(400);
   const gap = await tp.evaluate(() => Math.round(document.querySelector(".tabs").getBoundingClientRect().top - document.querySelector(".bud-totals").getBoundingClientRect().bottom));
   if (Math.abs(gap) > 1) throw new Error(`at the end of the budget the totals bar floats ${gap}px above the tab bar`);
@@ -738,7 +739,7 @@ await tp.close();
     await gp.setViewportSize({ width: 390, height: 844 });
     await gd.locator(".gd-slides").waitFor({ timeout: 3000 });
     // The saved purchase opens from its Guide card into the same questions, filled in.
-    await gd.getByRole("button", { name: /^Recent spending/ }).click();
+    await gd.getByRole("button", { name: /^Recent activity/ }).click();
     await gd.locator(".gd-row", { hasText: "8.75" }).first().click({ timeout: 3000 });
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren()); // the Saved pop-up sits over Edit
     await gd.getByRole("button", { name: "Edit", exact: true }).click({ timeout: 3000 });
@@ -885,7 +886,7 @@ await tp.close();
     console.log("28-guide-split: saved");
     // Payee editing: its card, a new name, then a merge.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
-    await gd.getByRole("button", { name: /^Recent spending/ }).click();
+    await gd.getByRole("button", { name: /^Recent activity/ }).click();
     await gd.locator(".gd-row", { hasText: "Smoke Split Shop" }).first().click({ timeout: 3000 });
     await gp.screenshot({ path: join(shots, "29a-tx.png") });
     await gd.locator(".gd-home").click();
@@ -919,7 +920,7 @@ await tp.close();
     // Past months: the list, one month, and a category's history.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();
-    await gd.locator(".gd-pick", { hasText: "Recent spending" }).click({ timeout: 3000 });
+    await gd.locator(".gd-pick", { hasText: "Recent activity" }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "Past months" }).click({ timeout: 10000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30a-past-months.png") });
@@ -947,7 +948,7 @@ await tp.close();
     // The transaction list: filter it, then change two rows at once.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();
-    await gd.getByRole("button", { name: /^Recent spending/ }).click();
+    await gd.getByRole("button", { name: /^Recent activity/ }).click();
     await gd.getByRole("button", { name: "All transactions" }).click({ timeout: 12000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30g-list.png") });

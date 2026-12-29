@@ -2,7 +2,7 @@
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js";
 import { art, artLabel, insideArt, stripEmoji } from "./art.js";
 import { popIn, growFromTap } from "./ui/motion.js";
-import { swipeAway, keepUp } from "./ui/swipeaway.js";
+import { giveRoom, swipeAway, keepUp } from "./ui/swipeaway.js";
 export { art, artLabel, stripEmoji };
 
 export function h(tag, attrs, ...kids) {
@@ -97,14 +97,14 @@ let toastExtra = null;
 /** A second line for the next toast (js/changepill.js): returns a node or null. */
 export function setToastExtra(fn) { toastExtra = fn; }
 export function toast(message, { action, label, short, sticky, ms = 4200 } = {}) {
-  const host = toastHost();
-  if (!host) return;
-  for (const old of [...host.children]) if (sticky || !old.classList.contains("sticky")) old.remove();
   const extra = toastExtra?.();
-  const [mArt, mText] = artLabel((extra && short) || message); // the bubble already names the category
+  const host = extra ? toastHost() : document.getElementById("notes");
+  if (!host) return;
+  for (const old of document.querySelectorAll("#toasts > *, #notes > *")) if (sticky || !old.classList.contains("sticky")) old.remove();
+  const [mArt, mText] = artLabel((extra && short) || message); // the bubble names the category
   if (!message && !extra) return;
-  // With a change to show, the toast is a bubble: message, figures, then See and Undo side by side.
-  const el = h("div", { class: extra ? "toast bubble" : "toast", role: "status" }, h("span", { class: "toast-text" },
+  // A money change is a bubble: message, figures, See and Undo.
+  const el = h("div", { class: extra ? "toast bubble" : "note-pill", role: "status" }, h("span", { class: "toast-text" },
     message ? h("span", { class: "toast-msg" }, mText === undefined ? mArt : [mArt, mText]) : null, extra));
   const buttons = [extra?.querySelector(".chg-see"),
     action ? h("button", { class: "toast-action", type: "button", text: label || "Undo", onclick: () => { action(); el.remove(); } }) : null].filter(Boolean);
@@ -113,10 +113,11 @@ export function toast(message, { action, label, short, sticky, ms = 4200 } = {})
   if (sticky) keepUp(el);
   swipeAway(el, () => el.remove());
   host.append(el);
-  if (!document.body.dataset.look) popIn([el], { small: true }); // each Guide look has its own entrance
+  if (!extra) giveRoom(host);
+  else if (!document.body.dataset.look) popIn([el], { small: true }); // each Guide look has its own entrance
   if (sticky) return;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { if (host.contains(el)) el.remove(); }, extra ? ms * 2 : ms); // a bubble has more to read
+  toastTimer = setTimeout(() => el.remove(), extra ? 6000 : ms);
 }
 
 const stack = [];

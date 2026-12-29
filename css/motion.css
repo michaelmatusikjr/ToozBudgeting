@@ -56,3 +56,18 @@
 /* New transaction: the folded account and date line. */
 .tx-more { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 0 2px; background: none; border: 0; color: var(--ink); text-align: left; }
 .tx-more-t { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
+
+/* Small messages: a pill in a strip of its own above the bottom buttons (giveRoom in js/ui/swipeaway.js). */
+:root { --note: 0px; --note-at: 0px; --lift: calc(var(--kb) + var(--note)); }
+#notes { position: fixed; left: 0; right: 0; bottom: max(var(--note-at), env(safe-area-inset-bottom)); z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 14px; pointer-events: none; }
+#notes:empty { display: none; }
+body:not(.modal-open, [data-look]) #notes { background: var(--bg); }
+body:has(.notif-overlay, .srch) #notes { z-index: 210; background: none; }
+@media (max-width: 639px) { body:not([data-look]):is(.modal-open, :has(.notif-overlay)) #notes { background: var(--surface); } }
+.shell { padding-bottom: var(--note); }
+.note-pill { pointer-events: auto; touch-action: none; display: flex; align-items: center; gap: 14px; box-sizing: border-box; min-height: var(--tap); max-width: min(520px, 100%); padding: 4px 18px; border-radius: 22px; background: var(--ink); color: var(--bg); font: 500 .92rem/1.3 var(--font); animation: note-in .2s ease-out; }
+.note-pill .toast-action, .note-pill .toast-x { flex: none; min-height: var(--tap); margin: -4px -8px -4px 0; padding: 0 8px; background: none; color: color-mix(in srgb, var(--accent) 35%, var(--bg)); font: inherit; font-weight: 700; }
+.note-pill .art { margin-right: .4em; }
+@keyframes note-in { from { opacity: 0; transform: translateY(6px); } }
+@media (min-width: 960px) { body:not(.modal-open) #notes { left: 220px; } }
+@media (prefers-reduced-motion: reduce) { .note-pill { animation: none; } }

@@ -1,9 +1,9 @@
 // Transactions: edit sheet pickers and helpers.
 import { h, toast } from "../../ui.js";
-import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, signedValue, addDays, todayKey, RTA } from "../../util.js";
+import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, signedValue, addDays, round2, todayKey, RTA } from "../../util.js";
 import { displayName, isAccountPayee } from "../../payees.js";
 import { needsApproval } from "../../notify.js";
-import { budgetSnapshot } from "../../calc.js";
+import { accountBalances, budgetSnapshot } from "../../calc.js";
 import { byActivity } from "../../accountorder.js";
 import { openTx } from "./edit.js";
 import { openAskAccount } from "./askaccount.js";
@@ -178,6 +178,18 @@ export function accountForPayee(budget, form, name, usual) {
   if (isPaymentCategory(budget, form.categoryId)) return form.accountId || usual;
   const to = payeeAccount(budget, displayName(budget, String(name || "").trim())) || usual;
   return !form.categoryId || form.categoryId === RTA || catOptionsForAccount(budget, to).some((o) => o.value === form.categoryId) ? to : form.accountId;
+}
+
+/** Said before saving a card payment larger than what the card owes, or "". It never stops the save. */
+export function overpaidText(form, budget, existing) {
+  const cat = (budget.categories || []).find((c) => c.id === form.categoryId);
+  const card = isPayFrom(form.categoryId) || (!cat?.creditCardId && form.isTransfer && form.incoming) ? form.accountId : cat?.creditCardId || (form.isTransfer && form.transferAccountId);
+  if (!(budget.creditCards || []).some((c) => c.id === card)) return "";
+  // An edited payment is in the balance already, on both sides.
+  const old = existing && new Set([existing.id, existing.paymentLinkId, existing.transferLinkId].filter(Boolean));
+  const rest = old ? budget.transactions.filter((t) => !old.has(t.id) && !old.has(t.paymentLinkId) && !old.has(t.transferLinkId)) : budget.transactions;
+  const over = round2((Number(form.amount) || 0) - Math.max(0, accountBalances({ ...budget, transactions: rest })[card]));
+  return over > 0.005 && form.amount > 0 ? `This is ${fmt(over)} more than you owe.` : "";
 }
 
 /** What still stops Save, in one plain line, or "" when it can save. */

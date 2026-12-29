@@ -206,7 +206,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         add.textContent = !known || Math.abs(diff) < 0.005 ? "+ Add transaction" : `+ Add transaction (${fmt(diff)} gap)`;
       };
       const onReal = (n) => {
-        real = Math.abs(n);
+        real = card ? Math.abs(n) : n;
         if (known) applySuggestion();
         paint();
       };

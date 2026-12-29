@@ -240,7 +240,7 @@
   background: var(--navy);
   color: var(--on-navy);
   position: sticky;
-  bottom: var(--tabs-h, calc(var(--tabh) + env(safe-area-inset-bottom)));
+  bottom: calc(var(--tabs-h, calc(var(--tabh) + env(safe-area-inset-bottom))) + var(--note));
   z-index: 25; /* above everything on the budget (note icons are 10); below the tab bar (30) and the action menu (70) */
   margin-top: 8px;
 }
