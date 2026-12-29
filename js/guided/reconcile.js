@@ -42,12 +42,15 @@ export const RECONCILE = {
     d.ids = ids;
     d.date ||= todayKey();
     const computed = accountBalances(budget)[a.id] || 0;
-    const posted = computed - open.filter((t) => !startsTicked(t)).reduce((n, t) => n + effect(t), 0);
-    const real = d.real ?? Math.round(posted * 100) / 100;
+    // The bank's number comes from the person, never from here: until then nothing can be finished.
+    const known = d.real !== undefined;
+    const real = d.real ?? 0;
     const ticked = computed - open.filter((t) => !d.ticks.has(t.id)).reduce((n, t) => n + effect(t), 0);
     const diff = Math.round((real - ticked) * 100) / 100;
-    const matches = Math.abs(diff) < 0.005;
-    const enter = () => openPad({ title: card ? "Owed on your statement" : "Balance at your bank", value: real, allowNegative: !card, onCommit: (n) => {
+    const matches = known && Math.abs(diff) < 0.005;
+    let typed = false;
+    const enter = () => openPad({ title: card ? "Owed on your statement" : "Balance at your bank", value: real, allowNegative: !card, onChange: () => { typed = true; }, onCommit: (n) => {
+      if (!known && !n && !typed) { toast("Type 0 if the balance is zero"); return; }
       d.real = n;
       // Untick what would explain the gap, as the full screen does.
       d.ticks = new Set(open.filter(startsTicked).map((t) => t.id));
@@ -64,18 +67,22 @@ export const RECONCILE = {
     };
     const date = h("input", { type: "date", value: d.date, max: todayKey(), "aria-label": "Date" });
     date.addEventListener("change", () => { d.date = date.value || d.date; ctx.render(); });
+    const bank = row(card ? "Statement says owed" : "Bank says", known ? fmt(real) : "Enter it", enter);
+    bank.classList.toggle("gd-need", !known);
+    const off = h("div", {}, primary("Finish", () => {}), h("p", { class: "gd-say gd-mid", text: `Enter ${card ? "what your statement says" : "your bank's balance"} to finish.` }));
+    off.querySelector("button").disabled = true;
     return {
       tab: "Reconcile",
       tight: true,
       kicker: a.name,
       title: "Reconcile",
       body: [
-        row(card ? "Statement says owed" : "Bank says", fmt(real), enter),
+        bank,
         h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${friendlyDate(d.date)}\u00a0›` }), date),
         fact(["Ticked here", fmt(ticked)]),
-        fact(["Difference", matches ? "None, it matches" : fmt(diff)]),
-        matches ? primary("Finish", () => finish(0)) : primary(`Adjust by ${fmt(diff)} and finish`, () => finish(diff)),
-        link(["Add a transaction", () => openTx(ctx, { accountId: a.id, date: d.date, payee: "", type: "expense", amount: gapAmount(diff, card) }, { onClose: () => setTimeout(() => ctx.render(), 0) })]),
+        fact(["Difference", !known ? "Not known yet" : matches ? "None, it matches" : fmt(diff)]),
+        !known ? off : matches ? primary("Finish", () => finish(0)) : primary(`Adjust by ${fmt(diff)} and finish`, () => finish(diff)),
+        link(["Add a transaction", () => openTx(ctx, { accountId: a.id, date: d.date, payee: "", type: "expense", amount: known ? gapAmount(diff, card) : 0 }, { onClose: () => setTimeout(() => ctx.render(), 0) })]),
         sub(open.length ? "Untick what hasn't cleared" : "Nothing left to reconcile"),
         ...open.map((t) => {
           const on = d.ticks.has(t.id);

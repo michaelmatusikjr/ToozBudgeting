@@ -63,6 +63,8 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-done { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 1.25rem; font-weight: 600; padding-bottom: 12vh; }
 .gd-done.under { visibility: hidden; }
 .gd .gd-links button.gd-all { align-self: stretch; margin: 0 8px; min-height: 52px; background: none; color: var(--ink); font-weight: 600; border: 1.5px solid var(--accent); border-radius: 99px; }
+.gd .gd-lead .gd-row.gd-need { margin-inline: -10px; padding-inline: 10px; width: calc(100% + 20px); border-radius: 8px; background: color-mix(in srgb, #d9a93a 26%, transparent); }
+.gd-mid { text-align: center; }
 .gd-asks { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); font-weight: 600; overflow-wrap: anywhere; }
 .gd-fact { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .gd-fact span { color: var(--muted); flex: none; }

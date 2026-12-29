@@ -1,5 +1,5 @@
 // Accounts: reconcile and adding a new account.
-import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear, confirmDialog, hoverUi } from "../../ui.js";
+import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear, confirmDialog, hoverUi, isTouchUi } from "../../ui.js";
 import { fmt, todayKey } from "../../util.js";
 import { friendlyDate } from "../../friendly.js";
 import { accountBalances, findUnclearedSuggestion, txBalanceEffect } from "../../calc.js";
@@ -54,10 +54,9 @@ export function openReconcile(ctx, a, card, computed, after) {
   const effect = (tx) => txBalanceEffect(tx, card);
   const checked = new Set(unlocked.filter(startsTicked).map((t) => t.id));
   let date = todayKey();
-  // The statement figure only counts what has posted, so the prefill leaves out the unticked pending rows.
-  const postedTotal = () => Math.abs(computed - unlocked.filter((t) => !startsTicked(t)).reduce((n, t) => n + effect(t), 0));
-  let real = postedTotal();
-  let userEdited = false;
+  // The bank's number comes from the person, never from here: until then nothing can be finished.
+  let real = 0;
+  let known = false;
   let suggestedIds = [];
   let paint = () => {};
   // The sheet stays open while transactions are added, edited or deleted, so re-read the budget after each change.
@@ -72,7 +71,6 @@ export function openReconcile(ctx, a, card, computed, after) {
     const ticks = nextTicks(checked, prevIds, unlocked.map((t) => t.id), (id) => startsTicked(byId.get(id)));
     checked.clear();
     ticks.forEach((id) => checked.add(id));
-    if (!userEdited) real = postedTotal();
     suggestedIds = [];
     paint();
   };
@@ -139,7 +137,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         const uncheckedSum = unlocked.filter((t) => !checked.has(t.id)).reduce((s, t) => s + effect(t), 0);
         const adjusted = computed - uncheckedSum;
         const diff = real - adjusted;
-        return { uncheckedSum, adjusted, diff, matches: Math.abs(diff) < 0.005 };
+        return { uncheckedSum, adjusted, diff, matches: known && Math.abs(diff) < 0.005 };
       };
       const applySuggestion = () => {
         suggestedIds = [];
@@ -157,7 +155,8 @@ export function openReconcile(ctx, a, card, computed, after) {
       paint = () => {
         const { adjusted, diff, matches, uncheckedSum } = figures();
         clear(diffRow);
-        diffRow.append(h("span", { text: "Difference" }), h("span", { class: matches ? "ok" : "bad", text: matches ? "None — matches!" : fmt(diff) }));
+        diffRow.append(h("span", { text: "Difference" }), h("span", { class: !known ? "" : matches ? "ok" : "bad", text: !known ? "Not known yet" : matches ? "None — matches!" : fmt(diff) }));
+        ask.hidden = known;
         suggest.textContent = suggestedIds.length
           ? `💡 ${suggestedIds.length === 1 ? "1 transaction was" : `${suggestedIds.length} transactions were`} automatically unchecked to match your balance — re-check if incorrect.`
           : "";
@@ -168,16 +167,15 @@ export function openReconcile(ctx, a, card, computed, after) {
           adjNote.append(
             h("span", { text: "Adjusted balance: " }),
             h("strong", { class: matches ? "ok" : "", text: fmt(adjusted) }),
-            h("span", { text: " · Remaining gap: " }),
-            h("strong", { class: "bad", text: fmt(diff) }),
+            ...(known ? [h("span", { text: " · Remaining gap: " }), h("strong", { class: "bad", text: fmt(diff) })] : []),
           );
         } else {
           adjNote.hidden = true;
           adjNote.textContent = "";
         }
         finish.disabled = !matches;
-        adjust.disabled = matches;
-        adjust.textContent = matches ? "Add Adjustment & Reconcile" : `Add Adjustment (${fmt(diff)}) & Reconcile`;
+        adjust.disabled = matches || !known;
+        adjust.textContent = matches || !known ? "Add Adjustment & Reconcile" : `Add Adjustment (${fmt(diff)}) & Reconcile`;
         clear(list);
         for (const tx of [...unlocked].sort((x, y) => y.date.localeCompare(x.date))) {
           const on = checked.has(tx.id);
@@ -205,31 +203,45 @@ export function openReconcile(ctx, a, card, computed, after) {
         empty.hidden = unlocked.length > 0;
         list.hidden = !unlocked.length;
         shows.textContent = `ToozBudget shows: ${fmt(computed)}${card ? " owed" : ""}`;
-        add.textContent = Math.abs(diff) < 0.005 ? "+ Add transaction" : `+ Add transaction (${fmt(diff)} gap)`;
+        add.textContent = !known || Math.abs(diff) < 0.005 ? "+ Add transaction" : `+ Add transaction (${fmt(diff)} gap)`;
       };
       const onReal = (n) => {
         real = Math.abs(n);
-        userEdited = true;
-        applySuggestion();
+        if (known) applySuggestion();
         paint();
       };
       const shows = h("p", { class: "acc-rec-shows" });
-      const add = btn("+ Add transaction", { kind: "ghost", block: true, onClick: () => addTx(figures().diff) });
+      const add = btn("+ Add transaction", { kind: "ghost", block: true, onClick: () => addTx(known ? figures().diff : 0) });
+      const ask = h("p", { class: "hint", text: `Enter ${card ? "what your statement says" : "your bank's balance"} to finish.` });
+      let typed = false;
+      const bank = amountInput({
+        label: card ? "Actual balance owed, from your statement ($)" : "Actual balance, from your bank ($)",
+        placeholder: "Enter it", allowNegative: !card,
+        // The keypad counts on Done; a typed field counts as it is typed, and not at all while blank.
+        onChange: (n) => { typed = true; if (!isTouchUi()) { known = amount.value !== ""; onReal(n); } },
+        onCommit: (n) => {
+          if (isTouchUi()) {
+            if (!known && !n && !typed) { toast("Type 0 if the balance is zero"); return; }
+            known = true;
+            if (!n) amount.value = fmt(0);
+          }
+          onReal(n);
+        },
+      });
+      const amount = bank.querySelector("input");
+      amount.addEventListener("focus", () => { typed = false; });
       const empty = h("p", { class: "acc-rec-empty", text: "No unreconciled transactions." });
       append(host,
         field("Date", dateEl),
         shows,
-        amountInput({
-          label: card ? "Actual balance owed, from your statement ($)" : "Actual balance, from your bank ($)",
-          value: real, placeholder: "0.00", allowNegative: !card,
-          onChange: onReal, onCommit: onReal,
-        }),
+        bank,
         diffRow,
         h("div", { class: "acc-rec-btns" },
           btn("Cancel", { kind: "ghost", onClick: () => sheet.close() }),
           adjust,
         ),
         finish,
+        ask,
       );
       host.append(
         h("div", { class: "acc-rec-block" },

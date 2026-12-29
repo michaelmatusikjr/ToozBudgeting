@@ -164,7 +164,6 @@ export const PURCHASE = {
       title: income ? "Who paid you?" : "Where was it?",
       body: [input, matches, next],
       picks: near.map((name) => ({ label: name, small: d.kind ? "" : s.cats.find((c) => c.id === usual(s.budget, name))?.name, run: () => pick(name) })),
-      links: [{ label: "Skip", run: () => pick("") }],
       // A phone's keyboard would cover a suggestion, so there the cursor waits for an empty card.
       opened: () => {
         suggest();

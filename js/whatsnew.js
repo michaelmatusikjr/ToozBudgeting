@@ -5,6 +5,13 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.52.4",
+    slides: [
+      { title: "Reconcile starts empty", body: "Your bank's balance is no longer filled in for you. Enter it, and Finish turns on. If the balance is zero, type 0." },
+      { title: "Guide: no Skip for the payee", body: "Every purchase, return and paycheck needs a payee to save, so the payee card no longer offers to skip it." },
+    ],
+  },
+  {
     version: "2.52.3",
     slides: [
       { title: "Guide: fewer trips to the full app", body: "Editing a transfer or card payment, Details in a review, picking a missing account and covering an earlier month all have their own Guide cards. Look closer is gone from a category's card, since History and Edit category do the same." },
@@ -55,10 +62,6 @@ const RELEASES = [
   {
     version: "2.49.2",
     slides: [{ title: "Guide: amounts stay inside the row", body: "In Move money and funding lists, a long category name no longer pushes the amount and arrow off the edge." }],
-  },
-  {
-    version: "2.49.1",
-    slides: [{ title: "Long names wrap neatly", body: "A word too long for its line now breaks with a hyphen, so amounts stay on screen. In Guide lists a wrapped name stays beside its drawing, with the amount and arrow centered." }],
   },
 ];
 

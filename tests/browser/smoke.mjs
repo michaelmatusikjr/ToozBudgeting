@@ -423,6 +423,7 @@ await step("33-reconcile", async () => {
   recCount = await recRows().count();
   recBefore = await recShows();
   console.log(`33-reconcile ${recAccount.name}: ${recCount} rows, ${recBefore}, ${await page.locator(".acc-rec-block > .btn").innerText()}`);
+  if (await page.getByRole("button", { name: /Finish reconciliation/ }).isEnabled()) throw new Error("Finish works before a bank balance is entered");
   const wide = await page.evaluate(() => [...document.querySelectorAll(".sheet .acc-rec-block *")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).length);
   if (wide) throw new Error(`${wide} parts of the reconcile sheet run past the screen edge`);
 });
@@ -1026,6 +1027,7 @@ await tp.close();
     // Reconciling that account: a different bank balance is adjusted and finished.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.getByRole("button", { name: "Reconcile", exact: true }).click({ timeout: 3000 });
+    if (await gd.getByRole("button", { name: "Finish", exact: true }).isEnabled()) throw new Error("the Guide's Finish works before a bank balance is entered");
     await gd.getByRole("button", { name: /^Bank says/ }).click({ timeout: 3000 });
     await keys("99");
     await gp.screenshot({ path: join(shots, "31d-reconcile.png") });
