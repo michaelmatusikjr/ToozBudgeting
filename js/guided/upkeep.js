@@ -3,7 +3,7 @@ import { row, link, primary, say, sub } from "./parts.js";
 import { h, textInput, toast, confirmDialog } from "../ui.js";
 import { importData } from "../store.js";
 import { BANK_DEFAULTS, bankConfig, setBankConfig, bankHealth } from "../banksync.js";
-import { download, importFile } from "../views/settings/data.js";
+import { download, importFile, undoErase, UNDO_RESTORE } from "../views/settings/data.js";
 import { RESET_LISTS, resetToast } from "../views/payees/settings.js";
 import { loaded, stale } from "./load.js";
 
@@ -22,7 +22,7 @@ export const UPKEEP = {
     if (p.done) return null;
     return card("Restore", "Restore from backup?", [
       say(`This will replace everything currently in ToozBudget with this backup (${p.count} budget${p.count === 1 ? "" : "s"}).`),
-      say("This can’t be undone."),
+      say(UNDO_RESTORE),
       primary("Restore backup", () => { p.done = true; ctx.restore(p.data); toast("Backup restored"); ctx.guideStart(); }),
       backup(ctx),
     ], { bar: "cancel" });
@@ -33,7 +33,7 @@ export const UPKEEP = {
       say(ctx.account?.token
         ? "This signs this device out and erases the budgets on this device, then reopens the setup wizard. Your household’s budget stays safe on the server."
         : "This permanently erases everything in this copy of ToozBudget (all budgets, accounts, transactions and settings) and reopens the setup wizard."),
-      say("This cannot be undone."),
+      say(undoErase(ctx)),
       h("div", { class: "gd-edit" }, h("button", { type: "button", class: "btn danger block", text: "Erase everything", onclick: () => { ctx.guideStart(); ctx.reset(); } })),
       backup(ctx),
     ], { bar: "cancel" });

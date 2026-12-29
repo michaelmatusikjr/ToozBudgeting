@@ -297,7 +297,7 @@ export function moneyButton(value, onCommit, { allowNegative = false, label } = 
   return b;
 }
 
-export function confirmDialog({ title, message, confirm = "Confirm", danger = false, onConfirm, extra }) {
+export function confirmDialog({ title, message, confirm = "Confirm", cancel = "Cancel", danger = false, onConfirm, extra }) {
   const sheet = openSheet({
     title,
     noClose: true,
@@ -305,7 +305,7 @@ export function confirmDialog({ title, message, confirm = "Confirm", danger = fa
       root.append(h("p", { class: "lede", text: message }));
       extra?.(root, sheet);
       root.append(btnRow(
-        { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
+        { label: cancel, kind: "ghost", onClick: () => sheet.close() },
         { label: confirm, kind: danger ? "danger" : "primary", onClick: () => { sheet.close(); onConfirm?.(); } },
       ));
     },

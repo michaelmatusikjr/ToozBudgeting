@@ -1,6 +1,18 @@
 // Undo and Redo: buttons and tab bar swipe.
-import { h, toast } from "../ui.js";
+import { h, toast, confirmDialog } from "../ui.js";
 import { art } from "../art.js";
+
+/** The steps that swap the whole budget. */
+export const WHOLE = { restore: "Restored a backup", erase: "Erased this device" };
+
+/** Asked before Undo throws away a restored budget, or everything since an erase. */
+export function askWhole(what, run) {
+  confirmDialog({
+    title: `Undo the ${what}?`,
+    message: `${what === "restore" ? "The budget you restored" : "Everything in ToozBudget now"} goes away, and your budget from before the ${what} comes back.`,
+    confirm: `Undo the ${what}`, cancel: "Keep this budget", danger: true, onConfirm: run,
+  });
+}
 
 const pullText = (ctx, undo) => {
   const what = ctx.undoLabel(!undo);
@@ -11,9 +23,9 @@ const UNDO_ARM = 96; // px of sideways drag before the button is "armed"
 /** One step back (or forward), saying what changed. */
 export function stepHistory(ctx, undo) {
   const what = ctx.undoLabel(!undo);
-  if (undo) ctx.undo(); else ctx.redo();
   const line = (w) => `${undo ? "↩ Undone" : "↪ Redone"}${w ? ` · ${w}` : ""}`;
-  toast(line(what), { short: line(what.split(" → ")[0]) });
+  const say = () => toast(line(what), { short: line(what.split(" → ")[0]) });
+  if (undo) ctx.undo(say); else { ctx.redo(); say(); }
 }
 
 /** The Guide's two buttons, over the same history. */

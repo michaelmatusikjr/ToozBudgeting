@@ -18,7 +18,7 @@ function start(ctx, kind) {
   ctx.guideTo({ id: "buyamt", d });
 }
 
-/** A return's store brings the account it was last bought on. */
+/** A return's store brings the account used there most. */
 export function setReturnStore(budget, d, name) {
   d.form.payee = name;
   d.form.categoryId = "";

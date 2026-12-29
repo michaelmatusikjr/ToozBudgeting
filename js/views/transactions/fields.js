@@ -1,6 +1,6 @@
 // Transactions: edit sheet pickers and helpers.
 import { h, toast } from "../../ui.js";
-import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, signedValue, RTA } from "../../util.js";
+import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, signedValue, addDays, todayKey, RTA } from "../../util.js";
 import { displayName, isAccountPayee } from "../../payees.js";
 import { needsApproval } from "../../notify.js";
 import { budgetSnapshot } from "../../calc.js";
@@ -142,33 +142,41 @@ export function withAvailable(opts, available) {
   });
 }
 
-/** The account a new transaction starts on: the one used most in the last 100 transactions (ties go to the newer), else the only one. */
-export function defaultAccountId(budget) {
-  const open = new Set([...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived).map((a) => a.id));
+const openIds = (budget) => new Set([...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived).map((a) => a.id));
+
+/** The one account used most in these transactions, or "" with none or a tie. */
+function clearWinner(list) {
   const counts = new Map();
-  const recent = (budget.transactions || []).filter((t) => t.accountId && open.has(t.accountId)).slice(-100);
+  for (const t of list) counts.set(t.accountId, (counts.get(t.accountId) || 0) + 1);
+  const [a, b] = [...counts].sort((x, y) => y[1] - x[1]);
+  return a && a[1] !== b?.[1] ? a[0] : "";
+}
+
+/** The account a new transaction starts on: the one used most in the last 30 days, not counting transfers and card payments. With none or a tie: most in the last 100 transactions (ties go to the newer), else the only one. */
+export function defaultAccountId(budget, today = todayKey()) {
+  const open = openIds(budget), from = addDays(today, -30);
+  const used = (budget.transactions || []).filter((t) => open.has(t.accountId));
+  const month = clearWinner(used.filter((t) => t.date > from && t.date <= today && ["expense", "income"].includes(t.type) && t.subtype !== "starting_balance" && !t.transferAccountId));
+  if (month) return month;
+  const counts = new Map();
+  const recent = used.slice(-100);
   for (const t of recent) counts.set(t.accountId, (counts.get(t.accountId) || 0) + 1);
   let best = "", n = 0;
   for (const t of [...recent].reverse()) if (counts.get(t.accountId) > n) { best = t.accountId; n = counts.get(t.accountId); }
   return best || (open.size === 1 ? [...open][0] : "");
 }
 
-/** The open account last used to buy at this payee, or "". */
-export function lastAccountAt(budget, payee) {
+/** The open account used for the most purchases at this payee, or "" with none or a tie. */
+export function payeeAccount(budget, payee) {
   if (!payee) return "";
-  const open = new Set([...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived).map((a) => a.id));
-  let last = null;
-  for (const t of budget.transactions || []) {
-    if (t.type !== "expense" || !open.has(t.accountId) || (last && String(t.date) < String(last.date))) continue;
-    if (displayName(budget, t.originalPayee || t.payee) === payee) last = t;
-  }
-  return last?.accountId || "";
+  const open = openIds(budget);
+  return clearWinner((budget.transactions || []).filter((t) => t.type === "expense" && !(Number(t.amount) < 0) && !t.transferAccountId && open.has(t.accountId) && displayName(budget, t.originalPayee || t.payee) === payee));
 }
 
-/** The account a new entry moves to once its payee is known: the store's last one, else `usual`. It stays put when the chosen category can't be used there. */
+/** The account a new entry moves to once its payee is known: the payee's most used one, else `usual`. It stays put when the chosen category can't be used there. */
 export function accountForPayee(budget, form, name, usual) {
   if (isPaymentCategory(budget, form.categoryId)) return form.accountId || usual;
-  const to = lastAccountAt(budget, displayName(budget, String(name || "").trim())) || usual;
+  const to = payeeAccount(budget, displayName(budget, String(name || "").trim())) || usual;
   return !form.categoryId || form.categoryId === RTA || catOptionsForAccount(budget, to).some((o) => o.value === form.categoryId) ? to : form.accountId;
 }
 

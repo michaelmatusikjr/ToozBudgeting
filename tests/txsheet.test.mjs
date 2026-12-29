@@ -64,21 +64,32 @@ test("filters that are on show as chips", async () => {
   assert.deepEqual(on.map((c) => c.label), ["Checking", "Needs a category", "Payee: Shop", "More than $20.00"]);
 });
 
-test("a new entry moves to the account last used at its store", async () => {
-  const { lastAccountAt, accountForPayee } = await import("../js/views/transactions/fields.js");
+test("a new entry moves to the account used most for its payee", async () => {
+  const { payeeAccount, accountForPayee } = await import("../js/views/transactions/fields.js");
+  const buy = (accountId, payee, date, more) => ({ type: "expense", amount: 5, accountId, payee, date, ...more });
   const b = { ...budget, payees: [{ name: "WM SUPERCENTER", canonicalName: "Walmart" }], categories: [...budget.categories, { id: "pay", name: "Visa", creditCardId: "visa", groupId: "g" }], transactions: [
-    { type: "expense", accountId: "chk", payee: "Walmart", date: "2026-12-01" },
-    { type: "expense", accountId: "visa", payee: "WM SUPERCENTER", date: "2026-12-03" },
-    { type: "expense", accountId: "chk", payee: "Walmart", date: "2026-12-02" },
-    { type: "expense", accountId: "old", payee: "Walmart", date: "2026-12-09" },
-    { type: "expense", accountId: "visa", payee: "Cafe", date: "2026-12-04" },
-    { type: "expense", accountId: "chk", payee: "Cafe", date: "2026-12-04" },
+    buy("visa", "Walmart", "2025-01-01"), buy("visa", "WM SUPERCENTER", "2025-01-03"), buy("chk", "Walmart", "2026-12-20"),
+    ...["09", "10", "11"].map((d) => buy("old", "Walmart", `2026-12-${d}`)),
+    buy("chk", "Walmart", "2026-12-21", { amount: -5 }), buy("chk", "Walmart", "2026-12-22", { type: "payment" }),
+    buy("visa", "Cafe", "2026-12-04"), buy("chk", "Cafe", "2026-12-05"),
   ] };
-  assert.equal(lastAccountAt(b, "Walmart"), "visa", "merged names count, closed accounts don't");
-  assert.equal(lastAccountAt(b, "Cafe"), "chk", "the later of two on one day");
-  assert.equal(lastAccountAt(b, "Nowhere"), "");
+  assert.equal(payeeAccount(b, "Walmart"), "visa", "all history and merged names count; closed accounts, returns and payments don't");
+  assert.equal(payeeAccount(b, "Cafe"), "", "a tie");
+  assert.equal(accountForPayee(b, { accountId: "visa" }, "Cafe", "chk"), "chk", "a tie goes to the usual account");
   assert.equal(accountForPayee(b, { accountId: "chk" }, "wm supercenter ", "chk"), "chk", "names are matched as typed");
   assert.equal(accountForPayee(b, { accountId: "chk" }, "Walmart", "chk"), "visa");
   assert.equal(accountForPayee(b, { accountId: "visa" }, "New Store", "chk"), "chk", "a new store goes back to the usual one");
   assert.equal(accountForPayee(b, { accountId: "chk", categoryId: "pay" }, "Walmart", "chk"), "chk", "a card payment stays put");
+});
+
+test("a new transaction starts on the account used most in the last 30 days", () => {
+  const today = "2026-12-29";
+  const tx = (accountId, date, more) => ({ type: "expense", accountId, date, ...more });
+  const at = (transactions) => defaultAccountId({ ...budget, transactions }, today);
+  const before = ["01", "02", "03"].map((d) => tx("chk", `2026-10-${d}`));
+  assert.equal(at([...before, tx("visa", "2026-12-01")]), "visa", "older ones don't count");
+  assert.equal(at([...before, tx("visa", "2026-11-30"), tx("chk", "2026-11-29"), tx("chk", "2026-11-28")]), "visa", "30 days, today included");
+  assert.equal(at([tx("visa", "2026-12-01"), ...["02", "03"].flatMap((d) => [tx("chk", `2026-12-${d}`, { type: "transfer" }), tx("chk", `2026-12-${d}`, { type: "payment" }), tx("chk", "2027-01-05"), tx("old", `2026-12-${d}`)])]), "visa", "transfers, payments, later dates and closed accounts don't count");
+  assert.equal(at([...before, tx("visa", "2026-12-01"), tx("chk", "2026-12-02")]), "chk", "a tie: most in the last 100");
+  assert.equal(at([...before, tx("visa", "2026-10-04")]), "chk", "nothing lately: most in the last 100");
 });

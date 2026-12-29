@@ -222,6 +222,12 @@ export function importFile(ctx, errEl, confirm = (parsed) => confirmRestore(ctx,
   input.click();
 }
 
+/** What Undo can still do after a restore or an erase, said the same on the Guide's cards. */
+export const UNDO_RESTORE = "Undo can bring back what’s here now, until the app closes or a change syncs in.";
+export const undoErase = (ctx) => (ctx.account?.token
+  ? "Undo can’t bring this back. Signing in again does."
+  : "Once you’ve set up a budget again, Undo can bring this one back, until the app closes.");
+
 function confirmRestore(ctx, parsed) {
   let data;
   try { data = parsed.budgets ? importData(parsed) : parsed; }
@@ -232,7 +238,7 @@ function confirmRestore(ctx, parsed) {
     body: (host) => {
       host.append(
         h("div", { class: "set-factory-warn", text: `This will replace everything currently in ToozBudget with this backup (${n} budget${n !== 1 ? "s" : ""}).` }),
-        h("div", { class: "set-factory-note", text: "This can’t be undone. Export a backup first (Settings › Budgets) if you want to keep what’s here now." }),
+        h("div", { class: "set-factory-note", text: `${UNDO_RESTORE} Export a backup first (Settings › Budgets) to be safe.` }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Restore backup", kind: "danger", onClick: () => { ctx.restore(data); sheet.close(); toast("Backup restored"); } },
@@ -251,7 +257,7 @@ export function factoryReset(ctx) {
         h("div", { class: "set-factory-warn", text: signedIn
           ? "This signs this device out and erases the budgets on this device, then reopens the setup wizard. Your household’s budget stays safe on the server."
           : "This permanently erases everything in this copy of ToozBudget — all budgets, accounts, transactions, and settings — and reopens the setup wizard." }),
-        h("div", { class: "set-factory-note", text: "This cannot be undone. Export a backup first (Settings › Budgets) if you want to keep a copy." }),
+        h("div", { class: "set-factory-note", text: `${undoErase(ctx)} Export a backup first (Settings › Budgets) if you want to keep a copy.` }),
         btnRow(
           { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
           { label: "Erase everything", kind: "danger", onClick: () => { sheet.close(); ctx.reset(); } },

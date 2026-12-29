@@ -11,6 +11,8 @@ import { learnPlace, loadPlaces, newSpot, savePlaces } from "../places.js";
 import { PURCHASE, startPurchase } from "./purchase.js";
 import { MONEY_IN } from "./moneyin.js";
 import { askSpotName } from "../spots.js";
+import { openCategorySheet } from "../views/budget/catsheet.js";
+import { categoryForm, openNote } from "../views/budget/category.js";
 import { CATEGORIES, startCategory } from "./categories.js";
 import { COVER, startCover } from "./cover.js";
 import { MOVECARD, startMoneyMove } from "./movecard.js";
@@ -211,6 +213,7 @@ export const SCREENS = {
         edit && av > 0.005 && { label: "Take money out", run: () => startMoneyMove(ctx, { main: c.id, dir: "to" }) },
         { label: "History", small: "Month by month", to: { id: "cathist", cat: c.id } },
         edit && { label: "Edit category", small: "Name, goal, note", to: { id: "cedit", cat: c.id } },
+        { label: "Look closer", small: "All activity", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
       ],
     };
   },

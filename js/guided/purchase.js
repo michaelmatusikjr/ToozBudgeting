@@ -19,7 +19,7 @@ import { shareSplit } from "../splitshare.js";
 
 const usual = payeeSuggestedCategory;
 
-/** A new payee brings its category and its last account along; either one picked by hand stays. */
+/** A new payee brings its category and its most used account along; either one picked by hand stays. */
 function setPayee(budget, d, name) {
   const f = d.form;
   if (d.filled && f.categoryId === d.filled) f.categoryId = "";

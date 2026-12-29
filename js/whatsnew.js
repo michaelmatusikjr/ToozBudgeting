@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.54.1",
+    slides: [{ title: "Guide: Look closer is back", body: "A category's card has Look closer again, with this month's transactions, its history and its settings in one place." }, { title: "Purchases start on the right account", body: "Once you enter the payee, a purchase starts on the account you use most there. With a tie or a new payee, it's the one you used most in the last 30 days." }, { title: "Undo a restore", body: "Undo works after you restore a backup. It asks first, then brings back the budget you had before." }],
+  },
+  {
     version: "2.54.0",
     slides: [{ title: "Suggestions wait for you", body: "A suggested category no longer counts against its amount left until you pick it, including on purchases already waiting. Those purchases show the same Suggested choice when you review them." }],
   },
@@ -58,10 +62,6 @@ const RELEASES = [
       { title: "Guide: pick up where you left off", body: "A purchase, split or transfer you didn't finish is kept on this phone, and Start offers it until you save or cancel it." },
       { title: "Guide: splits aren't lost", body: "Going back from a split keeps it. The check card shows the split and saves it." },
     ],
-  },
-  {
-    version: "2.51.1",
-    slides: [{ title: "Editing a transfer keeps its direction", body: "Saving a change from the receiving account no longer turns the transfer around. That side now reads Transfer from, and each side keeps its own bank link and cleared mark. A transfer that already turned around stays as it is." }],
   },
 ];
 

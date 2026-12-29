@@ -3,7 +3,7 @@ import { watchLongWords } from "./wrapwords.js";
 import { addButton } from "./app/addbutton.js";
 import { noteChange } from "./changepill.js";
 import { bankArrivals } from "./changes.js";
-import { bindUndoSwipe } from "./app/undoswipe.js";
+import { askWhole, bindUndoSwipe, WHOLE } from "./app/undoswipe.js";
 import { backButton } from "./app/backnav.js";
 import { installUnlock } from "./app/unlock.js";
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, monthLabel, monthLabelShort } from "./util.js";
@@ -69,13 +69,11 @@ export const ctx = {
   /** Read-only for this transaction: View only, or a Spender looking at one they didn't add. */
   txReadOnly(tx) { return ctx.readOnly() && !spenderOwns(ctx.account, ctx.state?.activeBudgetId, tx) && !askToMe(ctx.budget(), txKey(tx?.id), myUserId(ctx.account)); },
   clearHistory() { undoStack.length = 0; redoStack.length = 0; },
-  async commit(next, { undo = true, op, fresh = false } = {}) {
+  async commit(next, { undo = true, op } = {}) {
     if (!next) return;
     const checked = checkCommit(ctx.account, ctx.state, next);
     if (checked.refused) { toast(checked.refused); ctx.render(); return; }
     next = checked.next;
-    // Another budget's history can't be stepped back into.
-    if (fresh) ctx.clearHistory();
     // Doing what someone asked for answers it (bank imports resolve things by themselves).
     if (op?.action !== "bank-import" && ctx.state?.budgets && next.budgets !== ctx.state.budgets) {
       const me = myUserId(ctx.account);
@@ -99,7 +97,7 @@ export const ctx = {
     ctx.render();
     scheduleLocal(ctx.budget(), ctx.month); syncSoon(ctx);
   },
-  /** Household changes arrived: undo history is cleared so Undo can't roll back someone else's edit. */
+  /** Household changes clear the history: Undo can't roll back someone else's edit. */
   applyRemoteState(state) {
     const was = ctx.budget();
     const next = { ...state };
@@ -115,8 +113,7 @@ export const ctx = {
       ctx.state = next;
       saveState(next);
     } else ctx.state = next;
-    undoStack.length = 0;
-    redoStack.length = 0;
+    ctx.clearHistory();
     if (!bankArrivals(was, ctx.budget())) noteChange(ctx, was, ctx.budget(), { wait: 1500 });
     renderWhenFree();
   },
@@ -165,35 +162,49 @@ export const ctx = {
     const b = normalizeBudget(budget);
     ctx.commit({ ...ctx.state, setupComplete: true, pickBudget: false, activeBudgetId: b.id, budgets: [...ctx.state.budgets, b] });
   },
+  /** A restore or erase: one Undo step that asks first. */
+  replaceAll(next, whole) {
+    if (ctx.state?.setupComplete && !checkCommit(ctx.account, ctx.state, next).refused) {
+      undoStack.push({ state: deepClone(ctx.state), label: WHOLE[whole], whole });
+      redoStack.length = 0;
+    }
+    ctx.commit(next, { undo: false });
+  },
   restore(state) {
     const next = state?.budgets ? state : importData(state);
     if (!next.activeUserId && ctx.state.activeUserId) next.activeUserId = ctx.state.activeUserId;
     if (!next.users?.length) next.users = ctx.state.users;
-    ctx.commit(next, { undo: false, fresh: true });
+    ctx.replaceAll(next, "restore");
   },
   async reset() {
     // Signed in: sign out first, so erasing this device never erases the household's budget.
-    const wasAccount = !!ctx.account?.token;
-    if (wasAccount) { await signOut(); ctx.account = null; }
+    const account = !!ctx.account?.token;
+    if (account) { await signOut(); ctx.account = null; }
     forgetEntries();
-    ctx.commit({ sv: 1, setupComplete: false, activeBudgetId: null, activeUserId: wasAccount ? null : ctx.state.activeUserId, users: ctx.state.users, budgets: [] }, { undo: false, fresh: true });
+    const empty = { sv: 1, setupComplete: false, activeBudgetId: null, activeUserId: account ? null : ctx.state.activeUserId, users: ctx.state.users, budgets: [] };
+    // Undo must not bring the household's budget back here.
+    if (account) { ctx.clearHistory(); ctx.commit(empty, { undo: false }); } else ctx.replaceAll(empty, "erase");
   },
   undoLabel(redo = false) { const st = redo ? redoStack : undoStack; return st[st.length - 1]?.label || ""; },
   undoMark() { return undoStack.at(-1); },
   canUndo(undo) { return (undo ? undoStack.length : redoStack.length) > 0; },
-  undo() {
+  undo(done, sure = false) {
     if (!undoStack.length || ctx.readOnly()) return;
-    const prev = undoStack.pop();
-    redoStack.push({ state: deepClone(ctx.state), label: prev.label, op: prev.op });
+    const prev = ctx.undoMark();
+    if (prev.whole && !sure) { askWhole(prev.whole, () => ctx.undoMark() === prev && ctx.undo(done, true)); return; }
+    undoStack.pop();
+    redoStack.push({ ...prev, state: deepClone(ctx.state) });
     const was = ctx.budget();
     ctx.state = prev.state;
     noteChange(ctx, was, ctx.budget());
+    if (prev.whole && ctx.nav === "guided") ctx.guideStart?.();
+    done?.();
     saveState(ctx.state, { op: prev.op ? { id: prev.op.id, action: "undo", label: "", undo: true } : undefined }).then(() => { ctx.render(); syncSoon(ctx); });
   },
   redo() {
     if (!redoStack.length || ctx.readOnly()) return;
     const next = redoStack.pop();
-    undoStack.push({ state: deepClone(ctx.state), label: next.label, op: next.op });
+    undoStack.push({ ...next, state: deepClone(ctx.state) });
     const was = ctx.budget();
     ctx.state = next.state;
     noteChange(ctx, was, ctx.budget());
