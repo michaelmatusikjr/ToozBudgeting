@@ -1,4 +1,5 @@
 // Guide purchase entry.
+import { amt } from "./parts.js";
 import { h, btn, openPad, textInput, toast, isTouchUi } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { friendlyDate } from "../friendly.js";
@@ -78,7 +79,7 @@ const pad = (d, done, onDiscard) => openPad({ title: "Amount", onDiscard, value:
 /** The check card's amount: the keypad's +/− button says money in or out. */
 const signedPad = (d, done) => openPad({ title: "Amount", value: d.form.amount, sign: d.form.isRefund ? "+" : "−",
   onToggleSign: () => { d.form.isRefund = !d.form.isRefund; done(); }, onCommit: (n) => { if (Math.abs(n) > 0) { d.form.amount = Math.abs(n); done(); } } });
-const inner = (label, value) => [h("span", { text: label }), h("span", { class: "gd-amt", text: `${value} ›` })];
+const inner = (label, value) => [h("span", { text: label }), amt(value)];
 const row = (label, value, run) => h("button", { type: "button", class: "gd-row", onclick: run }, ...inner(label, value));
 
 function categoryRow(ctx, s, d) {

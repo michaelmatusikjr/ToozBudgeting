@@ -180,7 +180,7 @@ export const CATEGORIES = {
       body: [
         row("Goal", GOAL_TYPES.find((t) => t.value === d.type).label, () => ctx.guideBack()),
         row(d.type === "monthly" ? "Each month" : "Total", fmt(d.target), () => openPad({ title: "Amount", value: d.target, onCommit: (n) => { if (Math.abs(n)) { d.target = Math.abs(n); ctx.render(); } } })),
-        byDate ? h("label", { class: "gd-row gd-date" }, h("span", { text: "By" }), h("span", { class: "gd-amt", text: `${d.date ? monthLabel(d.date) : "Choose"} ›` }), month) : null,
+        byDate ? h("label", { class: "gd-row gd-date" }, h("span", { text: "By" }), h("span", { class: "gd-amt", text: `${d.date ? monthLabel(d.date) : "Choose"}\u00a0›` }), month) : null,
         primary("Save goal", save),
       ].filter(Boolean),
     };

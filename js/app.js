@@ -1,4 +1,5 @@
 // App bootstrap: routing, rendering, undo/redo, shortcuts and start-up.
+import { watchLongWords } from "./wrapwords.js";
 import { addButton } from "./app/addbutton.js";
 import { noteChange } from "./changepill.js";
 import { bankArrivals } from "./changes.js";
@@ -589,3 +590,4 @@ boot().catch((e) => {
   root.textContent = "ToozBudget couldn’t start. " + (e?.message || "");
   console.error(e);
 });
+watchLongWords();

@@ -117,3 +117,12 @@ body.hide-amounts .topbar { padding-top: 10px; }
 .fix-card.urgent .fix-row > span:first-child { flex: 1; }
 .fix-go { flex: none; background: #fff; color: #b3261e; border-radius: 999px; padding: 5px 14px; font-weight: 800; }
 .fix-card.urgent .fix-all { color: #ffd9d5; font-weight: 600; }
+
+body { overflow-wrap: break-word; }
+.gd-row > :is(span, b):not(.gd-amt, :empty), .gd-row > .gd-grow { min-width: min(6em, 100%); }
+.gd-fact > b, .sheet-head > :not(button) { min-width: 0; }
+.gd-amt { flex: none; overflow-wrap: normal; }
+.gd-row > .gd-amt.words { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; text-align: right; }
+.tight .gd-row > .gd-amt { flex: 0 1 auto; min-width: auto; }
+.gd-row > span:has(> .art:only-child) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .35em; align-items: start; }
+.gd-row > span > .art:only-child { margin-top: .1em; }

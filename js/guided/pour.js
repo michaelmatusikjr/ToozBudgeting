@@ -211,7 +211,7 @@ export const POUR = {
       ? [h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "Add another category", onclick: () => { d.more = true; ctx.render(); } }))]
       : [h("p", { class: "gd-sub", text: d.ids.length ? "Other categories" : "Tap where it should go" }), ...others.map((c) =>
         h("button", { type: "button", class: "gd-row", onclick: () => { d.ids.push(c.id); d.amt[c.id] = 0; ctx.render(); } },
-          h("span", { text: c.name }), h("span", { class: "gd-amt", text: `${fmt(f.avail(c.id))} ›` })))];
+          h("span", { text: c.name }), h("span", { class: "gd-amt", text: `${fmt(f.avail(c.id))}\u00a0›` })))];
 
     // Source rows are built once; which ones show follows what is getting money.
     const open = d.open ?? !!d.from;

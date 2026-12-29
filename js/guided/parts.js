@@ -3,9 +3,10 @@ import { h, btn } from "../ui.js";
 import { art } from "../art.js";
 import { isLocked } from "../mutate.js";
 
+export const amt = (value) => h("span", { class: /^[−+-]?\$?\d/.test(value || "") ? "gd-amt" : "gd-amt words", text: value ? `${value}\u00a0›` : "›" });
 export const row = (label, value, run, hint) => h("button", { type: "button", class: "gd-row", onclick: run },
   hint ? h("span", {}, h("b", { text: label }), h("small", { text: hint })) : h("span", { text: label }),
-  h("span", { class: "gd-amt", text: value ? `${value} ›` : "›" }));
+  amt(value));
 export const link = (...pairs) => h("div", { class: "gd-mores" }, ...pairs.map(([text, run]) => h("button", { type: "button", class: "gd-short", text, onclick: run })));
 export const primary = (text, onClick) => h("div", { class: "gd-edit" }, btn(text, { block: true, kind: "primary", onClick }));
 export const say = (text) => h("p", { class: "gd-say", text });

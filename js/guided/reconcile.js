@@ -71,7 +71,7 @@ export const RECONCILE = {
       title: "Reconcile",
       body: [
         row(card ? "Statement says owed" : "Bank says", fmt(real), enter),
-        h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${d.date === todayKey() ? "Today" : friendlyDate(d.date)} ›` }), date),
+        h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${d.date === todayKey() ? "Today" : friendlyDate(d.date)}\u00a0›` }), date),
         fact(["Ticked here", fmt(ticked)]),
         fact(["Difference", matches ? "None, it matches" : fmt(diff)]),
         matches ? primary("Finish", () => finish(0)) : primary(`Adjust by ${fmt(diff)} and finish`, () => finish(diff)),

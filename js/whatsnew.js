@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.49.1",
+    slides: [{ title: "Long names wrap neatly", body: "A word too long for its line now breaks with a hyphen, so amounts stay on screen. In Guide lists a wrapped name stays beside its drawing, with the amount and arrow centered." }],
+  },
+  {
     version: "2.49.0",
     slides: [{ title: "Guide: pending charges set apart", body: "Charges still pending at the bank sit in their own box above Recent spending and All transactions. A hollow circle marks anything else that hasn't cleared." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.45.4",
     slides: [{ title: "Guide: no more underlined buttons", body: "The underlined text buttons in Settings and elsewhere in the Guide are now shortcuts." }],
-  },
-  {
-    version: "2.45.3",
-    slides: [{ title: "Large purchases: see your choice", body: "Count it and Leave out are now two buttons. After you tap one, it stays filled in with an Undo until you leave the page." }],
   },
 ];
 

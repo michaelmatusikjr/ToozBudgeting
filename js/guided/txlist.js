@@ -140,7 +140,7 @@ export const TXLIST = {
       // iPhone changes the value on every tap in its picker: apply once the picker closes.
       input.addEventListener("input", () => { f[key] = input.value; });
       input.addEventListener("blur", () => set({ [key]: input.value }));
-      return h("label", { class: "gd-row gd-date" }, h("span", { text: label }), h("span", { class: "gd-amt", text: `${f[key] ? friendlyDate(f[key]) : "Any"} ›` }), input);
+      return h("label", { class: "gd-row gd-date" }, h("span", { text: label }), h("span", { class: "gd-amt", text: `${f[key] ? friendlyDate(f[key]) : "Any"}\u00a0›` }), input);
     };
     const mode = f.amountGT ? "More than" : f.amountLT ? "Less than" : "Exactly";
     const nextMode = { Exactly: { amountGT: true, amountEQ: false, amountLT: false }, "More than": { amountGT: false, amountEQ: false, amountLT: true }, "Less than": { amountGT: false, amountEQ: true, amountLT: false } }[mode];
