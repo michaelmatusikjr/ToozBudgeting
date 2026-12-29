@@ -84,8 +84,7 @@ export function openBalanceResolution(ctx, account, action, balance) {
               }
               paint();
             }}),
-            h("span", { class: "grow", text: src.label }),
-            h("span", { class: "muted", text: sourceLine(src) }),
+            h("span", { class: "grow" }, src.label, h("small", { class: "acc-src", text: sourceLine(src) })),
           ));
           if (on) {
             host.append(moneyButton(picks[src.key] || 0, (n) => {

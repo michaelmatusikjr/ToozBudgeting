@@ -5,6 +5,20 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.58.0",
+    slides: [
+      { title: "Transfers and card payments stay whole", body: "Deleting or changing one side changes the other too. If the other side is reconciled, you're told to unlock it first." },
+      { title: "Importing a bank file", body: "Money in on a card is read as a card payment or a return. Two equal purchases are two, and a row that may repeat one you have says so. Money in has a plus and spending a minus." },
+      { title: "Goals by a month", body: "The month you pick counts too, so a $1,200 goal by March asks for $300 in December." },
+      { title: "Archiving", body: "Money set aside for later months comes back too, and the message says how much. An overspent category is covered first." },
+      { title: "Guide: overspending is one card", body: "Needs you shows every overspent category on one card, with how long and how much. Cover it takes care of them together." },
+      { title: "Guide: the bubble after a change", body: "While it shows, a tap anywhere else only closes it. Undo still works." },
+      { title: "Closing an account", body: "If the money is gone, pick the categories it comes out of. Every category with money is listed." },
+      { title: "Pay a card from its page", body: "Pay is next to Reconcile, with the card filled in." },
+      { title: "Small things", body: "You're asked before a split is replaced. Transactions can be filtered by Transfers. Search finds Café when you type cafe. Past months no longer show what was left unassigned." },
+    ],
+  },
+  {
     version: "2.57.1",
     slides: [{ title: "Quick taps count", body: "A tap right after a screen opens now does what you meant. A double tap no longer goes through to the next screen." }],
   },
@@ -48,10 +62,6 @@ const RELEASES = [
   {
     version: "2.54.2",
     slides: [{ title: "Cover it for a short card payment", body: "The button that said Go to budget is now Cover it. It opens the cover screen with nothing filled in, so you choose where the money comes from." }, { title: "Guide: Move money", body: "The switch says To or From again, and no category is picked for you." }],
-  },
-  {
-    version: "2.54.1",
-    slides: [{ title: "Guide: Look closer is back", body: "A category's card has Look closer again, with this month's transactions, its history and its settings in one place." }, { title: "Purchases start on the right account", body: "Once you enter the payee, a purchase starts on the account you use most there. With a tie or a new payee, it's the one you used most in the last 30 days." }, { title: "Undo a restore", body: "Undo works after you restore a backup. It asks first, then brings back the budget you had before." }],
   },
 ];
 

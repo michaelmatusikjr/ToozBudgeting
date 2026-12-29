@@ -54,21 +54,20 @@ export function ensurePaymentPartner(budget, txs, txId, reuse) {
 
 const partnerIn = (budget, form) => (form.paymentPartnerId && (budget.transactions || []).find((t) => t.id === form.paymentPartnerId)) || null;
 
-/** The account on the other side of the card payment a form describes, or null when it isn't one. */
+/** The account on the other side of a form's card payment, or null. */
 function paymentOther(budget, form) {
   if (form.transferAccountId) return null;
   if (isCard(budget, form.accountId)) return isPayFrom(form.categoryId) ? payFromId(form.categoryId) : null;
   return (budget.categories || []).find((c) => c.id === form.categoryId)?.creditCardId || null;
 }
 
-/** The other half of a transfer or a matched card payment. */
 function otherSide(budget, tx) {
   if (tx?.type === "transfer" && tx.transferLinkId) return (budget.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id);
   if (tx?.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) return (budget.transactions || []).find((t) => t.id === tx.paymentLinkId && t.type === "payment");
   return undefined;
 }
 
-/** The reconciled half that keeps a person from deleting this one: it would stay behind alone. */
+/** The reconciled half that would stay behind alone. */
 export function lockedOtherSide(budget, tx) {
   const other = tx?.type === "payment" && tx.placeholder ? null : otherSide(budget, tx);
   return other && isLocked(budget, other) ? other : null;
@@ -164,7 +163,6 @@ export function addTransaction(budget, form) {
 /**
  * Delete transactions. A transfer always takes its other side along. A matched card payment does too
  * when a person deletes it (withPaymentPartner), but not when the bank drops one side or an edit replaces it.
- * One whose other side is reconciled stays (lockedOtherSide).
  */
 export function deleteTransactions(budget, ids, { withPaymentPartner = true } = {}) {
   const idset = new Set(ids);
@@ -219,8 +217,7 @@ export function replaceTransaction(budget, id, form) {
     if (!sameMoney) return { budget, error: `The other side of this ${old.type === "transfer" ? "transfer" : "payment"} is reconciled. Unlock it before changing the amount, date or accounts.` };
     return { budget: updateTransaction(budget, id, { payee: form.payee, note: form.note, cleared: form.cleared ?? old.cleared }) };
   }
-  // The other side of a matched payment stays only while the money still moves through its account.
-  // Otherwise it goes, or it would keep moving money there.
+  // The other side stays only while the money still moves through its account.
   const drop = payPartner && paymentOther(budget, form) !== payPartner.accountId ? [id, payPartner.id] : [id];
   const cleared = deleteTransactions(budget, drop, { withPaymentPartner: false });
   const next = { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared };

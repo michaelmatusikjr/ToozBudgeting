@@ -129,7 +129,7 @@ function cardBody(ctx, item) {
   if (item.tx) return txCard(ctx, item);
   if (item.over) {
     const nameOf = (o) => ctx.budget().categories.find((c) => c.id === o.id)?.name || "";
-    const since = (o) => (o.since === monthKey() ? "This month" : `Since ${monthLabel(o.since)}`);
+    const since = (o) => (o.since === monthKey() ? "This month" : `Since ${monthLabel(o.since).replace(` ${monthKey().slice(0, 4)}`, "")}`);
     const [first] = item.over;
     const many = item.over.length > 1;
     return [

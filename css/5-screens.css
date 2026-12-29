@@ -8,6 +8,7 @@
 .acc-add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .acc-transfer-lede { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
 .acc-from { display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: var(--ink); }
+.acc-src { display: block; color: var(--ink-2); }
 .acc-from-bal { font-size: 12px; color: var(--muted); font-weight: 400; }
 .acc-rec-shows { font-size: 13px; color: var(--ink-2); margin: 0 0 12px; }
 .acc-rec-diff { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); margin-top: 8px; font-size: 13px; font-weight: 700; }

@@ -24,6 +24,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/guided.md`: the Guide tab test (cards, store welcome) and how to remove it (1.77.0).
 - `docs/guided-money.md`: Guide Move money and goal Auto-assign.
 - `docs/flaw-fixes.md`: fixes from the Dec 28 flaw test (2.52.0 on).
+- `docs/flaw-review-2.md`: fixes from the second review, B1 to B33 (2.58.0).
 - `worker-bank/README.md`: Worker setup, API, migrations.
 
 Add a dated note for each release to the topic file it belongs to, or start a new topic file and add a line here. Keep every doc under 20 KB (`node tools/check-size.mjs`).

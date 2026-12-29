@@ -171,7 +171,7 @@ export function isAccountPayee(budget, name) {
 }
 
 const MOVED = /^transfer(\s*:.*|\s+(to|from)\b.*)?$/i;
-/** Uses per payee, for the lists. Moved money isn't a payee; "Transfer Station" is. */
+/** Uses per payee. Moved money isn't one; "Transfer Station" is. */
 export function payeeCounts(budget) {
   const n = new Map();
   for (const t of budget.transactions || []) {
@@ -284,14 +284,14 @@ export function prunePayees(list, transactions) {
 
 const fromOutside = (t) => !!(t.bankId || t.fromFile);
 
-/** A return never repeats a purchase. Two stores are asked about only when a bank or a file may have spelled one differently. */
+/** Two stores only when a bank or file may have spelled one differently. */
 export function couldRepeat(budget, a, b) {
   if (signedValue(budget, a) < 0 !== signedValue(budget, b) < 0) return false;
   const [x, y] = [a, b].map((t) => displayName(budget, t.originalPayee || t.payee || "").trim().toLowerCase());
   return !x || !y || x === y || fromOutside(a) || fromOutside(b);
 }
 
-/** Saved pairs still worth asking about. Entries from a file imported before 2.58.0 carry no mark, so their account keeps its pairs. */
+/** Saved pairs to ask about. Files from before 2.58.0 left no mark. */
 export function duplicatePairs(budget) {
   const byId = new Map((budget.transactions || []).map((t) => [t.id, t]));
   return (budget.pendingDuplicates || []).filter((p) => {

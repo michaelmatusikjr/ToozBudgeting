@@ -1,6 +1,6 @@
 // Which Available amounts changed.
 import { available, globalFree, inflowsOf } from "./calc.js";
-import { fmt } from "./util.js";
+import { fmt, round2 } from "./util.js";
 
 /** A change in Available with its sign: "+$132.60", "-$18.00". */
 export const signed = (n) => `${n > 0 ? "+" : ""}${fmt(n)}`;
@@ -22,10 +22,10 @@ export function bankArrivals(prev, next) {
 // Only money coming into or out of Ready to Assign counts, so assigning and moving money don't name it.
 function readyChange(prev, next, month) {
   const total = (b) => Object.values(inflowsOf(b)).reduce((s, v) => s + v, 0);
-  const moved = total(next) - total(prev);
-  if (Math.abs(moved) <= 0.005) return [];
-  const to = globalFree(next, month);
-  return [{ name: "Ready to Assign", from: Math.round((to - moved) * 100) / 100, to, ready: true }];
+  if (Math.abs(total(next) - total(prev)) <= 0.005) return [];
+  // A closed account whose money came out of a category leaves it as it was.
+  const from = round2(globalFree(prev, month)), to = round2(globalFree(next, month));
+  return Math.abs(to - from) > 0.005 ? [{ name: "Ready to Assign", from, to, ready: true }] : [];
 }
 
 /** Ready to Assign (when money reaches it) and the categories whose Available differs. Card payment categories show only when nothing else moved. */

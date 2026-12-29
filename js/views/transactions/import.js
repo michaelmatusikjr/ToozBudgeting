@@ -281,9 +281,9 @@ export function openImport(ctx) {
             try {
               meta.push(new Date(p.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }));
             } catch { meta.push(p.date); }
-            if (isRTA) meta.push("· to Ready to Assign");
-            else if (isPayFrom(p.categoryId)) meta.push("· card payment");
-            else if (!isPositive) meta.push("· refund or return");
+            if (isRTA) meta.push("to Ready to Assign");
+            else if (isPayFrom(p.categoryId)) meta.push("card payment");
+            else if (!isPositive) meta.push("refund or return");
             else meta.push("expense");
             if (sugCat && !isRTA && isPositive) meta.push("Suggested pre-filled");
             const skip = h("input", { type: "checkbox", checked: !!p.skip });

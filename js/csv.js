@@ -143,7 +143,6 @@ export function applyMapping(row, headers, mapping, opts = {}) {
   return { date, payee, amount };
 }
 
-/** Each saved entry answers for one row (`match`), so two equal purchases in the file aren't one repeat. */
 export function prepareImportRows(rows, headers, mapping, existingTxs, accountId, creditCards = []) {
   const used = new Set();
   const existing = (existingTxs || []).filter((tx) => tx.accountId === accountId);

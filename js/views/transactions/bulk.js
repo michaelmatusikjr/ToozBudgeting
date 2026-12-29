@@ -10,7 +10,7 @@ import { FIXED_CATEGORY } from "./fields.js";
 
 const picked = (budget, ids) => (budget.transactions || []).find((t) => ids.includes(t.id));
 
-/** What to ask before one category replaces a split among the picked ones; null when none is split. */
+/** Asked before one category replaces a split; null when none is split. */
 export function splitQuestion(budget, ids) {
   const split = (budget.transactions || []).filter((t) => ids.includes(t.id) && t.splits?.length && categoryCanChange(t) && !isLocked(budget, t));
   if (!split.length) return null;
@@ -33,7 +33,7 @@ export function bulkCategory(ctx, ids, categoryId) {
   if (fixed) toast(`${fixed} left unchanged. ${FIXED_CATEGORY}`);
 }
 
-/** Reconciled ones are skipped, and so are transfers and card payments: their other half would stay behind. */
+/** Skips reconciled ones, transfers and card payments. */
 export function bulkAccount(ctx, ids, accountId) {
   const paired = (t) => (t.type === "transfer" || t.type === "payment") && !!t.accountId;
   const skipped = (ctx.budget().transactions || []).filter((t) => ids.includes(t.id) && paired(t)).length;
@@ -44,7 +44,7 @@ export function bulkAccount(ctx, ids, accountId) {
   if (skipped) toast(`${skipped} transfer${skipped === 1 ? " or card payment was" : "s or card payments were"} skipped. Open one to change its accounts.`);
 }
 
-/** Says why a transfer or card payment can't be deleted, when its other half is reconciled. */
+/** Says why, when the other half is reconciled. */
 export function deleteBlocked(ctx, tx) {
   const other = lockedOtherSide(ctx.budget(), tx);
   if (other) toast(`The ${accName(ctx.budget(), other.accountId)} side is reconciled. Unlock that side first, then delete.`);

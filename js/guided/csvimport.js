@@ -73,7 +73,7 @@ export const CSV = {
     const cats = catOptionsForAccount(s.budget, d.accountId, [{ value: RTA, label: "Ready to Assign (record as income)" }]);
     const catName = (id) => cats.find((c) => c.value === id)?.label || "No category";
     return card("Check", `${going} to import`, [
-      say(`${dups ? `${dups} look like ones you already have. ` : ""}Tap a row to change its category or skip it.`),
+      say(`${dups ? `${dups === 1 ? "1 looks like one" : `${dups} look like ones`} you already have. ` : ""}Tap a row to change its category or skip it.`),
       ...d.parsed.map((t, i) => row(t.payee || "No payee", rowAmount(t), () => ctx.guideTo({ id: "csvrow", d, i }),
         `${friendlyDate(t.date)} · ${t.skip ? "Skipped" : catName(t.categoryId)}${repeatText(t) ? ` · ${repeatText(t)}` : ""}`)),
       going ? primary(`Import ${going}`, () => {

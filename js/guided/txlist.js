@@ -214,7 +214,7 @@ export const TXLIST = {
     const name = p.to === RTA ? "Ready to Assign" : s.budget.categories.find((c) => c.id === p.to)?.name || "No category";
     const replace = () => go(ids);
     return {
-      tab: "Change", bar: "cancel", tight: true, kicker: `${name} for ${ids.length}`, title: q.title,
+      tab: "Split", bar: "cancel", tight: true, kicker: `${name} for ${ids.length}`, title: q.title,
       body: [...q.lines.map(say), q.rest.length ? primary(q.only, () => go(q.rest)) : primary(q.replace, replace), q.rest.length ? h("div", { class: "gd-mores" }, more(q.replace, replace)) : null].filter(Boolean),
     };
   },

@@ -35,7 +35,7 @@ export function inflowsOf(budget) {
     // and fundingLines' overpaid handles that. Checked against YNAB: USAA PERKS cash back and the Shein lines on
     // owing cards left Ready to Assign alone; a Target RedCard adjustment against a $64.11 credit took $64.11.
     if (cards.has(tx.accountId)) continue;
-    // Moved from a card to the bank (a cash advance): borrowed, but yours to budget.
+    // From a card to the bank: borrowed, but yours to budget.
     if (tx.type === "transfer" && amt > 0 && cards.has(tx.transferAccountId)) add(mk, amt);
     if (tx.type === "income") add(mk, Math.abs(amt));
     else if (tx.type === "adjustment") add(mk, amt);
@@ -210,7 +210,7 @@ function fundingLines(budget) {
         const extra = paid - Math.max(0, prev);
         if (extra > 0.005) overpaid[mk] = (overpaid[mk] || 0) + Math.min(paid, extra);
       }
-      // An outflow sent to Ready to Assign, or money moved to the bank, spends the card's credit balance first; that part leaves Ready to Assign.
+      // Money sent to Ready to Assign or a bank spends the card's credit balance first; that part leaves Ready to Assign.
       if ((toRta || (tx.type === "transfer" && banks.has(tx.transferAccountId))) && ln.amount > 0 && prev < 0) {
         const fromCredit = Math.min(ln.amount, -prev);
         if (fromCredit > 0.005) overpaid[mk] = (overpaid[mk] || 0) - fromCredit;
@@ -229,7 +229,7 @@ function fundingLines(budget) {
   return out;
 }
 
-/** Roll forward one spending category's ending available into the next month. */
+/** One category's ending available, rolled into the next month. */
 function rollFrom(cat, prevAvail, pk) {
   if (prevAvail < 0) return prevAvail;
   const g = goalFor(cat, pk);
@@ -488,7 +488,6 @@ export function getGoalMetrics(cat, avail, budgetedThisMonth, month) {
   if (type === "date" && targetDate) {
     const [ty, tm] = targetDate.split("-").map(Number);
     const [cy, cm] = month.split("-").map(Number);
-    // This month and the target month both count, and what is already in this month doesn't shrink its share.
     const monthsLeft = Math.max(1, (ty - cy) * 12 + (tm - cm) + 1);
     const stillNeeded = Math.max(0, tgt - (avail - budgetedThisMonth));
     const monthlyNeeded = Math.round((stillNeeded / monthsLeft) * 100) / 100;
@@ -505,7 +504,6 @@ export function trailingAvg(budget, catId, mk) {
   const start = budgetStart(budget);
   let k = prevMonth(mk);
   let sum = 0, count = 0, any = false;
-  // A month with no spending counts as zero, but not one from before the budget began.
   for (; count < 3 && start && k >= start; k = prevMonth(k), count++) {
     const n = spent[k]?.[catId];
     if (n !== undefined) { any = true; sum += n; }
