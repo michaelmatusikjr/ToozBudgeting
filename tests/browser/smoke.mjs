@@ -786,7 +786,7 @@ await tp.close();
     // Move money: a category, the switch, another category, an amount, every look.
     await gd.locator(".gd-home").click();
     await gd.getByRole("button", { name: /^Plan my money/ }).click({ timeout: 3000 });
-    await gd.getByRole("button", { name: "Move money" }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Move or assign money" }).click({ timeout: 3000 });
     await gd.locator(".gd-lead .gd-row", { hasText: "Ready to Assign" }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "+ Add a category" }).click({ timeout: 3000 });
     // The first source row: the list's end can sit under a toast or a moving card on a slow runner.
@@ -802,7 +802,7 @@ await tp.close();
     await gd.getByRole("button", { name: /^Move \$/ }).click({ timeout: 3000 });
     await gd.getByText("Ready to Assign").first().waitFor({ timeout: 3000 });
     // Goal funding: Ready to Assign, then Auto-assign.
-    await gd.getByRole("button", { name: "Move money" }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Move or assign money" }).click({ timeout: 3000 });
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-lead .gd-row", { hasText: "Ready to Assign" }).click({ timeout: 8000 });
     await gd.getByRole("button", { name: "Auto-assign goals" }).click({ timeout: 8000 });

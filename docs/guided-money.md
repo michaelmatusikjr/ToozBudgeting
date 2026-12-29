@@ -9,3 +9,4 @@ Earlier notes on this are in `docs/guided.md`.
 - 2.53.0 (Dec 29, Mick), replaces the money bar (`pour.js`, deleted): Cover is one card of every overspent category (`cover.js`, `coverplan.js`), each slider starting at its whole shortfall; sources are added with Move money's picker, start at $0, and can't add up to more than is being covered. A shortfall spanning months is paid oldest month first.
 - 2.53.0 source order for Cover and Move money "from" (Mick): Ready to Assign, this month, then later months furthest first (no goal, savings, other; most available first). Categories with nothing to give are left out. A category is listed once; its card's month arrows reach later months.
 - 2.53.0 (Mick): the picker has a live name search; the cards are compact (month arrows beside the amount, one-line switch).
+- 2.54.4 (Dec 29, Mick): "Move money" is named "Move or assign money" on screen, in the Guide and the full app's sheet.

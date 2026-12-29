@@ -226,7 +226,7 @@ export const SCREENS = {
     title: fmt(s.snap.free),
     warn: short(s.snap.free),
     picks: [
-      !s.ro && { label: "Move money", run: () => startMoneyMove(ctx) },
+      !s.ro && { label: "Move or assign money", run: () => startMoneyMove(ctx) },
       { label: "Categories and goals", small: "Add, edit, reorder", to: { id: "cats" } },
       { label: "Past months", to: { id: "past" } },
     ],

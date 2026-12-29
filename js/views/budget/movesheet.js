@@ -32,7 +32,7 @@ export function openMove(ctx, fromId, toId) {
   let active = null; // the slider under the finger: refresh() must not move it
 
   const sheet = openSheet({
-    title: "Move money",
+    title: "Move or assign money",
     body: (host) => {
       const live = new Map(); // destination id -> { sub, slider, val }
       const left = h("span", { class: "mv-left" });

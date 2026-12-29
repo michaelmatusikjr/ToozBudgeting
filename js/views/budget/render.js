@@ -198,7 +198,7 @@ export function commitAssigned(ctx, cat, month, val, inp) {
         msg.remove();
         if (steps.length) ctx.updateBudget((b) => applyClawback(b, month, steps, cat.id, most), { op: opFreeUp(ctx.budget(), cat.id, more) });
         else ctx.updateBudget((b) => setAssigned(b, month, cat.id, most), { op: opAssign(ctx.budget(), cat.id, most) });
-        if (round2(val - most) > 0.005) toast(`${cat.name} is still ${fmt(val - most)} short. Move Money can bring it from another category.`);
+        if (round2(val - most) > 0.005) toast(`${cat.name} is still ${fmt(val - most)} short. Move or assign money can bring it from another category.`);
       } }) : null,
       h("button", { type: "button", class: "link-btn", text: "Close", onclick: () => msg.remove() }));
     rowEl.after(msg);

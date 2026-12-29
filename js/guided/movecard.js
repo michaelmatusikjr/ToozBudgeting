@@ -157,7 +157,7 @@ export const MOVECARD = {
     if (d.done || s.ro) return null;
     return {
       tab: "Move",
-      title: "Move money",
+      title: "Move or assign money",
       say: `Which category do you want to move to or from? ${amountsAre()}`,
       body: searchable(d, [RTA, ...s.cats.map((c) => c.id)].map((id) => catRow(s.budget, { id, month: s.month }, () => { d.q = ""; choose(ctx, d, id); }))),
     };

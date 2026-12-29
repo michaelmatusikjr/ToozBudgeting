@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.54.4",
+    slides: [{ title: "Move or assign money", body: "Move money is now called Move or assign money." }],
+  },
+  {
     version: "2.54.3",
     slides: [{ title: "Cover it starts empty", body: "Covering an overspent category starts at $0.00 with no source picked. It still shows how much each one is over." }],
   },
@@ -48,10 +52,6 @@ const RELEASES = [
       { title: "Guide: Move money", body: "The switch says Goes to or Comes from. When only one category can give or get the money, it's already picked. A short card payment opens with the missing amount filled in." },
       { title: "Guide: small fixes", body: "Creating a category is now called New category everywhere, and the check mark in Select several is round again." },
     ],
-  },
-  {
-    version: "2.52.2",
-    slides: [{ title: "Guide: one month, one move", body: "Auto-assign goals now fills one month. After you tap Move, it asks about the next month if money is left, as a separate move with its own Undo." }],
   },
 ];
 
