@@ -81,7 +81,9 @@ export function actionFab({ getItems, getTop }) {
     const items = getItems();
     return items ? openActionMenu({ items, from: fab, top: getTop?.() }) : null;
   };
+  let quietUntil = 0;
   fab.addEventListener("pointerdown", (e) => {
+    quietUntil = 0;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     press = { x: e.clientX, y: e.clientY, slid: false };
     try { fab.setPointerCapture(e.pointerId); } catch { /* already released */ }
@@ -95,7 +97,6 @@ export function actionFab({ getItems, getTop }) {
     if (press.slid) current?.hover(e.clientX, e.clientY);
   });
   // A tap opens on click, not pointerup: the click that follows a tap would otherwise land on the × and close it.
-  let quietUntil = 0;
   fab.addEventListener("pointerup", () => {
     if (!press) return;
     const slid = press.slid;

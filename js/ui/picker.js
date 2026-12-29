@@ -1,4 +1,4 @@
-// The one list every dropdown opens, with search on long lists.
+// The list every dropdown opens.
 import { h, clear, openSheet, art } from "../ui.js";
 import { nameArt } from "../art.js";
 

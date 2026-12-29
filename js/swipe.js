@@ -154,8 +154,9 @@ export function makeSwipeable(el, actionsFor) {
     window.addEventListener("scroll", onScroll, { passive: true });
   };
 
+  let swipedAt = 0;
   el.addEventListener("touchstart", (e) => {
-    active = false; lock = null; dragged = false;
+    active = false; lock = null; dragged = false; swipedAt = 0;
     if (e.touches.length !== 1 || el.classList.contains("selecting")) return;
     if (e.target.closest("input, textarea, select, .swipe-under")) return;
     if (openRow && openRow.el !== el) openRow.close(true);
@@ -202,7 +203,6 @@ export function makeSwipeable(el, actionsFor) {
   el.addEventListener("touchend", end);
   el.addEventListener("touchcancel", () => { if (active && lock === "h") { active = false; close(true); } else active = false; });
   // The click that can follow a swipe must not act on the row; while open, a tap on the row only closes it.
-  let swipedAt = 0;
   el.addEventListener("touchend", () => { if (dragged) swipedAt = Date.now(); });
   el.addEventListener("click", (e) => {
     if (e.target.closest(".swipe-under")) return;

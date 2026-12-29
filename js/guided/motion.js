@@ -3,7 +3,7 @@
 const EASE = "cubic-bezier(.2,.8,.2,1)";
 const SPRING = "cubic-bezier(.3,1.5,.5,1)";
 const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-const go = (el, frames, o) => { if (el?.animate && !still()) el.animate(frames, { easing: EASE, fill: "backwards", ...o }); };
+const go = (el, frames, o) => { if (el?.animate && !still()) el.animate(frames, { easing: EASE, fill: "backwards", id: "arrive", ...o }); };
 const from = (el, transform, o, extra) => go(el, [{ opacity: 0, transform, ...extra }, { opacity: 1, transform: "none", ...(extra?.filter ? { filter: "none" } : {}) }], o);
 const wipe = (el, clip, o) => go(el, [{ clipPath: clip }, { clipPath: "inset(0 0 0 0)" }], o);
 

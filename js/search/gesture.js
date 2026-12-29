@@ -1,4 +1,4 @@
-// Two-finger swipe down: a Search bar follows the fingers.
+// Two-finger swipe down opens Search.
 import { h, artLabel } from "../ui.js";
 import { openSearch, searchOpen } from "./screen.js";
 

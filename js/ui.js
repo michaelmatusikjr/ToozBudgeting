@@ -2,6 +2,7 @@
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js";
 import { art, artLabel, insideArt, stripEmoji } from "./art.js";
 import { popIn, growFromTap } from "./ui/motion.js";
+import { eatClick } from "./ui/taps.js";
 import { giveRoom, swipeAway, keepUp } from "./ui/swipeaway.js";
 export { art, artLabel, stripEmoji };
 
@@ -359,7 +360,9 @@ export function hoverUi() {
 function suppressNextClick(el) {
   const stop = (e) => { e.preventDefault(); e.stopPropagation(); el.removeEventListener("click", stop, true); };
   el.addEventListener("click", stop, true);
-  setTimeout(() => el.removeEventListener("click", stop, true), 700);
+  const off = () => el.removeEventListener("click", stop, true);
+  el.addEventListener("pointerdown", off, { capture: true, once: true }); // a new tap counts
+  setTimeout(off, 700);
 }
 
 export function openContextMenu(items = [], { readOnly = false, title = "", at = null } = {}) {
@@ -499,17 +502,6 @@ export function padKey(key) {
   return { Backspace: "BACK", Enter: "DONE", "=": "DONE", Delete: "CLEAR", Escape: "ESC", ".": "SKIP", ",": "SKIP" }[key] || null;
 }
 
-/**
- * The pad closes on pointerdown, so the click that follows lands on whatever was under the key: a sheet's scrim
- * (closing the sheet unsaved) or its Save button (saving the whole form). Closing the pad eats that one click.
- */
-function swallowNextClick() {
-  const eat = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation?.(); done(); };
-  const done = () => { window.removeEventListener("click", eat, true); clearTimeout(t); };
-  const t = setTimeout(done, 700);
-  window.addEventListener("click", eat, true);
-}
-
 export function openPad({ title = "Amount", value = 0, onCommit, onChange, allowNegative = false, sign, onToggleSign, fieldEl, onDiscard } = {}) {
   closePad();
   // Cash-register entry (util.js amountEntryValue): the last two digits typed are the cents.
@@ -550,7 +542,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
 
   const commit = (byPointer = false) => {
     const n = signed(amountEntryValue(expr));
-    if (byPointer) swallowNextClick();
+    if (byPointer) eatClick();
     closePad();
     onCommit?.(n);
   };
@@ -565,7 +557,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
     commit(false);
     if (typed) fieldEl?.dispatchEvent(new Event("change", { bubbles: true })); // so leaving asks first
     (out.isConnected ? out : [...stack.at(-1).querySelectorAll("button")].find(leaves))?.click();
-    swallowNextClick();
+    eatClick();
   } });
   const pad = h("div", { class: "dock-pad", onpointerdown: (e) => e.stopPropagation(), onclick: (e) => e.stopPropagation() });
   const signBtn = (allowNegative || onToggleSign || sign)
@@ -590,7 +582,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
         signBtn,
         display,
         preview,
-        h("button", { type: "button", class: "dock-x", text: "✕", "aria-label": "Discard", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); swallowNextClick(); closePad(); onDiscard?.(); } }),
+        h("button", { type: "button", class: "dock-x", text: "✕", "aria-label": "Discard", onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); eatClick(); closePad(); onDiscard?.(); } }),
       ),
     ),
   );

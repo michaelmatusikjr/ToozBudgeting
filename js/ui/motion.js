@@ -38,6 +38,6 @@ export function growFromTap(el, now = performance.now()) {
   if (!r.width || !r.height || !from.rect.width) return false;
   const sx = Math.min(1, from.rect.width / r.width), sy = Math.max(0.04, Math.min(1, from.rect.height / r.height));
   const dx = from.rect.left + from.rect.width / 2 - (r.left + r.width / 2), dy = from.rect.top + from.rect.height / 2 - (r.top + r.height / 2);
-  el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.35 }, { transform: "none", opacity: 1 }], { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
+  el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.35 }, { transform: "none", opacity: 1 }], { id: "arrive", duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" });
   return true;
 }

@@ -7,6 +7,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { buildSampleBudget } from "../fixtures/sampleBudget.mjs";
+import { quickTaps } from "./taps.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const shots = process.env.SHOTS || "/tmp/smoke";
@@ -1260,6 +1261,8 @@ await pwStep("32-budget-picker", async () => {
   const wide = await pw.evaluate(() => [...document.querySelectorAll(".pick-card *")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).length);
   if (wide) throw new Error("a budget picker card runs off the screen");
 });
+
+await quickTaps(browser, base, buildSampleBudget(), errors);
 
 await browser.close();
 server.close();

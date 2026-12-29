@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.57.1",
+    slides: [{ title: "Quick taps count", body: "A tap right after a screen opens now does what you meant. A double tap no longer goes through to the next screen." }],
+  },
+  {
     version: "2.57.0",
     slides: [
       { title: "Guide: a smaller days of buffer", body: "Start shows only your days of buffer and the next goal, so the rows are full size again. Tap it for Trends." },
@@ -48,10 +52,6 @@ const RELEASES = [
   {
     version: "2.54.1",
     slides: [{ title: "Guide: Look closer is back", body: "A category's card has Look closer again, with this month's transactions, its history and its settings in one place." }, { title: "Purchases start on the right account", body: "Once you enter the payee, a purchase starts on the account you use most there. With a tie or a new payee, it's the one you used most in the last 30 days." }, { title: "Undo a restore", body: "Undo works after you restore a backup. It asks first, then brings back the budget you had before." }],
-  },
-  {
-    version: "2.54.0",
-    slides: [{ title: "Suggestions wait for you", body: "A suggested category no longer counts against its amount left until you pick it, including on purchases already waiting. Those purchases show the same Suggested choice when you review them." }],
   },
 ];
 

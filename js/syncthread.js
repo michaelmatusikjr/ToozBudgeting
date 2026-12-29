@@ -1,4 +1,4 @@
-// The sync line under the header, for pulls and the sync button.
+// The sync line under the header.
 
 export const ARM = 64; // px of pull, after resistance
 const MAX = 96;
