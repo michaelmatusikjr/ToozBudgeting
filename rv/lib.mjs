@@ -46,7 +46,7 @@ export async function app(name, { budget, look = "bank", full = false, now = nul
     if (/^[.#\[]/.test(w) || w.startsWith("css=")) list = [...document.querySelectorAll(w.replace(/^css=/, ""))].filter(vis);
     else {
       const scope = document.querySelector(".ctx-scrim") || [...document.querySelectorAll(".scrim")].filter(vis).at(-1) || document.querySelector(".srch") || document.body;
-      const norm = (s) => (s || "").replace(/\s+/g, " ").trim();
+      const norm = (s) => (s || "").replace(/\s+/g, " ").trim().toLowerCase(); w = norm(w);
       const all = [...scope.querySelectorAll("button, a, label, [role=button], [role=menuitem], [role=tab], [role=option], input, select, summary, .bud-cat, .tx, .acc-row, .pick-opt, li, [onclick]")].filter(vis);
       const t = (e) => norm(e.getAttribute("aria-label") ? `${e.innerText || ""}` || e.getAttribute("aria-label") : e.innerText || e.value || e.placeholder);
       const al = (e) => norm(e.getAttribute("aria-label"));
@@ -75,6 +75,7 @@ export async function app(name, { budget, look = "bank", full = false, now = nul
   S.ev = (fn, arg) => page.evaluate(fn, arg);
   S.budget = () => page.evaluate(async () => (await import("./js/app.js")).ctx.budget());
   S.go = async (nav) => { await page.evaluate(async (n) => { const { ctx } = await import("./js/app.js"); ctx.go(n); }, nav); await sleep(800); };
+  S.to = async (step) => { await page.evaluate(async (st) => { const { ctx } = await import("./js/app.js"); ctx.guideTo(typeof st === "string" ? { id: st } : st); }, step); await sleep(800); };
   S.start = async () => { await page.evaluate(async () => { const { ctx } = await import("./js/app.js"); ctx.guideStart?.(); }); await sleep(900); };
   S.setLook = async (id) => { await page.evaluate(async (id) => { const L = await import("./js/guided/looks.js"); const { ctx } = await import("./js/app.js"); await L.setLook(id); ctx.render(); }, id); await sleep(900); };
   S.sum = () => page.evaluate(async () => { const { ctx } = await import("./js/app.js"); const c = await import("./js/calc.js"); const u = await import("./js/util.js"); const b = ctx.budget(); const m = u.monthKey(); const s = c.budgetSnapshot(b, m); const nm = Object.fromEntries([...b.accounts, ...b.creditCards].map((a) => [a.id, a.name])); return { rta: s.rta, free: s.free, bal: Object.fromEntries(Object.entries(s.balances).map(([k, v]) => [nm[k], v])), av: Object.fromEntries(b.categories.map((c) => [c.name, s.available[c.id]])), gap: c.moneyGap(b, m), n: b.transactions.length }; });
