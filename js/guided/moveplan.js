@@ -1,5 +1,5 @@
 // Move money rules.
-import { monthKey, nextMonth, prevMonth, round2 } from "../util.js";
+import { monthKey, monthLabel, nextMonth, prevMonth, round2 } from "../util.js";
 import { available, budgetSnapshot, budgetStart, monthAccessible, overspentMonths } from "../calc.js";
 import { goalFor } from "../goalhistory.js";
 import { transferMoney } from "../mutate.js";
@@ -72,15 +72,16 @@ export function moveChoices(budget, dir, skip, today = monthKey()) {
     group("Everything else", [row(RTA), ...cats.map((c) => row(c.id))]);
     return groups;
   }
+  // Mickey's order (Dec 29).
   group("Ready to Assign", held(budget, RTA, today, today) > 0 ? [row(RTA)] : []);
-  const later = moveMonths(budget, today).filter((m) => m > today).reverse();
-  const ahead = (test) => later.flatMap((m) => cats.filter((c) => assignedIn(budget, c.id, m) > 0.005 && test(goalFor(c, m)?.type) && held(budget, c.id, m, today) > 0)
-    .sort((a, b) => assignedIn(budget, b.id, m) - assignedIn(budget, a.id, m))
-    .map((c) => row(c.id, m, { assigned: assignedIn(budget, c.id, m) })));
-  group("Later months, no goal", ahead((t) => !t));
-  group("Later months, savings goals", ahead((t) => t === "savings"));
-  group("Later months, other goals", ahead((t) => t && t !== "savings"));
-  group("This month", cats.filter((c) => avail(c.id) > 0.005).sort((a, b) => avail(b.id) - avail(a.id)).map((c) => row(c.id)));
+  group("This month", cats.filter((c) => held(budget, c.id, today, today) > 0.005).sort((a, b) => avail(b.id) - avail(a.id)).map((c) => row(c.id)));
+  for (const m of moveMonths(budget, today).filter((k) => k > today).reverse()) {
+    const rank = (c) => ({ undefined: 0, savings: 1 }[goalFor(c, m)?.type] ?? 2);
+    group(monthLabel(m), cats.map((c) => ({ c, give: held(budget, c.id, m, today) }))
+      .filter((x) => x.give > 0.005)
+      .sort((a, b) => rank(a.c) - rank(b.c) || b.give - a.give)
+      .map(({ c, give }) => row(c.id, m, { give })));
+  }
   return groups;
 }
 

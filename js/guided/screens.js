@@ -12,7 +12,7 @@ import { PURCHASE, startPurchase } from "./purchase.js";
 import { MONEY_IN } from "./moneyin.js";
 import { askSpotName } from "../spots.js";
 import { CATEGORIES, startCategory } from "./categories.js";
-import { POUR, startMove } from "./pour.js";
+import { COVER, startCover } from "./cover.js";
 import { MOVECARD, startMoneyMove } from "./movecard.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
@@ -148,7 +148,7 @@ export const SCREENS = {
   ...BANKS,
   ...PURCHASE,
   ...MONEY_IN,
-  ...POUR,
+  ...COVER,
   ...MOVECARD,
   ...SPLITS,
   ...PAYEES,
@@ -205,7 +205,7 @@ export const SCREENS = {
       note: `${fmt(spentByMonthCat(s.budget)[s.month]?.[c.id] || 0)} spent this month`,
       say: need > 0.005 ? `Its goal still needs ${fmt(need)} in ${monthLabel(s.month)}.` : null,
       picks: [
-        edit && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startMove(ctx, { to: c.id }) },
+        edit && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startCover(ctx) },
         edit && !c.creditCardId && { label: "I bought something", run: () => buy(ctx, { categoryId: c.id }) },
         edit && { label: "Put money here", run: () => startMoneyMove(ctx, { main: c.id, dir: "from" }) },
         edit && av > 0.005 && { label: "Take money out", run: () => startMoneyMove(ctx, { main: c.id, dir: "to" }) },

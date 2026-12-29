@@ -204,7 +204,7 @@ export const canUndoMove = (entry) => !!entry && UNDOABLE.has(entry.type) && !en
 
 /** Put back every amount of one History line and log the undo as its own line. */
 /** A move whose two sides may sit in different months. moves: [{ from, fromMonth, to, toMonth, amount }]; null is Ready to Assign. */
-export function transferMoney(budget, month, moves) {
+export function transferMoney(budget, month, moves, type = "move") {
   const use = (moves || []).filter((m) => m.amount > 0.005);
   if (!use.length) return budget;
   const mb = deepClone(budget.monthlyBudgets || {});
@@ -219,7 +219,7 @@ export function transferMoney(budget, month, moves) {
     return { from: m.from || "rta", to: m.to || "rta", amount: round2(m.amount),
       ...(m.from && m.fromMonth !== month ? { fromMonth: m.fromMonth } : {}), ...(m.to && m.toMonth !== month ? { toMonth: m.toMonth } : {}) };
   });
-  return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove(budget, { type: "move", month, entries }) });
+  return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove(budget, { type, month, entries }) });
 }
 
 export function undoMove(budget, entryId) {

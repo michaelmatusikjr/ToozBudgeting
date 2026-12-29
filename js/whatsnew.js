@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.53.0",
+    slides: [{ title: "Guide: cover all overspending at once", body: "One card lists every overspent category with its own slider. Add where the money comes from, and search the category list by name. Move money and Cover are also more compact, and money you can take from lists this month before later months." }],
+  },
+  {
     version: "2.52.6",
     slides: [{ title: "Drawn icons after other words", body: "A category's drawn icon now shows in labels like Approve Gifts too, where the emoji used to appear." }],
   },
@@ -58,10 +62,6 @@ const RELEASES = [
   {
     version: "2.51.0",
     slides: [{ title: "Guide: fund goals from Move money", body: "Taking from Ready to Assign, Auto-assign goals fills in this month's unmet goals and offers the next month while money is left. When adding categories you can pick several at once with Select several or by holding one." }],
-  },
-  {
-    version: "2.50.1",
-    slides: [{ title: "Guide: clearer Move money list", body: "Each category's name and this month's available amount share the first line, with what's assigned in later months underneath. Long names wrap under the name." }],
   },
 ];
 

@@ -12,7 +12,7 @@ import { myUserId } from "../spender.js";
 import { askLine, sendBack } from "../views/asks.js";
 import { withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
-import { startMove } from "./pour.js";
+import { startCover } from "./cover.js";
 import { startMoneyMove } from "./movecard.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { FIXED_CATEGORY, accountSelectOptions, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
@@ -57,7 +57,7 @@ function alertRun(ctx, n) {
   }
   if (n.kind === "moneycheck") return ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), dateFrom: `${n.targetMonth}-01`, dateTo: `${n.targetMonth}-31` }, locked: true });
   if (n.kind === "merge") return ctx.guideTo({ id: "psug" });
-  if (n.kind === "overspend") return startMove(ctx, { month: n.targetMonth || String(n.id || "").split(":")[1] });
+  if (n.kind === "overspend") return startCover(ctx);
   return ctx.guideAway(() => runAlertAction(ctx, n));
 }
 
@@ -131,7 +131,7 @@ function cardBody(ctx, item) {
       h("p", { class: "gd-kicker", text: `Overspent in ${monthLabel(item.month)}` }),
       h("h1", { text: item.cat.name }),
       h("p", { class: "gd-big warn", text: `${fmt(item.short)} over` }),
-      ctx.readOnly() ? null : btn("Cover it", { block: true, onClick: () => startMove(ctx, { to: item.cat.id, month: item.month }) }),
+      ctx.readOnly() ? null : btn("Cover it", { block: true, onClick: () => startCover(ctx) }),
     ];
   }
   const n = item.alert;

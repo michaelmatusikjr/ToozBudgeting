@@ -22,9 +22,9 @@ test("moving to: overspent oldest month first, then underfunded, then the rest, 
   assert.deepEqual(g.map((x) => x.rows.map((r) => `${r.id}@${r.month}`)), [["over@2026-11"], ["rent@2026-12"], [`${RTA}@2026-12`, "save@2026-12"]]);
 });
 
-test("taking from: Ready to Assign, later months with no goal, savings, then this month", () => {
+test("taking from: Ready to Assign, this month, then later months", () => {
   const g = moveChoices(budget, "from", [], today);
-  assert.deepEqual(g.map((x) => x.rows.map((r) => `${r.id}@${r.month}`)), [[`${RTA}@2026-12`], ["fun@2027-01"], ["save@2027-01"]]);
+  assert.deepEqual(g.map((x) => x.rows.map((r) => `${r.id}@${r.month}`)), [[`${RTA}@2026-12`], ["fun@2026-12"], ["save@2027-01"]]);
 });
 
 test("a later month gives only what it was assigned", () => {
