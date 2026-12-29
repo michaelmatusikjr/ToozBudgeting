@@ -1,25 +1,28 @@
 // Guide money trends, told as dates.
 import { h } from "../ui.js";
-import { insightSeries, reachDate, bufferSteps, enoughHistory, NEEDS_HISTORY, largeSpends, leftOutSpends, LARGE } from "../insights.js";
+import { insightSeries, reachDate, bufferSteps, bufferProgress, paceDate, enoughHistory, NEEDS_HISTORY, largeSpends, leftOutSpends, LARGE } from "../insights.js";
 import { largeList, largeSummary, outList, alwaysList } from "../views/bufferlarge.js";
-import { fmt, monthLabel, todayKey } from "../util.js";
-import { sub, say } from "./parts.js";
+import { fmt, monthLabel, todayKey, addDays } from "../util.js";
+import { say } from "./parts.js";
 
 const STEP = { 1: "day", 7: "week", 30: "month" };
 const whole = (n) => fmt(n).replace(/\.00$/, "");
 export const nice = (key) => new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(key.slice(0, 4) === todayKey().slice(0, 4) ? {} : { year: "numeric" }) });
 export const nDays = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
+const way = (name, how, value, per) => h("div", { class: "gd-way" }, h("span", {}, name, h("small", { text: how })), h("b", {}, value, per ? h("small", { text: ` ${per}` }) : null));
+// No year inside the next twelve months.
+const soon = (key) => new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(key < addDays(todayKey(), 365) ? {} : { year: "numeric" }) });
+
 // Ids answered on each open Large purchases card; a new visit starts empty.
 const answeredIn = new WeakMap();
 
 export const TRENDS = {
   trends(ctx, s) {
-    const series = insightSeries(s.budget, undefined, 2);
-    const [before, now] = series;
+    const [now] = insightSeries(s.budget, undefined, 1);
     const to = reachDate(now);
-    const then = reachDate(before);
-    const came = now.age == null ? null : reachDate({ date: now.date, buffer: -now.age });
+    const goal = bufferProgress(now);
+    const pace = goal && paceDate(s.budget, goal.need);
     const asks = largeSpends(s.budget).length;
     const large = { label: "Large purchases", small: largeSummary(s.budget), warn: asks > 0 && !s.ro, to: { id: "trendlarge" } };
     if (!enoughHistory(s.budget)) return { tab: "Trends", kicker: "Trends", title: "Not yet", body: [say(NEEDS_HISTORY)], picks: [large] };
@@ -27,12 +30,14 @@ export const TRENDS = {
       tab: "Trends",
       kicker: "Your money reaches",
       title: to ? nice(to) : "No date yet",
-      body: [
-        say(to ? `Your money would last ${nDays(Math.floor(now.buffer))} if nothing else came in.${then ? ` Last month it reached ${nice(then)}.` : ""}` : "It shows once there is some spending to go by."),
-        came ? sub("The money you spend today") : null,
-        came ? h("p", { class: "gd-big", text: `came in ${nDays(Math.round(now.age))} ago` }) : null,
-        came ? say(`That was around ${nice(came)}. Older is better.`) : null,
-      ].filter(Boolean),
+      body: to ? [
+        say(`That's ${nDays(goal.days)}.${now.age == null ? "" : ` The money you spend today came in ${nDays(Math.round(now.age))} ago.`}`),
+        h("div", { class: "gd-ways" },
+          h("p", { class: "gd-kicker", text: `To reach ${goal.goal} days` }),
+          way("Save more", `at the ${whole(Math.round((now.perDay * 365) / 12))} a month you spend now`, whole(goal.need)),
+          goal.less ? way("Or spend less", "with what you have now", whole(goal.less), "a month") : null,
+          pace ? way("At your pace", "of the last 90 days", soon(pace)) : null),
+      ] : [say("It shows once there is some spending to go by.")],
       picks: [to && large, to && { label: "Get more buffer", small: `${whole(bufferSteps(now)[1].need)} more adds a week`, to: { id: "trendmove" } }],
       links: [{ label: "Month by month", to: { id: "trendmonths" } }],
     };

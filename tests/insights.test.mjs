@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOutSpends, outAmount, enoughHistory } from "../js/insights.js";
+import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOutSpends, outAmount, enoughHistory, paceDate } from "../js/insights.js";
 import { setBufferChoice, setAlwaysCounted, replaceTransaction } from "../js/mutate.js";
 
 const budget = () => ({
@@ -46,17 +46,15 @@ test("the reach date", () => {
   assert.equal(reachDate({ ...p, buffer: null }), null);
 });
 
-test("buffer progress: next goal, the dollars to reach it and the change since last month", () => {
+test("buffer progress: next goal, the dollars to reach it and the monthly cut", () => {
   const at = (days, perDay = 10) => ({ buffer: days, balance: days * perDay, perDay });
-  assert.deepEqual(bufferProgress(at(98), at(88)), { days: 88, goal: 90, last: 98, reached: null, need: 20, less: 7, change: -10 });
-  assert.equal(bufferProgress(at(19), at(31)).reached, 30);
-  assert.equal(bufferProgress(at(119), at(151)).reached, 150);
-  assert.equal(bufferProgress(at(95), at(95)).goal, 120);
-  assert.equal(bufferProgress(undefined, at(30)).change, null);
-  assert.equal(bufferProgress(at(5), { buffer: null }), null);
+  assert.deepEqual(bufferProgress(at(88)), { days: 88, goal: 90, need: 20, less: 7 });
+  assert.equal(bufferProgress(at(95)).goal, 120);
+  assert.equal(bufferProgress(at(7, 0.1)).goal, 14);
+  assert.equal(bufferProgress({ buffer: null }), null);
   // Adding the amount really gets there, with awkward cents and with an overdrawn balance.
   for (const [balance, perDay] of [[1234.56, 41.152], [0.1, 0.7 / 3], [-250, 12.34]]) {
-    const p = bufferProgress(undefined, { buffer: Math.max(0, balance) / perDay, balance, perDay });
+    const p = bufferProgress({ buffer: Math.max(0, balance) / perDay, balance, perDay });
     assert.ok(Math.floor((balance + p.need) / perDay) >= p.goal);
     assert.ok(Math.floor((balance + p.need - 2) / perDay) < p.goal);
     if (balance <= 0) assert.equal(p.less, null);
@@ -117,4 +115,16 @@ test("no trend until the first spend is 90 days old; a starting balance doesn't 
   const early = insightSeries(b, "2026-12-14", 1)[0];
   assert.deepEqual([early.buffer, early.age], [null, null]);
   assert.notEqual(insightSeries(b, "2026-12-15", 1)[0].buffer, null);
+});
+
+test("the pace date counts what cash grew in 90 days, never a new account's opening balance", () => {
+  const tx = (id, type, amount, date, o) => ({ id, accountId: "c", type, amount, date, ...o });
+  const b = { accounts: [{ id: "c", balance: 0 }, { id: "new", balance: 0 }], creditCards: [{ id: "v" }], transactions: [
+    tx("old", "income", 5000, "2026-01-01"), tx("pay", "income", 1200, "2026-11-01"), tx("food", "expense", 300, "2026-11-02"),
+    tx("card", "expense", 70, "2026-11-03", { accountId: "v" }), tx("open", "income", 9000, "2026-12-01", { accountId: "new", subtype: "starting_balance" }),
+  ] };
+  assert.equal(paceDate(b, 300, "2026-12-29"), "2027-01-28"); // 900 in 90 days is 10 a day
+  assert.equal(paceDate(b, 1e6, "2026-12-29"), null); // not within ten years
+  b.transactions.push(tx("roof", "expense", 900, "2026-12-02"));
+  assert.equal(paceDate(b, 300, "2026-12-29"), null);
 });

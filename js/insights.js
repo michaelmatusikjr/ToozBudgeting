@@ -6,7 +6,7 @@ const DAY = 86400000;
 const days = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / DAY);
 const monthEnd = (key) => { const [y, m] = key.split("-").map(Number); return `${key}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; };
 
-/** Oldest money is spent first; a spend is as old as its dollars on average. */
+/** Oldest money is spent first. */
 export function spendAges(budget) {
   const cash = new Set((budget.accounts || []).filter((a) => !a.archived).map((a) => a.id));
   const events = (budget.transactions || [])
@@ -72,7 +72,6 @@ function figuresOn(budget, date) {
   return { balance, perDay: spent / 90 };
 }
 
-// No trend is stated until the spending history is as long as the 90 days the daily spend is averaged over.
 export const NEEDS_HISTORY = "Three months of spending is needed to make an assessment.";
 export function enoughHistory(budget, date = todayKey()) {
   const from = addDays(date, -90);
@@ -119,15 +118,21 @@ function monthlyCut(p, goal) {
   return cut;
 }
 
-export function bufferProgress(before, now) {
+export function bufferProgress(now) {
   if (now?.buffer == null) return null;
   const days = Math.floor(now.buffer);
   const goal = BUFFER_GOALS.find((g) => g > days) ?? (Math.floor(days / 30) + 1) * 30;
-  const last = before?.buffer == null ? null : Math.floor(before.buffer);
-  const step = BUFFER_GOALS.findLast((g) => g <= days);
-  const passed = days >= 120 ? Math.floor(days / 30) * 30 : step;
-  const reached = last != null && passed != null && last < passed ? passed : null;
-  return { days, goal, last, reached, need: dollarsTo(now, goal), less: monthlyCut(now, goal), change: last == null ? null : days - last };
+  return { days, goal, need: dollarsTo(now, goal), less: monthlyCut(now, goal) };
+}
+
+/** Null when cash isn't growing. A new account's opening balance isn't growth. */
+export function paceDate(budget, need, today = todayKey()) {
+  const cash = new Set((budget.accounts || []).filter((a) => !a.archived).map((a) => a.id));
+  const from = addDays(today, -90);
+  const grew = (budget.transactions || []).filter((t) => cash.has(t.accountId) && t.subtype !== "starting_balance" && t.date > from && t.date <= today)
+    .reduce((s, t) => s + txBalanceEffect(t, false), 0);
+  const wait = grew > 0.005 ? Math.ceil((need / grew) * 90) : Infinity;
+  return wait <= 3650 ? addDays(today, wait) : null;
 }
 
 // Spread so a step takes at most this share of monthly spending.

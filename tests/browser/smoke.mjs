@@ -737,7 +737,7 @@ await tp.close();
     }
     await gd.getByRole("button", { name: "Save", exact: true }).click();
     await gp.setViewportSize({ width: 390, height: 844 });
-    await gd.locator(".gd-slides").waitFor({ timeout: 3000 });
+    await gd.locator(".gd-buf").waitFor({ timeout: 3000 });
     // The saved purchase opens from its Guide card into the same questions, filled in.
     await gd.getByRole("button", { name: /^Recent activity/ }).click();
     await gd.locator(".gd-row", { hasText: "8.75" }).first().click({ timeout: 3000 });
@@ -775,7 +775,7 @@ await tp.close();
       if (!(await gd.locator(".gd-row", { hasText: "+$500.00" }).count())) errors.push(`${shot}: the amount should come in as money in`);
       if (kind === "Income" && !(await gd.locator(".gd-row", { hasText: "Ready to Assign" }).count())) errors.push(`${shot}: income should go to Ready to Assign`);
       await gd.getByRole("button", { name: "Save", exact: true }).click();
-      await gd.locator(".gd-slides").waitFor({ timeout: 3000 });
+      await gd.locator(".gd-buf").waitFor({ timeout: 3000 });
     }
     // Start with its shortcuts in every look.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
@@ -821,7 +821,7 @@ await tp.close();
     await gd.getByRole("button", { name: "I bought something" }).click({ timeout: 3000 });
     await gp.locator(".dock-x").dispatchEvent("pointerdown");
     await gp.waitForTimeout(900); // the keypad eats one click after closing on pointerdown
-    await gd.locator(".gd-slides").waitFor({ timeout: 3000 });
+    await gd.locator(".gd-buf").waitFor({ timeout: 3000 });
     await gd.getByRole("button", { name: "I bought something" }).click({ timeout: 3000 });
     await gp.locator(".dock-key", { hasText: "5" }).first().dispatchEvent("pointerdown");
     await gp.locator(".dock-key.done").dispatchEvent("pointerdown");
@@ -831,7 +831,7 @@ await tp.close();
     await gd.locator(".gd-pill", { hasText: "Back" }).click();
     await gd.getByText("How much?").waitFor({ timeout: 3000 });
     await gd.locator(".gd-pill", { hasText: "Cancel" }).click({ timeout: 3000 });
-    await gd.locator(".gd-slides").waitFor({ timeout: 3000 });
+    await gd.locator(".gd-buf").waitFor({ timeout: 3000 });
     if (await count() !== before) throw new Error("cancelling an entry changed stored data");
     console.log("27-guide-cancel: nothing saved");
     // A split saved from its two lines.
@@ -881,7 +881,7 @@ await tp.close();
     await gd.getByText("Split in 2").waitFor({ timeout: 3000 });
     await gp.waitForTimeout(900);
     await gd.getByRole("button", { name: "Save", exact: true }).click({ timeout: 3000 });
-    await gd.locator(".gd-slides").waitFor({ timeout: 3000 });
+    await gd.locator(".gd-buf").waitFor({ timeout: 3000 });
     if (await gd.getByText("Pick up where you left off").count()) errors.push("28: a saved entry is still offered on Start");
     console.log("28-guide-split: saved");
     // Payee editing: its card, a new name, then a merge.
@@ -1110,7 +1110,7 @@ await tp.close();
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "32d-restore.png") });
     await gd.getByRole("button", { name: "Restore backup" }).click({ timeout: 3000 });
-    await gd.locator(".gd-slides").waitFor({ timeout: 5000 });
+    await gd.locator(".gd-buf").waitFor({ timeout: 5000 });
     console.log("32-guide-upkeep: words, account delete, erase and restore cards");
     // A full-app sheet over the Guide shows as a Guide card, in two looks.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());

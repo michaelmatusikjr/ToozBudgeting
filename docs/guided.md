@@ -68,8 +68,7 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `css/guide-shortcu
 - 2.38.1 (Dec 24): a pull-down whose screen redrew under the finger left the sync line stuck (Guide and full app). `js/pullsync.js` now listens for the touch on the touched element.
 - 2.38.0 (Dec 24, Mickey picked "Next goal bar"): Start opens on days of buffer in place of "What do you need?" (`bufferLead` in `js/guided/trends.js`; goal steps and the last month-end comparison in `bufferProgress`, `js/insights.js`, same figure as Insights).
 - 2.38.2 (Dec 24, Mickey): the buffer card's line is in dollars ("$X more gets you to 90 days"); days left to the goal are never tied to winning back last month's drop. The full app has no such line.
-- 2.39.0 (Dec 24, Mickey): the buffer card (`js/guided/buffer.js`) rotates three messages every 6 s with no swipe or arrows (his choice); a tap still opens Trends, with a "See trends" hint. With Reduce Motion they change without animation. Room for more messages: add to the list in `bufferLead`.
-- 2.39.1 (Dec 24, Mickey): the buffer card changes every 10 s, not 6 ("too fast").
+- 2.39.0 (Dec 24, Mickey): the buffer card rotated three messages; gone since 2.57.0 (see `docs/flaw-fixes.md`).
 - 2.39.2 (Dec 24, Mickey): Trends › Get more buffer shows the dollars for one more day, week and month of buffer (`bufferSteps`), no dates, each with a smaller monthly cut that saves it up (at most a tenth of monthly spending).
 - 2.39.3 (Dec 24, Mickey): Guide settings hold only what changes the Guide (the full app colors, Available pills and spending bars are full app only). The full app Settings mentions the Guide only at its on/off switch; its What's new leaves out notes that name the Guide.
 - Dec 24: the Guide's What's new leaves out slides tagged `full: true` in `js/whatsnew.js` (full app only). None of the notes listed then needed the tag.

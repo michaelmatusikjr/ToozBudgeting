@@ -25,17 +25,3 @@
 .gd[data-look="instrument"] .gd-lead .gd-short { background: #eeeff1; color: #26272b; box-shadow: 0 3px 0 #000a; }
 .gd[data-look="stack"] .gd-picks:has(> .gd-pick:nth-child(7)):has(+ .gd-shorts) .gd-pick { min-height: 100px; padding-top: 14px; padding-bottom: 46px; }
 .gd[data-look="stack"] .gd-picks:has(> .gd-pick:nth-child(7)):has(+ .gd-shorts) .gd-pick:last-child { min-height: 56px; padding-bottom: 14px; }
-/* Phones: a full Start fits above the bar. */
-@media (max-height: 880px) {
-  .gd[data-look="bank"] .start .gd-lead { padding-block: 20px 16px; }
-  .gd[data-look="bank"] .start .gd-pick { min-height: 51px; padding-block: 4px; }
-  .gd[data-look="stack"] .start .gd-lead { padding-bottom: 26px; }
-  .gd[data-look="stack"] .start .gd-pick { min-height: 100px; padding-top: 14px; padding-bottom: 46px; }
-  .gd[data-look="stack"] .start .gd-picks:has(> .gd-pick:nth-child(7)):has(+ .gd-shorts) .gd-pick:not(:last-child) { min-height: 90px; }
-  .gd[data-look="stack"] .start .gd-picks:has(+ .gd-shorts) .gd-pick:last-child { min-height: 56px; padding-bottom: 14px; }
-  .gd[data-look="atelier"] .start .gd-picks:has(> :nth-child(7)) .gd-pick { min-height: 79px; padding-block: 8px; }
-  .gd[data-look="glass"] .start .gd-picks:has(> :nth-child(7)) .gd-pick { min-height: 73px; padding-block: 8px; }
-  .gd[data-look="instrument"] .start:has(.gd-pick:nth-child(7)) .gd-lead { padding-bottom: 26px; }
-  .gd[data-look="instrument"] .start .gd-picks:has(> :nth-child(7)) .gd-pick { min-height: 68px; padding-block: 18px 8px; }
-  [data-look="instrument"] .start .gd-picks:has(> :nth-child(7)) .gd-pick::before { top: 7px; }
-}

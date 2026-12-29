@@ -5,6 +5,13 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.57.0",
+    slides: [
+      { title: "Guide: a smaller days of buffer", body: "Start shows only your days of buffer and the next goal, so the rows are full size again. Tap it for Trends." },
+      { title: "Guide: how to reach the next goal", body: "Trends shows how much more to save at what you spend now, how much less to spend with what you have now, and when you'd get there at your pace." },
+    ],
+  },
+  {
     version: "2.56.1",
     slides: [{ title: "Guide: Full app and Settings stay put", body: "On Start, Full app and Settings are always at the bottom of the screen. The rest fits above them, and scrolls if it's longer." }],
   },
@@ -45,10 +52,6 @@ const RELEASES = [
   {
     version: "2.54.0",
     slides: [{ title: "Suggestions wait for you", body: "A suggested category no longer counts against its amount left until you pick it, including on purchases already waiting. Those purchases show the same Suggested choice when you review them." }],
-  },
-  {
-    version: "2.53.0",
-    slides: [{ title: "Guide: cover all overspending at once", body: "One card lists every overspent category with its own slider. Add where the money comes from, and search the category list by name. Move money and Cover are also more compact, and money you can take from lists this month before later months." }],
   },
 ];
 
