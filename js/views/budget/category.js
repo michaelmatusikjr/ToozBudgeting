@@ -1,4 +1,4 @@
-// Budget screen: the category sheet, its note and Add Category.
+// Budget: category sheet, note, Add Category.
 import { withUndo } from "./move.js";
 import { h, btn, openSheet, field, textInput, amountInput, btnRow } from "../../ui.js";
 import { iconField } from "../../ui/iconfield.js";

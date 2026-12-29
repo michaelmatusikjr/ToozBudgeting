@@ -1,4 +1,4 @@
-// App shell layout: bar heights published as CSS variables.
+// Bar heights as CSS variables.
 const heightObservers = {};
 /** Publish a bar's real height (safe area included) as a CSS variable, so bars docked to it sit flush. */
 export function trackHeight(el, name) {

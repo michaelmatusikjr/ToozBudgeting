@@ -1,4 +1,4 @@
-// Budget History: range tabs, month/year grouping and the chart.
+// Budget History: tabs, grouping, chart.
 import { renderInsights } from "../insights.js";
 import { h, clear, btn, openSheet } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";

@@ -7,6 +7,7 @@ import { addAccount, addCreditCard, reconcileAccount, isLocked, deleteTransactio
 import { opReconcile, opDeleteTx } from "../../op.js";
 import { makeSwipeable } from "../../swipe.js";
 import { rowActions, rowActionOrder } from "../../rowacts.js";
+import { deleteBlocked } from "../transactions/bulk.js";
 import { openTx } from "../transactions/edit.js";
 import { displayName } from "../../payees.js";
 
@@ -78,6 +79,7 @@ export function openReconcile(ctx, a, card, computed, after) {
   const refreshSoon = () => setTimeout(refresh, 0);
   const editTx = (tx) => openTx(ctx, tx, { onClose: refreshSoon });
   const deleteTx = (tx) => {
+    if (deleteBlocked(ctx, tx)) return;
     const name = displayName(ctx.budget(), tx.originalPayee || tx.payee) || tx.payee || "this transaction";
     let message = `Delete ${name} (${fmt(Math.abs(tx.amount))} on ${tx.date})?`;
     if (tx.type === "transfer" && tx.transferLinkId) message += " Both sides of this transfer will be deleted.";

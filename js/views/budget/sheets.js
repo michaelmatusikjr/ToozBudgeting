@@ -1,4 +1,4 @@
-// Budget screen: inbox, change log, group sheet and Fund goals.
+// Budget: inbox, change log, group sheet.
 import { h, btn, openSheet, field, textInput, toast, btnRow } from "../../ui.js";
 import { formatTime } from "../../time.js";
 import { fmt, monthLabel, monthKey, round2 } from "../../util.js";

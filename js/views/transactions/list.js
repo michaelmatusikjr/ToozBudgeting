@@ -12,6 +12,7 @@ import { rowActions, rowActionOrder } from "../../rowacts.js";
 import { openTxDetails } from "../txDetails.js";
 import { dayHeaders, pairTransfers } from "./dayheads.js";
 import { blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
+import { deleteBlocked } from "./bulk.js";
 import { openTx } from "./edit.js";
 import { openTxFilters } from "./filtersheet.js";
 import { openDupes, openFixTransactions } from "./fix.js";
@@ -449,6 +450,7 @@ function txPill(ctx, tx, flags) {
 }
 
 function confirmDeleteTx(ctx, tx) {
+  if (deleteBlocked(ctx, tx)) return;
   const budget = ctx.budget();
   const payeeName = displayName(budget, tx.originalPayee || tx.payee) || tx.payee;
   const acctName = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === tx.accountId)?.name;

@@ -11,6 +11,7 @@ import { loadPlaces, whereAmI } from "../places.js";
 import { withUndo } from "../views/budget/move.js";
 import { openTx } from "../views/transactions.js";
 import { saveTx } from "../views/transactions/savetx.js";
+import { deleteBlocked } from "../views/transactions/bulk.js";
 import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, overpaidText, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { setReturnStore } from "./moneyin.js";
@@ -65,6 +66,7 @@ export function saveDraft(ctx, budget, d, form) {
 
 /** Deletes the saved transaction a draft edits. */
 export function deleteDraft(ctx, d) {
+  if (deleteBlocked(ctx, d.existing)) return;
   withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [d.existing.id]), { op: opDeleteTx(d.existing) }));
   d.saved = true;
   ctx.guideCancel();

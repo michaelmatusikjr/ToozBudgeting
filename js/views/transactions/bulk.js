@@ -1,7 +1,7 @@
 // Changes to many transactions at once, duplicates and hand matching: shared by the full list and the Guide.
 import { toast, confirmDialog } from "../../ui.js";
-import { deleteTransactions, isLocked, setTxCategory, categoryCanChange, updateTransaction, confirmCategories, setTransactionsCleared, resolveDuplicatePair } from "../../mutate.js";
-import { opApprove, opCategorize, opDeleteTx } from "../../op.js";
+import { deleteTransactions, lockedOtherSide, isLocked, setTxCategory, categoryCanChange, updateTransaction, confirmCategories, setTransactionsCleared, resolveDuplicatePair } from "../../mutate.js";
+import { accName, opApprove, opCategorize, opDeleteTx } from "../../op.js";
 import { applyBankBatch } from "../../bankmap.js";
 import { withUndo } from "../budget/move.js";
 import { FIXED_CATEGORY } from "./fields.js";
@@ -15,12 +15,22 @@ export function bulkCategory(ctx, ids, categoryId) {
   if (fixed) toast(`${fixed} left unchanged. ${FIXED_CATEGORY}`);
 }
 
-/** Reconciled ones are skipped. */
+/** Reconciled ones are skipped, and so are transfers and card payments: their other half would stay behind. */
 export function bulkAccount(ctx, ids, accountId) {
+  const paired = (t) => (t.type === "transfer" || t.type === "payment") && !!t.accountId;
+  const skipped = (ctx.budget().transactions || []).filter((t) => ids.includes(t.id) && paired(t)).length;
   ctx.updateBudget((b) => ids.reduce((cur, id) => {
     const item = (cur.transactions || []).find((t) => t.id === id);
-    return !item || isLocked(cur, item) ? cur : updateTransaction(cur, id, { accountId });
+    return !item || paired(item) || isLocked(cur, item) ? cur : updateTransaction(cur, id, { accountId });
   }, b));
+  if (skipped) toast(`${skipped} transfer${skipped === 1 ? " or card payment was" : "s or card payments were"} skipped. Open one to change its accounts.`);
+}
+
+/** Says why a transfer or card payment can't be deleted, when its other half is reconciled. */
+export function deleteBlocked(ctx, tx) {
+  const other = lockedOtherSide(ctx.budget(), tx);
+  if (other) toast(`The ${accName(ctx.budget(), other.accountId)} side is reconciled. Unlock that side first, then delete.`);
+  return !!other;
 }
 
 export function bulkConfirm(ctx, ids) {
@@ -37,9 +47,11 @@ export function bulkCleared(ctx, ids, on) {
 }
 
 export function bulkDelete(ctx, ids, done) {
+  const budget = ctx.budget();
+  const stuck = (budget.transactions || []).filter((t) => ids.includes(t.id) && !isLocked(budget, t) && lockedOtherSide(budget, t)).length;
   confirmDialog({
     title: "Delete Transactions?",
-    message: `Delete ${ids.length} transaction${ids.length !== 1 ? "s" : ""}? Locked (reconciled) transactions will be skipped.`,
+    message: `Delete ${ids.length} transaction${ids.length !== 1 ? "s" : ""}? Locked (reconciled) transactions will be skipped.${stuck ? ` So will ${stuck} whose other side is reconciled.` : ""}`,
     confirm: "Yes, delete",
     danger: true,
     onConfirm: () => {

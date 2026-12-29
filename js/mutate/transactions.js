@@ -1,4 +1,4 @@
-// Budget mutations: transactions and card payment partners.
+// Budget mutations: transactions, card payment halves.
 import { uid, toTitleCase, todayKey, addDays, isCard, isBank, ccPayCat, isPayFrom, payFromId, isIncomingTransfer, round2, RTA } from "../util.js";
 import { ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName, mostUsedCategory } from "../payees.js";
 import { touch } from "./assign.js";
@@ -22,6 +22,16 @@ function paymentSide(budget, tx) {
 
 /** Create the missing side of a payment (a placeholder if it came from the bank). Unknown accounts stay broken. */
 export function ensurePaymentPartner(budget, txs, txId, reuse) {
+  const unscanned = txs.find((t) => t.id === txId);
+  const known = reuse && unscanned && paymentSide(budget, unscanned);
+  const knownPay = known?.cardId && known.bankId && ccPayCat(budget, known.cardId);
+  if (knownPay) {
+    // Joined before the scan, which could pair either side with a look-alike.
+    const merged = { ...reuse, amount: round2(Math.abs(Number(unscanned.amount) || 0)), date: unscanned.date, paymentLinkStatus: "linked", paymentLinkId: txId };
+    if (known.side === "bank") merged.paymentFromAccountId = known.bankId;
+    else merged.categoryId = knownPay.id;
+    return txs.map((t) => t.id === reuse.id ? merged : t.id === txId ? { ...t, paymentLinkStatus: "linked", paymentLinkId: reuse.id } : t);
+  }
   txs = scan(budget, txs);
   const tx = txs.find((t) => t.id === txId);
   if (!tx || tx.type !== "payment" || tx.paymentLinkStatus === "linked") return txs;
@@ -30,13 +40,6 @@ export function ensurePaymentPartner(budget, txs, txId, reuse) {
   const pay = ccPayCat(budget, info.cardId);
   if (!pay) return txs;
   const amount = round2(Math.abs(Number(tx.amount) || 0));
-  const partner = reuse && !isLocked({ ...budget, transactions: txs }, reuse) ? reuse : null;
-  if (partner) {
-    const merged = { ...partner, amount, date: tx.date, paymentLinkStatus: "linked", paymentLinkId: tx.id };
-    if (info.side === "bank") merged.paymentFromAccountId = info.bankId;
-    else { merged.accountId = info.bankId; merged.categoryId = pay.id; delete merged.paymentFromAccountId; }
-    return txs.map((t) => t.id === partner.id ? merged : t.id === tx.id ? { ...t, paymentLinkStatus: "linked", paymentLinkId: partner.id } : t);
-  }
   const other = {
     id: uid(), date: tx.date, payee: tx.payee, originalPayee: tx.originalPayee, note: tx.note || "",
     type: "payment", amount, reconciled: false, cleared: !!tx.cleared,
@@ -49,15 +52,26 @@ export function ensurePaymentPartner(budget, txs, txId, reuse) {
   return [...txs.map((t) => t.id === tx.id ? { ...t, paymentLinkStatus: "linked", paymentLinkId: other.id } : t), other];
 }
 
-/** The surviving partner of a payment being edited, when it can stand in for a new partner. */
-function reusablePartner(budget, form, tx) {
-  if (!form.paymentPartnerId) return null;
-  const partner = (budget.transactions || []).find((t) => t.id === form.paymentPartnerId);
-  if (!partner || partner.type !== "payment") return null;
-  const info = paymentSide(budget, tx);
-  if (!info) return null;
-  if (info.side === "bank") return partner.accountId === info.cardId && !partner.categoryId ? partner : null;
-  return isBank(budget, partner.accountId) && partner.categoryId ? partner : null;
+const partnerIn = (budget, form) => (form.paymentPartnerId && (budget.transactions || []).find((t) => t.id === form.paymentPartnerId)) || null;
+
+/** The account on the other side of the card payment a form describes, or null when it isn't one. */
+function paymentOther(budget, form) {
+  if (form.transferAccountId) return null;
+  if (isCard(budget, form.accountId)) return isPayFrom(form.categoryId) ? payFromId(form.categoryId) : null;
+  return (budget.categories || []).find((c) => c.id === form.categoryId)?.creditCardId || null;
+}
+
+/** The other half of a transfer or a matched card payment. */
+function otherSide(budget, tx) {
+  if (tx?.type === "transfer" && tx.transferLinkId) return (budget.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id);
+  if (tx?.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) return (budget.transactions || []).find((t) => t.id === tx.paymentLinkId && t.type === "payment");
+  return undefined;
+}
+
+/** The reconciled half that keeps a person from deleting this one: it would stay behind alone. */
+export function lockedOtherSide(budget, tx) {
+  const other = tx?.type === "payment" && tx.placeholder ? null : otherSide(budget, tx);
+  return other && isLocked(budget, other) ? other : null;
 }
 
 function withDupes(budget, tx, existing) {
@@ -112,7 +126,7 @@ export function addTransaction(budget, form) {
     const fromAccountId = payFromId(form.categoryId);
     const payeeName = originalPayee || "Payment";
     const tx = { ...base, payee: payeeName, originalPayee: payeeName, type: "payment", amount: amountAbs, paymentLinkStatus: "broken", paymentFromAccountId: fromAccountId };
-    const scanned = ensurePaymentPartner(budget, [...existing, tx], tx.id, reusablePartner(budget, form, tx));
+    const scanned = ensurePaymentPartner(budget, [...existing, tx], tx.id, partnerIn(budget, form));
     return { budget: touch(budget, { transactions: scanned, pendingDuplicates: withDupes(budget, tx, existing) }) };
   }
 
@@ -120,7 +134,7 @@ export function addTransaction(budget, form) {
   if (bank && ccCat) {
     const payeeName = originalPayee || `${(budget.creditCards || []).find((c) => c.id === ccCat.creditCardId)?.name || "Card"} Payment`;
     const tx = { ...base, payee: payeeName, originalPayee: payeeName, type: "payment", categoryId: form.categoryId, amount: amountAbs, paymentLinkStatus: "broken" };
-    const scanned = ensurePaymentPartner(budget, [...existing, tx], tx.id, reusablePartner(budget, form, tx));
+    const scanned = ensurePaymentPartner(budget, [...existing, tx], tx.id, partnerIn(budget, form));
     return { budget: touch(budget, { transactions: scanned, pendingDuplicates: withDupes(budget, tx, existing) }) };
   }
 
@@ -149,22 +163,20 @@ export function addTransaction(budget, form) {
 /**
  * Delete transactions. A transfer always takes its other side along. A matched card payment does too
  * when a person deletes it (withPaymentPartner), but not when the bank drops one side or an edit replaces it.
+ * One whose other side is reconciled stays (lockedOtherSide).
  */
 export function deleteTransactions(budget, ids, { withPaymentPartner = true } = {}) {
   const idset = new Set(ids);
   const toDelete = (budget.transactions || []).filter((t) => idset.has(t.id) && t.subtype !== "starting_balance" && !isLocked(budget, t));
   const remove = new Set();
   for (const tx of toDelete) {
+    const both = tx.type === "transfer" || (withPaymentPartner && !tx.placeholder);
+    if (both && lockedOtherSide(budget, tx)) continue;
     remove.add(tx.id);
-    if (tx.type === "transfer" && tx.transferLinkId) {
-      const partner = (budget.transactions || []).find((t) => t.transferLinkId === tx.transferLinkId && t.id !== tx.id);
-      if (partner && !isLocked(budget, partner)) remove.add(partner.id);
-    }
-    if (withPaymentPartner && !tx.placeholder && tx.type === "payment" && tx.paymentLinkStatus === "linked" && tx.paymentLinkId) {
-      const partner = (budget.transactions || []).find((t) => t.id === tx.paymentLinkId && t.type === "payment");
-      if (partner && !isLocked(budget, partner)) remove.add(partner.id);
-    }
+    const partner = both && otherSide(budget, tx);
+    if (partner) remove.add(partner.id);
   }
+  if (!remove.size) return budget;
   let txs = (budget.transactions || []).filter((t) => !remove.has(t.id));
   txs = txs.map((t) => {
     if (t.type === "payment" && t.paymentLinkStatus === "linked" && remove.has(t.paymentLinkId)) {
@@ -185,6 +197,7 @@ export function resolveDuplicatePair(budget, pair, keep) {
   if (!tx) return { budget: touch(budget, { pendingDuplicates: pending }) };
   if (tx.subtype === "starting_balance") return { budget, error: "Starting balances can’t be deleted." };
   if (isLocked(budget, tx)) return { budget, error: "That transaction is locked (reconciled) and can’t be deleted." };
+  if (tx.type === "transfer" && lockedOtherSide(budget, tx)) return { budget, error: "The other side of that transfer is reconciled. Unlock that side first." };
   const next = deleteTransactions(budget, [deleteId], { withPaymentPartner: false });
   return { budget: touch(next, { pendingDuplicates: pending }) };
 }
@@ -192,12 +205,8 @@ export function resolveDuplicatePair(budget, pair, keep) {
 export function replaceTransaction(budget, id, form) {
   const old = (budget.transactions || []).find((t) => t.id === id);
   if (!old || old.subtype === "starting_balance") return { budget, error: "That transaction can’t be edited." };
-  const partner = old.transferLinkId
-    ? (budget.transactions || []).find((t) => t.transferLinkId === old.transferLinkId && t.id !== old.id)
-    : null;
-  const payPartner = old.type === "payment" && old.paymentLinkStatus === "linked"
-    ? (budget.transactions || []).find((t) => t.id === old.paymentLinkId && t.type === "payment")
-    : null;
+  const partner = old.type === "transfer" ? otherSide(budget, old) : null;
+  const payPartner = old.type === "payment" ? otherSide(budget, old) : null;
   if ((partner && isLocked(budget, partner)) || (payPartner && isLocked(budget, payPartner))) {
     // The other side is reconciled, so it can't move. Only details that don't touch money can change here.
     const sameMoney = round2(Math.abs(Number(form.amount) || 0)) === round2(Math.abs(Number(old.amount) || 0))
@@ -209,12 +218,9 @@ export function replaceTransaction(budget, id, form) {
     if (!sameMoney) return { budget, error: `The other side of this ${old.type === "transfer" ? "transfer" : "payment"} is reconciled. Unlock it before changing the amount, date or accounts.` };
     return { budget: updateTransaction(budget, id, { payee: form.payee, note: form.note, cleared: form.cleared ?? old.cleared }) };
   }
-  // A matched payment edited into something else (a purchase, income) takes its other side with it,
-  // so no one-sided payment is left moving money.
-  const stillPayment = !form.transferAccountId && (isCard(budget, form.accountId)
-    ? isPayFrom(form.categoryId)
-    : (budget.categories || []).some((c) => c.id === form.categoryId && c.creditCardId));
-  const drop = payPartner && !stillPayment ? [id, payPartner.id] : [id];
+  // The other side of a matched payment stays only while the money still moves through its account.
+  // Otherwise it goes, or it would keep moving money there.
+  const drop = payPartner && paymentOther(budget, form) !== payPartner.accountId ? [id, payPartner.id] : [id];
   const cleared = deleteTransactions(budget, drop, { withPaymentPartner: false });
   const next = { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared };
   // addTransaction sends from accountId, so rebuild a receiving entry from the sender's side.

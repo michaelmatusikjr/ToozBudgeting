@@ -11,6 +11,7 @@ import { dragSplit, shareSplit } from "../../splitshare.js";
 import { splitBar } from "./splitbar.js";
 import { learnPlace, loadPlaces, nearbyPayee, savePlaces, whereAmI } from "../../places.js";
 import { saveTx } from "./savetx.js";
+import { deleteBlocked } from "./bulk.js";
 import { mergeLink } from "./mergelink.js";
 import { bufferControl } from "../bufferlarge.js";
 import { orderCategoryOptions, seemsCardPayment } from "./catorder.js";
@@ -457,6 +458,7 @@ export function openTx(ctx, existing, opts = {}) {
           if (editing) {
             actions.push(h("div", { class: "btn-row tx-edit-actions" },
               btn("Delete", { kind: "danger", onClick: () => {
+                if (deleteBlocked(ctx, existing)) return;
                 withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [existing.id]), { op: opDeleteTx(existing) }));
                 sheet.close();
               } }),
