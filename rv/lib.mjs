@@ -35,7 +35,8 @@ export async function app(name, { budget, look = "bank", full = false, now = nul
   S.wait = async (ms = 700) => { if (now) await page.clock.runFor(ms); else await sleep(ms); };
   if (now) await page.clock.resume?.();
   S.wait = (ms = 700) => sleep(ms);
-  S.shot = async (label = "", opt = {}) => { const f = `${name}-${String(++S.n).padStart(2, "0")}${label ? "-" + label : ""}`; await page.screenshot({ path: join(root, "out", f + ".png"), ...opt }); return f; };
+  S.calm = async () => { for (let i = 0; i < 14; i++) { const busy = await page.evaluate(() => document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime) && a.effect?.target?.closest?.('.gd, .scrim, #toasts, .dock-host, .shell'))); if (!busy) break; await sleep(120); } };
+  S.shot = async (label = "", opt = {}) => { if (!opt.now) await S.calm(); const f = `${name}-${String(++S.n).padStart(2, "0")}${label ? "-" + label : ""}`; await page.screenshot({ path: join(root, "out", f + ".png"), ...opt }); return f; };
   S.text = () => page.evaluate(() => { const top = [...document.querySelectorAll(".dock-host, .scrim, .ctx-scrim, .srch, .gd, .shell, .gate")].filter((e) => e.getClientRects().length); const pick = document.querySelector(".ctx-scrim") || [...document.querySelectorAll(".scrim")].at(-1) || document.querySelector(".srch") || top[0] || document.body; return pick.innerText.replace(/\n+/g, " | "); });
   S.say = async (label = "") => { const t = await page.evaluate(() => [...document.querySelectorAll("#toasts, #notes")].map((e) => e.innerText.replace(/\n+/g, " ")).filter(Boolean).join(" / ")); console.log(`[${name}] ${label}: ${(await S.text()).slice(0, 1500)}${t ? `\n      MSG: ${t}` : ""}`); };
   S.look = async (label) => { const f = await S.shot(label); await S.say(f); };
@@ -75,6 +76,20 @@ export async function app(name, { budget, look = "bank", full = false, now = nul
   S.ev = (fn, arg) => page.evaluate(fn, arg);
   S.budget = () => page.evaluate(async () => (await import("./js/app.js")).ctx.budget());
   S.go = async (nav) => { await page.evaluate(async (n) => { const { ctx } = await import("./js/app.js"); ctx.go(n); }, nav); await sleep(800); };
+  S.audit = async (label) => { const r = await page.evaluate(() => {
+    const vis = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.opacity !== '0' && r.top < innerHeight && r.bottom > 0; };
+    const top = [...document.querySelectorAll('.scrim')].filter(vis).at(-1) || document.querySelector('.dock-host') || document.body; const out = [];
+    const nm = (e) => `${(e.innerText || e.getAttribute('aria-label') || e.tagName).replace(/\s+/g, ' ').slice(0, 60)} <${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0, 2).join('.')}>`;
+    const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+    const rgb = (s) => { const m = s.match(/[\d.]+/g)?.map(Number); return m ? [m.slice(0, 3), m[3] ?? 1] : null; };
+    for (const e of top.querySelectorAll('*')) { if (!vis(e)) continue; const r = e.getBoundingClientRect(), c = getComputedStyle(e); const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      if (own && (r.right > innerWidth + 1 || r.left < -1)) out.push(`OFFSIDE ${nm(e)} ${Math.round(r.left)}..${Math.round(r.right)}`);
+      if (own && e.scrollWidth > e.clientWidth + 1 && c.overflowX !== 'visible' && c.display !== 'inline' && c.overflowX !== 'auto' && c.overflowX !== 'scroll') out.push(`CUT ${nm(e)} ${e.scrollWidth}>${e.clientWidth}`);
+      if (e.matches('button, a, [role=button], input:not([type=checkbox]):not([type=radio]), select') && r.height < 34 && r.width > 1) out.push(`SMALL ${nm(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      if (own && e.innerText?.trim()) { let a = e, bg = null, img = false; while (a) { const s = getComputedStyle(a); if (s.backgroundImage !== 'none') { img = true; break; } const k = rgb(s.backgroundColor); if (k && k[1] > .95) { bg = k[0]; break; } a = a.parentElement; } const f = rgb(c.color); if (bg && f && !img) { let op = f[1]; for (let p = e; p; p = p.parentElement) op *= Number(getComputedStyle(p).opacity); const mix = f[0].map((v, i) => v * op + bg[i] * (1 - op)); const L1 = lum(mix), L2 = lum(bg), k = (Math.max(L1, L2) + .05) / (Math.min(L1, L2) + .05); if (k < 3.6 && !e.closest('[disabled], [aria-disabled=true]')) out.push(`FAINT ${k.toFixed(1)} ${nm(e)}`); } }
+    }
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`PAGE WIDE ${document.documentElement.scrollWidth}`);
+    return [...new Set(out)].slice(0, 14); }); if (r.length) console.log(`[${name}] AUDIT ${label}: ${r.join(' ;; ')}`); return r; };
   S.to = async (step) => { await page.evaluate(async (st) => { const { ctx } = await import("./js/app.js"); ctx.guideTo(typeof st === "string" ? { id: st } : st); }, step); await sleep(800); };
   S.start = async () => { await page.evaluate(async () => { const { ctx } = await import("./js/app.js"); ctx.guideStart?.(); }); await sleep(900); };
   S.setLook = async (id) => { await page.evaluate(async (id) => { const L = await import("./js/guided/looks.js"); const { ctx } = await import("./js/app.js"); await L.setLook(id); ctx.render(); }, id); await sleep(900); };
