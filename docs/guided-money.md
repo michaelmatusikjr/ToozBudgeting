@@ -10,3 +10,4 @@ Earlier notes on this are in `docs/guided.md`.
 - 2.53.0 source order for Cover and Move money "from" (Mick): Ready to Assign, this month, then later months furthest first (no goal, savings, other; most available first). Categories with nothing to give are left out. A category is listed once; its card's month arrows reach later months.
 - 2.53.0 (Mick): the picker has a live name search; the cards are compact (month arrows beside the amount, one-line switch).
 - 2.54.4 (Dec 29, Mick): "Move money" is named "Move or assign money" on screen, in the Guide and the full app's sheet.
+- 2.54.5 (Dec 29, Mick picked naming the month on the button): Auto-assign reads "Auto-assign February goals", lists the passed-over months as fully funded, and heads the added rows with the month.

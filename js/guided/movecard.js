@@ -1,6 +1,6 @@
 // Guide Move money.
 import { h, btn, toast, openAmountPad, confirmModal, bindLongPress } from "../ui.js";
-import { fmt, monthKey, monthLabel, round2 } from "../util.js";
+import { fmt, monthKey, monthLabel, round2, nextMonth } from "../util.js";
 import { accountBalances, available, budgetSnapshot } from "../calc.js";
 import { transferMoney } from "../mutate.js";
 import { goalNeedOf } from "../fundone.js";
@@ -120,6 +120,17 @@ function autoAssign(ctx, d, after) {
   ctx.render();
 }
 
+/** The Auto-assign button names the month it will fill, and says why any month is passed over. */
+function autoButton(ctx, d) {
+  const money = round2(held(ctx.budget(), RTA, monthKey()) - total(d));
+  const found = money > 0.005 ? nextOpen(ctx, d.items, money) : null;
+  const passed = [];
+  for (let m = monthKey(); found && m < found.month; m = nextMonth(m)) passed.push(short(m));
+  const why = !passed.length ? "" : passed.length === 1 ? `${passed[0]} is fully funded` : passed.length === 2 ? `${passed.join(" and ")} are fully funded` : `${passed[0]} through ${passed.at(-1)} are fully funded`;
+  return [h("button", { type: "button", class: "gd-short gd-move-add", text: found ? `Auto-assign ${short(found.month)} goals` : "Auto-assign goals", onclick: () => autoAssign(ctx, d) }),
+    why ? h("p", { class: "gd-move-why", text: why }) : null];
+}
+
 /** Drag, or arrow keys, to change which goal is filled first. */
 function handle(ctx, d, item, name) {
   const move = (to) => {
@@ -137,7 +148,7 @@ function handle(ctx, d, item, name) {
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     el.setPointerCapture?.(e.pointerId);
-    const boxes = [...el.closest(".gd-move-rows").children];
+    const boxes = [...el.closest(".gd-move-rows").querySelectorAll(".gd-move-box")];
     el.addEventListener("pointerup", (up) => {
       let to = boxes.findIndex((r) => { const b = r.getBoundingClientRect(); return up.clientY < b.top + b.height / 2; });
       if (to < 0) to = boxes.length;
@@ -282,6 +293,10 @@ export const MOVECARD = {
           facts), input, warn);
     });
 
+    // The goals Auto-assign added sit under their month's name.
+    const first = d.items.findIndex((i) => i.want !== undefined);
+    if (first >= 0) rows.splice(first, 0, h("p", { class: "gd-sub", text: `${short(d.autoMonth)} goals` }));
+
     const go = btn("Done", { block: true, kind: "primary", onClick: () => save(ctx, d) });
     updates.push(() => { go.disabled = !(total(d) > 0); go.textContent = total(d) > 0 ? `Move ${fmt(total(d))}` : "Done"; });
     update();
@@ -289,7 +304,7 @@ export const MOVECARD = {
       tab: d.dir === "to" ? "Move from" : "Move to",
       tight: true,
       body: [head, sw, h("div", { class: "gd-move-rows" }, ...rows),
-        fromRta && !d.items.some((i) => i.want !== undefined) ? h("button", { type: "button", class: "gd-short gd-move-add", text: "Auto-assign goals", onclick: () => autoAssign(ctx, d) }) : null,
+        ...(fromRta && first < 0 ? autoButton(ctx, d) : []),
         h("button", { type: "button", class: "gd-short gd-move-add", text: "+ Add a category", onclick: () => { d.multi = null; d.q = ""; ctx.guideTo({ id: "movepick", d }); } })].filter(Boolean),
       foot: go,
     };

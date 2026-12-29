@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.54.5",
+    slides: [{ title: "Guide: Auto-assign names the month", body: "The button says which month it will fill, notes the months already funded, and puts the month's name over the goals it adds." }],
+  },
+  {
     version: "2.54.4",
     slides: [{ title: "Move or assign money", body: "Move money is now called Move or assign money." }],
   },
@@ -41,16 +45,6 @@ const RELEASES = [
     slides: [
       { title: "Reconcile starts empty", body: "Your bank's balance is no longer filled in for you. Enter it, and Finish turns on. If the balance is zero, type 0." },
       { title: "Guide: no Skip for the payee", body: "Every purchase, return and paycheck needs a payee to save, so the payee card no longer offers to skip it." },
-    ],
-  },
-  {
-    version: "2.52.3",
-    slides: [
-      { title: "Guide: fewer trips to the full app", body: "Editing a transfer or card payment, Details in a review, picking a missing account and covering an earlier month all have their own Guide cards. Look closer is gone from a category's card, since History and Edit category do the same." },
-      { title: "Category lists open at the top", body: "With nothing chosen yet, the list starts on your most used categories instead of the end." },
-      { title: "Guide: fewer dead ends", body: "An account, payee or archived category has a See all button under its newest transactions. A transaction opened from Reconcile is the only one shown, then you're back at Reconcile. Save on a split says which line needs an amount and goes there." },
-      { title: "Guide: Move money", body: "The switch says Goes to or Comes from. When only one category can give or get the money, it's already picked. A short card payment opens with the missing amount filled in." },
-      { title: "Guide: small fixes", body: "Creating a category is now called New category everywhere, and the check mark in Select several is round again." },
     ],
   },
 ];
