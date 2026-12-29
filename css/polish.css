@@ -123,6 +123,6 @@ body { overflow-wrap: break-word; }
 .gd-fact > b, .sheet-head > :not(button) { min-width: 0; }
 .gd-amt { flex: none; overflow-wrap: normal; }
 .gd-row > .gd-amt.words { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; text-align: right; }
-.tight .gd-row > .gd-amt { flex: 0 1 auto; min-width: auto; }
+.tight .gd-row > .gd-amt:not(.words) { flex: none; }
 .gd-row > span:has(> .art:only-child) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .35em; align-items: start; }
 .gd-row > span > .art:only-child { margin-top: .1em; }
