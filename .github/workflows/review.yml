@@ -1,0 +1,23 @@
+# Temporary: screenshots for the second flaw review, with made-up data. Never merge.
+name: Review pictures
+on: { push: { branches: [claude/flaw-review-2] } }
+permissions: { contents: read }
+concurrency: { group: review, cancel-in-progress: true }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" playwright-core 2>&1 | tail -1
+          ln -s "$RUNNER_TEMP/pw/node_modules" node_modules
+          (sudo apt-get update -qq; sudo apt-get install -y fonts-inter) >/dev/null 2>&1; mkdir -p ~/.config/fontconfig
+          printf '<?xml version="1.0"?><fontconfig>%s%s</fontconfig>' '<match target="pattern"><test name="family"><string>system-ui</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>' '<match target="pattern"><test name="family"><string>sans-serif</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>' > ~/.config/fontconfig/fonts.conf; fc-cache -f; fc-match system-ui
+          if ls rv/now/*.webkit.mjs >/dev/null 2>&1; then "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps webkit >/dev/null 2>&1; fi
+          mkdir out; node rv/run.mjs 2>&1 | tee out/log.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out, path: out, retention-days: 3, compression-level: 1 }
