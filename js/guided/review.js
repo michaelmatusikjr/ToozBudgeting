@@ -5,7 +5,7 @@ import { available, ccMismatches, overspentMonths } from "../calc.js";
 import { displayName, suggestionFor } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { isLocked, setTxCategory } from "../mutate.js";
-import { opApprove, opCategorize } from "../op.js";
+import { opCategorize } from "../op.js";
 import { needsApproval, collectReminders, canWait } from "../notify.js";
 import { askToMe } from "../asks.js";
 import { myUserId } from "../spender.js";
