@@ -159,7 +159,7 @@ export const TXLIST = {
         pick("Account", "accountId", accounts),
         pick("Category", "categoryId", categories, { noKeyboard: true }, { categoryIds: null, categoryLabel: "" }),
         pick("Payee", "payee", payees),
-        pick("Type", "type", types),
+        pick("Type", "type", types, { short: true }),
         pick("Cleared", "cleared", cleared),
         date("From", "dateFrom"),
         date("To", "dateTo"),

@@ -992,7 +992,8 @@ await tp.close();
       const [one, two] = b.transactions.filter((t) => t.type === "expense" && !t.reconciled && !t.splits).slice(-2);
       const card = b.creditCards[0];
       ctx.ui.holdPay = [{ id: "smoke-hold", itemId: "p-x", accountId: card.id, card: true, amount: 61, name: "Smoke Payment", raw: { transaction_id: "smoke-hold", account_id: "p-x", amount: -61, date: one.date, name: "Smoke Payment" } }];
-      ctx.updateBudget((x) => ({ ...x, pendingDuplicates: [{ newTxId: one.id, existingTxId: two.id }] }));
+      // From a file, so two different stores may still be one purchase.
+      ctx.updateBudget((x) => ({ ...x, transactions: x.transactions.map((t) => (t.id === one.id ? { ...t, fromFile: true, amount: Math.abs(t.amount) } : t.id === two.id ? { ...t, amount: Math.abs(t.amount) } : t)), pendingDuplicates: [{ newTxId: one.id, existingTxId: two.id }] }));
     });
     await gd.locator(".gd-row", { hasText: "possible duplicate" }).click({ timeout: 3000 });
     await gp.waitForTimeout(900);
