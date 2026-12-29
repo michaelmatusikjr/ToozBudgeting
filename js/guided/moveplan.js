@@ -111,9 +111,9 @@ export function autoRows(budget, month, money, items, by, today = monthKey()) {
 }
 
 /** The first month from now with a goal still to fill, counting the card's rows. */
-export function nextAuto(budget, items, money, by, today = monthKey()) {
+export function nextAuto(budget, items, money, by, today = monthKey(), after = "") {
   const preview = transferMoney(budget, today, moveList("to", { id: RTA, month: today }, items));
-  for (const month of moveMonths(preview, today).filter((m) => m >= today)) {
+  for (const month of moveMonths(preview, today).filter((m) => m >= today && m > after)) {
     const rows = autoRows(preview, month, money, items, by, today);
     if (rows.some((r) => r.want > 0)) return { month, rows };
   }

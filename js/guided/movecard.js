@@ -72,20 +72,33 @@ function save(ctx, d) {
   ctx.updateBudget((b) => transferMoney(b, monthKey(), moves), { op: { action: "move", label } });
   undoToast(ctx, label);
   ctx.guideCut(d.depth);
+  if (d.autoMonth) offerNext(ctx, d.autoMonth);
 }
 
-/** Fills the next month's goals from Ready to Assign, then offers the one after while money is left. */
-function autoAssign(ctx, d) {
-  const budget = ctx.budget();
-  const by = { saved: ctx.ui.goalFundOrder || [], sortKey };
-  const money = () => round2(held(budget, RTA, monthKey()) - total(d));
-  if (!(money() > 0.005)) { toast("Nothing left in Ready to Assign"); return; }
-  const found = nextAuto(budget, d.items, money(), by);
+const autoBy = (ctx) => ({ saved: ctx.ui.goalFundOrder || [], sortKey });
+const nextOpen = (ctx, items, money, after) => nextAuto(ctx.budget(), items, money, autoBy(ctx), monthKey(), after);
+
+/** Each month is its own move: the next is offered only after this one is saved. */
+function offerNext(ctx, month) {
+  const money = held(ctx.budget(), RTA, monthKey());
+  const found = money > 0.005 && nextOpen(ctx, [], money, month);
+  if (!found) return;
+  confirmModal({ title: `Auto-assign ${short(found.month)} too?`, body: `${fmt(money)} is still in Ready to Assign.`, yes: "Yes", no: "No", onYes: () => {
+    const d = { items: [], depth: ctx.guideDepth() };
+    choose(ctx, d, RTA, "to");
+    autoAssign(ctx, d, month);
+  } });
+}
+
+/** Fills one month's goals from Ready to Assign: the first still open, or the first after `after`. */
+function autoAssign(ctx, d, after) {
+  const money = round2(held(ctx.budget(), RTA, monthKey()) - total(d));
+  if (!(money > 0.005)) { toast("Nothing left in Ready to Assign"); return; }
+  const found = nextOpen(ctx, d.items, money, after);
   if (!found) { toast("No goals left to fill in an open month"); return; }
+  d.autoMonth = found.month;
   d.items.push(...found.rows);
   ctx.render();
-  const after = money() > 0.005 && nextAuto(budget, d.items, money(), by);
-  if (after) confirmModal({ title: `Auto-assign ${short(after.month)} too?`, body: `${fmt(money())} is still in Ready to Assign.`, yes: "Yes", no: "No", onYes: () => autoAssign(ctx, d) });
 }
 
 /** Drag, or arrow keys, to change which goal is filled first. */
@@ -253,7 +266,7 @@ export const MOVECARD = {
       tab: d.dir === "to" ? "Move from" : "Move to",
       tight: true,
       body: [head, sw, h("div", { class: "gd-move-rows" }, ...rows),
-        fromRta ? h("button", { type: "button", class: "gd-short gd-move-add", text: "Auto-assign goals", onclick: () => autoAssign(ctx, d) }) : null,
+        fromRta && !d.items.some((i) => i.want !== undefined) ? h("button", { type: "button", class: "gd-short gd-move-add", text: "Auto-assign goals", onclick: () => autoAssign(ctx, d) }) : null,
         h("button", { type: "button", class: "gd-short gd-move-add", text: "+ Add a category", onclick: () => { d.multi = null; ctx.guideTo({ id: "movepick", d }); } })].filter(Boolean),
       foot: go,
     };

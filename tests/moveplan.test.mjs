@@ -62,4 +62,6 @@ test("auto-assign fills this month's goals while the money lasts, then finds the
   const next = nextAuto(budget, full, 800, by, today);
   assert.equal(next.month, "2027-01");
   assert.deepEqual(next.rows.map((r) => r.id), ["rent"]);
+  // After a saved month, that month isn't offered again even if a goal there was left short.
+  assert.equal(nextAuto(budget, [], 800, by, today, today).month, "2027-01");
 });
