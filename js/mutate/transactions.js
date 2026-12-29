@@ -222,7 +222,14 @@ export function replaceTransaction(budget, id, form) {
     Object.assign(next, { accountId: form.transferAccountId, transferAccountId: form.accountId, id: partner?.id, partnerId: id });
   }
   const res = addTransaction(cleared, next);
-  return res.error ? res : { budget: keepBankFields(res.budget, id, old) };
+  if (res.error) return res;
+  let budgetOut = keepBankFields(res.budget, id, old);
+  // A transfer's other entry has its own bank link and cleared mark, as long as it stays on the same account.
+  if (partner && form.transferAccountId === partner.accountId) {
+    budgetOut = keepBankFields(budgetOut, partner.id, partner);
+    budgetOut = { ...budgetOut, transactions: budgetOut.transactions.map((t) => t.id === partner.id ? { ...t, cleared: !!partner.cleared } : t) };
+  }
+  return { budget: budgetOut };
 }
 
 // An edit rebuilds the transaction: restore its bank link so it stays pending until the bank clears it.

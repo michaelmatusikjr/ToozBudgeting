@@ -41,3 +41,17 @@ for (const [from, to] of [["chk", "sav"], ["chk", "visa"], ["visa", "chk"]]) {
     }
   });
 }
+
+test("editing one entry leaves the other's bank link and cleared mark alone", () => {
+  const f = fixture();
+  const made = addTransaction(f.b, { date: "2026-12-01", amount: 10, accountId: f.chk, transferAccountId: f.sav }).budget;
+  const start = { ...made, transactions: made.transactions.map((t) => ({ ...t, bankId: `bank-${t.accountId}`, cleared: t.accountId === f.chk })) };
+  for (const tx of start.transactions) {
+    const after = replaceTransaction(start, tx.id, formOf(tx, { note: "hi" })).budget.transactions;
+    for (const was of start.transactions) {
+      const now = after.find((t) => t.id === was.id);
+      assert.equal(now.bankId, was.bankId);
+      assert.equal(now.cleared, was.cleared);
+    }
+  }
+});

@@ -6,7 +6,7 @@ import { APP_VERSION } from "./util.js";
 const RELEASES = [
   {
     version: "2.50.2",
-    slides: [{ title: "Editing a transfer keeps its direction", body: "Saving a change from the receiving account no longer turns the transfer around. That side now reads Transfer from. A transfer that already turned around stays as it is." }],
+    slides: [{ title: "Editing a transfer keeps its direction", body: "Saving a change from the receiving account no longer turns the transfer around. That side now reads Transfer from, and each side keeps its own bank link and cleared mark. A transfer that already turned around stays as it is." }],
   },
   {
     version: "2.50.1",
