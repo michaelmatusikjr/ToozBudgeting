@@ -4,6 +4,7 @@ import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, signedValue, todayKey } from "../util.js";
 import { byActivity } from "../accountorder.js";
 import { budgetSnapshot, spentByMonthCat } from "../calc.js";
+import { monthsFor, viewMonths } from "./moveplan.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
@@ -15,7 +16,7 @@ import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
 import { CATEGORIES, startCategory } from "./categories.js";
 import { COVER, startCover } from "./cover.js";
-import { MOVECARD, startMoneyMove } from "./movecard.js";
+import { MOVECARD, startMoneyMove, stepper } from "./movecard.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
 import { PAYEE_LIST } from "./payeelist.js";
@@ -56,6 +57,31 @@ function info(ctx) {
 // From a store, a category goes straight to the amount.
 const buyHere = (ctx, s, name, c) => (s.ro ? catPick(s, c) : { ...catPick(s, c), to: null, run: () => startPurchase(ctx, { payee: name, categoryId: c.id }) });
 const catPick = (s, c) => ({ label: c.name, small: left(s.avail(c.id)), warn: short(s.avail(c.id)), to: { id: "cat", cat: c.id } });
+
+// ---------- Another month ----------
+
+const monthName = (m, now) => (m.slice(0, 4) === now.slice(0, 4) ? monthLabel(m).split(" ")[0] : monthLabel(m));
+
+/** The same facts as `s`, with what was or will be available in `month`. */
+function inMonth(s, month = s.month) {
+  if (month === s.month) return s;
+  const { available } = budgetSnapshot(s.budget, month, s.month);
+  return { ...s, at: month, avail: (id) => round2(available[id] || 0) };
+}
+
+/** A list of categories with their amounts in the month picked above it. */
+function monthList(ctx, s, p, cats, view) {
+  const at = p.month || s.month;
+  const then = inMonth(s, at);
+  return {
+    ...view,
+    body: [stepper(viewMonths(s.budget, s.month), at, (m) => { p.month = m; ctx.render(); }, (m) => monthName(m, s.month))],
+    picks: cats.map((c) => {
+      const pick = catPick(then, c);
+      return at === s.month ? pick : { ...pick, to: { ...pick.to, month: at } };
+    }),
+  };
+}
 const buy = (ctx, opts) => startPurchase(ctx, opts);
 
 /** Saves where the phone is as `name`'s spot; `add` is the budget with a new payee to store first. */
@@ -125,7 +151,7 @@ const menu = (ctx, s, here) => {
       waiting && { label: "Pick up where you left off", small: waiting.text, wide: true, run: waiting.run },
       !s.ro && { label: "I bought something", run: () => buy(ctx) },
       !s.ro && { label: "Money came in", to: { id: "moneyin" } },
-      { label: "Can I spend?", small: "What's left", to: { id: "spend" } },
+      { label: "Check the budget", small: "What's left", to: { id: "spend" } },
       items.length && { label: "Needs you", small: howMany(items), warn: items.some(isNow), to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
       { label: "My accounts", to: { id: "accounts" } },
@@ -177,40 +203,43 @@ export const SCREENS = {
     };
   },
 
-  spend: (ctx, s) => ({
-    tab: "Spend",
-    title: "Can I spend?",
-    picks: frequentCategories(s.budget, todayKey()).map((c) => catPick(s, c)),
-    links: [{ label: "Show all categories", button: true, to: { id: "all" } }],
+  spend: (ctx, s, p) => monthList(ctx, s, p, frequentCategories(s.budget, todayKey()), {
+    tab: "Budget",
+    title: "Check the budget",
+    links: [{ label: "Show all categories", button: true, to: { id: "all", ...(p.month && { month: p.month }) } }],
   }),
 
-  all: (ctx, s) => ({
+  // Card payment money is asked about too, just never ahead of spending.
+  all: (ctx, s, p) => monthList(ctx, s, p, [...categoriesByUse(s.budget, todayKey()), ...s.cats.filter((c) => c.creditCardId)], {
     tab: "All",
     title: "All categories",
     say: "Most used first.",
-    // Card payment money is asked about too, just never ahead of spending.
-    picks: [...categoriesByUse(s.budget, todayKey()), ...s.cats.filter((c) => c.creditCardId)].map((c) => catPick(s, c)),
     links: [!s.ro && { label: "New category", run: () => startCategory(ctx) }, { label: "Categories and goals", to: { id: "cats" } }],
   }),
 
   cat(ctx, s, p) {
     const c = s.cats.find((x) => x.id === p.cat);
     if (!c) return null;
-    const av = s.avail(c.id);
-    const need = goalNeedOf(c, s.snap, s.month);
+    const month = p.month || s.month;
+    const past = month < s.month;
+    const now = month === s.month;
+    const av = inMonth(s, month).avail(c.id);
+    const need = past ? 0 : goalNeedOf(c, budgetSnapshot(s.budget, month, s.month), month);
     const edit = !s.ro;
+    // Money only moves in the months Move money offers.
+    const move = edit && !past && (now || monthsFor(s.budget, c.id, false).includes(month));
     return {
       tab: c.name,
-      kicker: c.name,
+      kicker: now ? c.name : `${c.name} · ${monthName(month, s.month)}`,
       title: left(av),
       warn: short(av),
-      note: `${fmt(spentByMonthCat(s.budget)[s.month]?.[c.id] || 0)} spent this month`,
-      say: need > 0.005 ? `Its goal still needs ${fmt(need)} in ${monthLabel(s.month)}.` : null,
+      note: `${fmt(spentByMonthCat(s.budget)[month]?.[c.id] || 0)} spent ${now ? "this month" : `in ${monthName(month, s.month)}`}`,
+      say: need > 0.005 ? `Its goal still needs ${fmt(need)} in ${monthLabel(month)}.` : null,
       picks: [
-        edit && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startCover(ctx) },
-        edit && !c.creditCardId && { label: "I bought something", run: () => buy(ctx, { categoryId: c.id }) },
-        edit && { label: "Put money here", run: () => startMoneyMove(ctx, { main: c.id, dir: "from" }) },
-        edit && av > 0.005 && { label: "Take money out", run: () => startMoneyMove(ctx, { main: c.id, dir: "to" }) },
+        edit && now && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startCover(ctx) },
+        edit && now && !c.creditCardId && { label: "I bought something", run: () => buy(ctx, { categoryId: c.id }) },
+        move && { label: "Put money here", run: () => startMoneyMove(ctx, { main: c.id, dir: "from", month }) },
+        move && av > 0.005 && { label: "Take money out", run: () => startMoneyMove(ctx, { main: c.id, dir: "to", month }) },
         { label: "History", small: "Month by month", to: { id: "cathist", cat: c.id } },
         edit && { label: "Edit category", small: "Name, goal, note", to: { id: "cedit", cat: c.id } },
         { label: "Look closer", small: "All activity", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },

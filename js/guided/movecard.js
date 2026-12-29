@@ -10,16 +10,16 @@ import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, ne
 
 /** Without `main`, the category is asked first. dir "to" sends from main, "from" brings into it. */
 /** Always starts with nothing picked. `need` is what a short card payment is missing: only said on the card. */
-export function startMoneyMove(ctx, { main, dir, need } = {}) {
+export function startMoneyMove(ctx, { main, dir, need, month } = {}) {
   const d = { items: [], depth: ctx.guideDepth(), need };
   if (!main) { ctx.guideTo({ id: "move", d }); return; }
-  choose(ctx, d, main, dir);
+  choose(ctx, d, main, dir, month);
 }
 
-function choose(ctx, d, id, dir) {
+function choose(ctx, d, id, dir, month = monthKey()) {
   const budget = ctx.budget();
   const over = id !== RTA && available(budget, id, monthKey()) < -0.005;
-  Object.assign(d, { main: { id, month: monthKey() }, dir: dir || (over ? "from" : "to"), items: [] });
+  Object.assign(d, { main: { id, month }, dir: dir || (over ? "from" : "to"), items: [] });
   ctx.guideTo({ id: "movecard", d });
 }
 
@@ -59,10 +59,10 @@ function searchable(d, nodes) {
 }
 const amountsAre = () => `Amounts are what's available in ${short(monthKey())}.`;
 
-export function stepper(months, at, set) {
+export function stepper(months, at, set, name = short) {
   const i = months.indexOf(at);
   const arrow = (to, text, label) => h("button", { type: "button", "aria-label": label, disabled: !months[to], text, onclick: () => set(months[to]) });
-  return h("div", { class: "gd-move-month" }, arrow(i - 1, "‹", "Earlier month"), h("b", { text: short(at) }), arrow(i + 1, "›", "Later month"));
+  return h("div", { class: "gd-move-month" }, arrow(i - 1, "‹", "Earlier month"), h("b", { text: name(at) }), arrow(i + 1, "›", "Later month"));
 }
 
 const total = (d) => round2(d.items.reduce((n, i) => n + i.n, 0));

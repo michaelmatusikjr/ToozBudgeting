@@ -938,7 +938,16 @@ await tp.close();
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30d-category-month.png") });
     await gd.locator(".gd-home").click();
-    await gd.locator(".gd-pick", { hasText: "Can I spend?" }).click({ timeout: 3000 });
+    await gd.locator(".gd-pick", { hasText: "Check the budget" }).click({ timeout: 3000 });
+    // Another month's amounts, and the card a tile opens stays in that month.
+    await gd.getByRole("button", { name: "Earlier month" }).or(gd.getByRole("button", { name: "Later month" })).and(gd.locator(":enabled")).last().click({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "30e-budget-other-month.png") });
+    await gd.locator(".gd-pick").first().click({ timeout: 3000 });
+    await gd.locator(".gd-kicker", { hasText: "·" }).waitFor({ timeout: 3000 });
+    await gp.screenshot({ path: join(shots, "30e-category-other-month.png") });
+    await gd.locator(".gd-home").click();
+    await gd.locator(".gd-pick", { hasText: "Check the budget" }).click({ timeout: 3000 });
     await gd.locator(".gd-pick").first().click({ timeout: 3000 });
     await gd.locator(".gd-note", { hasText: "spent this month" }).waitFor({ timeout: 3000 });
     await gp.waitForTimeout(900);

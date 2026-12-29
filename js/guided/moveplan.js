@@ -15,6 +15,14 @@ export function moveMonths(budget, today = monthKey()) {
   return out;
 }
 
+/** Every month that can be looked at: from the budget's first to a year ahead. */
+export function viewMonths(budget, today = monthKey()) {
+  const out = moveMonths(budget, today).filter((m) => m >= today);
+  const start = budgetStart(budget) || today;
+  for (let m = prevMonth(today), i = 0; i < 240 && m >= start; i++, m = prevMonth(m)) out.unshift(m);
+  return out;
+}
+
 export const freeNow = (budget, today = monthKey()) => budgetSnapshot(budget, today, today).free;
 export const assignedIn = (budget, id, m) => Number(budget.monthlyBudgets?.[m]?.[id] || 0);
 export const assignedLater = (budget, id, today = monthKey()) =>

@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.56.0",
+    slides: [{ title: "Guide: check any month", body: "Can I spend is now Check the budget, on a tab named Budget. Use the arrows to see what each category has in past and future months." }],
+  },
+  {
     version: "2.55.0",
     slides: [
       { title: "Messages stay out of the way", body: "Messages like Saved are a small pill in their own space above the bottom buttons, so they don't cover anything. The bubble that shows a category's money changing looks the same and stays 6 seconds." },
@@ -45,10 +49,6 @@ const RELEASES = [
   {
     version: "2.52.6",
     slides: [{ title: "Drawn icons after other words", body: "A category's drawn icon now shows in labels like Approve Gifts too, where the emoji used to appear." }],
-  },
-  {
-    version: "2.52.5",
-    slides: [{ title: "Guide: simpler covering", body: "Cover it works on just the one overspent category, and where the money comes from is on the same screen with its sliders." }],
   },
 ];
 

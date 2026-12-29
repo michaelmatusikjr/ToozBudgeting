@@ -1,3 +1,4 @@
+import { viewMonths } from "../js/guided/moveplan.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek, incomeAccountId } from "../js/guided/data.js";
@@ -49,7 +50,7 @@ test("a notification picks its budget and card, and other links stay in the full
   assert.equal(pushTarget(state, ["settings"]), null);
 });
 
-test("Can I spend lists categories used over twice a month, most first, ties as arranged, at most 12", () => {
+test("Check the budget lists categories used over twice a month, most first, ties as arranged, at most 12", () => {
   const ids = Array.from({ length: 14 }, (_, i) => `c${i}`);
   const buy = (id, n) => Array.from({ length: n }, () => ({ type: "expense", categoryId: id, date: "2026-12-01" }));
   const b = {
@@ -145,4 +146,12 @@ test("money in: income lands in cash", () => {
   };
   assert.equal(incomeAccountId(b), "a2");
   assert.equal(incomeAccountId({ accounts: [{ id: "a1" }], creditCards: [{ id: "cc" }] }), "a1");
+});
+
+test("the month picker reaches back to the budget's first month and a year ahead at most", () => {
+  const b = { categories: [{ id: "a" }], monthlyBudgets: { "2025-01": { a: 1 }, "2026-12": { a: 1 } }, transactions: [] };
+  const got = viewMonths(b, "2026-12");
+  assert.equal(got[0], "2025-01");
+  assert.ok(got.includes("2026-12"));
+  assert.ok(got.filter((m) => m > "2026-12").length <= 12);
 });
