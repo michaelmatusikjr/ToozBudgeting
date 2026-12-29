@@ -687,6 +687,8 @@ await tp.close();
     await gp.evaluate(async () => { await (await import("./js/store.js")).deviceSet("guidedTab", true); location.hash = ""; });
     await gp.reload({ waitUntil: "networkidle" });
     const gd = gp.locator(".gd");
+    // The money bubble keeps every tap to itself (taps.mjs tries that): here it goes before the next click.
+    await gp.addLocatorHandler(gp.locator(".bubble-shade"), () => gp.evaluate(() => document.querySelector("#toasts").replaceChildren()));
     await gd.locator(".gd-short", { hasText: "Settings" }).click({ timeout: 5000 });
     await gd.getByRole("button", { name: /^Look/ }).click({ timeout: 3000 });
     for (const [id, name] of [["bank", "Private bank"], ["glass", "Liquid glass"], ["instrument", "Instrument"], ["stack", "Card stack"], ["atelier", "Atelier"]]) {

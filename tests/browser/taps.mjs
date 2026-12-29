@@ -224,6 +224,36 @@ export async function quickTaps(browser, base, sample, errors) {
     is((await assigned() - before).toFixed(2), by.toFixed(2), "assigned");
   });
 
+  await check("the money bubble", async () => {
+    const buy = () => app(async () => {
+      const { ctx } = await import("./js/app.js"), { addTransaction } = await import("./js/mutate.js"), { withUndo } = await import("./js/views/budget/move.js");
+      const b = ctx.budget(), form = { type: "expense", accountId: b.accounts[0].id, amount: 5, categoryId: b.categories.find((c) => !c.creditCardId).id, categoryConfirmed: true, date: new Date().toISOString().slice(0, 10), payee: "Bubble" };
+      withUndo(ctx, "Saved", () => ctx.updateBudget((x) => addTransaction(x, form).budget));
+    });
+    const up = () => app(() => !!document.querySelector(".toast.bubble")), undo = ".toast-action:not(.chg-see)";
+    for (const id of LOOKS) {
+      await look(id);
+      await home(2000);
+      const from = await count(), other = await spot(".gd-pick", "^I bought");
+      await buy();
+      await sleep(1000);
+      const at = await spot(undo);
+      await taps([await spot(".toast .chg-name")], 0);
+      is(await up(), true, `${id}: a tap on the bubble`);
+      await taps([other], 0);
+      await sleep(600);
+      is(`${await up()} ${await where()} ${await count() - from}`, "false Start 1", `${id}: a tap elsewhere`);
+      await buy();
+      await sleep(40);
+      await taps([at], 0);
+      await sleep(1000);
+      is(`${await up()} ${await count() - from}`, "true 2", `${id}: Undo too soon`);
+      await taps([await spot(undo)], 0);
+      await sleep(400);
+      is(await count() - from, 1, `${id}: Undo`);
+    }
+  });
+
   await check("Erase twice", async () => {
     await home(600);
     await to({ id: "erase" });
