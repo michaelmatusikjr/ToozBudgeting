@@ -967,7 +967,7 @@ await tp.close();
     await gd.getByRole("button", { name: /^Change \d+ selected/ }).click();
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30j-change.png") });
-    await gd.locator(".gd-pick", { hasText: /^(Unclear|Clear)/ }).click({ timeout: 3000 });
+    await gd.locator(".gd-pick", { hasText: /^Mark (not )?cleared/ }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: /^Filters/ }).waitFor({ timeout: 3000 });
     console.log("30-guide-list: filtered and changed");
     // A duplicate pair and a card payment half waiting, each answered on its own card.

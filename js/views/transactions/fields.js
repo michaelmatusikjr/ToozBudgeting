@@ -1,6 +1,6 @@
 // Transactions: edit sheet pickers and helpers.
 import { h, toast } from "../../ui.js";
-import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, RTA } from "../../util.js";
+import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, signedValue, RTA } from "../../util.js";
 import { displayName, isAccountPayee } from "../../payees.js";
 import { needsApproval } from "../../notify.js";
 import { budgetSnapshot } from "../../calc.js";
@@ -25,13 +25,7 @@ export function openMissingSide(ctx, tx) {
   openTx(ctx, { draft: true, date: tx.date, amount: Math.abs(tx.amount), accountId: cat.creditCardId, categoryId: makePayFrom(tx.accountId), type: "payment", payee: "" });
 }
 
-export function amountLabel(budget, tx) {
-  if (tx.type === "income") return fmt(Math.abs(tx.amount));
-  if (tx.type === "expense") return fmt(-Number(tx.amount));
-  if (tx.type === "transfer") return fmt(Number(tx.amount));
-  if (tx.type === "payment") return isCard(budget, tx.accountId) ? fmt(Math.abs(tx.amount)) : fmt(-Math.abs(tx.amount));
-  return fmt(tx.amount);
-}
+export const amountLabel = (budget, tx) => fmt(signedValue(budget, tx));
 
 export const FIXED_CATEGORY = "Transfers and matched card payments keep their category. Edit or delete the payment instead.";
 

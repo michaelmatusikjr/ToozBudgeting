@@ -132,7 +132,7 @@ export const SPLITS = {
       body: [
         row("From", named(accounts, f.accountId), () => openPicker({ title: "From", options: accounts, value: f.accountId, onPick: (v) => { f.accountId = v; ctx.render(); } })),
         row("To", named(targets, d.to), () => openPicker({ title: "To", options: targets.slice(1), value: d.to, onPick: (v) => { d.to = v; ctx.render(); } })),
-        h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${f.date === todayKey() ? "Today" : friendlyDate(f.date)}\u00a0›` }), date),
+        h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${friendlyDate(f.date)}\u00a0›` }), date),
         d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; ctx.render(); ctx.guideFocus(".gd-lead input[type=text]"); }),
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
       ],

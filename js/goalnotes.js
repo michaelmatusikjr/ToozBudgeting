@@ -1,5 +1,5 @@
 // A category's own note and its goal-change list (older versions kept the list at the end of the note).
-import { fmt } from "./util.js";
+import { fmt, monthLabel } from "./util.js";
 
 const GOAL_HEADING = "--- Goal Changes ---";
 
@@ -7,7 +7,7 @@ export function describeGoal(g) {
   if (!g?.type) return "No goal";
   if (g.type === "monthly") return `Monthly: ${fmt(g.target || 0)}`;
   if (g.type === "savings") return `Savings target: ${fmt(g.target || 0)}`;
-  if (g.type === "date") return `By ${g.targetDate || "?"}: ${fmt(g.target || 0)}`;
+  if (g.type === "date") return `By ${g.targetDate ? monthLabel(g.targetDate) : "?"}: ${fmt(g.target || 0)}`;
   return "No goal";
 }
 

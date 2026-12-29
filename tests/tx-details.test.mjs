@@ -40,3 +40,23 @@ test("detail rows", () => {
   assert.equal(signedAmount(budget, { ...tx, amount: -3 }), "+$3.00", "a refund is money in");
 });
 
+
+test("income says Ready to Assign", () => {
+  const row = (t) => detailRows(budget, t).find(([k]) => k === "Category")[1];
+  assert.equal(row({ id: "i", type: "income", categoryId: null, amount: 5, accountId: "chk", date: "2026-12-04" }), "Ready to Assign");
+  assert.equal(row({ id: "e", type: "expense", amount: 5, accountId: "chk", date: "2026-12-04" }), "No category");
+});
+
+test("a transfer or payment is a plus where the money arrived and a minus where it left", async () => {
+  const { lastWeek } = await import("../js/guided/data.js");
+  const at = (accountId, amount, type = "transfer") => signedAmount(budget, { id: "x", type, accountId, amount });
+  assert.equal(at("chk", -10), "−$10.00");
+  assert.equal(at("chk", 10), "+$10.00");
+  assert.equal(at("visa", -10), "+$10.00", "into a card: it owes less");
+  assert.equal(at("visa", 10), "−$10.00", "out of a card: it owes more");
+  assert.equal(at("chk", 10, "payment"), "−$10.00");
+  assert.equal(at("visa", 10, "payment"), "+$10.00");
+  const pair = (from, to) => lastWeek({ ...budget, transactions: [{ id: "a", type: "transfer", transferLinkId: "k", date: "2026-12-04", ...from }, { id: "b", type: "transfer", transferLinkId: "k", date: "2026-12-04", ...to }] }, "2026-12-05").map((t) => t.id);
+  assert.deepEqual(pair({ accountId: "chk", amount: -10 }, { accountId: "visa", amount: -10 }), ["a"]);
+  assert.deepEqual(pair({ accountId: "visa", amount: 10 }, { accountId: "chk", amount: 10 }), ["a"]);
+});

@@ -10,7 +10,7 @@ import { editDraft, startTransfer } from "./purchase.js";
 import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
-import { payeeCategories } from "./data.js";
+import { owes, payeeCategories } from "./data.js";
 import { payeeLink } from "./parts.js";
 import { bufferControl } from "../views/bufferlarge.js";
 
@@ -71,7 +71,7 @@ export const CARDS = {
       tab: a.name,
       kicker: card ? "Credit card" : "Account",
       title: a.name,
-      body: [big(card ? `${fmt(Math.abs(n))} ${n < -0.005 ? "credit" : "owed"}` : fmt(n), card ? n > 0.005 : n < -0.005),
+      body: [big(card ? owes(n) : fmt(n), card ? n > 0.005 : n < -0.005),
         fact(["Reconciled", rec ? friendlyDate(rec) : "Never"]),
         fact(["Not cleared yet", String(open)]),
         pay ? fact(["Set aside to pay it", fmt(s.avail(pay.id))]) : null,

@@ -1,7 +1,7 @@
 // Transactions screen: the list, its rows, swipes and delete confirm.
 import { withUndo } from "../budget/move.js";
 import { h, btn, confirmDialog, keepFocus, iconBtn, bindLongPress, clear, hoverUi } from "../../ui.js";
-import { fmt, RTA, uid } from "../../util.js";
+import { fmt, RTA, signedValue, uid } from "../../util.js";
 import { deviceSet } from "../../store.js";
 import { displayName } from "../../payees.js";
 import { deleteTransactions, isLocked, setTransactionsCleared } from "../../mutate.js";
@@ -264,18 +264,6 @@ function notClearedSection(ctx, items, selected) {
   return sec;
 }
 
-function signedDisplay(budget, tx) {
-  const card = (budget.creditCards || []).some((c) => c.id === tx.accountId);
-  if (tx.type === "income") return Math.abs(tx.amount);
-  if (tx.type === "expense") return card ? -tx.amount : -tx.amount;
-  if (tx.type === "transfer") return tx.amount;
-  if (tx.type === "payment") {
-    const card = (budget.creditCards || []).some((c) => c.id === tx.accountId);
-    return card ? Math.abs(tx.amount) : -Math.abs(tx.amount);
-  }
-  return tx.amount;
-}
-
 function monthRangeSafe(k) {
   const [y, m] = k.split("-").map(Number);
   const last = new Date(y, m, 0).getDate();
@@ -325,7 +313,7 @@ function txRow(ctx, tx, selected) {
 
   const pill = txPill(ctx, tx, { isSplit, isStartingBalance, isRefundTx, isSuggested, isMissingCat, isCardTx, cat, acct, locked });
 
-  const sign = tx.type === "income" || (tx.type === "adjustment" && Number(tx.amount) >= 0) || isRefundTx || isCardPayment ? "+" : "-";
+  const sign = signedValue(budget, tx) > 0 ? "+" : "-";
   const amtText = `${sign}${fmt(Math.abs(Number(tx.amount) || 0))}`;
 
   const cls = ["tx"];
@@ -480,9 +468,7 @@ function confirmDeleteTx(ctx, tx) {
 }
 
 function amountClass(budget, tx) {
-  const isRefundTx = tx.type === "expense" && Number(tx.amount) < 0;
-  const isCardPayment = tx.type === "payment" && (budget.creditCards || []).some((c) => c.id === tx.accountId);
-  if (tx.type === "income" || isRefundTx || isCardPayment) return "tx-amt in";
+  if (tx.type !== "adjustment" && signedValue(budget, tx) > 0) return "tx-amt in";
   if (tx.type === "payment") return "tx-amt pay";
   if (tx.type === "adjustment") return "tx-amt adj";
   return "tx-amt out";

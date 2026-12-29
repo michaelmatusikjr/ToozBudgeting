@@ -242,10 +242,10 @@
 .bulk-count { font-weight: 700; font-size: 16px; margin-right: auto; }
 .bulk-link { background: transparent; border: 0; color: inherit; font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 10px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
 .bulk-link.done { font-weight: 800; text-decoration: none; background: color-mix(in srgb, var(--accent-ink) 18%, transparent); border-radius: 999px; min-height: 34px; padding: 0 16px; margin-left: 4px; }
-.bulk-tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-.bulk-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; padding: 4px 2px; background: color-mix(in srgb, var(--accent-ink) 14%, transparent); border: 0; border-radius: 12px; color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.bulk-tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.bulk-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; padding: 4px 0; background: color-mix(in srgb, var(--accent-ink) 14%, transparent); border: 0; border-radius: 12px; color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .bulk-tool svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.bulk-tool span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bulk-tool span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.1; text-align: center; text-wrap: balance; }
 .bulk-tool.danger { background: var(--danger); color: var(--on-danger); }
 .bulk-tool:active, .bulk-link:active { filter: brightness(1.15); }
 .bulk-space { height: 56px; }

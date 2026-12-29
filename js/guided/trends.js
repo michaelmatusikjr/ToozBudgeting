@@ -10,14 +10,6 @@ const whole = (n) => fmt(n).replace(/\.00$/, "");
 export const nice = (key) => new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(key.slice(0, 4) === todayKey().slice(0, 4) ? {} : { year: "numeric" }) });
 export const nDays = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
-/** Today to the date the money reaches, on a track that runs a little past it. */
-function track(days, to) {
-  const share = Math.max(3, Math.min(100, (days / (days * 1.25 || 1)) * 100));
-  return h("div", { class: "gd-reach", role: "img", "aria-label": `From today to ${nice(to)}` },
-    h("div", { class: "gd-reach-ends" }, h("span", { text: "Today" }), h("span", { text: nice(to), style: `left:${share}%` })),
-    h("div", { class: "gd-reach-bar" }, h("i", { style: `width:${share}%` })));
-}
-
 // Ids answered on each open Large purchases card; a new visit starts empty.
 const answeredIn = new WeakMap();
 
@@ -36,11 +28,10 @@ export const TRENDS = {
       kicker: "Your money reaches",
       title: to ? nice(to) : "No date yet",
       body: [
-        say(to ? `if nothing else came in.${then ? ` Last month it reached ${nice(then)}.` : ""}` : "It shows once there is some spending to go by."),
-        to ? track(now.buffer, to) : null,
-        came ? sub("The money you're spending now") : null,
-        came ? h("p", { class: "gd-big", text: `came in around ${nice(came)}` }) : null,
-        came ? say(`${nDays(Math.round(now.age))} old. Older is better.`) : null,
+        say(to ? `Your money would last ${nDays(Math.floor(now.buffer))} if nothing else came in.${then ? ` Last month it reached ${nice(then)}.` : ""}` : "It shows once there is some spending to go by."),
+        came ? sub("The money you spend today") : null,
+        came ? h("p", { class: "gd-big", text: `came in ${nDays(Math.round(now.age))} ago` }) : null,
+        came ? say(`That was around ${nice(came)}. Older is better.`) : null,
       ].filter(Boolean),
       picks: [to && large, to && { label: "Get more buffer", small: `${whole(bufferSteps(now)[1].need)} more adds a week`, to: { id: "trendmove" } }],
       links: [{ label: "Month by month", to: { id: "trendmonths" } }],

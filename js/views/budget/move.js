@@ -163,7 +163,7 @@ export function openExpiredGoals(ctx) {
       card.append(h("div", { class: "eg-card-h" },
         h("div", {},
           h("div", { class: "eg-name", text: cat.name }),
-          h("div", { class: "eg-meta", text: `Goal: ${fmt(goalFor(cat, monthKey()).target)} by ${goalFor(cat, monthKey()).targetDate}` }),
+          h("div", { class: "eg-meta", text: `Goal: ${fmt(goalFor(cat, monthKey()).target)} by ${monthLabel(goalFor(cat, monthKey()).targetDate)}` }),
         ),
         res ? h("div", { class: "eg-check", text: "✅" }) : null,
       ));

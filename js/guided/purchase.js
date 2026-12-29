@@ -197,8 +197,8 @@ export const PURCHASE = {
       body: [
         row("Amount", `${f.isRefund ? "+" : "−"}${fmt(f.amount)}`, () => signedPad(d, repaint)),
         d.split ? row("Category", `Split in ${d.lines.length}`, () => ctx.guideTo({ id: "split", d })) : categoryRow(ctx, s, d),
-        row("From", accounts.find((o) => o.value && o.value === f.accountId)?.label || "Choose", () => openPicker({ title: "Account", options: accounts, value: f.accountId, onPick: setAccount })),
-        h("label", { class: "gd-row gd-date" }, ...inner("Date", f.date === todayKey() ? "Today" : friendlyDate(f.date)), date),
+        row(f.isRefund ? "Into" : "From", accounts.find((o) => o.value && o.value === f.accountId)?.label || "Choose", () => openPicker({ title: "Account", options: accounts, value: f.accountId, onPick: setAccount })),
+        h("label", { class: "gd-row gd-date" }, ...inner("Date", friendlyDate(f.date)), date),
         d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; repaint(); ctx.guideFocus(".gd-lead input[type=text]"); }),
         !editing && !d.kind && isTouchUi() ? row("Save this location", d.spot ? "On" : "Off", keep) : null,
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),

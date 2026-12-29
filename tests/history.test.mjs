@@ -94,3 +94,29 @@ test("category history adds up assigned, spent and available for the chosen cate
   assert.equal(years[0].assigned, 250);
   assert.equal(years[0].available, 160);
 });
+
+test("a month's categories add up to what it says was spent", async () => {
+  const { budgetHistoryData } = await import("../js/views/budget.js");
+  const { spentByCategory } = await import("../js/views/budget/history.js");
+  const d = "2026-12-05";
+  const b = {
+    accounts: [{ id: "chk" }], creditCards: [{ id: "visa" }], monthlyBudgets: { "2026-12": { food: 500, pay: 0 } },
+    categoryGroups: [{ id: "g" }], categories: [{ id: "food", groupId: "g" }, { id: "home", groupId: "g" }, { id: "old", groupId: "g", archived: true }, { id: "pay", groupId: "g", creditCardId: "visa" }],
+    transactions: [
+      { id: "i", type: "income", accountId: "chk", amount: 1000, date: "2026-12-01" },
+      { id: "1", type: "expense", accountId: "visa", categoryId: "food", amount: 100, date: d },
+      { id: "2", type: "expense", accountId: "chk", splits: [{ categoryId: "food", amount: 20 }, { categoryId: "home", amount: 30.5 }], amount: 50.5, date: d },
+      { id: "3", type: "expense", accountId: "visa", categoryId: "food", amount: -15, date: d },
+      { id: "4", type: "expense", accountId: "chk", amount: 7.25, date: d },
+      { id: "5", type: "expense", accountId: "chk", categoryId: "gone", amount: 1, date: d },
+      { id: "6", type: "expense", accountId: "chk", categoryId: "old", amount: 9, date: d },
+      { id: "7", type: "expense", accountId: "chk", categoryId: "__rta__", amount: 400, date: d },
+      { id: "8", type: "payment", accountId: "chk", categoryId: "pay", amount: 60, date: d, paymentLinkId: "9", paymentLinkStatus: "linked" },
+      { id: "9", type: "payment", accountId: "visa", paymentFromAccountId: "chk", amount: 60, date: d, paymentLinkId: "8", paymentLinkStatus: "linked" },
+      { id: "10", type: "expense", accountId: "chk", categoryId: "food", amount: 3, date: "2026-11-30" },
+    ],
+  };
+  const list = spentByCategory(b, "2026-12");
+  assert.deepEqual(list, [["food", 105], ["home", 30.5], ["old", 9], ["", 8.25]]);
+  assert.equal(list.reduce((n, [, v]) => n + v, 0), budgetHistoryData(b, "2026-12").find((r) => r.month === "2026-12").spent);
+});

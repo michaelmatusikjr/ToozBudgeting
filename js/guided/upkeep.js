@@ -1,6 +1,6 @@
 // Guide restore, erase and resets.
 import { row, link, primary, say, sub } from "./parts.js";
-import { textInput, toast, confirmDialog } from "../ui.js";
+import { h, textInput, toast, confirmDialog } from "../ui.js";
 import { importData } from "../store.js";
 import { BANK_DEFAULTS, bankConfig, setBankConfig, bankHealth } from "../banksync.js";
 import { download, importFile } from "../views/settings/data.js";
@@ -34,7 +34,7 @@ export const UPKEEP = {
         ? "This signs this device out and erases the budgets on this device, then reopens the setup wizard. Your household’s budget stays safe on the server."
         : "This permanently erases everything in this copy of ToozBudget (all budgets, accounts, transactions and settings) and reopens the setup wizard."),
       say("This cannot be undone."),
-      primary("Erase everything", () => { ctx.guideStart(); ctx.reset(); }),
+      h("div", { class: "gd-edit" }, h("button", { type: "button", class: "btn danger block", text: "Erase everything", onclick: () => { ctx.guideStart(); ctx.reset(); } })),
       backup(ctx),
     ], { bar: "cancel" });
   },

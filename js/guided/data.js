@@ -1,7 +1,8 @@
 // Guided data, pure.
 import { displayName, payeeSuggestedCategory } from "../payees.js";
 import { nearbyPayee } from "../places.js";
-import { addDays } from "../util.js";
+import { canWait } from "../notify.js";
+import { addDays, fmt, isIncomingTransfer } from "../util.js";
 
 export function payeesNear(budget, places, pos) {
   const names = new Set();
@@ -57,7 +58,7 @@ export function lastWeek(budget, today) {
     .filter(([t]) => t.subtype !== "starting_balance" && String(t.date) >= since && String(t.date) <= today);
   const shown = new Set(rows.map(([t]) => t.id));
   const second = (t) => (t.type === "payment" && cards.has(t.accountId) && shown.has(t.paymentLinkId))
-    || (t.type === "transfer" && Number(t.amount) > 0 && rows.some(([o]) => o.id !== t.id && o.transferLinkId && o.transferLinkId === t.transferLinkId));
+    || (isIncomingTransfer(budget, t) && rows.some(([o]) => o.id !== t.id && o.transferLinkId && o.transferLinkId === t.transferLinkId));
   return rows.filter(([t]) => !second(t)).sort(([a, i], [b, j]) => String(b.date).localeCompare(String(a.date)) || j - i).map(([t]) => t);
 }
 
@@ -103,3 +104,13 @@ export function incomeAccountId(budget) {
   const open = (budget.accounts || []).filter((a) => !a.archived).map((a) => a.id);
   return incomes(budget).find((t) => open.includes(t.accountId))?.accountId || open[0] || "";
 }
+
+export const isNow = (i) => !i.alert || !canWait(i.alert);
+/** "7 now, 4 later", said the same on Start and in the review. */
+export function howMany(items) {
+  const now = items.filter(isNow).length;
+  return [now && `${now} now`, items.length - now && `${items.length - now} later`].filter(Boolean).join(", ");
+}
+
+/** What a card's balance means. */
+export const owes = (n) => `${fmt(Math.abs(n))} ${n < -0.005 ? "credit" : "owed"}`;

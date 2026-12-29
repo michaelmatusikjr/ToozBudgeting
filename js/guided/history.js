@@ -1,7 +1,6 @@
 // Guide past months and activity.
 import { h, btn, field, toast, openPad } from "../ui.js";
 import { fmt, fmtSigned, monthKey, monthLabel } from "../util.js";
-import { spentByMonthCat } from "../calc.js";
 import { friendlyDate, friendlyError } from "../friendly.js";
 import { listActivity, listMembers, downloadActivityCsv } from "../account.js";
 import { describeEvent } from "../activitytext.js";
@@ -10,7 +9,7 @@ import { moveEntryOf, moveRows } from "../movelog.js";
 import { bankRowsOf, bankShown } from "../activitybank.js";
 import { displayName } from "../payees.js";
 import { commitAssigned } from "../views/budget/render.js";
-import { budgetHistoryData } from "../views/budget/history.js";
+import { budgetHistoryData, spentByCategory } from "../views/budget/history.js";
 import { categoryHistoryData } from "../views/budget/cathistory.js";
 import { ACTIONS, activityBudgets, mergeEvents, keepForOffline, savedActivity, triggerDownload } from "../views/activity.js";
 import { big, row, who } from "./cards.js";
@@ -183,16 +182,16 @@ function filterCard(ctx, s, p) {
 // ---------- screens ----------
 
 export const HISTORY = {
-  past(ctx) {
+  past(ctx, s) {
     const today = monthKey();
     const rows = budgetHistoryData(ctx.budget(), today).filter((r) => r.month <= today);
     return {
       tab: "Past months",
       title: "Past months",
-      say: "Spent, and what was left unassigned.",
+      say: "Spent, and what was left unassigned at the end of the month.",
       body: byYear(rows,
         (r) => h("button", { type: "button", class: "gd-row", onclick: () => ctx.guideTo({ id: "pastmonth", month: r.month }) },
-          h("span", {}, h("b", { text: monthLabel(r.month) }), h("small", { text: `${r.month === today ? "This month · " : ""}${fmt(r.trulyFree)} unassigned` })),
+          h("span", {}, h("b", { text: monthLabel(r.month) }), h("small", { text: r.month === today ? `This month · ${fmt(s.snap.free)} to assign` : `${fmt(r.trulyFree)} unassigned` })),
           h("span", { class: "gd-amt", text: fmt(r.spent) })),
         (year, mine) => `${year} · ${fmt(total(mine, "spent"))} spent`),
     };
@@ -201,10 +200,7 @@ export const HISTORY = {
   pastmonth(ctx, s, p) {
     const r = budgetHistoryData(s.budget).find((x) => x.month === p.month);
     if (!r) return null;
-    const mb = s.budget.monthlyBudgets || {};
-    const spent = spentByMonthCat(s.budget, mb)[p.month] || {};
-    const cats = (s.budget.categories || []).map((c) => ({ c, n: Number(spent[c.id] || 0) }))
-      .filter((x) => Math.abs(x.n) > 0.005).sort((a, b) => b.n - a.n);
+    const cats = spentByCategory(s.budget, p.month).map(([id, n]) => ({ c: (s.budget.categories || []).find((c) => c.id === id), n }));
     return {
       tab: monthLabel(p.month),
       kicker: "Month",
@@ -213,9 +209,10 @@ export const HISTORY = {
         r.starting ? fact(["Starting money", fmt(r.starting)]) : null,
         fact(["Income", fmt(r.income)]),
         fact(["Assigned", fmt(r.budgeted)]),
-        fact(["Left unassigned", fmt(r.trulyFree)]),
+        // This month says what Plan my money says, after money already assigned to later months.
+        fact(p.month === monthKey() ? ["Ready to assign", fmt(s.snap.free)] : ["Left unassigned at the end of the month", fmt(r.trulyFree)]),
         cats.length ? sub("By category") : null,
-        ...cats.map(({ c, n }) => row(ctx, { id: "cathist", cat: c.id }, c.name, c.archived ? "Archived" : null, fmt(n))),
+        ...cats.map(({ c, n }) => (!c ? fact(["No category", fmt(n)]) : row(ctx, { id: "cathist", cat: c.id }, c.name, c.archived ? "Archived" : null, fmt(n)))),
       ].filter(Boolean),
       links: s.ro ? [] : [{ label: "Change what was assigned", to: { id: "massign", m: p.month } }],
     };

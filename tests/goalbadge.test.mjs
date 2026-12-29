@@ -35,3 +35,9 @@ test("category sheet goal line says where the goal stands", async () => {
   assert.equal(goalStatusLine({ type: "monthly", target: 100, budgeted: 100, needed: 0, underfunded: false }, 100), "Goal met for this month.");
   assert.match(goalStatusLine({ type: "date", target: 100, current: 10, expired: true, complete: false, onTrack: false, monthlyNeeded: 90 }, 0), /passed/);
 });
+
+test("a goal's month is named", async () => {
+  const { describeGoal } = await import("../js/goalnotes.js");
+  assert.equal(describeGoal({ type: "date", targetDate: "2027-09", target: 3000 }), "By September 2027: $3,000.00");
+  assert.equal(describeGoal({ type: "date", target: 3000 }), "By ?: $3,000.00");
+});

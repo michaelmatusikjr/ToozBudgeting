@@ -1,13 +1,12 @@
 // Guided tab screens.
 import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
 import { addPayee } from "../mutate.js";
-import { fmt, fmtSigned, monthKey, monthLabel, round2, todayKey } from "../util.js";
+import { fmt, fmtSigned, monthKey, monthLabel, round2, signedValue, todayKey } from "../util.js";
 import { byActivity } from "../accountorder.js";
 import { budgetSnapshot, spentByMonthCat } from "../calc.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
-import { canWait } from "../notify.js";
 import { learnPlace, loadPlaces, newSpot, savePlaces } from "../places.js";
 import { PURCHASE, startPurchase } from "./purchase.js";
 import { MONEY_IN } from "./moneyin.js";
@@ -38,7 +37,7 @@ import { bufferLead } from "./buffer.js";
 import { BUDGETS } from "./budgets.js";
 import { CSV } from "./csvimport.js";
 import { BANKS } from "./banks.js";
-import { payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
+import { howMany, isNow, owes, payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
 
 const short = (n) => n < -0.005;
 const left = (n) => (short(n) ? `${fmt(-n)} over` : `${fmt(n)} left`);
@@ -58,12 +57,6 @@ function info(ctx) {
 const buyHere = (ctx, s, name, c) => (s.ro ? catPick(s, c) : { ...catPick(s, c), to: null, run: () => startPurchase(ctx, { payee: name, categoryId: c.id }) });
 const catPick = (s, c) => ({ label: c.name, small: left(s.avail(c.id)), warn: short(s.avail(c.id)), to: { id: "cat", cat: c.id } });
 const buy = (ctx, opts) => startPurchase(ctx, opts);
-
-/** What the review would deal out: how many are urgent, and how many there are in all. */
-function todo(ctx, s) {
-  const items = reviewItems(s.budget, undefined, myUserId(ctx.account));
-  return { now: items.filter((i) => !i.alert || !canWait(i.alert)).length, all: items.length };
-}
 
 /** Saves where the phone is as `name`'s spot; `add` is the budget with a new payee to store first. */
 async function saveSpot(ctx, here, budget, name, add) {
@@ -122,7 +115,7 @@ const storeCard = (ctx, s, name, step) => ({
 });
 
 const menu = (ctx, s, here) => {
-  const t = todo(ctx, s);
+  const items = reviewItems(s.budget, undefined, myUserId(ctx.account));
   const waiting = ctx.guideWaiting();
   return {
     tab: "Start",
@@ -133,7 +126,7 @@ const menu = (ctx, s, here) => {
       !s.ro && { label: "I bought something", run: () => buy(ctx) },
       !s.ro && { label: "Money came in", to: { id: "moneyin" } },
       { label: "Can I spend?", small: "What's left", to: { id: "spend" } },
-      t.all && { label: "Needs you", small: t.now ? `${t.now} thing${t.now === 1 ? "" : "s"}` : "When you have time", warn: t.now > 0, to: { id: "review" } },
+      items.length && { label: "Needs you", small: howMany(items), warn: items.some(isNow), to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
       { label: "My accounts", to: { id: "accounts" } },
       { label: "Recent spending", to: { id: "recent" } },
@@ -245,7 +238,7 @@ export const SCREENS = {
     picks: byActivity(s.budget, s.accounts).map((a) => {
       const n = Number(s.snap.balances[a.id] || 0);
       const card = (s.budget.creditCards || []).some((c) => c.id === a.id);
-      return { label: a.name, small: fmt(n), warn: !card && short(n), to: { id: "account", acc: a.id } };
+      return { label: a.name, small: card ? owes(n) : fmt(n), warn: !card && short(n), to: { id: "account", acc: a.id } };
     }),
     links: [
       !s.ro && { label: "Add an account or card", run: () => ctx.guideTo({ id: "anew", d: { kind: "checking", name: "", balance: null } }) },
@@ -256,10 +249,9 @@ export const SCREENS = {
   recent(ctx, s, p) {
     const rows = lastWeek(s.budget, todayKey());
     const who = (t) => displayName(s.budget, t.originalPayee || t.payee) || (t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
-    const signed = (t) => (t.type === "income" ? Math.abs(t.amount) : t.type === "transfer" || t.type === "adjustment" ? Number(t.amount) : t.type === "payment" ? -Math.abs(t.amount) : -t.amount);
     const rowFor = (t) => h("button", { type: "button", class: "gd-row", "data-txid": t.id, onclick: () => ctx.guideTo({ id: "tx", tx: t.id }) },
       h("b", {}, who(t), stateMark(s.budget, t)),
-      h("span", { class: "gd-amt", text: fmtSigned(signed(t)) }));
+      h("span", { class: "gd-amt", text: fmtSigned(signedValue(s.budget, t)) }));
     const settled = rows.filter((t) => !atBank(s.budget, t));
     return {
       tab: "Recent",

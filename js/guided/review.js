@@ -20,7 +20,7 @@ import { FIXED_CATEGORY, amountLabel, availableIn, catOptionsForAccount, withAva
 import { categoryUsage, orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { applyDraft } from "../views/transactions/reviewdraft.js";
 import { runAlertAction } from "../app/panels.js";
-import { orderItems } from "./data.js";
+import { howMany, orderItems } from "./data.js";
 import { payeeLink } from "./parts.js";
 
 const SWIPE = 90; // px sideways that sends a card away
@@ -172,10 +172,11 @@ export function reviewDeck(ctx, step, home) {
   const skipped = (step.skipped ||= new Set());
   const deck = h("div", { class: "gd-deck" });
   const paint = () => {
-    const items = step.loading ? [] : reviewItems(ctx.budget(), step.focus, myUserId(ctx.account)).filter((i) => !skipped.has(i.key));
+    const all = step.loading ? [] : reviewItems(ctx.budget(), step.focus, myUserId(ctx.account));
+    const items = all.filter((i) => !skipped.has(i.key));
     const done = h("div", { class: `gd-done${items.length > 1 ? " under" : ""}` }, ...(step.loading
       ? [h("p", { text: step.wait || "Checking the bank…" })]
-      : [h("p", { text: "You've reviewed all alerts." }), btn("Back to start", { onClick: home })]));
+      : [h("p", { text: all.length ? `${all.length} saved for later.` : "You've reviewed all alerts." }), btn("Back to start", { onClick: home })]));
     if (!items.length) { deck.replaceChildren(done); return; }
     const item = items[0];
     const card = h("article", { class: "gd-card" }, ...cardParts(ctx, item, paint).filter(Boolean));
@@ -188,7 +189,7 @@ export function reviewDeck(ctx, step, home) {
     };
     card.querySelector(".gd-keys").append(h("button", { type: "button", class: "gd-key", text: "Later", onclick: () => away(-1) }));
     draggable(card, away);
-    deck.replaceChildren(done, card, h("p", { class: "gd-count", text: items.length > 1 ? `${items.length - 1} more after this. Swipe to set one aside.` : "Last one." }));
+    deck.replaceChildren(done, card, h("p", { class: "gd-count", text: items.length > 1 ? `${howMany(items)}. Swipe to set one aside.` : "Last one." }));
   };
   paint();
   return deck;

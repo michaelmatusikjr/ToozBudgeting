@@ -5,6 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.52.1",
+    slides: [
+      { title: "Transfers show which way money went", body: "The account that received the money shows a plus, and the one it left shows a minus. On a card, a plus means it owes less." },
+      { title: "Clearer words", body: "Paychecks say Ready to Assign in their details, goal dates name the month, and Clear is now Mark cleared. The sign-in screen says when you're offline and brings the button back once you're online." },
+      { title: "Guide: totals that agree", body: "A past month's categories add up to its total, with a line for purchases that have no category. This month shows the same Ready to assign as Plan my money. Needs you counts the same on Start and in the review." },
+      { title: "Guide: labels that say what's true", body: "Cards say owed or credit, money that came in says Into, date rows always show the date, and cards put off say saved for later. Covering a category shows Ready to Assign apart from money in other categories. Trends explains its two day counts, and Erase everything is red." },
+    ],
+  },
+  {
     version: "2.52.0",
     slides: [
       { title: "Purchases start on the store's account", body: "Once you enter the payee, a new transaction switches to the account you last used there. An account you pick yourself stays." },
@@ -44,10 +53,6 @@ const RELEASES = [
   {
     version: "2.48.0",
     slides: [{ title: "Guide: undo and redo", body: "Two arrow buttons beside Search step a change back or put it back again. They are greyed out while you are partway through an entry." }],
-  },
-  {
-    version: "2.47.1",
-    slides: [{ title: "Guide: roomier money rows", body: "Category names no longer get squeezed by large amounts. The Fund button sits under the list instead of over it, and the bar at the top shows one total per month." }],
   },
 ];
 

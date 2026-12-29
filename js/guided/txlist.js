@@ -67,9 +67,9 @@ function txRow(ctx, budget, t, st, toggle) {
 function notices(ctx, budget) {
   const dupes = liveDuplicatePairs(budget).length;
   const waiting = stillWaiting(budget, ctx.ui.holdPay).length;
-  const attention = (budget.transactions || []).filter(needsAttention).length;
+  const attention = (budget.transactions || []).filter(needsAttention);
   return [
-    attention ? row(`${attention} to review`, "", () => ctx.guideTo({ id: "review" })) : null,
+    attention.length ? row(`${plural(attention.length)} need${attention.length === 1 ? "s" : ""} ${attention.some((t) => !t.accountId) ? "an account or category" : "a category"}`, "", () => ctx.guideTo({ id: "review", focus: "tx:" })) : null,
     dupes ? row(`${dupes} possible duplicate${dupes === 1 ? "" : "s"}`, "", () => ctx.guideTo({ id: "txdupes" })) : null,
     waiting ? row(`${waiting} card payment${waiting === 1 ? "" : "s"} waiting for a match`, "", () => ctx.guideTo({ id: "txwait" })) : null,
   ];
@@ -194,7 +194,7 @@ export const TXLIST = {
         { label: "Category", small: "One for all of them", run: category },
         { label: "Account", run: account },
         tools.includes("confirm") && { label: "Confirm categories", run: () => { bulkConfirm(ctx, ids); done(); } },
-        tools.includes("unclear") ? { label: "Unclear", run: () => { bulkCleared(ctx, ids, false); done(); } } : { label: "Clear", run: () => { bulkCleared(ctx, ids, true); done(); } },
+        tools.includes("unclear") ? { label: "Mark not cleared", run: () => { bulkCleared(ctx, ids, false); done(); } } : { label: "Mark cleared", run: () => { bulkCleared(ctx, ids, true); done(); } },
         { label: "Delete", warn: true, run: () => bulkDelete(ctx, ids, done) },
       ],
     };

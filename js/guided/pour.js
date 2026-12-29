@@ -105,6 +105,9 @@ export const POUR = {
     const updates = [];
     const update = () => { const now = plan(d, f); updates.forEach((u) => u(now)); };
 
+    // Ready to Assign apart from the rest, which is only there to be moved.
+    const rest = sum(f.sources.filter((x) => x.key !== RTA).map((x) => x.amount));
+    const free = `${fmt(f.avail(RTA))} ready to assign${rest > 0.005 ? `, plus ${fmt(rest)} in other categories and months` : ""}`;
     const kicker = h("p", { class: "gd-kicker", text: "Covering" });
     const total = h("h1");
     const note = h("p", { class: "gd-note" });
@@ -112,7 +115,7 @@ export const POUR = {
     const key = h("div", { class: "gd-pour-key" });
     updates.push((now) => {
       total.textContent = fmt(now.total);
-      note.textContent = now.short > 0.005 ? `${fmt(now.short)} still needs a source` : `${fmt(round2(now.pool - now.total))} more available`;
+      note.textContent = now.short > 0.005 ? `${fmt(now.short)} still needs a source` : free;
       note.classList.toggle("warn", now.short > 0.005);
       // One segment per month, so a budget funded ahead doesn't list every category up here.
       const by = new Map();

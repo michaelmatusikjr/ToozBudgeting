@@ -25,6 +25,21 @@ function axisMoney(v) {
   return (n < 0 ? "−$" : "$") + s;
 }
 
+/** What a transaction spent, as [category id, amount]; money sent to Ready to Assign isn't spending. */
+const spentLines = (tx) => (tx.type !== "expense" || tx.subtype === "starting_balance" ? []
+  : (tx.splits?.length ? tx.splits : [tx]).filter((l) => l.categoryId !== RTA).map((l) => [l.categoryId || "", Number(l.amount) || 0]));
+
+/** A month's spending as [category id, amount], largest first, adding up to budgetHistoryData's `spent`; "" is no category. */
+export function spentByCategory(budget, month) {
+  const known = new Set((budget.categories || []).map((c) => c.id));
+  const by = new Map();
+  for (const tx of budget.transactions || []) {
+    if (String(tx.date || "").slice(0, 7) !== month) continue;
+    for (const [id, n] of spentLines(tx)) by.set(known.has(id) ? id : "", (by.get(known.has(id) ? id : "") || 0) + n);
+  }
+  return [...by].map(([id, n]) => [id, round2(n)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+}
+
 /**
  * One row per month. Starting balances are money you already had, not income or spending, so they stay out of
  * Income and Spent; the money an account started with shows on its own as `starting`.
@@ -52,11 +67,7 @@ export function budgetHistoryData(budget, today = monthKey()) {
       if (!cards.has(tx.accountId) && tx.type === "income") starting[mk] = (starting[mk] || 0) + Math.abs(Number(tx.amount) || 0);
       continue;
     }
-    if (tx.type !== "expense") continue;
-    const amt = tx.splits?.length
-      ? tx.splits.filter((sp) => sp.categoryId !== RTA).reduce((t, sp) => t + (Number(sp.amount) || 0), 0)
-      : tx.categoryId === RTA ? 0 : Number(tx.amount) || 0;
-    spentBy[mk] = (spentBy[mk] || 0) + amt;
+    for (const [, n] of spentLines(tx)) spentBy[mk] = (spentBy[mk] || 0) + n;
   }
   return months.map((mk) => {
     const start = round2(starting[mk] || 0);

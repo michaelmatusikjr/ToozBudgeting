@@ -57,9 +57,9 @@ export function selectionBar(ctx, { budget, rows, selected, endSelection }) {
     }),
     category: () => toolBtn("tag", "Category", () => openBulkCat(ctx)),
     account: () => toolBtn("account", "Account", () => openBulkAccount(ctx)),
-    clear: () => toolBtn("clear", "Clear", () => setCleared(true)),
+    clear: () => toolBtn("clear", "Mark cleared", () => setCleared(true)),
     // Reconciled rows stay cleared.
-    unclear: () => toolBtn("unclear", "Unclear", () => setCleared(false)),
+    unclear: () => toolBtn("unclear", "Mark not cleared", () => setCleared(false)),
     delete: () => toolBtn("trash", "Delete", () => bulkDelete(ctx, [...selected], () => selected.clear()), true),
   };
   function setCleared(on) {

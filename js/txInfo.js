@@ -1,5 +1,5 @@
 /** A transaction’s fields and payee names. */
-import { fmt, RTA, isIncomingTransfer } from "./util.js";
+import { fmt, RTA, isIncomingTransfer, signedValue } from "./util.js";
 import { displayName } from "./payees.js";
 import { isLocked } from "./mutate.js";
 import { needsApproval } from "./notify.js";
@@ -27,10 +27,8 @@ export function namer(budget) {
 
 /** Signed amount as the list shows it: + money in, − money out. */
 export function signedAmount(budget, tx) {
-  const isCard = (budget.creditCards || []).some((c) => c.id === tx.accountId);
-  const v = Number(tx.amount) || 0;
-  const plus = tx.type === "income" || (tx.type === "adjustment" && v >= 0) || (tx.type === "expense" && v < 0) || (tx.type === "payment" && isCard);
-  return `${plus ? "+" : "−"}${fmt(Math.abs(v))}`;
+  const v = signedValue(budget, tx);
+  return `${v > 0 ? "+" : "−"}${fmt(Math.abs(v))}`;
 }
 
 /** Shown name, plus the pre-merge and bank names only where they differ. */
@@ -63,7 +61,7 @@ export function detailRows(budget, tx) {
   if (tx.splits?.length) {
     tx.splits.forEach((s, i) => rows.push([`Split ${i + 1}`, [n.category(s.categoryId) || "No category", fmt(Math.abs(Number(s.amount) || 0)), s.note || s.memo || ""].filter(Boolean).join(" · ")]));
   } else if (!sb && tx.type !== "transfer") {
-    const c = n.category(tx.categoryId);
+    const c = n.category(tx.type === "income" ? RTA : tx.categoryId);
     rows.push(["Category", c ? `${c}${tx.categoryConfirmed === false ? " (suggested, not confirmed)" : ""}` : "No category"]);
   }
   if (String(tx.note || "").trim()) rows.push(["Note", String(tx.note).trim()]);

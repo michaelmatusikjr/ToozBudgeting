@@ -67,7 +67,7 @@ async function markSignedOut(reason) {
 
 export async function authConfig() {
   try { return await api("GET", "/auth/config", undefined, { auth: false }); }
-  catch (e) { return { ready: false, googleClientId: null, error: e.message }; }
+  catch (e) { return { ready: false, googleClientId: null, error: e.code === "OFFLINE" ? "You’re offline. Sign-in will show here when you’re back online." : "Can’t reach the server right now. Sign-in will show here when it’s back." }; }
 }
 
 export function deviceName() {
@@ -354,6 +354,18 @@ function redirectButton(host, startUrl) {
  * Put the Sign in with Google button in host. onSignedIn(account) runs after the server accepts it.
  * Errors come back to onError as "Message (CODE)".
  */
+/** Puts the button in once the connection is back, or the app is opened again. */
+function tryAgain(host, opts) {
+  const run = () => {
+    if (document.visibilityState !== "visible") return;
+    window.removeEventListener("online", run);
+    document.removeEventListener("visibilitychange", run);
+    if (host.isConnected) renderGoogleButton(host, opts).catch((e) => opts.onError?.(e.message));
+  };
+  window.addEventListener("online", run);
+  document.addEventListener("visibilitychange", run);
+}
+
 /** True when the page's background is dark, so Google's button can use its dark style instead of a white box. */
 function darkTheme() {
   const m = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim().match(/^#([0-9a-f]{6})$/i);
@@ -365,7 +377,8 @@ function darkTheme() {
 export async function renderGoogleButton(host, { onSignedIn, onError } = {}) {
   const cfg = await authConfig();
   if (!cfg.ready) {
-    host.replaceChildren(Object.assign(document.createElement("p"), { className: "hint", textContent: cfg.error ? `${cfg.error}. Sign-in will show here when it’s back.` : "Google sign-in isn’t set up on the server yet." }));
+    if (cfg.error) tryAgain(host, { onSignedIn, onError });
+    host.replaceChildren(Object.assign(document.createElement("p"), { className: "hint", textContent: cfg.error || "Google sign-in isn’t set up on the server yet." }));
     return false;
   }
   if (isStandaloneIOS()) {
