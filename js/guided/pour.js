@@ -1,4 +1,4 @@
-// Guide money bar, for covering.
+// Guide money bar, for covering one category.
 import { h, btn, toast, openAmountPad } from "../ui.js";
 import { fmt, monthKey, monthLabel, round2 } from "../util.js";
 import { budgetSnapshot, globalFree } from "../calc.js";
@@ -8,7 +8,7 @@ import { opCover } from "../op.js";
 import { catName, undoToast } from "../views/budget/move.js";
 import { RTA, pourMoves, pourSources, pourTake } from "./pourplan.js";
 
-/** Covers overspending this month, or in an earlier `month`; `to` starts on one category. */
+/** Covers overspending this month, or in an earlier `month`. Without `to`, the card asks which category first. */
 export function startMove(ctx, { to, month } = {}) {
   ctx.guideTo({ id: "pour", d: { month: month || monthKey(), to, depth: ctx.guideDepth(), lock: {} } });
 }
@@ -27,23 +27,19 @@ function facts(ctx, s, d) {
   return { month, past, cats, avail, need, sources: pourSources(s.budget, month, s.month) };
 }
 
-/** The categories a fresh card shows, and what each starts with: never more than the automatic sources hold. */
+const overspent = (f) => f.cats.filter((c) => !c.creditCardId && f.avail(c.id) < -0.005);
+
+/** What the card starts with: the whole shortfall, but never more than the automatic sources hold. */
 function start(d, f) {
-  d.ids = d.to ? [d.to] : f.cats.filter((c) => !c.creditCardId && f.avail(c.id) < -0.005).map((c) => c.id);
-  let room = sum(f.sources.filter((x) => x.auto && x.catId !== d.to).map((x) => x.amount));
-  d.amt = {};
-  for (const id of d.ids) {
-    d.amt[id] = round2(Math.min(f.need(f.cats.find((x) => x.id === id)), room));
-    room = round2(room - d.amt[id]);
-  }
+  const room = sum(f.sources.filter((x) => x.auto && x.catId !== d.to).map((x) => x.amount));
+  d.amt = { [d.to]: round2(Math.min(f.need(f.cats.find((c) => c.id === d.to)), room)) };
 }
 
 /** The sources that can be used now (a category getting money can't also give this month's), and what they give. */
 function plan(d, f) {
   const sources = f.sources.filter((x) => (x.fromMonth && x.fromMonth !== monthKey()) || !(d.amt[x.catId] > 0));
-  const usable = sources;
-  const total = sum(d.ids.map((id) => d.amt[id] || 0));
-  return { sources: usable, total, ...pourTake(total, usable, d.lock), pool: sum(usable.map((x) => x.amount)) };
+  const total = d.amt[d.to] || 0;
+  return { sources, total, ...pourTake(total, sources, d.lock), pool: sum(sources.map((x) => x.amount)) };
 }
 
 function save(ctx, d, f) {
@@ -51,11 +47,9 @@ function save(ctx, d, f) {
   if (p.short > 0.005 || !(p.total > 0)) return;
   const month = f.month;
   const budget = ctx.budget();
-  const moves = pourMoves(d.ids.map((id) => ({ id, amount: d.amt[id] || 0 })), p.sources, p.take);
+  const moves = pourMoves([{ id: d.to, amount: p.total }], p.sources, p.take);
   const ahead = moves.some((m) => m.fromMonth);
-  const to = d.ids.filter((id) => d.amt[id] > 0);
-  const toName = to.length === 1 ? catName(budget, to[0]) : `${to.length} categories`;
-  const label = `Covered ${toName} with ${fmt(p.total)}`;
+  const label = `Covered ${catName(budget, d.to)} with ${fmt(p.total)}`;
   const apply = (b) => (ahead ? applyFunding(b, month, moves) : fundGoals(b, month, moves, "cover"));
   // Money freed in a later month must reach Ready to Assign; never leave it further below zero.
   const free = globalFree(apply(budget), month);
@@ -96,9 +90,18 @@ export const POUR = {
     const d = p.d;
     if (d.done || s.ro) return null;
     const f = facts(ctx, s, d);
+    const over = overspent(f);
+    if (!d.to && over.length === 1) d.to = over[0].id;
+    if (!d.to || !f.cats.some((c) => c.id === d.to)) {
+      return {
+        tab: "Cover",
+        title: over.length ? "Cover which one?" : "Nothing is overspent",
+        body: over.map((c) => h("button", { type: "button", class: "gd-row", onclick: () => { d.to = c.id; ctx.render(); } },
+          h("span", { text: c.name }), h("span", { class: "gd-amt", text: `${fmt(f.avail(c.id))}\u00a0›` }))),
+      };
+    }
     if (!d.amt) start(d, f);
-    d.ids = d.ids.filter((id) => f.cats.some((c) => c.id === id));
-    d.need = Object.fromEntries(d.ids.map((id) => [id, f.need(f.cats.find((c) => c.id === id))]));
+    const id = d.to;
     const word = "Cover";
     const updates = [];
     const update = () => { const now = plan(d, f); updates.forEach((u) => u(now)); };
@@ -127,60 +130,44 @@ export const POUR = {
       key.replaceChildren(...used.map(([from, n], i) => h("span", {}, h("i", { class: `c${i % 6}` }), `${from} ${fmt(n)}`)));
     });
 
-    const gets = d.ids.map((id) => {
-      const name = catName(s.budget, id);
-      const c = f.cats.find((x) => x.id === id);
-      const room = () => {
-        const now = plan(d, f);
-        const own = now.sources.find((x) => x.key === id)?.amount || 0;
-        return Math.max(0, round2(now.pool - own - (now.total - (d.amt[id] || 0))));
-      };
-      const set = (n) => { d.amt[id] = round2(Math.max(0, Math.min(n, room()))); update(); };
-      const row = slider(name, set, () => openAmountPad({ title: name, value: d.amt[id] || 0, onCommit: (n) => {
-        if (n > room() + 0.001) toast(`Only ${fmt(room())} can go to ${name}`);
-        set(n);
-      } }));
-      updates.push(() => {
-        const value = d.amt[id] || 0;
-        const need = d.need[id];
-        const max = Math.max(value, Math.min(need || Infinity, room()));
-        row.set({ max, value, text: fmt(value), goal: need ? `of ${fmt(need)}` : "", note: value ? `${fmt(f.avail(id))} → ${fmt(round2(f.avail(id) + value))}` : `${fmt(f.avail(id))} available` });
-      });
-      return row.el;
+    const name = catName(s.budget, id);
+    const need = f.need(f.cats.find((c) => c.id === id));
+    const room = () => {
+      const now = plan(d, f);
+      return Math.max(0, round2(now.pool - (now.sources.find((x) => x.key === id)?.amount || 0)));
+    };
+    const setTo = (n) => { d.amt[id] = round2(Math.max(0, Math.min(n, room()))); update(); };
+    const to = slider(name, setTo, () => openAmountPad({ title: name, value: d.amt[id] || 0, onCommit: (n) => {
+      if (n > room() + 0.001) toast(`Only ${fmt(room())} can go to ${name}`);
+      setTo(n);
+    } }));
+    updates.push(() => {
+      const value = d.amt[id] || 0;
+      const max = Math.max(value, Math.min(need || Infinity, room()));
+      to.set({ max, value, text: fmt(value), goal: need ? `of ${fmt(need)}` : "", note: value ? `${fmt(f.avail(id))} → ${fmt(round2(f.avail(id) + value))}` : `${fmt(f.avail(id))} available` });
     });
 
-    const others = [...f.cats].sort((a, b) => f.avail(b.id) - f.avail(a.id)).filter((c) => !d.ids.includes(c.id));
-    const showOthers = d.more || !d.ids.length;
-    const add = !others.length ? [] : !showOthers
-      ? [h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "Add another category", onclick: () => { d.more = true; ctx.render(); } }))]
-      : [h("p", { class: "gd-sub", text: d.ids.length ? "Other categories" : "Tap where it should go" }), ...others.map((c) =>
-        h("button", { type: "button", class: "gd-row", onclick: () => { d.ids.push(c.id); d.amt[c.id] = 0; ctx.render(); } },
-          h("span", { text: c.name }), h("span", { class: "gd-amt", text: `${fmt(f.avail(c.id))}\u00a0›` })))];
-
     // Source rows are built once; which ones show follows what is getting money.
-    const open = !!d.open;
     let group = null;
     const gives = [];
-    if (open) {
-      for (const x of f.sources) {
-        const head = x.group === group ? null : h("p", { class: "gd-sub", text: x.group === "now" ? "This month's categories" : x.group ? monthLabel(x.group) : "" });
-        group = x.group;
-        const set = (n) => {
-          const now = plan(d, f);
-          const locked = sum(now.sources.filter((o) => o.key !== x.key && o.key in d.lock).map((o) => now.take[o.key] || 0));
-          d.lock[x.key] = round2(Math.max(0, Math.min(n, x.amount, now.total - locked)));
-          update();
-        };
-        const row = slider(x.name, set, () => openAmountPad({ title: x.name, value: plan(d, f).take[x.key] || 0, onCommit: set }));
-        updates.push((now) => {
-          const usable = now.sources.some((o) => o.key === x.key);
-          row.el.hidden = !usable;
-          const value = usable ? now.take[x.key] || 0 : 0;
-          row.set({ max: x.amount, value, text: fmt(value), note: `${fmt(round2(x.amount - value))} left` });
-        });
-        if (head?.textContent) gives.push(head);
-        gives.push(row.el);
-      }
+    for (const x of f.sources.filter((o) => o.amount > 0.005)) {
+      const head = x.group === group ? null : h("p", { class: "gd-sub", text: x.group === "now" ? "This month's categories" : x.group ? monthLabel(x.group) : "" });
+      group = x.group;
+      const set = (n) => {
+        const now = plan(d, f);
+        const locked = sum(now.sources.filter((o) => o.key !== x.key && o.key in d.lock).map((o) => now.take[o.key] || 0));
+        d.lock[x.key] = round2(Math.max(0, Math.min(n, x.amount, now.total - locked)));
+        update();
+      };
+      const row = slider(x.name, set, () => openAmountPad({ title: x.name, value: plan(d, f).take[x.key] || 0, onCommit: set }));
+      updates.push((now) => {
+        const usable = now.sources.some((o) => o.key === x.key);
+        row.el.hidden = !usable;
+        const value = usable ? now.take[x.key] || 0 : 0;
+        row.set({ max: x.amount, value, text: fmt(value), note: `${fmt(round2(x.amount - value))} left` });
+      });
+      if (head?.textContent) gives.push(head);
+      gives.push(row.el);
     }
 
     const go = btn(word, { block: true, kind: "primary", onClick: () => save(ctx, d, f) });
@@ -195,11 +182,9 @@ export const POUR = {
       tight: true,
       body: [
         kicker, total, note, bar, key,
-        d.ids.length ? h("p", { class: "gd-sub", text: "Goes to" }) : null,
-        h("div", { class: "gd-pour-to" }, ...gets),
-        ...add,
-        h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: open ? "Hide where it comes from" : "Change where it comes from", onclick: () => { d.open = !open; ctx.render(); } })),
-        open ? h("p", { class: "gd-sub", text: "Comes from" }) : null,
+        h("p", { class: "gd-sub", text: "Goes to" }),
+        h("div", { class: "gd-pour-to" }, to.el),
+        h("p", { class: "gd-sub", text: "Comes from" }),
         ...gives,
       ].filter(Boolean),
       foot: go,

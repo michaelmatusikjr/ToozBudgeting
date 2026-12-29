@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.52.5",
+    slides: [{ title: "Guide: simpler covering", body: "Cover it works on just the one overspent category, and where the money comes from is on the same screen with its sliders." }],
+  },
+  {
     version: "2.52.4",
     slides: [
       { title: "Reconcile starts empty", body: "Your bank's balance is no longer filled in for you. Enter it, and Finish turns on. If the balance is zero, type 0." },
@@ -58,10 +62,6 @@ const RELEASES = [
   {
     version: "2.50.0",
     slides: [{ title: "Guide: a new Move money", body: "Pick a category, flip the switch to send money to other categories or bring it from them, then add each one with its own month and slider." }],
-  },
-  {
-    version: "2.49.2",
-    slides: [{ title: "Guide: amounts stay inside the row", body: "In Move money and funding lists, a long category name no longer pushes the amount and arrow off the edge." }],
   },
 ];
 
