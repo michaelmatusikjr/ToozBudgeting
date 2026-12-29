@@ -1,6 +1,6 @@
 // Budget mutations: closing accounts, new budgets and the setup wizard.
 import { uid, toTitleCase, monthKey, todayKey, round2, deepClone, RTA } from "../util.js";
-import { accountBalances } from "../calc.js";
+import { accountBalances, available } from "../calc.js";
 import { logMove, stamp, touch } from "./assign.js";
 import { archiveAccount } from "./accounts.js";
 import { goalFor } from "../goalhistory.js";
@@ -26,10 +26,10 @@ export function zeroAccountByUnassign(budget, accountId, month, pulls) {
   });
 }
 
-/** Pull Ready to Assign and unspent assignments, then zero a bank account. */
+/** Takes what is picked out of Ready to Assign and the categories, and the same amount off a bank account. */
 export function closeAccountBalance(budget, { accountId, action, selections, absBalance }) {
   const todayMk = monthKey();
-  const mb = deepClone(budget.monthlyBudgets || {});
+  let mb = budget.monthlyBudgets || {};
   const entries = [];
   let selected = 0;
   let room = round2(Math.abs(absBalance) || 0);
@@ -37,16 +37,19 @@ export function closeAccountBalance(budget, { accountId, action, selections, abs
     let amt = round2(sel.amount);
     if (!(amt > 0.004) || room < 0.005) continue;
     if (amt > room) amt = room;
+    const cut = String(sel.key).indexOf(":");
+    if (cut < 0 && sel.key !== "rta") continue;
+    if (cut > 0) {
+      const mk = sel.key.slice(0, cut);
+      const catId = sel.key.slice(cut + 1);
+      // Never more than the category holds, which includes money from earlier months.
+      amt = Math.min(amt, round2(available({ ...budget, monthlyBudgets: mb }, catId, mk)));
+      if (!(amt > 0.004)) continue;
+      mb = { ...mb, [mk]: { ...mb[mk], [catId]: round2((mb[mk]?.[catId] || 0) - amt) } };
+      entries.push({ from: catId, to: "rta", amount: amt });
+    }
     selected = round2(selected + amt);
     room = round2(room - amt);
-    if (sel.key === "rta") continue;
-    const cut = String(sel.key).indexOf(":");
-    if (cut < 0) continue;
-    const mk = sel.key.slice(0, cut);
-    const catId = sel.key.slice(cut + 1);
-    mb[mk] = { ...(mb[mk] || {}) };
-    mb[mk][catId] = round2(Math.max(0, (mb[mk][catId] || 0) - amt));
-    entries.push({ from: catId, to: "rta", amount: amt });
   }
   const covered = Math.abs(absBalance) - selected < 0.005;
   const amountToRemove = round2(covered ? Math.abs(absBalance) : selected);

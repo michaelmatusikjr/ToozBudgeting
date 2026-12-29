@@ -47,6 +47,9 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-big { font-size: 2rem; font-weight: 700; margin: 0 0 6px; }
 .gd-big.warn { color: var(--danger); }
 .gd .gd-card .btn { min-height: 52px; }
+.gd-overs > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; }
+.gd-overs span { min-width: 0; overflow-wrap: anywhere; }
+.gd-overs small { display: block; color: var(--muted); }
 .gd-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 4px; }
 .gd-line h1 { min-width: 0; }
 .gd-out { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
@@ -89,7 +92,7 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-waitbox { margin: 12px 0 4px; padding: 0 12px; border: 1px solid color-mix(in srgb, #c98a1b 55%, var(--line)); border-radius: 14px; background: color-mix(in srgb, #c98a1b 14%, transparent); }
 .gd .gd-waithead { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; }
 .gd-waithead svg { width: 16px; height: 16px; flex: none; }
-.gd-count { margin-left: 8px; padding: 1px 9px; border-radius: 99px; background: #c98a1b; color: #fff; font-size: .78rem; }
+.gd-waithead .gd-count { margin: 0 0 0 8px; padding: 1px 9px; border-radius: 99px; background: #c98a1b; color: #fff; font-size: .78rem; }
 .gd-lead .gd-waitbox .gd-row { border-top: 1px solid color-mix(in srgb, #c98a1b 35%, var(--line)); }
 /* A long card scrolls inside itself. */
 .gd-scene.inner { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 6px; }

@@ -1,11 +1,11 @@
 // Guide archive or delete for an account that still has something in the way.
 import { row, link, primary, say, sub, fact } from "./parts.js";
 import { h, openPad, toast } from "../ui.js";
-import { fmt, monthKey, monthLabel, round2, ccPayCat } from "../util.js";
+import { fmt, monthKey, round2, ccPayCat } from "../util.js";
 import { accountBalances, available } from "../calc.js";
 import { closeAccountBalance } from "../mutate.js";
 import { requestAccountAction } from "../views/accounts/list.js";
-import { accountSources } from "../views/accounts/balance.js";
+import { MONEY_GONE, STILL_HAVE, accountSources, sourceLine } from "../views/accounts/balance.js";
 import { uncategorized } from "../views/accounts/reconcile.js";
 import { withUndo } from "../views/budget/move.js";
 import { displayName } from "../payees.js";
@@ -83,25 +83,25 @@ export const CLOSING = {
       const res = closeAccountBalance(ctx.budget(), { accountId: a.id, action: p.action, selections, absBalance: balance });
       p.picks = {};
       if (res.budget === ctx.budget()) { toast("Nothing was moved."); return; }
-      withUndo(ctx, res.covered ? `${verb}d ${a.name}` : `Moved ${fmt(balance - res.remaining)}`, () => ctx.updateBudget(() => res.budget));
+      withUndo(ctx, res.covered ? `${verb}d ${a.name}` : `Took ${fmt(balance - res.remaining)} out`, () => ctx.updateBudget(() => res.budget));
     };
     return page(`${fmt(balance)} left`, [
-      say("Move it back to Ready to Assign, or to another account."),
+      others.length ? say(STILL_HAVE) : null,
       others.length ? primary("Transfer it", () => startTransfer(ctx, a.id, { amount: balance })) : null,
-      sub("Or take it back from your budget"),
-      sources.length ? link(["Fill in for me", autofill]) : say("No unspent budgeted money."),
+      sub(others.length ? MONEY_GONE : MONEY_GONE.replace("Or the", "The")),
+      sources.length ? link(["Fill in for me", autofill]) : say("No category has money."),
       ...sources.flatMap((src) => {
         const on = p.picks[src.key] > 0;
         return [
           h("button", { type: "button", class: `gd-row gd-tick${on ? " on" : ""}`, "aria-pressed": String(on), onclick: () => { if (on) delete p.picks[src.key]; else p.picks[src.key] = take(src); ctx.render(); } },
             h("i", { "aria-hidden": "true" }),
-            h("span", { class: "gd-grow" }, src.label, h("small", { text: `${src.month ? monthLabel(src.month) : "Current"} · ${fmt(src.max)} unspent` })),
+            h("span", { class: "gd-grow" }, src.label, h("small", { text: sourceLine(src) })),
             on ? h("span", { class: "gd-amt", text: fmt(p.picks[src.key]) }) : null),
           on ? link([`Change the amount from ${src.label}`, () => openPad({ title: src.label, value: p.picks[src.key], onCommit: (n) => { p.picks[src.key] = round2(Math.min(Math.max(0, n), src.max)); ctx.render(); } })]) : null,
         ];
       }),
       selected > 0.004 ? fact(["Still on the account", still < 0.005 ? "Nothing" : fmt(still)]) : null,
-      selected > 0.004 ? primary(still < 0.005 ? verb : "Move what's ticked", move) : null,
+      selected > 0.004 ? primary(still < 0.005 ? verb : "Take out what's ticked", move) : null,
     ]);
   },
 };

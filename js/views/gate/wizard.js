@@ -140,7 +140,7 @@ export function renderWizard(root, ctx) {
   const continueFrom = (step) => {
     if (step === 1) {
       const hasName = !!draft.accName.trim();
-      const hasBal = draft.accBal !== null && draft.accBal > 0;
+      const hasBal = !!draft.accBal;
       const hasBalNull = draft.accBal === null;
       if (hasName && draft.accBal !== null) { if (addAcc()) { draft.step = 2; paint(); } return; }
       if (hasName && hasBalNull) { draft.accErr = "Enter a starting balance for this account, or clear the name field to skip adding it."; paint(); return; }
@@ -274,6 +274,9 @@ export function renderWizard(root, ctx) {
     body.append(h("p", { class: "wiz-skip", text: "No credit cards? Skip this step." }));
   };
 
+  const clash = (list) => list.some(dupNames(list));
+  const namesClash = () => clash(draft.categories) || clash(draft.groups);
+
   const categories = (body) => {
     if (!draft.seeded) {
       body.append(
@@ -285,44 +288,51 @@ export function renderWizard(root, ctx) {
       );
       return;
     }
-    const isDupCat = dupNames(draft.categories);
-    const isDupGrp = dupNames(draft.groups);
-    const hasDupCat = draft.categories.some(isDupCat);
-    const hasDupGrp = draft.groups.some(isDupGrp);
     body.append(h("p", { class: "wiz-lede", text: "Edit names, set how leftover money rolls over, and set goals — all right here. Rename or delete groups, remove categories you don't need, or add your own." }));
-    if (hasDupCat) body.append(errBanner("Some categories have the same name — fix the highlighted ones below before continuing. Category names must be unique."));
-    if (hasDupGrp) body.append(errBanner("Some groups have the same name — fix the highlighted ones below before continuing. Group names must be unique."));
+    // A name is settled without a repaint: the tap that left the box must still land on what it was for.
+    const marks = [];
+    const problem = (el, isOn) => { marks.push(() => { el.hidden = !isOn(); }); el.hidden = !isOn(); return el; };
+    const recheck = () => {
+      marks.forEach((m) => m());
+      const go = shell.querySelector(".wiz-foot .wiz-go");
+      if (go) go.disabled = namesClash();
+    };
+    const nameBox = (item, list, attrs = {}) => {
+      const el = textInput({ value: item.name, ...attrs });
+      const same = () => dupNames(list())(item);
+      const flag = () => el.classList.toggle("is-dup", same());
+      marks.push(flag); flag();
+      el.addEventListener("input", () => { item.name = el.value; if (namesClash() || shell.querySelector(".wiz-go")?.disabled) recheck(); });
+      el.addEventListener("blur", () => { item.name = toTitleCase(el.value.trim()) || item.name; el.value = item.name; recheck(); });
+      return { el, same };
+    };
+    const cats = () => draft.categories, groups = () => draft.groups;
+    body.append(
+      problem(errBanner("Some categories have the same name — fix the highlighted ones below before continuing. Category names must be unique."), () => clash(cats())),
+      problem(errBanner("Some groups have the same name — fix the highlighted ones below before continuing. Group names must be unique."), () => clash(groups())));
     for (const g of draft.groups) {
       const block = h("div", { class: "wiz-group" });
-      const gn = textInput({ value: g.name });
-      gn.classList.add("wiz-group-name");
-      if (isDupGrp(g)) gn.classList.add("is-dup");
-      gn.dataset.focus = "grp-" + g.id;
-      gn.addEventListener("input", () => { g.name = gn.value; });
-      gn.addEventListener("blur", () => { g.name = toTitleCase(gn.value.trim()) || g.name; draft.focus = "grp-" + g.id; paint(); });
+      const gn = nameBox(g, groups);
+      gn.el.classList.add("wiz-group-name");
       block.append(h("div", { class: "wiz-group-h" },
-        gn,
+        gn.el,
         h("button", { class: "wiz-x", type: "button", title: "Delete group", "aria-label": "Delete group", text: "×", onclick: () => {
           draft.groups = draft.groups.filter((x) => x.id !== g.id);
           draft.categories = draft.categories.filter((c) => c.groupId !== g.id);
           paint();
         } }),
       ));
-      if (isDupGrp(g)) block.append(h("div", { class: "wiz-dup-note", text: `A group named "${g.name.trim()}" already exists — names must be unique.` }));
-      const cats = draft.categories.filter((c) => c.groupId === g.id);
-      if (!cats.length) block.append(h("div", { class: "wiz-empty", text: "No categories — tap + add category below" }));
-      for (const c of cats) {
+      block.append(problem(h("div", { class: "wiz-dup-note", text: "Another group has this name — names must be unique." }), gn.same));
+      const inGroup = cats().filter((c) => c.groupId === g.id);
+      if (!inGroup.length) block.append(h("div", { class: "wiz-empty", text: "No categories — tap + add category below" }));
+      for (const c of inGroup) {
         const row = h("div", { class: "wiz-cat" });
-        const cn = textInput({ value: c.name, placeholder: "Category name" });
-        if (isDupCat(c)) cn.classList.add("is-dup");
-        cn.dataset.focus = "cat-" + c.id;
-        cn.addEventListener("input", () => { c.name = cn.value; });
-        cn.addEventListener("blur", () => { c.name = toTitleCase(cn.value.trim()) || c.name; draft.focus = "cat-" + c.id; paint(); });
+        const cn = nameBox(c, cats, { placeholder: "Category name" });
         row.append(h("div", { class: "wiz-cat-name" },
-          cn,
+          cn.el,
           h("button", { class: "wiz-x muted-x", type: "button", "aria-label": "Remove", text: "×", onclick: () => { draft.categories = draft.categories.filter((x) => x.id !== c.id); paint(); } }),
         ));
-        if (isDupCat(c)) row.append(h("div", { class: "wiz-dup-note", text: `A category named "${c.name.trim()}" already exists — names must be unique.` }));
+        row.append(problem(h("div", { class: "wiz-dup-note", text: "Another category has this name — names must be unique." }), cn.same));
         const roll = h("select", { class: "input wiz-mini" },
           h("option", { value: "rollover", text: "↻ Roll over" }),
           h("option", { value: "return", text: "↩ Send leftover back to Ready to Assign" }),
@@ -400,16 +410,16 @@ export function renderWizard(root, ctx) {
   const footer = () => {
     const step = draft.step;
     if (step === 0) return null;
-    const isDupCat = dupNames(draft.categories);
-    const isDupGrp = dupNames(draft.groups);
-    const blocked = step === 3 && (draft.categories.some(isDupCat) || draft.groups.some(isDupGrp));
+    const blocked = step === 3 && namesClash();
     const row = h("div", { class: "wiz-foot" },
       btn("Back", { kind: "navy-out", onClick: () => { draft.step = step - 1; paint(); } }),
     );
     if (step === 3 && !draft.seeded) {
       // Back stays in the footer, where it is on every other step; Continue waits for a choice above.
     } else if (step < steps.length - 1) {
-      row.append(btn("Continue", { disabled: blocked, onClick: () => continueFrom(step) }));
+      const go = btn("Continue", { disabled: blocked, onClick: () => continueFrom(step) });
+      go.classList.add("wiz-go");
+      row.append(go);
     } else {
       row.append(btn("Open my budget", { kind: "good", onClick: () => {
         const budget = finishWizard({

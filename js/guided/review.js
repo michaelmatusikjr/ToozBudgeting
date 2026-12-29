@@ -1,18 +1,19 @@
 // Guided review deck.
 import { h, btn, toast, searchableSel } from "../ui.js";
 import { fmt, monthKey, monthLabel, todayKey, RTA } from "../util.js";
-import { available, ccMismatches, overspentMonths } from "../calc.js";
+import { ccMismatches } from "../calc.js";
 import { displayName, suggestionFor } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { isLocked, setTxCategory } from "../mutate.js";
 import { opCategorize } from "../op.js";
 import { needsApproval, collectReminders, canWait } from "../notify.js";
-import { askToMe } from "../asks.js";
+import { OVER, askByMe, askToMe, asksForMe, isOverKey } from "../asks.js";
 import { myUserId } from "../spender.js";
 import { askLine, sendBack } from "../views/asks.js";
 import { withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { startCover } from "./cover.js";
+import { overspent } from "./coverplan.js";
 import { startMoneyMove } from "./movecard.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { FIXED_CATEGORY, accountSelectOptions, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
@@ -29,15 +30,15 @@ export function reviewItems(budget, focus, me) {
   const txs = (budget.transactions || []).filter(needsApproval)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
     .map((tx) => ({ key: `tx:${tx.id}`, tx }));
-  const over = overspentMonths(budget, monthKey()).flatMap(({ month, cats }) => cats
-    .map((cat) => ({ key: `over:${month}:${cat.id}`, cat, month, short: -available(budget, cat.id, month) }))
-    .filter((o) => o.short > 0.005));
+  const short = overspent(budget, monthKey());
+  const over = short.length ? [{ key: OVER, over: short }] : [];
   const alerts = collectReminders(budget, monthKey()).filter((n) => n.kind !== "unconfirmed" && n.kind !== "overspend")
     .map((n) => ({ key: n.id, alert: n }));
   // What someone asked of me comes first. What I asked of someone else stays until it's done.
   const all = [...txs, ...over, ...alerts];
-  const asked = (i) => (askToMe(budget, i.key, me) ? 0 : 1);
-  return orderItems(all.sort((a, b) => asked(a) - asked(b)), focus);
+  const mine = asksForMe(budget, me).map((a) => (isOverKey(a.key) ? OVER : a.key));
+  const asked = (i) => (mine.includes(i.key) ? 0 : 1);
+  return orderItems(all.sort((a, b) => asked(a) - asked(b)), focus && isOverKey(focus) ? OVER : focus);
 }
 
 function alertRun(ctx, n) {
@@ -57,7 +58,6 @@ function alertRun(ctx, n) {
   }
   if (n.kind === "moneycheck") return ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), dateFrom: `${n.targetMonth}-01`, dateTo: `${n.targetMonth}-31` }, locked: true });
   if (n.kind === "merge") return ctx.guideTo({ id: "psug" });
-  if (n.kind === "overspend") return startCover(ctx);
   return ctx.guideAway(() => runAlertAction(ctx, n));
 }
 
@@ -104,15 +104,21 @@ function txCard(ctx, { tx }) {
 
 /** A card with its hand-off lines: who asked and why on top, "Ask someone" or "send it back" underneath. */
 function cardParts(ctx, item, repaint) {
-  const ask = askToMe(ctx.budget(), item.key, myUserId(ctx.account));
+  const budget = ctx.budget(), me = myUserId(ctx.account);
+  // Overspending is one card, whichever part of it was asked about.
+  const asks = item.over ? asksForMe(budget, me).filter((a) => isOverKey(a.key)) : [askToMe(budget, item.key, me)].filter(Boolean);
+  const key = item.over ? (budget.asks || []).find((a) => isOverKey(a.key) && askByMe(budget, a.key, me) === a)?.key || OVER : item.key;
   const details = item.tx ? h("button", { type: "button", class: "gd-key", text: "Details", onclick: () => ctx.guideTo({ id: "tx", tx: item.tx.id }) }) : null;
-  const hand = ask
-    ? h("button", { type: "button", class: "gd-key", text: "Send it back", onclick: () => { sendBack(ctx, ask); repaint(); } })
-    : item.alert && canWait(item.alert) ? null : askLine(ctx, item.key, { cls: "gd-key", then: repaint });
+  const hand = asks.length
+    ? h("button", { type: "button", class: "gd-key", text: "Send it back", onclick: () => { asks.forEach((a) => sendBack(ctx, a)); repaint(); } })
+    : item.alert && canWait(item.alert) ? null : askLine(ctx, key, { cls: "gd-key", then: repaint });
   // "Ask someone" is a key in the row; "Asked Sam" and "sent this back" are lines above it.
   const line = hand && hand.tagName !== "BUTTON";
   return [
-    ask ? h("p", { class: "gd-asks", text: ask.note ? `${ask.fromName} asks: “${ask.note}”` : `${ask.fromName} asks you to take care of this` }) : null,
+    ...asks.map((ask) => {
+      const about = ask.target?.cat?.name;
+      return h("p", { class: "gd-asks", text: ask.note ? `${ask.fromName} asks${about ? ` about ${about}` : ""}: “${ask.note}”` : `${ask.fromName} asks you to take care of ${about || "this"}` });
+    }),
     ...cardBody(ctx, item),
     line ? hand : null,
     h("div", { class: "gd-keys" }, details, line ? null : hand),
@@ -121,11 +127,17 @@ function cardParts(ctx, item, repaint) {
 
 function cardBody(ctx, item) {
   if (item.tx) return txCard(ctx, item);
-  if (item.cat) {
+  if (item.over) {
+    const nameOf = (o) => ctx.budget().categories.find((c) => c.id === o.id)?.name || "";
+    const since = (o) => (o.since === monthKey() ? "This month" : `Since ${monthLabel(o.since)}`);
+    const [first] = item.over;
+    const many = item.over.length > 1;
     return [
-      h("p", { class: "gd-kicker", text: `Overspent in ${monthLabel(item.month)}` }),
-      h("h1", { text: item.cat.name }),
-      h("p", { class: "gd-big warn", text: `${fmt(item.short)} over` }),
+      h("p", { class: "gd-kicker", text: "Overspent" }),
+      h("h1", { text: many ? `${item.over.length} categories` : nameOf(first) }),
+      h("p", { class: "gd-big warn", text: `${fmt(item.over.reduce((n, o) => n + o.need, 0))} over` }),
+      many ? h("div", { class: "gd-overs" }, ...item.over.map((o) => h("div", {}, h("span", {}, h("b", { text: nameOf(o) }), h("small", { text: since(o) })), h("b", { text: fmt(o.need) }))))
+        : h("p", { class: "gd-say", text: since(first) }),
       ctx.readOnly() ? null : btn("Cover it", { block: true, onClick: () => startCover(ctx) }),
     ];
   }
@@ -163,7 +175,8 @@ function draggable(card, away) {
 
 const reviewNow = (ctx, step) => {
   const items = reviewItems(ctx.budget(), step.focus, myUserId(ctx.account));
-  return step.only ? items.filter((i) => i.key === step.focus) : items;
+  const only = isOverKey(step.focus) ? OVER : step.focus;
+  return step.only ? items.filter((i) => i.key === only) : items;
 };
 /** A step opened for one item is over once that item is dealt with. */
 export const reviewOver = (ctx, step) => !!step.only && !reviewNow(ctx, step).length;

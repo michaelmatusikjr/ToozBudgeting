@@ -2,7 +2,7 @@
 import { h, setText, btn, openSheet, toast, clear, secHead } from "../../ui.js";
 import { isCard, todayKey } from "../../util.js";
 import { displayName } from "../../payees.js";
-import { bulkAccount, bulkCategory, liveDuplicatePairs, resolveDupe } from "./bulk.js";
+import { bulkAccount, bulkCategory, splitQuestion, liveDuplicatePairs, resolveDupe } from "./bulk.js";
 import { amountLabel, availableIn, categorySelect } from "./fields.js";
 import { byActivity } from "../../accountorder.js";
 export { openFixTransactions } from "./review.js";
@@ -80,11 +80,18 @@ export function openBulkCat(ctx) {
     body: (host) => {
       const sel = categorySelect(budget, "", true, availableIn(budget, todayKey().slice(0, 7)));
       host.append(
-        secHead("Category for all selected", { info: "Every selected transaction gets this one category. Splits are replaced, and types update where needed (for example, expense to payment)." }),
+        secHead("Category for all selected", { info: "Every selected transaction gets this one category. If one is split, you are asked first. Types update where needed (for example, expense to payment)." }),
         sel, btn("Apply", { block: true, onClick: () => {
-        bulkCategory(ctx, [...ctx.ui.selected], sel.value);
-        ctx.ui.selected.clear();
+        const ids = [...ctx.ui.selected];
+        const apply = (which) => { bulkCategory(ctx, which, sel.value); ctx.ui.selected.clear(); ctx.render(); };
         sheet.close();
+        const q = splitQuestion(ctx.budget(), ids);
+        if (!q) { apply(ids); return; }
+        const ask = openSheet({ title: q.title, noClose: true, body: (root) => {
+          const act = (text, kind, run) => btn(text, { block: true, kind, onClick: () => { ask.close(); run?.(); } });
+          root.append(...q.lines.map((text) => h("p", { class: "lede", text })), ...[q.rest.length ? act(q.only, "primary", () => apply(q.rest)) : null,
+            act(q.replace, q.rest.length ? "ghost" : "primary", () => apply(ids)), act("Cancel", "ghost")].filter(Boolean));
+        } });
       }}));
     },
   });

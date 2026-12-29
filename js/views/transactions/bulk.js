@@ -4,9 +4,27 @@ import { deleteTransactions, lockedOtherSide, isLocked, setTxCategory, categoryC
 import { accName, opApprove, opCategorize, opDeleteTx } from "../../op.js";
 import { applyBankBatch } from "../../bankmap.js";
 import { withUndo } from "../budget/move.js";
+import { displayName } from "../../payees.js";
+import { RTA } from "../../util.js";
 import { FIXED_CATEGORY } from "./fields.js";
 
 const picked = (budget, ids) => (budget.transactions || []).find((t) => ids.includes(t.id));
+
+/** What to ask before one category replaces a split among the picked ones; null when none is split. */
+export function splitQuestion(budget, ids) {
+  const split = (budget.transactions || []).filter((t) => ids.includes(t.id) && t.splits?.length && categoryCanChange(t) && !isLocked(budget, t));
+  if (!split.length) return null;
+  const n = split.length, all = ids.length, rest = ids.filter((id) => !split.some((t) => t.id === id));
+  const names = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0]);
+  const parts = (t) => names([...new Set(t.splits.map((sp) => budget.categories.find((c) => c.id === sp.categoryId)?.name || (sp.categoryId === RTA ? "Ready to Assign" : "no category")))]);
+  return {
+    title: rest.length ? `${n} of the ${all} ${n === 1 ? "is" : "are"} split` : n === 1 ? "It's split" : `All ${n} are split`,
+    lines: [...split.slice(0, 4).map((t) => `${displayName(budget, t.originalPayee || t.payee) || "No payee"} is split between ${parts(t)}.`), ...(n > 4 ? [`And ${n - 4} more.`] : [])],
+    rest,
+    only: `Change only the other ${rest.length === 1 ? "one" : rest.length}`,
+    replace: `Replace the split${n === 1 ? "" : "s"}${rest.length ? " too" : ""}`,
+  };
+}
 
 export function bulkCategory(ctx, ids, categoryId) {
   const budget = ctx.budget();

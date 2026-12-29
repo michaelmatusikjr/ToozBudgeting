@@ -26,6 +26,8 @@
 /* "What changed" bubble (js/changepill.js). */
 .toast { touch-action: none; }
 #toasts { flex-direction: column; align-items: center; gap: 12px; }
+.bubble-shade { position: fixed; inset: 0; pointer-events: auto; touch-action: none; }
+.bubble-shade ~ .toast { position: relative; }
 .toast-x { background: none; border: 0; padding: 0; color: inherit; font-size: 16px; min-width: var(--tap); min-height: var(--tap); margin: -6px -6px -6px 0; }
 .toast.bubble .toast-x { position: absolute; top: 6px; right: 6px; margin: 0; }
 .toast.bubble.sticky { padding-top: 40px; }

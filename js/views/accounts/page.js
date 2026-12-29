@@ -4,6 +4,7 @@ import { fmt, fmtSigned } from "../../util.js";
 import { accountBalances, lastReconciledDate, txBalanceEffect } from "../../calc.js";
 import { displayName } from "../../payees.js";
 import { friendlyDate } from "../../friendly.js";
+import { payingAccount } from "../transactions/import.js";
 import { openTx } from "../transactions/edit.js";
 import { openTransfer } from "./balance.js";
 import { openReconcile } from "./reconcile.js";
@@ -28,9 +29,9 @@ export function openAccountPage(ctx, account, card) {
         h("div", { class: `cat-left${(card ? balance > 0.005 : balance < -0.005) ? " neg" : ""}`, text: fmt(card ? Math.abs(balance) : balance) }),
         h("p", { class: "cat-sheet-line muted", text: reconciled ? `Reconciled ${friendlyDate(reconciled)}` : "Never reconciled" }));
       if (!ro) {
-        const rec = { label: "Reconcile", onClick: then(() => openReconcile(ctx, account, card, balance)) };
-        host.append(card ? btn(rec.label, { block: true, onClick: rec.onClick })
-          : btnRow(rec, { label: "Transfer", kind: "ghost", onClick: then(() => openTransfer(ctx, account.id)) }));
+        host.append(btnRow({ label: "Reconcile", onClick: then(() => openReconcile(ctx, account, card, balance)) },
+          card ? { label: "Pay", kind: "ghost", onClick: then(() => openTransfer(ctx, payingAccount(budget, account.id), null, { toId: account.id, amount: 0, pays: true })) }
+            : { label: "Transfer", kind: "ghost", onClick: then(() => openTransfer(ctx, account.id)) }));
       }
       if (!rows.length) host.append(h("p", { class: "cat-sheet-line muted", text: "No transactions yet." }));
       for (const tx of rows.slice(0, SHOWN)) {

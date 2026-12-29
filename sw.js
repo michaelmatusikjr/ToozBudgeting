@@ -145,6 +145,7 @@ const SHELL = [
   "./js/ui.js",
   "./js/ui/searchsel.js",
   "./js/ui/picker.js",
+  "./js/ui/bubble.js",
   "./js/ui/motion.js",
   "./js/ui/swipeaway.js",
   "./js/ui/taps.js",

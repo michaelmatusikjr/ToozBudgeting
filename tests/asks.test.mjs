@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { liveTargets, addAsk, autoClose, alertsFor, asksForMe, sentBack, closeAsk, txKey } from "../js/asks.js";
+import { OVER, liveTargets, addAsk, autoClose, alertsFor, asksForMe, sentBack, closeAsk, txKey } from "../js/asks.js";
 import { canWait } from "../js/notify.js";
 import { setTxCategory } from "../js/mutate.js";
 import { checkCommit } from "../js/spender.js";
@@ -56,4 +56,22 @@ test("asks survive loading a budget", () => {
   assert.equal(normalizeBudget(b).asks.length, 1);
   const state = { setupComplete: true, activeBudgetId: "b", users: [], budgets: [b] };
   assert.equal(assemble(explode(state, new Map())).budgets[0].asks[0].toName, "Sam");
+});
+
+test("all overspending is one ask, and asks about one category still work", () => {
+  const month = todayKey().slice(0, 7);
+  const spend = (id, categoryId, amount) => ({ id, type: "expense", amount, accountId: "chk", payee: "X", date: todayKey(), categoryId, categoryConfirmed: true });
+  const base = budget();
+  const b = { ...base, categories: [...base.categories, { id: "c2", name: "Gas", groupId: "g" }], transactions: [spend("t2", "c1", 5), spend("t3", "c2", 7)] };
+  assert.equal(liveTargets(b).get(OVER).title, "2 categories are $12.00 over");
+  const who = { from: "me", fromName: "Mick", to: "sam", toName: "Sam", title: "Over" };
+  const asked = addAsk(addAsk(b, { ...who, key: OVER }), { ...who, key: `over:${month}:c1` });
+  assert.equal(asksForMe(asked, "sam").length, 2);
+  const cover = (x, ids) => ({ ...x, monthlyBudgets: { [month]: Object.fromEntries(ids.map((id) => [id, 10])) } });
+  assert.deepEqual(autoClose(asked, cover(asked, ["c1"]), "sam").asks.map((a) => a.status), ["open", "done"]);
+  assert.deepEqual(autoClose(asked, cover(asked, ["c1", "c2"]), "sam").asks.map((a) => a.status), ["done", "done"]);
+  // Sent back once doesn't show again for the next time something is over.
+  const back = closeAsk(asked, asked.asks[0].id, "back", "sam");
+  assert.ok(sentBack(back, OVER, "me"));
+  assert.equal(sentBack(autoClose(back, cover(back, ["c1", "c2"]), "me"), OVER, "me"), null);
 });

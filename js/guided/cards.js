@@ -13,6 +13,7 @@ import { sumSigned } from "../search/find.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { owes, payeeCategories } from "./data.js";
 import { link, payeeLink } from "./parts.js";
+import { payingAccount } from "../views/transactions/import.js";
 import { bufferControl } from "../views/bufferlarge.js";
 
 const LAST = 5; // newest transactions on an account, payee or category card
@@ -80,7 +81,7 @@ export const CARDS = {
         pay ? fact(["Set aside to pay it", fmt(s.avail(pay.id))]) : null,
         h("div", { class: "gd-actions" },
           s.ro ? null : edit("Reconcile", () => ctx.guideTo({ id: "rec", acc: a.id, d: {} })),
-          s.ro || card ? null : edit("Transfer", () => startTransfer(ctx, a.id))),
+          s.ro ? null : card ? edit("Pay", () => startTransfer(ctx, payingAccount(s.budget, a.id), { to: a.id })) : edit("Transfer", () => startTransfer(ctx, a.id))),
         s.ro ? null : edit("Edit", () => ctx.guideTo({ id: "aedit", acc: a.id })),
         ...txRows(ctx, s.budget, mine, LAST, { filter: { accountId: a.id } })],
     };

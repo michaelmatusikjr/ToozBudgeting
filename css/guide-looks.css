@@ -27,6 +27,7 @@
 .gd[data-look="bank"] .gd-pick { width: 100%; min-height: 62px; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; background: none; color: var(--ink); border-radius: 0; border-bottom: 1px solid var(--line); box-shadow: none; padding: 8px 4px; font: 400 1.2rem/1.25 var(--serif); }
 [data-look="bank"] .gd-pick::after { content: "›"; color: var(--accent); }
 [data-look="bank"] .gd-pick small { margin: 0 0 0 auto; font: 500 .8rem var(--font); color: var(--muted); text-align: right; }
+.gd-pick small.amt { flex: none; white-space: nowrap; }
 [data-look="bank"] .gd-pick small.warn { align-self: center; padding: 0; background: none; color: var(--danger); }
 [data-look="bank"] .gd-links button.gd-all { border-radius: 0; }
 .gd[data-look="bank"] .gd-tab { background: none; color: var(--muted); border-radius: 0; border-bottom: 1px solid transparent; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; }

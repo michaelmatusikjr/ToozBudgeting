@@ -1,24 +1,33 @@
 // Accounts: balance resolution, remainder, overdrawn and transfer sheets.
 import { h, btn, openSheet, field, textInput, toast, moneyButton, amountInput, btnRow, searchableSel, append } from "../../ui.js";
 import { fmt, todayKey, monthKey, monthLabel, round2 } from "../../util.js";
-import { accountBalances, globalFree, spentByMonthCat } from "../../calc.js";
+import { accountBalances, budgetSnapshot, globalFree, spentByMonthCat } from "../../calc.js";
 import { addTransaction, closeAccountBalance, finishAccountClose } from "../../mutate.js";
 import { byActivity } from "../../accountorder.js";
+import { sortKey } from "../budget/shared.js";
 
+export const STILL_HAVE = "Still have the money? Transfer it. Your categories stay the same.";
+export const MONEY_GONE = "Or the money is gone. Pick what it comes out of";
+export const sourceLine = (src) => `${src.month ? `${monthLabel(src.month)} · ` : ""}${fmt(src.max)} available`;
+
+/** Everything an account's money can come out of: Ready to Assign, then each category with money, in budget order. */
 export function accountSources(budget) {
   const today = monthKey();
   const spent = spentByMonthCat(budget);
   const sources = [];
-  const free = globalFree(budget, today);
+  const free = round2(globalFree(budget, today));
   if (free > 0.005) sources.push({ key: "rta", label: "Ready to Assign", month: null, max: free });
-  const months = [...new Set([today, ...Object.keys(budget.monthlyBudgets || {}).filter((mk) => mk >= today)])].sort().reverse();
+  const months = [today, ...Object.keys(budget.monthlyBudgets || {}).filter((mk) => mk > today).sort()];
+  const groups = [...(budget.categoryGroups || [])].sort(sortKey).map((g) => g.id);
+  const cats = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId)
+    .sort((a, b) => groups.indexOf(a.groupId) - groups.indexOf(b.groupId) || sortKey(a, b));
   for (const mk of months) {
-    for (const cat of budget.categories || []) {
-      if (cat.archived || cat.creditCardId) continue;
-      const budgeted = Number((budget.monthlyBudgets?.[mk] || {})[cat.id] || 0);
-      const activity = spent[mk]?.[cat.id] || 0;
-      const unspent = budgeted - activity;
-      if (unspent > 0.005) sources.push({ key: `${mk}:${cat.id}`, label: cat.name, month: mk, max: unspent });
+    const held = budgetSnapshot(budget, mk).available;
+    for (const cat of cats) {
+      // A later month offers only what was assigned there; what rolls into it is already in this month's line.
+      const own = mk === today ? Infinity : Number(budget.monthlyBudgets[mk][cat.id] || 0) - (spent[mk]?.[cat.id] || 0);
+      const max = round2(Math.min(held[cat.id] || 0, own));
+      if (max > 0.005) sources.push({ key: `${mk}:${cat.id}`, label: cat.name, month: mk === today ? null : mk, max });
     }
   }
   return sources;
@@ -32,35 +41,38 @@ export function openBalanceResolution(ctx, account, action, balance) {
   const others = (budget.accounts || []).filter((a) => a.id !== account.id && !a.archived);
   const verb = action === "delete" ? "Delete" : "Archive";
   const sheet = openSheet({
-    title: `Free up funds to ${verb.toLowerCase()}`,
+    title: `${verb} ${account.name}`,
     body: (host) => {
       const paint = () => {
         const selected = Object.values(picks).reduce((s, n) => s + (Number(n) || 0), 0);
         const still = Math.max(0, absBalance - selected);
         const covered = still < 0.005;
         const pool = sources.reduce((s, src) => s + src.max, 0);
-        const kids = [
-          h("p", { class: "lede", text: `${account.name} · balance ${fmt(absBalance)}` }),
-          h("p", { class: "hint", text: "Tap a source to move it back to Ready to Assign." }),
-        ];
-        if (pool + 0.005 < absBalance) kids.push(h("p", { class: "hint", text: "Insufficient funds — transfer the remainder." }));
-        host.replaceChildren(...kids);
-        if (sources.length) {
-          host.append(btn("Auto-fill", { kind: "ghost", onClick: () => {
-            let left = absBalance;
-            for (const key of Object.keys(picks)) delete picks[key];
-            if (sources.length) {
-          host.append(h("div", { class: "line" }, h("span", { text: "Category / source" }), h("span", { text: "Move" })));
-        }
-        for (const src of sources) {
-              if (left <= 0.005) break;
-              const take = Math.min(src.max, left);
-              picks[src.key] = round2(take);
-              left = round2(left - take);
-            }
-            paint();
-          }}));
-        } else host.append(h("p", { class: "empty", text: "No unspent budgeted funds available." }));
+        const transfer = () => {
+          sheet.close();
+          openTransfer(ctx, account.id, (bal) => {
+            if (Math.abs(bal) < 0.005) ctx.updateBudget((b) => finishAccountClose(b, account.id, action, false));
+            else if (bal > 0.005) openBalanceResolution(ctx, account, action, bal);
+            else openOverdrawn(ctx, account, action, bal);
+          }, { amount: absBalance });
+        };
+        const fill = () => {
+          let left = absBalance;
+          for (const key of Object.keys(picks)) delete picks[key];
+          for (const src of sources) {
+            if (left <= 0.005) break;
+            picks[src.key] = round2(Math.min(src.max, left));
+            left = round2(left - picks[src.key]);
+          }
+          paint();
+        };
+        host.replaceChildren(
+          h("p", { class: "lede", text: `${account.name} still has ${fmt(absBalance)}.` }),
+          ...(others.length ? [h("p", { class: "hint", text: STILL_HAVE }), btn("Transfer it", { block: true, onClick: transfer })] : []),
+          h("div", { class: "cat-sheet-k", text: others.length ? MONEY_GONE : MONEY_GONE.replace("Or the", "The") }),
+          sources.length ? btn("Fill in for me", { kind: "ghost", block: true, onClick: fill }) : h("p", { class: "empty", text: "No category has money." }),
+        );
+        if (sources.length && pool + 0.005 < absBalance) host.append(h("p", { class: "hint", text: "Your budget doesn't have that much. Transfer the rest." }));
         for (const src of sources) {
           const on = Object.prototype.hasOwnProperty.call(picks, src.key);
           host.append(h("label", { class: "line" },
@@ -73,7 +85,7 @@ export function openBalanceResolution(ctx, account, action, balance) {
               paint();
             }}),
             h("span", { class: "grow", text: src.label }),
-            h("span", { class: "muted", text: `${src.month ? monthLabel(src.month) : "Current"} · ${fmt(src.max)} unspent` }),
+            h("span", { class: "muted", text: sourceLine(src) }),
           ));
           if (on) {
             host.append(moneyButton(picks[src.key] || 0, (n) => {
@@ -83,20 +95,10 @@ export function openBalanceResolution(ctx, account, action, balance) {
           }
         }
         host.append(h("div", { class: "line" },
-          h("span", { text: "Still needed" }),
-          h("strong", { class: covered ? "money pos" : "money neg", text: covered ? "Fully covered" : fmt(still) }),
+          h("span", { text: "Still on the account" }),
+          h("strong", { class: covered ? "money pos" : "money neg", text: covered ? "Nothing" : fmt(still) }),
         ));
         const row = h("div", { class: "row gap wrap" });
-        if (others.length) row.append(btn("Transfer", { kind: "ghost", onClick: () => {
-          sheet.close();
-          openTransfer(ctx, account.id, (bal) => {
-            if (Math.abs(bal) < 0.005) {
-              ctx.updateBudget((b) => finishAccountClose(b, account.id, action, false));
-
-            } else if (bal > 0.005) openBalanceResolution(ctx, account, action, bal);
-            else openOverdrawn(ctx, account, action, bal);
-          }, { amount: absBalance });
-        }}));
         row.append(btn("Cancel", { kind: "quiet", onClick: () => sheet.close() }));
         row.append(btn(covered ? verb : "Commit", { disabled: selected < 0.005, onClick: () => {
           if (selected < 0.005) return;
@@ -182,7 +184,7 @@ export function openTransfer(ctx, fromId, onDone, preset) {
   const watchId = opts.watchId || fromId;
   const accounts = [...(budget.accounts || []), ...(budget.creditCards || [])];
   const fromAcc = accounts.find((a) => a.id === fromId);
-  const fromBal = Math.max(0, accountBalances(budget)[fromId] || 0);
+  let fromBal = Math.max(0, accountBalances(budget)[fromId] || 0);
   let to = opts.toId || (accounts.find((a) => !a.archived && a.id !== fromId)?.id || "");
   let amount = opts.amount != null ? round2(Math.abs(opts.amount)) : fromBal;
   let date = todayKey();
@@ -224,8 +226,14 @@ export function openTransfer(ctx, fromId, onDone, preset) {
       noteEl.addEventListener("input", () => { note = noteEl.value; });
       paintOver();
       append(host,
-        h("p", { class: "acc-transfer-lede", text: "Moves money between your checking, savings, or cash accounts. No effect on your budget." }),
-        field("From", h("div", { class: "acc-from" },
+        h("p", { class: "acc-transfer-lede", text: opts.pays ? "Pays the card from your checking, savings, or cash account." : "Moves money between your checking, savings, or cash accounts. No effect on your budget." }),
+        opts.pays ? searchableSel({
+          label: "From",
+          value: fromId,
+          options: byActivity(budget, budget.accounts || []).filter((a) => !a.archived).map((a) => ({ value: a.id, label: a.name, note: fmt(accountBalances(budget)[a.id] || 0) })),
+          noteOnTrigger: true,
+          onChange: (v) => { fromId = v; fromBal = Math.max(0, accountBalances(budget)[v] || 0); paintOver(); },
+        }) : field("From", h("div", { class: "acc-from" },
           h("span", { class: "acc-from-name", text: fromAcc?.name || "—" }),
           h("span", { class: "acc-from-bal", text: `Balance: ${fmt(fromBal)}` }),
         )),

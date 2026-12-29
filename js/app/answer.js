@@ -27,7 +27,7 @@ export function openAnswer(ctx, key) {
       host.append(h("p", { class: "ask-title", text: target.title }));
       if (ask.note) host.append(h("p", { class: "ask-note", text: `“${ask.note}”` }));
       if (target.type === "tx") host.append(...categoryAnswer(ctx, target.tx, () => sheet.close()));
-      else if (target.type === "over") host.append(btn("Cover it", { block: true, onClick: go(() => openCover(ctx, target.month, undefined, target.cat.id)) }));
+      else if (target.type === "over") host.append(btn("Cover it", { block: true, onClick: go(() => openCover(ctx, target.month, undefined, target.cat?.id)) }));
       else host.append(btn(target.alert.action?.label || "Open", { block: true, onClick: go(() => runAlertAction(ctx, target.alert)) }));
       host.append(btn("I don’t know, send it back", { kind: "ghost", block: true, onClick: go(() => sendBack(ctx, ask)) }));
     },

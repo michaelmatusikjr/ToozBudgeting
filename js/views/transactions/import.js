@@ -1,6 +1,6 @@
 // Transactions: CSV import.
 import { h, setText, btn, openSheet, field, toast, searchableSel, btnRow, append, clear } from "../../ui.js";
-import { ccPayCat, dateDiffDays, fmt, fmtSigned, isCard, isPayFrom, makePayFrom, signedValue, toTitleCase, RTA, todayKey } from "../../util.js";
+import { ccPayCat, dateDiffDays, fmt, fmtSigned, isCard, isIncomingTransfer, isPayFrom, makePayFrom, signedValue, toTitleCase, RTA, todayKey } from "../../util.js";
 import { friendlyDate } from "../../friendly.js";
 import { byActivity } from "../../accountorder.js";
 import { looksLikeCardPayment } from "../../bankmap.js";
@@ -36,15 +36,15 @@ const columnsOf = (st) => ({
   amountMode: st.amountMode, signConvention: st.signConvention,
 });
 
-/** The bank account a payment on this card's file most likely came from: a half already waiting, the last one that paid it, or the busiest. */
-function payingAccount(budget, cardId, p) {
+/** The bank account that pays this card: for a payment on its file (`p`) one already waiting there, else the last one that paid it, or the busiest. */
+export function payingAccount(budget, cardId, p) {
   const open = (budget.accounts || []).filter((a) => !a.archived);
   const pay = ccPayCat(budget, cardId)?.id;
-  const waiting = (budget.transactions || []).find((t) => t.type === "payment" && t.categoryId && t.categoryId === pay && t.paymentLinkStatus !== "linked"
+  const waiting = p && (budget.transactions || []).find((t) => t.type === "payment" && t.categoryId && t.categoryId === pay && t.paymentLinkStatus !== "linked"
     && Math.abs(t.amount + p.amount) < 0.005 && dateDiffDays(t.date, p.date) <= 5);
-  const last = (budget.transactions || []).filter((t) => t.type === "payment" && t.accountId === cardId && open.some((a) => a.id === t.paymentFromAccountId))
-    .sort((a, b) => a.date.localeCompare(b.date)).at(-1);
-  return waiting?.accountId || last?.paymentFromAccountId || byActivity(budget, open)[0]?.id || "";
+  const source = (t) => (t.accountId !== cardId ? "" : t.type === "payment" ? t.paymentFromAccountId : isIncomingTransfer(budget, t) ? t.transferAccountId : "");
+  const last = (budget.transactions || []).filter((t) => open.some((a) => a.id === source(t))).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  return waiting?.accountId || (last && source(last)) || byActivity(budget, open)[0]?.id || "";
 }
 
 /**

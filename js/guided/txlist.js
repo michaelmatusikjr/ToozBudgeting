@@ -8,9 +8,9 @@ import { stillWaiting } from "../bankmap.js";
 import { UNCONFIRMED_FILTER, blankTxFilters, filterSummary, filterTxRows, needsAttention, netOfRows, oneAccount } from "../views/transactions/filters.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { selectionTools } from "../views/transactions/selbar.js";
-import { bulkAccount, bulkCategory, bulkCleared, bulkConfirm, bulkDelete, liveDuplicatePairs } from "../views/transactions/bulk.js";
+import { bulkAccount, bulkCategory, bulkCleared, bulkConfirm, bulkDelete, liveDuplicatePairs, splitQuestion } from "../views/transactions/bulk.js";
 import { who } from "./cards.js";
-import { atBank, pendingBox, ringKey, row, stateMark } from "./parts.js";
+import { atBank, pendingBox, primary, ringKey, row, say, stateMark } from "./parts.js";
 
 const PAGE = 40;
 const more = (text, run) => h("button", { type: "button", class: "gd-short", text, onclick: run });
@@ -182,7 +182,12 @@ export const TXLIST = {
     const category = () => openPicker({
       title: "Category", noKeyboard: true,
       options: [{ value: "none", label: "No category" }, ...withAvailable(catOptionsForAccount(budget, "", [{ value: RTA, label: "Ready to Assign" }]).filter((o) => o.value), availableIn(budget, todayKey().slice(0, 7)))],
-      onPick: (v) => { bulkCategory(ctx, ids, v === "none" ? "" : v); done(); },
+      onPick: (v) => {
+        const to = v === "none" ? "" : v;
+        if (splitQuestion(ctx.budget(), ids)) { ctx.guideTo({ id: "txsplit", list: st, to }); return; }
+        bulkCategory(ctx, ids, to);
+        done();
+      },
     });
     const account = () => openPicker({ title: "Account", options: accountSelectOptions(budget).slice(1), onPick: (v) => { bulkAccount(ctx, ids, v); done(); } });
     return {
@@ -197,6 +202,20 @@ export const TXLIST = {
         tools.includes("unclear") ? { label: "Mark not cleared", run: () => { bulkCleared(ctx, ids, false); done(); } } : { label: "Mark cleared", run: () => { bulkCleared(ctx, ids, true); done(); } },
         { label: "Delete", warn: true, run: () => bulkDelete(ctx, ids, done) },
       ],
+    };
+  },
+
+  txsplit(ctx, s, p) {
+    const st = p.list;
+    const ids = [...(st.picked || [])];
+    const q = splitQuestion(s.budget, ids);
+    if (s.ro || !q) return null;
+    const go = (which) => { bulkCategory(ctx, which, p.to); st.picked = null; ctx.guideCut(ctx.guideDepth() - 2); };
+    const name = p.to === RTA ? "Ready to Assign" : s.budget.categories.find((c) => c.id === p.to)?.name || "No category";
+    const replace = () => go(ids);
+    return {
+      tab: "Change", bar: "cancel", tight: true, kicker: `${name} for ${ids.length}`, title: q.title,
+      body: [...q.lines.map(say), q.rest.length ? primary(q.only, () => go(q.rest)) : primary(q.replace, replace), q.rest.length ? h("div", { class: "gd-mores" }, more(q.replace, replace)) : null].filter(Boolean),
     };
   },
 };

@@ -3,6 +3,7 @@ import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntr
 import { art, artLabel, insideArt, stripEmoji } from "./art.js";
 import { popIn, growFromTap } from "./ui/motion.js";
 import { eatClick } from "./ui/taps.js";
+import { guardBubble } from "./ui/bubble.js";
 import { giveRoom, swipeAway, keepUp } from "./ui/swipeaway.js";
 export { art, artLabel, stripEmoji };
 
@@ -116,6 +117,7 @@ export function toast(message, { action, label, short, sticky, ms = 4200 } = {})
   host.append(el);
   if (!extra) giveRoom(host);
   else if (!document.body.dataset.look) popIn([el], { small: true }); // each Guide look has its own entrance
+  else if (!sticky) guardBubble(el);
   if (sticky) return;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.remove(), extra ? 6000 : ms);

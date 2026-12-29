@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archiveCategory, archiveFrees, addAccount, addTransaction } from "../js/mutate.js";
+import { closeAccountBalance, archiveCategory, archiveFrees, addAccount, addTransaction } from "../js/mutate.js";
 import { accountBalances, available, getGoalMetrics, globalFree, moneyGap, trailingAvg } from "../js/calc.js";
 import { signedAmount } from "../js/txInfo.js";
 import { monthKey, nextMonth, prevMonth, todayKey } from "../js/util.js";
@@ -29,6 +29,9 @@ if (!globalThis.indexedDB) {
 }
 
 const { filterTxRows, netOfRows, searchSuggestions } = await import("../js/views/transactions.js").then(() => import("../js/views/transactions/filters.js"));
+const { splitQuestion } = await import("../js/views/transactions/bulk.js");
+const { accountSources } = await import("../js/views/accounts/balance.js");
+const { payingAccount } = await import("../js/views/transactions/import.js");
 const { budgetHistoryData } = await import("../js/views/budget/history.js");
 
 const mk = monthKey(), next = nextMonth(mk), later = nextMonth(next);
@@ -111,4 +114,38 @@ test("B23: average spend is over the last 3 months, but none from before the bud
   assert.deepEqual(trailingAvg(old, "gas", mk), { avg: 40 / 3, monthsUsed: 3 });
   assert.deepEqual(trailingAvg(budget({ transactions: [gas("a", ago[1], 40)] }), "gas", mk), { avg: 20, monthsUsed: 2 });
   assert.equal(trailingAvg(old, "electric", mk), null);
+});
+
+test("B12: replacing a split is asked about first, and only then", () => {
+  const tx = (id, more) => ({ id, type: "expense", amount: 90, accountId: "chk", payee: id, date: todayKey(), categoryId: "gas", ...more });
+  const split = { categoryId: null, splits: [{ categoryId: "electric", amount: 50 }, { categoryId: "gas", amount: 40 }] };
+  const b = budget({ transactions: [tx("Walmart", split), tx("Chipotle")] });
+  const q = splitQuestion(b, ["Walmart", "Chipotle"]);
+  assert.equal(q.title, "1 of the 2 is split");
+  assert.deepEqual(q.lines, ["Walmart is split between Electric and Gas."]);
+  assert.deepEqual([q.rest, q.only, q.replace], [["Chipotle"], "Change only the other one", "Replace the split too"]);
+  assert.equal(splitQuestion(b, ["Walmart"]).title, "It's split");
+  assert.equal(splitQuestion(b, ["Chipotle"]), null);
+});
+
+test("B18: closing an account can use every category with money, and leaves Ready to Assign alone", () => {
+  const ago = prevMonth(mk);
+  const b = budget({ accounts: [{ id: "chk", name: "Checking" }, { id: "sav", name: "Savings" }], transactions: [{ ...start("chk", 3000), date: `${ago}-01` }, { ...start("sav", 2000), date: `${ago}-01` }],
+    monthlyBudgets: { [ago]: { gas: 1500 }, [mk]: { electric: 200 }, [next]: { electric: 50 } } });
+  const list = accountSources(b);
+  assert.deepEqual(list.map((x) => [x.label, x.month, x.max]), [["Ready to Assign", null, 3250], ["Electric", null, 200], ["Gas", null, 1500], ["Electric", next, 50]]);
+  const pick = (label, amount) => ({ key: list.find((x) => x.label === label).key, amount });
+  const r = closeAccountBalance(b, { accountId: "sav", action: "archive", selections: [pick("Gas", 1500), pick("Ready to Assign", 500)], absBalance: 2000 });
+  assert.ok(r.covered);
+  assert.equal(available(r.budget, "gas", mk), 0);
+  assert.equal(globalFree(r.budget, mk), 2750);
+  // More than a category holds is never taken.
+  const over = closeAccountBalance(b, { accountId: "sav", action: "archive", selections: [pick("Gas", 1900)], absBalance: 2000 });
+  assert.equal(over.remaining, 500);
+  assert.equal(globalFree(over.budget, mk), 3250);
+});
+
+test("B28: Pay starts from the account that last paid the card", () => {
+  const b = addTransaction(budget({ accounts: [{ id: "chk", name: "Checking" }, { id: "sav", name: "Savings" }] }), { type: "transfer", accountId: "sav", transferAccountId: "visa", amount: 20, date: todayKey(), payee: "Transfer" }).budget;
+  assert.equal(payingAccount(b, "visa"), "sav");
 });

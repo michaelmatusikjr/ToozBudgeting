@@ -88,7 +88,7 @@ export function flushPendingAsk() {
 function askLines(ctx, n, close) {
   if (canWait(n) && !n.asked) return [];
   const live = [...liveTargets(ctx.budget()).values()];
-  const mine = n.kind === "overspend" ? live.filter((t) => t.type === "over" && t.month === n.targetMonth) : live.filter((t) => t.key === n.id);
+  const mine = n.kind === "overspend" ? live.filter((t) => t.cat && t.type === "over" && t.month === n.targetMonth) : live.filter((t) => t.key === n.id);
   return mine.map((t) => askLine(ctx, t.key, { label: mine.length > 1 ? `Ask someone about ${t.cat.name}` : "Ask someone", before: close }));
 }
 

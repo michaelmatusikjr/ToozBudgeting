@@ -1,11 +1,15 @@
 // Hand-offs. Pure.
 import { collectReminders, needsApproval, canWait } from "./notify.js";
 import { available, overspentMonths } from "./calc.js";
+import { overspent } from "./guided/coverplan.js";
 import { displayName } from "./payees.js";
 import { fmt, monthKey, monthLabel, uid } from "./util.js";
 
 export const txKey = (id) => `tx:${id}`;
 const overKey = (month, catId) => `over:${month}:${catId}`;
+/** All overspending, asked about as one. Asks from before 2.58.0, and the full app's, name one category and month (`over:MONTH:CATEGORY`). */
+export const OVER = "over";
+export const isOverKey = (key) => String(key).split(":")[0] === OVER;
 
 function txTitle(budget, tx) {
   return `${displayName(budget, tx.originalPayee || tx.payee) || "No payee"}, ${fmt(Math.abs(Number(tx.amount) || 0))}`;
@@ -15,6 +19,12 @@ export function liveTargets(budget) {
   const out = new Map();
   if (!budget) return out;
   for (const tx of budget.transactions || []) if (needsApproval(tx)) out.set(txKey(tx.id), { key: txKey(tx.id), type: "tx", tx, title: txTitle(budget, tx) });
+  const all = overspent(budget, monthKey());
+  if (all.length) {
+    const sum = fmt(all.reduce((n, o) => n + o.need, 0));
+    const one = all.length === 1 && budget.categories.find((c) => c.id === all[0].id)?.name;
+    out.set(OVER, { key: OVER, type: "over", month: all.map((o) => o.since).sort()[0], title: one ? `${one} is ${sum} over` : `${all.length} categories are ${sum} over` });
+  }
   for (const { month, cats } of overspentMonths(budget, monthKey())) {
     for (const cat of cats) {
       const short = -available(budget, cat.id, month);
@@ -56,8 +66,10 @@ export function closeAsk(budget, id, status, by) {
 
 /** Whoever's edit took an asked item off the to-do list has answered it. */
 export function autoClose(prev, next, me) {
-  if (!me || !prev || !next || prev === next || !open(next).length) return next;
+  if (!me || !prev || !next || prev === next || !(next.asks || []).some((a) => a.status === "open" || a.status === "back" && a.key === OVER)) return next;
   const before = liveTargets(prev), after = liveTargets(next);
+  // "Sent back" is about the overspending of that time, so it goes with it.
+  if (before.has(OVER) && !after.has(OVER)) next = { ...next, asks: next.asks.map((a) => (a.key === OVER && a.status === "back" ? { ...a, status: "canceled" } : a)) };
   return open(next).filter((a) => before.has(a.key) && !after.has(a.key)).reduce((b, a) => closeAsk(b, a.id, "done", me), next);
 }
 
@@ -76,7 +88,7 @@ export function alertsFor(budget, month, me) {
   const out = [];
   for (const n of notes) {
     if (theirs.has(n.id)) continue;
-    const ask = waiting.find((a) => (n.kind === "overspend" ? a.key.startsWith(`over:${n.targetMonth}:`) : a.key === n.id));
+    const ask = waiting.find((a) => (n.kind === "overspend" ? a.key === OVER || a.key.startsWith(`over:${n.targetMonth}:`) : a.key === n.id));
     out.push(ask ? { ...n, asked: ask, title: `${n.title} (asked ${ask.toName})` } : n);
   }
   return [...mine.map((a) => ({
