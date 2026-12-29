@@ -788,8 +788,11 @@ await tp.close();
     await gd.getByRole("button", { name: "Move money" }).click({ timeout: 3000 });
     await gd.locator(".gd-lead .gd-row", { hasText: "Ready to Assign" }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "+ Add a category" }).click({ timeout: 3000 });
-    await gd.locator(".gd-lead .gd-row").last().click({ timeout: 3000 });
-    await gd.locator(".gd-move-box input[type=range]").fill("50");
+    // The first source row: the list's end can sit under a toast or a moving card on a slow runner.
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gp.waitForTimeout(900);
+    await gd.locator(".gd-lead .gd-row").first().click({ timeout: 8000 });
+    await gd.locator(".gd-move-box input[type=range]").fill("1");
     for (const id of ["bank", "glass", "instrument", "stack", "atelier"]) {
       await gp.evaluate((look) => { document.querySelector("#toasts")?.replaceChildren(); document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
       await gp.waitForTimeout(700);

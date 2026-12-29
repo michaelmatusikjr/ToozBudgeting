@@ -24,15 +24,20 @@ function choose(ctx, d, id, dir) {
 const availIn = (budget, id, m) => (id === RTA ? freeNow(budget) : available(budget, id, m));
 const short = (n) => monthLabel(n).split(" ")[0];
 
-/** One selector row, the same on both selectors. */
+/** One selector row, the same on both selectors: this month's money, then what is noted about it. */
 function catRow(budget, r, run) {
-  const av = availIn(budget, r.id, r.month);
-  const note = r.bad ? `Overspent in ${short(r.month)}` : r.need ? `Goal needs ${fmt(r.need)}` : r.assigned ? `${fmt(r.assigned)} assigned in ${short(r.month)}` : "";
-  return h("button", { type: "button", class: "gd-row", onclick: run },
-    h("span", {}, h("b", { text: catName(budget, r.id) }), note ? h("small", { class: r.bad ? "gd-move-bad" : "", text: note }) : null),
-    h("span", { class: "gd-amt gd-move-amts" }, h("b", { class: av < -0.005 ? "gd-move-bad" : "", text: `${fmt(av)}\u00a0›` }),
-      ...(r.id === RTA ? [] : [h("small", { text: `${short(r.month)} available` }), h("small", { text: `${fmt(assignedLater(budget, r.id))} assigned later` })])));
+  const av = availIn(budget, r.id, monthKey());
+  const later = r.id === RTA ? 0 : assignedLater(budget, r.id);
+  const notes = [
+    r.bad ? `Overspent ${fmt(-availIn(budget, r.id, r.month))} in ${short(r.month)}` : r.need ? `Goal needs ${fmt(r.need)}` : r.assigned ? `${fmt(r.assigned)} assigned in ${short(r.month)}` : "",
+    later && !r.assigned ? `${fmt(later)} assigned later` : "",
+  ].filter(Boolean);
+  return h("button", { type: "button", class: "gd-row gd-move-row", onclick: run },
+    h("b", { text: catName(budget, r.id) }),
+    h("span", { class: `gd-amt${av < -0.005 ? " gd-move-bad" : ""}`, text: `${fmt(av)}\u00a0›` }),
+    notes.length ? h("small", { class: r.bad ? "gd-move-bad" : "", text: notes.join(" · ") }) : null);
 }
+const amountsAre = () => `Amounts are what's available in ${short(monthKey())}.`;
 
 function stepper(months, at, set) {
   const i = months.indexOf(at);
@@ -75,7 +80,7 @@ export const MOVECARD = {
     return {
       tab: "Move",
       title: "Move money",
-      say: "Which category do you want to move to or from?",
+      say: `Which category do you want to move to or from? ${amountsAre()}`,
       body: [RTA, ...s.cats.map((c) => c.id)].map((id) => catRow(s.budget, { id, month: s.month }, () => choose(ctx, d, id))),
     };
   },
@@ -87,7 +92,7 @@ export const MOVECARD = {
     return {
       tab: "Category",
       title: d.dir === "to" ? "Move to which?" : "Take from which?",
-      say: groups.length ? null : "Nothing else has money to give.",
+      say: groups.length ? amountsAre() : "Nothing else has money to give.",
       body: groups.flatMap((g) => [h("p", { class: "gd-sub", text: g.title }),
         ...g.rows.map((r) => catRow(s.budget, r, () => { d.items.push({ id: r.id, month: r.month, n: 0 }); ctx.guideBack(); }))]),
     };

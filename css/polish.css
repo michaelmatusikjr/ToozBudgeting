@@ -126,3 +126,5 @@ body { overflow-wrap: break-word; }
 .tight .gd-row > .gd-amt:not(.words) { flex: none; }
 .gd-row > span:has(> .art:only-child) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .35em; align-items: start; }
 .gd-row > span > .art:only-child { margin-top: .1em; }
+/* A wrapped name starts its second line under the name, not under the drawing. */
+.gd-row b:has(> .art:first-child) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .35em; align-items: start; }

@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.50.1",
+    slides: [{ title: "Guide: clearer Move money list", body: "Each category's name and this month's available amount share the first line, with what's assigned in later months underneath. Long names wrap under the name." }],
+  },
+  {
     version: "2.50.0",
     slides: [{ title: "Guide: a new Move money", body: "Pick a category, flip the switch to send money to other categories or bring it from them, then add each one with its own month and slider." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.46.2",
     slides: [{ title: "Guide: type the payee right away", body: "The payee card is now a name box, with no Someone else tap. A store is suggested only when you're at a saved spot." }],
-  },
-  {
-    version: "2.46.1",
-    slides: [{ title: "Guide: Money came in is a tile", body: "It now sits with the main tiles on Start, right after I bought something." }],
   },
 ];
 
