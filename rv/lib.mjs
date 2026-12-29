@@ -18,6 +18,7 @@ await new Promise((r) => server.once("listening", r));
 export const base = `http://127.0.0.1:${server.address().port}/`;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let browser;
+export const BOXES = {};
 const engine = process.argv[1].includes(".webkit.") ? "webkit" : "chromium";
 export const done = async () => { await browser?.close(); server.close(); };
 
@@ -90,6 +91,8 @@ export async function app(name, { budget, look = "bank", full = false, now = nul
     }
     if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`PAGE WIDE ${document.documentElement.scrollWidth}`);
     return [...new Set(out)].slice(0, 14); }); if (r.length) console.log(`[${name}] AUDIT ${label}: ${r.join(' ;; ')}`); return r; };
+  /** A picture plus where the named words are, for the red marks. A mark is words, or [words, nth, levels up]. */
+  S.mark = async (label, ...marks) => { await S.calm(); const f = await S.shot(label, { now: true }); const boxes = await page.evaluate((marks) => marks.map((m) => { const [w, nth = 0, up = 0] = Array.isArray(m) ? m : [m]; const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== 'hidden'; }; const n = (s) => (s || '').replace(/\s+/g, ' ').trim().toLowerCase(); let l; if (w.startsWith('css=')) l = [...document.querySelectorAll(w.slice(4))].filter(vis); else { const all = [...document.querySelectorAll('body *')].filter((e) => vis(e) && (n(e.innerText).includes(n(w)) || (e.matches('input') && n(e.value).includes(n(w))))); l = all.filter((e) => ![...e.children].some((c) => all.includes(c))); } let e = l.at(nth); if (!e) return null; for (let i = 0; i < up && e.parentElement; i++) e = e.parentElement; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }), marks); boxes.forEach((b, i) => { if (!b) console.log(`[${name}] ?? no mark ${JSON.stringify(marks[i])} on ${f}`); }); BOXES[f] = boxes.filter(Boolean); await S.say(f); return f; };
   S.to = async (step) => { await page.evaluate(async (st) => { const { ctx } = await import("./js/app.js"); ctx.guideTo(typeof st === "string" ? { id: st } : st); }, step); await sleep(800); };
   S.start = async () => { await page.evaluate(async () => { const { ctx } = await import("./js/app.js"); ctx.guideStart?.(); }); await sleep(900); };
   S.setLook = async (id) => { await page.evaluate(async (id) => { const L = await import("./js/guided/looks.js"); const { ctx } = await import("./js/app.js"); await L.setLook(id); ctx.render(); }, id); await sleep(900); };
@@ -127,6 +130,6 @@ export async function run(list, at = 3) {
   const todo = Object.entries(list);
   const pick = process.env.ONLY;
   await Promise.all(Array.from({ length: at }, async () => { let e; while ((e = todo.shift())) { if (pick && !e[0].includes(pick)) continue; try { await Promise.race([e[1](e[0]), sleep(150000).then(() => { throw new Error("took too long"); })]); } catch (x) { console.log(`[${e[0]}] FAILED ${x.message.split("\n")[0]}`); } } }));
-  await Promise.race([done(), sleep(3000)]); process.exit(0);
+  await writeFile(join(root, "out", `boxes-${Object.keys(list)[0]}.json`), JSON.stringify(BOXES)); await Promise.race([done(), sleep(3000)]); process.exit(0);
 }
 export const save = (f, x) => writeFile(join(root, "out", f), x);
