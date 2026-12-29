@@ -108,6 +108,24 @@ export function nameArt(label) {
   return hit ? [iconSvg(hit[1]), s.replace(LEAD_EMOJI, "") || s] : [s];
 }
 
+/** Where an emoji-named category sits after other words ("Approve 🎁 Gifts"): [index, name], or null. */
+export function findInside(s, names) {
+  for (const n of names) {
+    if (!LEAD_EMOJI.test(n)) continue;
+    const at = s.indexOf(` ${n}`);
+    if (at >= 0 && !/^[\p{L}\p{N}]/u.test(s.slice(at + 1 + n.length))) return [at + 1, n];
+  }
+  return null;
+}
+
+export function insideArt(label) {
+  const s = String(label ?? "");
+  const hit = findInside(s, drawn.map(([n]) => n));
+  if (!hit) return null;
+  const [at, n] = hit;
+  return [s.slice(0, at), iconSvg(drawn.find(([x]) => x === n)[1]), n.replace(LEAD_EMOJI, "") + s.slice(at + n.length)];
+}
+
 export function keepOwnNames(state) {
   const found = new Set();
   const icons = new Map();

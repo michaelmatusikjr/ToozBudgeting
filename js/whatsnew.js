@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.52.6",
+    slides: [{ title: "Drawn icons after other words", body: "A category's drawn icon now shows in labels like Approve Gifts too, where the emoji used to appear." }],
+  },
+  {
     version: "2.52.5",
     slides: [{ title: "Guide: simpler covering", body: "Cover it works on just the one overspent category, and where the money comes from is on the same screen with its sliders." }],
   },
@@ -58,10 +62,6 @@ const RELEASES = [
   {
     version: "2.50.1",
     slides: [{ title: "Guide: clearer Move money list", body: "Each category's name and this month's available amount share the first line, with what's assigned in later months underneath. Long names wrap under the name." }],
-  },
-  {
-    version: "2.50.0",
-    slides: [{ title: "Guide: a new Move money", body: "Pick a category, flip the switch to send money to other categories or bring it from them, then add each one with its own month and slider." }],
   },
 ];
 

@@ -1,6 +1,6 @@
 /** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
 import { fmt, hasOp, amountDigits, amountEntryValue, amountEntryText, amountEntryFromText } from "./util.js";
-import { art, artLabel, stripEmoji } from "./art.js";
+import { art, artLabel, insideArt, stripEmoji } from "./art.js";
 import { popIn, growFromTap } from "./ui/motion.js";
 import { swipeAway, keepUp } from "./ui/swipeaway.js";
 export { art, artLabel, stripEmoji };
@@ -40,7 +40,11 @@ export function setText(el, v) {
   const tag = el.tagName;
   if (tag === "OPTION" || tag === "TEXTAREA" || tag === "TITLE") { el.textContent = stripEmoji(s); return el; }
   const [a, t] = artLabel(s);
-  if (t === undefined) { el.textContent = s; return el; }
+  if (t === undefined) {
+    const parts = insideArt(s);
+    if (parts) el.replaceChildren(...parts); else el.textContent = s;
+    return el;
+  }
   el.textContent = "";
   el.append(a, document.createTextNode(t));
   return el;
