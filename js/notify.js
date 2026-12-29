@@ -221,8 +221,8 @@ export function collectReminders(budget, month) {
       id: `cc:${m.card.id}`, kind: "cc", icon: "💳", tag: "Credit Cards",
       title: `${m.card.name} payment is ${fmt(m.short)} short`,
       body: `You owe ${fmt(m.owed)} and have ${fmt(Math.max(0, m.setAside))} set aside for it.`,
-      action: { label: "Go to budget", color: "primary" },
-      url: `./#budget/${mk}`,
+      action: { label: "Cover it", color: "primary" },
+      url: `./#budget/${mk}`, targetMonth: mk,
     });
   }
   for (const s of staleReconcile(budget)) {

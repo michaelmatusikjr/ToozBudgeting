@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.54.2",
+    slides: [{ title: "Cover it for a short card payment", body: "The button that said Go to budget is now Cover it. It opens the cover screen with nothing filled in, so you choose where the money comes from." }, { title: "Guide: Move money", body: "The switch says To or From again, and no category is picked for you." }],
+  },
+  {
     version: "2.54.1",
     slides: [{ title: "Guide: Look closer is back", body: "A category's card has Look closer again, with this month's transactions, its history and its settings in one place." }, { title: "Purchases start on the right account", body: "Once you enter the payee, a purchase starts on the account you use most there. With a tie or a new payee, it's the one you used most in the last 30 days." }, { title: "Undo a restore", body: "Undo works after you restore a backup. It asks first, then brings back the budget you had before." }],
   },
@@ -52,15 +56,6 @@ const RELEASES = [
       { title: "Clearer words", body: "Paychecks say Ready to Assign in their details, goal dates name the month, and Clear is now Mark cleared. The sign-in screen says when you're offline and brings the button back once you're online." },
       { title: "Guide: totals that agree", body: "A past month's categories add up to its total, with a line for purchases that have no category. This month shows the same Ready to assign as Plan my money. Needs you counts the same on Start and in the review." },
       { title: "Guide: labels that say what's true", body: "Cards say owed or credit, money that came in says Into, date rows always show the date, and cards put off say saved for later. Covering a category shows Ready to Assign apart from money in other categories. Trends explains its two day counts, and Erase everything is red." },
-    ],
-  },
-  {
-    version: "2.52.0",
-    slides: [
-      { title: "Purchases start on the store's account", body: "Once you enter the payee, a new transaction switches to the account you last used there. An account you pick yourself stays." },
-      { title: "Restoring a backup clears Undo", body: "Undo and Redo no longer reach back past a restored backup, where they could put the old budget back over it." },
-      { title: "Guide: pick up where you left off", body: "A purchase, split or transfer you didn't finish is kept on this phone, and Start offers it until you save or cancel it." },
-      { title: "Guide: splits aren't lost", body: "Going back from a split keeps it. The check card shows the split and saves it." },
     ],
   },
 ];

@@ -1,7 +1,7 @@
 // Budget screen: Move money, Cover overspending and expired date goals.
 import { h, setText, btn, openSheet, field, toast, amountInput } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
-import { budgetSnapshot, overspentMonths, } from "../../calc.js";
+import { budgetSnapshot, ccMismatches, overspentMonths } from "../../calc.js";
 import { goalFor } from "../../goalhistory.js";
 import { fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
 import { opCover } from "../../op.js";
@@ -36,23 +36,46 @@ export function openCover(ctx, month, note, onlyCatId) {
   const overs = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId && (snap.available[c.id] || 0) < -0.005);
   if (!overs.length) { toast("Nothing overspent this month"); return; }
   const overIds = new Set(overs.map((c) => c.id));
+  openAllocate({
+    ...coverFrom(ctx, month, snap),
+    title: `Cover overspending · ${monthLabel(month)}`,
+    lead: note || "",
+    targets: overs.map((c) => ({ id: c.id, name: c.name, need: round2(Math.abs(snap.available[c.id] || 0)) })),
+    pickTargets: onlyCatId && overIds.has(onlyCatId) ? [onlyCatId] : null,
+    targetHead: "Overspent",
+    targetInfo: "Tick the categories to cover. Each gets what it is short, filling from the top, as far as the money you pick goes.",
+  });
+}
+
+/** Cover a card payment that is short of what the card owes. No source is picked, so it starts at zero. */
+export function openCardCover(ctx, cardId, month = monthKey()) {
+  const budget = ctx.budget();
+  const m = ccMismatches(budget, month).find((x) => x.card.id === cardId);
+  if (!m) { toast("That card's payment has enough now"); return; }
+  openAllocate({
+    ...coverFrom(ctx, month, budgetSnapshot(budget, month)),
+    title: `Cover card payment · ${monthLabel(month)}`,
+    targets: [{ id: m.pay.id, name: m.pay.name, need: round2(m.owed - m.setAside) }],
+    pickSources: [],
+    targetHead: "Card payment",
+    targetInfo: "The amount is what the payment is short. It gets the money you pick below, up to that.",
+  });
+}
+
+/** What both cover sheets share: where the money can come from, and how it is saved. */
+function coverFrom(ctx, month, snap) {
+  const budget = ctx.budget();
   const sources = [{ id: null, name: "Ready to Assign", amount: round2(Math.max(0, snap.free)) }];
   for (const g of budget.categoryGroups || []) {
     for (const c of budget.categories || []) {
-      if (c.groupId !== g.id || c.archived || c.creditCardId || overIds.has(c.id)) continue;
+      if (c.groupId !== g.id || c.archived || c.creditCardId) continue;
       const av = round2(snap.available[c.id] || 0);
       if (av > 0.005) sources.push({ id: c.id, name: c.name, amount: av });
     }
   }
   const before = new Set(overspentMonths(budget, monthKey()).map((o) => o.month));
-  openAllocate({
-    title: `Cover overspending · ${monthLabel(month)}`,
-    lead: note || "",
-    targets: overs.map((c) => ({ id: c.id, name: c.name, need: round2(Math.abs(snap.available[c.id] || 0)) })),
-    pickTargets: onlyCatId && overIds.has(onlyCatId) ? [onlyCatId] : null,
+  return {
     sources,
-    targetHead: "Overspent",
-    targetInfo: "Tick the categories to cover. Each gets what it is short, filling from the top, as far as the money you pick goes.",
     sourceInfo: "Ready to Assign and any category with money in it this month. Money is taken from the top of the list down. Slide to choose how much stays in a category.",
     empty: "Nothing has money to cover this yet. Add income or move money in later.",
     applyLabel: "Cover",
@@ -68,7 +91,7 @@ export function openCover(ctx, month, note, onlyCatId) {
       }
       undoToast(ctx, `Covered ${fmt(total)}`);
     },
-  });
+  };
 }
 
 export function maybeOpenExpiredGoals(ctx, ro) {

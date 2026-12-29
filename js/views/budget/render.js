@@ -29,10 +29,6 @@ export function renderBudget(root, ctx) {
   const today = monthKey();
   const snap = budgetSnapshot(budget, month, today);
   const collapsed = ctx.ui.collapsed;
-  if (ctx.ui.flashCatId) {
-    const gid = (budget.categories || []).find((c) => c.id === ctx.ui.flashCatId)?.groupId;
-    if (gid) collapsed[gid] = false;
-  }
   const ro = ctx.readOnly();
   if (ctx.ui.reorderMode && !ro) { renderArrange(root, ctx); return; }
   const showAct = showActivityCol();
@@ -275,14 +271,10 @@ function categoryRow(ctx, cat, snap, month, today) {
   const showAct = showActivityCol();
 
   const wrap = h("div", {
-    class: "bud-cat" + (isEmptyCat(budgeted, avail, activity) ? " no-money" : "") + (ctx.ui.flashCatId === cat.id ? " flash" : ""),
+    class: "bud-cat" + (isEmptyCat(budgeted, avail, activity) ? " no-money" : ""),
     "data-dnd-cat": cat.id,
     "data-dnd-group": cat.groupId,
   });
-  if (ctx.ui.flashCatId === cat.id) {
-    ctx.ui.flashCatId = null;
-    requestAnimationFrame(() => wrap.scrollIntoView?.({ block: "center", behavior: "smooth" }));
-  }
   const row = h("div", { class: "bud-cat-row " + budgetGridClass() });
 
   const nameCell = h("div", { class: "bud-cat-name" });

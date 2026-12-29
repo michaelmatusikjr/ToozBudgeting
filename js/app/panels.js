@@ -1,7 +1,7 @@
 // App: alerts (the + button's list and the full sheet), their actions, and the keyboard shortcuts sheet.
 import { h, toast, btn } from "../ui.js";
 import { art } from "../art.js";
-import { openCover } from "../views/budget.js";
+import { openCardCover, openCover } from "../views/budget.js";
 import { openMissingSide, openDupes, openFixTransactions, openTxApproval } from "../views/transactions.js";
 import { openSuggestions } from "../views/payees.js";
 import { openOverrun } from "../views/budget/overrun.js";
@@ -134,9 +134,7 @@ export function runAlertAction(ctx, n) {
     return;
   }
   if (n.kind === "cc") {
-    const cardId = String(n.id || "").replace(/^cc:/, "");
-    ctx.ui.flashCatId = (ctx.budget().categories || []).find((c) => c.creditCardId === cardId)?.id || null;
-    ctx.go("budget");
+    openCardCover(ctx, String(n.id || "").replace(/^cc:/, ""), n.targetMonth);
     return;
   }
   if (n.kind === "reconcile") {

@@ -9,7 +9,7 @@ import { catName, undoToast } from "../views/budget/move.js";
 import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, nextAuto } from "./moveplan.js";
 
 /** Without `main`, the category is asked first. dir "to" sends from main, "from" brings into it. */
-/** `need` is what a short card payment is missing: Ready to Assign gives it, as far as it goes. Every other way in starts empty. */
+/** Always starts with nothing picked. `need` is what a short card payment is missing: only said on the card. */
 export function startMoneyMove(ctx, { main, dir, need } = {}) {
   const d = { items: [], depth: ctx.guideDepth(), need };
   if (!main) { ctx.guideTo({ id: "move", d }); return; }
@@ -20,19 +20,7 @@ function choose(ctx, d, id, dir) {
   const budget = ctx.budget();
   const over = id !== RTA && available(budget, id, monthKey()) < -0.005;
   Object.assign(d, { main: { id, month: monthKey() }, dir: dir || (over ? "from" : "to"), items: [] });
-  onlyOne(budget, d);
-  if (d.need) {
-    const n = Math.min(round2(d.need), held(budget, RTA, monthKey()));
-    if (n > 0.005) d.items = [{ id: RTA, month: monthKey(), n }];
-  }
   ctx.guideTo({ id: "movecard", d });
-}
-
-/** With one possible category on the other side, it is picked already; its amount still starts at zero. */
-function onlyOne(budget, d) {
-  if (d.items.length) return;
-  const rows = moveChoices(budget, d.dir, [d.main.id]).flatMap((g) => g.rows);
-  if (rows.length === 1) d.items.push({ id: rows[0].id, month: rows[0].month, n: 0 });
 }
 
 const availIn = (budget, id, m) => (id === RTA ? freeNow(budget) : available(budget, id, m));
@@ -244,9 +232,8 @@ export const MOVECARD = {
     const sw = h("button", { type: "button", class: `gd-move-switch ${d.dir}`, role: "switch", "aria-checked": String(d.dir === "to"), "aria-label": "Move to the categories below", onclick: () => {
       d.dir = d.dir === "to" ? "from" : "to";
       zero();
-      onlyOne(budget, d);
       ctx.render();
-    } }, h("i", {}, h("span")), h("b", { text: d.dir === "to" ? "Goes to" : "Comes from" }), h("small", { text: "Tap to switch" }));
+    } }, h("i", {}, h("span")), h("b", { text: d.dir === "to" ? "To" : "From" }));
 
     const fromRta = d.main.id === RTA && d.dir === "to";
     const card = (id) => (budget.creditCards || []).find((c) => c.id === budget.categories.find((x) => x.id === id)?.creditCardId);

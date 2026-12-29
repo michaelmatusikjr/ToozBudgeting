@@ -31,7 +31,6 @@
 .gd .gd-move-add { width: 100%; min-height: 44px; margin-top: 6px; }
 .gd-cover-top { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .gd .gd-cover-top p, .gd .gd-move-box ~ p, .gd .gd-cover-top ~ .gd-sub { margin: 6px 0 0; }
-.gd-move-switch small { color: var(--muted); font-size: .8rem; }
 .gd-lead .gd-move-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; }
 .gd-move-row > small { grid-column: 1 / -1; color: var(--muted); }
 .gd-move-row:has(.art) > small { padding-left: 1.9em; }
