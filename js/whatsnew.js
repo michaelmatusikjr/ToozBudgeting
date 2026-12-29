@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.49.2",
+    slides: [{ title: "Guide: amounts stay inside the row", body: "In Move money and funding lists, a long category name no longer pushes the amount and arrow off the edge." }],
+  },
+  {
     version: "2.49.1",
     slides: [{ title: "Long names wrap neatly", body: "A word too long for its line now breaks with a hyphen, so amounts stay on screen. In Guide lists a wrapped name stays beside its drawing, with the amount and arrow centered." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.46.0",
     slides: [{ title: "Guide: money came in", body: "A new shortcut on Start for income and returns. Income goes to Ready to Assign, and a return goes back to the category you pick." }],
-  },
-  {
-    version: "2.45.4",
-    slides: [{ title: "Guide: no more underlined buttons", body: "The underlined text buttons in Settings and elsewhere in the Guide are now shortcuts." }],
   },
 ];
 
