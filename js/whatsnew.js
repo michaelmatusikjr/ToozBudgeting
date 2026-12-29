@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.56.1",
+    slides: [{ title: "Guide: Full app and Settings stay put", body: "On Start, Full app and Settings are always at the bottom of the screen. The rest fits above them, and scrolls if it's longer." }],
+  },
+  {
     version: "2.56.0",
     slides: [{ title: "Guide: check any month", body: "Can I spend is now Check the budget, on a tab named Budget. Use the arrows to see what each category has in past and future months." }],
   },
@@ -45,10 +49,6 @@ const RELEASES = [
   {
     version: "2.53.0",
     slides: [{ title: "Guide: cover all overspending at once", body: "One card lists every overspent category with its own slider. Add where the money comes from, and search the category list by name. Move money and Cover are also more compact, and money you can take from lists this month before later months." }],
-  },
-  {
-    version: "2.52.6",
-    slides: [{ title: "Drawn icons after other words", body: "A category's drawn icon now shows in labels like Approve Gifts too, where the emoji used to appear." }],
   },
 ];
 

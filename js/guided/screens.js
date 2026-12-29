@@ -157,8 +157,8 @@ const menu = (ctx, s, here) => {
       { label: "My accounts", to: { id: "accounts" } },
       { label: "Recent activity", to: { id: "recent" } },
     ],
-    shortcuts: [
-      { label: "I'm at a store: remember this spot", to: { id: "remember" } },
+    shortcuts: [{ label: "I'm at a store: remember this spot", to: { id: "remember" } }],
+    always: [
       { label: "Full app", run: () => ctx.go("budget") },
       { label: "Settings", to: { id: "settings" } },
     ],

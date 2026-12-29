@@ -139,6 +139,8 @@ export function renderGuided(root, ctx) {
     leave(look, page, button, () => open(item.to));
   };
 
+  const shortcuts = (list, name) => h("div", { class: "gd-shorts", role: "group", "aria-label": name }, ...list.map((p) => h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) })));
+
   function show(how) {
     let view = screenFor(ctx, stack[stack.length - 1], here);
     while (!view && stack.length > 1) { stack.pop(); view = screenFor(ctx, stack[stack.length - 1], here); }
@@ -161,7 +163,8 @@ export function renderGuided(root, ctx) {
           h("span", { text: p.label }), p.small ? h("small", { class: p.warn ? "warn" : "", text: p.small }) : null))) : null,
       view.foot ? h("div", { class: "gd-foot" }, view.foot) : null,
       links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: "gd-all", text: l.label, onclick: act(l) }))) : null,
-      shorts.length ? h("div", { class: "gd-shorts", role: "group", "aria-label": "Shortcuts" }, ...shorts.map((p) => h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) }))) : null]).filter(Boolean));
+      shorts.length ? shortcuts(shorts, "Shortcuts") : null]).filter(Boolean));
+    if (view.always) scene.classList.add("start");
     keepEntry(ctx, stack);
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     const inner = !!view.body?.length && !picks.length;
@@ -186,7 +189,7 @@ export function renderGuided(root, ctx) {
       cancel: ["Cancel", view.cancel || (() => (top.d ? ctx.guideCancel() : ctx.guideBack()))],
     };
     const keys = barFor(top, view);
-    foot.replaceChildren(...keys.map((k) => pill(...pills[k])));
+    foot.replaceChildren(...(view.always ? [shortcuts(view.always, "Always here")] : keys.map((k) => pill(...pills[k]))));
     undo.sync(keys.includes("cancel"));
 
     if (how) requestAnimationFrame(() => arrive(look, scene, how));
