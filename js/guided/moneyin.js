@@ -3,9 +3,9 @@ import { openPicker } from "../ui/picker.js";
 import { fmt, todayKey, isCard, RTA } from "../util.js";
 import { displayName } from "../payees.js";
 import { openTx } from "../views/transactions.js";
-import { availableIn, catOptionsForAccount, defaultAccountId, withAvailable } from "../views/transactions/fields.js";
+import { availableIn, catOptionsForAccount, accountForPayee, defaultAccountId, withAvailable } from "../views/transactions/fields.js";
 import { newDraft } from "./purchase.js";
-import { frequentCategories, incomeAccountId, payeeCategories, returnAccountId } from "./data.js";
+import { frequentCategories, incomeAccountId, payeeCategories } from "./data.js";
 
 function start(ctx, kind) {
   const budget = ctx.budget();
@@ -13,6 +13,7 @@ function start(ctx, kind) {
   if (ctx.txReadOnly(null) || !account) { openTx(ctx, null, { isRefund: true, categoryId: kind === "income" ? RTA : "" }); return; }
   const d = newDraft(budget);
   d.kind = kind;
+  d.usualAccount = account;
   Object.assign(d.form, { isRefund: true, accountId: account, categoryId: kind === "income" ? RTA : "", categoryConfirmed: kind === "income" });
   ctx.guideTo({ id: "buyamt", d });
 }
@@ -21,7 +22,7 @@ function start(ctx, kind) {
 export function setReturnStore(budget, d, name) {
   d.form.payee = name;
   d.form.categoryId = "";
-  d.form.accountId = returnAccountId(budget, displayName(budget, name.trim())) || d.form.accountId;
+  if (!d.handAccount) d.form.accountId = accountForPayee(budget, d.form, name, d.usualAccount);
 }
 
 export const MONEY_IN = {

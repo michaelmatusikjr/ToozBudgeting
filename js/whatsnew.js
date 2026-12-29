@@ -5,6 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.52.0",
+    slides: [
+      { title: "Purchases start on the store's account", body: "Once you enter the payee, a new transaction switches to the account you last used there. An account you pick yourself stays." },
+      { title: "Restoring a backup clears Undo", body: "Undo and Redo no longer reach back past a restored backup, where they could put the old budget back over it." },
+      { title: "Guide: pick up where you left off", body: "A purchase, split or transfer you didn't finish is kept on this phone, and Start offers it until you save or cancel it." },
+      { title: "Guide: splits aren't lost", body: "Going back from a split keeps it. The check card shows the split and saves it." },
+    ],
+  },
+  {
     version: "2.51.0",
     slides: [{ title: "Guide: fund goals from Move money", body: "Taking from Ready to Assign, Auto-assign goals fills in this month's unmet goals and offers the next month while money is left. When adding categories you can pick several at once with Select several or by holding one." }],
   },
@@ -39,10 +48,6 @@ const RELEASES = [
   {
     version: "2.47.0",
     slides: [{ title: "Guide: fund and move money with sliders", body: "Funding goals and moving money are now one card. A bar shows where the money comes from, and every category gets a slider. Change where it comes from to choose the sources yourself." }],
-  },
-  {
-    version: "2.46.3",
-    slides: [{ title: "Trends wait for three months", body: "Days of buffer, age of money and their charts now show once your spending goes back three months. Large purchases can still be checked before then." }],
   },
 ];
 

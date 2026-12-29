@@ -871,8 +871,16 @@ await tp.close();
     await gd.getByRole("button", { name: "Remove this line" }).click({ timeout: 3000 });
     await line(1);
     await gd.locator(".split-bar").nth(1).fill("55");
+    // Left on the split card and the app closed: Start offers it, and the check card behind it saves the split.
+    await gp.reload({ waitUntil: "networkidle" });
+    await gd.getByRole("button", { name: /^Pick up where you left off/ }).click({ timeout: 5000 });
+    await gd.getByText("Split $55.55").waitFor({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Back", exact: true }).click();
+    await gd.getByText("Split in 2").waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(900);
     await gd.getByRole("button", { name: "Save", exact: true }).click({ timeout: 3000 });
     await gd.locator(".gd-slides").waitFor({ timeout: 3000 });
+    if (await gd.getByText("Pick up where you left off").count()) errors.push("28: a saved entry is still offered on Start");
     console.log("28-guide-split: saved");
     // Payee editing: its card, a new name, then a merge.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());

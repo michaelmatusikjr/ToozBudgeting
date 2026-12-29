@@ -3,7 +3,7 @@ import { amt } from "./parts.js";
 import { h, btn, openPad, textInput, toast, isTouchUi } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { friendlyDate } from "../friendly.js";
-import { fmt, todayKey, RTA } from "../util.js";
+import { fmt, todayKey, uid, RTA } from "../util.js";
 import { displayName, payeeSuggestedCategory } from "../payees.js";
 import { isLocked, deleteTransactions } from "../mutate.js";
 import { opDeleteTx } from "../op.js";
@@ -11,19 +11,21 @@ import { loadPlaces, whereAmI } from "../places.js";
 import { withUndo } from "../views/budget/move.js";
 import { openTx } from "../views/transactions.js";
 import { saveTx } from "../views/transactions/savetx.js";
-import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
+import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { setReturnStore } from "./moneyin.js";
+import { shareSplit } from "../splitshare.js";
 
 const usual = payeeSuggestedCategory;
 
-/** A new payee brings its category along; one picked by hand stays. */
+/** A new payee brings its category and its last account along; either one picked by hand stays. */
 function setPayee(budget, d, name) {
   const f = d.form;
   if (d.filled && f.categoryId === d.filled) f.categoryId = "";
   d.filled = "";
   f.payee = name;
-  const cat = f.categoryId ? "" : usual(budget, displayName(budget, name.trim()));
+  if (!d.existing && !d.handAccount && d.kind !== "income") f.accountId = accountForPayee(budget, f, name, d.usualAccount);
+  const cat = f.categoryId || d.split ? "" : usual(budget, displayName(budget, name.trim()));
   if (!cat) return;
   f.categoryId = d.filled = cat;
   f.categoryConfirmed = true;
@@ -31,7 +33,8 @@ function setPayee(budget, d, name) {
 }
 
 export function newDraft(budget, { payee = "", categoryId = "" } = {}) {
-  const d = { filled: "", existing: null, form: { date: todayKey(), payee: "", note: "", amount: 0, isRefund: false, accountId: defaultAccountId(budget), categoryId, transferAccountId: "", isTransfer: false, splits: null, type: "expense" } };
+  const usualAccount = defaultAccountId(budget);
+  const d = { key: uid(), filled: "", existing: null, usualAccount, form: { date: todayKey(), payee: "", note: "", amount: 0, isRefund: false, accountId: usualAccount, categoryId, transferAccountId: "", isTransfer: false, splits: null, type: "expense" } };
   if (payee) setPayee(budget, d, payee);
   d.fixedPayee = !!payee;
   return d;
@@ -54,6 +57,7 @@ export function saveDraft(ctx, budget, d, form) {
   if (!formCanSave(form, budget)) { toast(missingText(form, budget)); return; }
   saveTx(ctx, { budget, existing: d.existing, form: { ...form }, spot: form.isTransfer ? null : d.spot, onSaved: () => queueMicrotask(() => {
     d.saved = true;
+    ctx.guideDone(d);
     if (d.existing || d.transfer) ctx.guideCancel(); else ctx.guideStart();
   }) });
 }
@@ -78,7 +82,7 @@ export function startPurchase(ctx, opts) {
 const pad = (d, done, onDiscard) => openPad({ title: "Amount", onDiscard, value: d.form.amount, onCommit: (n) => { if (Math.abs(n) > 0) { d.form.amount = Math.abs(n); done(); } } });
 /** The check card's amount: the keypad's +/− button says money in or out. */
 const signedPad = (d, done) => openPad({ title: "Amount", value: d.form.amount, sign: d.form.isRefund ? "+" : "−",
-  onToggleSign: () => { d.form.isRefund = !d.form.isRefund; done(); }, onCommit: (n) => { if (Math.abs(n) > 0) { d.form.amount = Math.abs(n); done(); } } });
+  onToggleSign: () => { d.form.isRefund = !d.form.isRefund; done(); }, onCommit: (n) => { if (Math.abs(n) > 0) { d.form.amount = Math.abs(n); if (d.split) shareSplit(d.form.amount, d.lines); done(); } } });
 const inner = (label, value) => [h("span", { text: label }), amt(value)];
 const row = (label, value, run) => h("button", { type: "button", class: "gd-row", onclick: run }, ...inner(label, value));
 
@@ -91,6 +95,7 @@ function categoryRow(ctx, s, d) {
   const set = (v) => {
     if (v === RTA && f.categoryId !== RTA && !d.existing) f.isRefund = true;
     f.categoryId = v; f.categoryConfirmed = true; d.filled = "";
+    d.lines = null; // a split started from the old category starts over
     ctx.render();
   };
   const cat = s.cats.find((c) => c.id === f.categoryId);
@@ -177,6 +182,7 @@ export const PURCHASE = {
     const accounts = accountSelectOptions(budget, f.accountId);
     const setAccount = (v) => {
       f.accountId = v;
+      d.handAccount = true;
       if (!catOptionsForAccount(budget, v, [{ value: RTA }]).some((o) => o.value === f.categoryId)) f.categoryId = "";
       repaint();
     };

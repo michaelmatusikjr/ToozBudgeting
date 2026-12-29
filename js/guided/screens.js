@@ -123,11 +123,13 @@ const storeCard = (ctx, s, name, step) => ({
 
 const menu = (ctx, s, here) => {
   const t = todo(ctx, s);
+  const waiting = ctx.guideWaiting();
   return {
     tab: "Start",
     ...bufferLead(ctx, s),
     stores: here.near.map((name) => ({ label: name, to: { id: "store", name } })),
     picks: [
+      waiting && { label: "Pick up where you left off", small: waiting.text, wide: true, run: waiting.run },
       !s.ro && { label: "I bought something", run: () => buy(ctx) },
       !s.ro && { label: "Money came in", to: { id: "moneyin" } },
       { label: "Can I spend?", small: "What's left", to: { id: "spend" } },

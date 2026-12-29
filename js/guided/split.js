@@ -13,6 +13,13 @@ import { splitBar } from "../views/transactions/splitbar.js";
 const catLabel = (s, id) => s.budget.categories.find((c) => c.id === id)?.name || "Choose";
 export const splitLeft = (d) => round2(d.form.amount - d.lines.reduce((n, l) => n + l.amount, 0));
 
+/** The check card shows and saves the lines too, so each change here is kept however the card is left. One line is just a category. */
+function keepLines(d) {
+  d.split = d.lines.length > 1;
+  if (d.split) d.form.categoryConfirmed = true;
+  else if (d.lines.length) { d.form.categoryId = d.lines[0].categoryId; d.form.categoryConfirmed = true; }
+}
+
 const pad = (title, value, done) => openPad({ title, value, onCommit: (n) => done(round2(Math.abs(n))) });
 
 function pickCategory(ctx, s, d, value, onPick) {
@@ -55,6 +62,7 @@ export const SPLITS = {
     const add = () => pickCategory(ctx, s, d, "", (categoryId) => {
       d.lines.push({ categoryId, amount: 0 });
       shareSplit(f.amount, d.lines);
+      keepLines(d);
       ctx.render();
     });
     const save = () => {
@@ -91,10 +99,10 @@ export const SPLITS = {
       kicker: `${fmt(splitLeft(d))} left to assign`,
       title: name,
       body: [
-        row("Category", name, () => pickCategory(ctx, s, d, line.categoryId, (v) => { line.categoryId = v; ctx.render(); })),
+        row("Category", name, () => pickCategory(ctx, s, d, line.categoryId, (v) => { line.categoryId = v; keepLines(d); ctx.render(); })),
         row("Amount", fmt(line.amount), () => typeAmount(ctx, d, line, name)),
         h("div", { class: "gd-edit" }, btn("Done", { block: true, kind: "primary", onClick: () => ctx.guideBack() })),
-        link(["Remove this line", () => { d.lines.splice(d.lines.indexOf(line), 1); shareSplit(d.form.amount, d.lines); ctx.guideBack(); }]),
+        link(["Remove this line", () => { d.lines.splice(d.lines.indexOf(line), 1); shareSplit(d.form.amount, d.lines); keepLines(d); ctx.guideBack(); }]),
       ],
     };
   },
