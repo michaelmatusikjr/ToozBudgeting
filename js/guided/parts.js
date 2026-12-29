@@ -1,5 +1,7 @@
-// Small pieces shared by the Guide's list cards.
+// Small pieces shared by Guide list cards.
 import { h, btn } from "../ui.js";
+import { art } from "../art.js";
+import { isLocked } from "../mutate.js";
 
 export const row = (label, value, run, hint) => h("button", { type: "button", class: "gd-row", onclick: run },
   hint ? h("span", {}, h("b", { text: label }), h("small", { text: hint })) : h("span", { text: label }),
@@ -9,6 +11,24 @@ export const primary = (text, onClick) => h("div", { class: "gd-edit" }, btn(tex
 export const say = (text) => h("p", { class: "gd-say", text });
 export const sub = (text) => h("p", { class: "gd-sub", text });
 export const fact = ([k, v]) => h("div", { class: "gd-fact" }, h("span", { text: k }), h("b", { text: v }));
+
+// Pending and not cleared, told apart as the full app does.
+export const atBank = (budget, t) => !t.cleared && !!t.bankPending && t.subtype !== "starting_balance" && !isLocked(budget, t);
+const notCleared = (budget, t) => !t.cleared && !t.bankPending && !t.placeholder && !isLocked(budget, t);
+/** The mark after a payee's name; rows inside the pending box need none. */
+export function stateMark(budget, t) {
+  if (atBank(budget, t)) return null;
+  if ((t.bankPending || t.placeholder) && !isLocked(budget, t)) return h("span", { class: "gd-pend", title: "Pending at the bank" }, art("pending", { label: "Pending at the bank" }));
+  return notCleared(budget, t) ? h("span", { class: "gd-ring", role: "img", "aria-label": "Not cleared" }) : null;
+}
+export const ringKey = (budget, rows) => (rows.some((t) => notCleared(budget, t))
+  ? h("p", { class: "gd-key" }, h("span", { class: "gd-ring", "aria-hidden": "true" }), "Not cleared") : null);
+export const pendingBox = (items, open, toggle, rowFor) => (items.length
+  ? h("section", { class: "gd-waitbox" },
+    h("button", { type: "button", class: "gd-waithead", "aria-expanded": String(open), onclick: toggle },
+      h("span", {}, "Pending at the bank", h("span", { class: "gd-count", text: String(items.length) })), art(open ? "chevU" : "chevD")),
+    open ? items.map(rowFor) : null)
+  : null);
 
 // Lists every Amazon charge, to find what a bank line paid for. Amazon asks for sign-in itself.
 export const AMAZON_TRANSACTIONS = "https://www.amazon.com/cpe/yourpayments/transactions";

@@ -23,6 +23,7 @@ import { UPKEEP } from "./upkeep.js";
 import { CLOSING } from "./closeacct.js";
 import { ACCOUNTS, archivedAccounts } from "./account.js";
 import { RECONCILE } from "./reconcile.js";
+import { atBank, pendingBox, ringKey, stateMark } from "./parts.js";
 import { reviewDeck, reviewItems } from "./review.js";
 import { myUserId } from "../spender.js";
 import { FUTURE, laterMonths } from "./future.js";
@@ -254,20 +255,26 @@ export const SCREENS = {
     ],
   }),
 
-  recent(ctx, s) {
+  recent(ctx, s, p) {
     const rows = lastWeek(s.budget, todayKey());
     const who = (t) => displayName(s.budget, t.originalPayee || t.payee) || (t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
     const signed = (t) => (t.type === "income" ? Math.abs(t.amount) : t.type === "transfer" || t.type === "adjustment" ? Number(t.amount) : t.type === "payment" ? -Math.abs(t.amount) : -t.amount);
+    const rowFor = (t) => h("button", { type: "button", class: "gd-row", "data-txid": t.id, onclick: () => ctx.guideTo({ id: "tx", tx: t.id }) },
+      h("b", {}, who(t), stateMark(s.budget, t)),
+      h("span", { class: "gd-amt", text: fmtSigned(signed(t)) }));
+    const settled = rows.filter((t) => !atBank(s.budget, t));
     return {
       tab: "Recent",
       title: rows.length ? "The last 7 days" : "Nothing in 7 days",
       // Flat siblings, so each sticky date covers the one before it.
-      body: rows.flatMap((t, i) => [
-        t.date === rows[i - 1]?.date ? null : h("h2", { class: "gd-day", text: friendlyDate(t.date) }),
-        h("button", { type: "button", class: "gd-row", onclick: () => ctx.guideTo({ id: "tx", tx: t.id }) },
-          h("b", { text: who(t) }),
-          h("span", { class: "gd-amt", text: fmtSigned(signed(t)) })),
-      ]).filter(Boolean),
+      body: [
+        ringKey(s.budget, settled),
+        pendingBox(rows.filter((t) => atBank(s.budget, t)), !!p.open, () => { p.open = !p.open; ctx.render(); }, rowFor),
+        ...settled.flatMap((t, i) => [
+          t.date === settled[i - 1]?.date ? null : h("h2", { class: "gd-day", text: friendlyDate(t.date) }),
+          rowFor(t),
+        ]),
+      ].filter(Boolean),
       links: [
         { label: "All transactions", button: true, to: { id: "txlist" } },
         { label: "Past months", to: { id: "past" } },

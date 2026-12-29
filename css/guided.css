@@ -75,6 +75,17 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-sub { margin: 18px 0 4px; color: var(--muted); font-weight: 600; }
 .gd-day { position: sticky; top: 0; z-index: 3; margin: 12px calc(-1 * var(--pad)) 0; padding: 8px var(--pad); background: var(--day); border-block: 1px solid var(--day-line); color: var(--ink); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .gd-lead .gd-day + .gd-row { border-top: 0; }
+/* Pending at the bank is boxed above the list; not cleared gets a hollow ring. */
+.gd-ring { display: inline-block; width: 10px; height: 10px; margin-left: 7px; border: 1.8px solid var(--muted); border-radius: 50%; }
+.gd-pend { display: inline-block; margin-left: 6px; color: #c98a1b; vertical-align: -2px; }
+.gd-pend svg { width: 14px; height: 14px; }
+.gd-key { margin: 10px 0 0; color: var(--muted); font-size: .76rem; }
+.gd-key .gd-ring { margin: 0 5px 0 0; }
+.gd-waitbox { margin: 12px 0 4px; padding: 0 12px; border: 1px solid color-mix(in srgb, #c98a1b 55%, var(--line)); border-radius: 14px; background: color-mix(in srgb, #c98a1b 14%, transparent); }
+.gd .gd-waithead { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; }
+.gd-waithead svg { width: 16px; height: 16px; flex: none; }
+.gd-count { margin-left: 8px; padding: 1px 9px; border-radius: 99px; background: #c98a1b; color: #fff; font-size: .78rem; }
+.gd-lead .gd-waitbox .gd-row { border-top: 1px solid color-mix(in srgb, #c98a1b 35%, var(--line)); }
 /* A long card scrolls inside itself. */
 .gd-scene.inner { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 6px; }
 .inner > .gd-lead { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-block: 0 16px; }

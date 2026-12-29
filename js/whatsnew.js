@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.49.0",
+    slides: [{ title: "Guide: pending charges set apart", body: "Charges still pending at the bank sit in their own box above Recent spending and All transactions. A hollow circle marks anything else that hasn't cleared." }],
+  },
+  {
     version: "2.48.0",
     slides: [{ title: "Guide: undo and redo", body: "Two arrow buttons beside Search step a change back or put it back again. They are greyed out while you are partway through an entry." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.45.3",
     slides: [{ title: "Large purchases: see your choice", body: "Count it and Leave out are now two buttons. After you tap one, it stays filled in with an Undo until you leave the page." }],
-  },
-  {
-    version: "2.45.2",
-    slides: [{ title: "Guide: Amazon link on transaction details", body: "On a transaction's page for an Amazon payee, tap the payee's name at the top to open Your Transactions on Amazon." }],
   },
 ];
 

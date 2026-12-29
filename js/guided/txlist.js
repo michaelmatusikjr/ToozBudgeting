@@ -10,7 +10,7 @@ import { accountSelectOptions, availableIn, catOptionsForAccount, payeeNames, wi
 import { selectionTools } from "../views/transactions/selbar.js";
 import { bulkAccount, bulkCategory, bulkCleared, bulkConfirm, bulkDelete, liveDuplicatePairs } from "../views/transactions/bulk.js";
 import { who } from "./cards.js";
-import { row } from "./parts.js";
+import { atBank, pendingBox, ringKey, row, stateMark } from "./parts.js";
 
 const PAGE = 40;
 const more = (text, run) => h("button", { type: "button", class: "gd-short", text, onclick: run });
@@ -31,7 +31,7 @@ function subLine(budget, t) {
   const cat = t.splits ? `Split in ${t.splits.length}` : t.type === "transfer" ? "Transfer" : t.categoryId === RTA || t.type === "income" ? "Ready to Assign"
     : budget.categories.find((c) => c.id === t.categoryId)?.name || (t.type === "expense" ? "No category" : "");
   const account = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === t.accountId)?.name || "No account";
-  return [cat && `${cat}${t.categoryConfirmed === false && t.categoryId ? "?" : ""}`, account, t.bankPending ? "Pending" : ""].filter(Boolean).join(" · ");
+  return [cat && `${cat}${t.categoryConfirmed === false && t.categoryId ? "?" : ""}`, account].filter(Boolean).join(" · ");
 }
 
 /** Starts picking with the held row, leaving that row under the finger. */
@@ -53,7 +53,7 @@ function txRow(ctx, budget, t, st, toggle) {
   const el = h("button", { type: "button", class: "gd-row gd-hold", "data-txid": t.id, "aria-pressed": picked ? String(!!on) : null,
     onclick: () => { if (Date.now() - (st.heldAt || 0) < 800) return; if (picked) toggle(t.id); else ctx.guideTo({ id: "tx", tx: t.id }); } },
     picked ? h("span", { class: `gd-check${on ? " on" : ""}`, "aria-hidden": "true", text: on ? "✓" : "" }) : null,
-    h("span", { class: "gd-grow" }, h("b", { text: who(budget, t) }), h("small", { text: subLine(budget, t) })),
+    h("span", { class: "gd-grow" }, h("b", {}, who(budget, t), stateMark(budget, t)), h("small", { text: subLine(budget, t) })),
     h("span", { class: "gd-amt", text: signedAmount(budget, t) }));
   if (!ctx.readOnly()) {
     bindLongPress(el, () => hold(ctx, st, t.id));
@@ -88,7 +88,10 @@ export const TXLIST = {
     if (picked) for (const id of picked) if (!rows.some((t) => t.id === id)) picked.delete(id);
     const toggle = (id) => { if (!picked.delete(id)) picked.add(id); ctx.render(); };
     const limit = st.limit || PAGE;
-    const shown = rows.slice(0, limit);
+    const waiting = rows.filter((t) => atBank(budget, t));
+    const settled = waiting.length ? rows.filter((t) => !atBank(budget, t)) : rows;
+    const shown = settled.slice(0, limit);
+    const rowFor = (t) => txRow(ctx, budget, t, st, toggle);
     const allOn = !!picked && rows.length > 0 && picked.size === rows.length;
     const top = picked
       ? [h("div", { class: "gd-mores" },
@@ -104,12 +107,15 @@ export const TXLIST = {
       title: "Transactions",
       body: [
         ...top,
+        ringKey(budget, shown),
+        // Open while picking, so nothing picked is out of sight.
+        pendingBox(waiting, !!picked || !st.shut, () => { if (!picked) { st.shut = !st.shut; ctx.render(); } }, rowFor),
         ...shown.flatMap((t, i) => [
           t.date === shown[i - 1]?.date ? null : h("h2", { class: "gd-day", text: friendlyDate(t.date) }),
-          txRow(ctx, budget, t, st, toggle),
+          rowFor(t),
         ]),
         rows.length ? null : h("p", { class: "gd-say", text: on.length ? "No transactions match." : "No transactions yet." }),
-        rows.length > shown.length ? h("div", { class: "gd-mores" }, more("Show more", () => { st.limit = limit + PAGE; ctx.render(); })) : null,
+        settled.length > shown.length ? h("div", { class: "gd-mores" }, more("Show more", () => { st.limit = limit + PAGE; ctx.render(); })) : null,
         // Stays in reach however far down the held row was.
         picked ? h("div", { class: "gd-edit gd-stick" }, btn(picked.size ? `Change ${picked.size} selected` : "Tap the ones to change", { block: true, kind: "primary", disabled: !picked.size, onClick: () => ctx.guideTo({ id: "txbulk", list: st }) })) : null,
       ].filter(Boolean),
