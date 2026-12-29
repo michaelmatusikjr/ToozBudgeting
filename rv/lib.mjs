@@ -25,7 +25,7 @@ export const done = async () => { await browser?.close(); server.close(); };
 export async function app(name, { budget, look = "bank", full = false, now = null, w = 393, h = 793, bottom = 34, top = 0, dark = false, raw = false, zone = "America/Chicago" } = {}) {
   browser ||= engine === "webkit" ? await pw.webkit.launch() : await pw.chromium.launch({ channel: "chrome", args: ["--font-render-hinting=none"] });
   const cx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, timezoneId: zone, locale: "en-US", colorScheme: dark ? "dark" : "light", serviceWorkers: "block" });
-  const page = await cx.newPage();
+  const page = await cx.newPage(); page.setDefaultTimeout(15000);
   const S = { page, cx, name, n: 0 };
   page.on("pageerror", (e) => console.log(`[${name}] PAGE ERROR ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) console.log(`[${name}] console error ${m.text().slice(0, 300)}`); });
@@ -110,7 +110,7 @@ export async function run(list, at = 3) {
   await mkdir(join(root, "out"), { recursive: true });
   const todo = Object.entries(list);
   const pick = process.env.ONLY;
-  await Promise.all(Array.from({ length: at }, async () => { let e; while ((e = todo.shift())) { if (pick && !e[0].includes(pick)) continue; try { await e[1](e[0]); } catch (x) { console.log(`[${e[0]}] FAILED ${x.message.split("\n")[0]}`); } } }));
-  await done();
+  await Promise.all(Array.from({ length: at }, async () => { let e; while ((e = todo.shift())) { if (pick && !e[0].includes(pick)) continue; try { await Promise.race([e[1](e[0]), sleep(150000).then(() => { throw new Error("took too long"); })]); } catch (x) { console.log(`[${e[0]}] FAILED ${x.message.split("\n")[0]}`); } } }));
+  await Promise.race([done(), sleep(3000)]); process.exit(0);
 }
 export const save = (f, x) => writeFile(join(root, "out", f), x);

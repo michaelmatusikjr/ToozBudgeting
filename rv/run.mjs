@@ -7,7 +7,7 @@ const one = () => new Promise((ok) => {
   const f = files[i++]; if (!f) return ok(false);
   let out = "";
   const p = spawn("node", [`rv/now/${f}`], { env: process.env });
-  const kill = setTimeout(() => p.kill("SIGKILL"), 15 * 60000);
+  const kill = setTimeout(() => p.kill("SIGKILL"), 10 * 60000);
   p.stdout.on("data", (d) => { out += d; }); p.stderr.on("data", (d) => { out += d; });
   p.on("close", (c) => { clearTimeout(kill); console.log(`\n##### ${f} exit ${c}\n${out}`); ok(true); });
 });
