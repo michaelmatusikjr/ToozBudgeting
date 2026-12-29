@@ -77,7 +77,7 @@ export const COVER = {
     updates.push(() => { total.textContent = fmt(want()); });
 
     const gets = over.map((o) => {
-      d.amt[o.id] = Math.min(d.amt[o.id] ?? o.need, o.need);
+      d.amt[o.id] = Math.min(d.amt[o.id] || 0, o.need);
       const name = catName(budget, o.id);
       const set = (n, typed) => {
         if (typed && n > o.need + 0.001) toast(`${name} is only ${fmt(o.need)} over`);
@@ -108,7 +108,7 @@ export const COVER = {
     const dests = () => over.map((o) => ({ id: o.id, n: d.amt[o.id] }));
     const go = btn("Cover", { block: true, kind: "primary", onClick: () => save(ctx, d, dests(), want()) });
     updates.push((left) => {
-      go.textContent = left > 0.005 ? `${fmt(left)} still needed` : `Cover ${fmt(want())}`;
+      go.textContent = left > 0.005 ? `${fmt(left)} still needed` : want() ? `Cover ${fmt(want())}` : "Cover";
       go.disabled = left > 0.005 || !(want() > 0);
     });
 

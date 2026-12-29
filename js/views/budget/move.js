@@ -47,7 +47,7 @@ export function openCover(ctx, month, note, onlyCatId) {
   });
 }
 
-/** Cover a card payment that is short of what the card owes. No source is picked, so it starts at zero. */
+/** Cover a card payment that is short of what the card owes. */
 export function openCardCover(ctx, cardId, month = monthKey()) {
   const budget = ctx.budget();
   const m = ccMismatches(budget, month).find((x) => x.card.id === cardId);
@@ -56,13 +56,12 @@ export function openCardCover(ctx, cardId, month = monthKey()) {
     ...coverFrom(ctx, month, budgetSnapshot(budget, month)),
     title: `Cover card payment · ${monthLabel(month)}`,
     targets: [{ id: m.pay.id, name: m.pay.name, need: round2(m.owed - m.setAside) }],
-    pickSources: [],
     targetHead: "Card payment",
     targetInfo: "The amount is what the payment is short. It gets the money you pick below, up to that.",
   });
 }
 
-/** What both cover sheets share: where the money can come from, and how it is saved. */
+/** What both cover sheets share: where the money can come from (nothing picked, so they start at zero), and how it is saved. */
 function coverFrom(ctx, month, snap) {
   const budget = ctx.budget();
   const sources = [{ id: null, name: "Ready to Assign", amount: round2(Math.max(0, snap.free)) }];
@@ -76,6 +75,7 @@ function coverFrom(ctx, month, snap) {
   const before = new Set(overspentMonths(budget, monthKey()).map((o) => o.month));
   return {
     sources,
+    pickSources: [],
     sourceInfo: "Ready to Assign and any category with money in it this month. Money is taken from the top of the list down. Slide to choose how much stays in a category.",
     empty: "Nothing has money to cover this yet. Add income or move money in later.",
     applyLabel: "Cover",
