@@ -14,6 +14,7 @@ import { openTx } from "../views/transactions.js";
 import { openCover, withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { startMove } from "./pour.js";
+import { startMoneyMove } from "./movecard.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { FIXED_CATEGORY, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
 import { categoryUsage, orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
@@ -44,7 +45,7 @@ function alertRun(ctx, n) {
   if (n.kind === "fuzzy") return ctx.guideTo({ id: "txdupes" });
   if (n.kind === "cc") {
     const cat = budget.categories.find((c) => c.creditCardId === n.id.slice(3));
-    if (cat) return startMove(ctx, { to: cat.id });
+    if (cat) return startMoneyMove(ctx, { main: cat.id, dir: "from" });
   }
   if (n.kind === "reconcile") {
     const id = n.id.split(":")[1];

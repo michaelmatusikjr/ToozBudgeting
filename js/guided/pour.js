@@ -1,7 +1,7 @@
 // Guide money bar.
 import { h, btn, toast, openAmountPad } from "../ui.js";
 import { fmt, monthKey, monthLabel, round2 } from "../util.js";
-import { accountBalances, budgetSnapshot, globalFree, overspentMonths } from "../calc.js";
+import { budgetSnapshot, globalFree, overspentMonths } from "../calc.js";
 import { applyFunding, fundGoals, moveMoney } from "../mutate.js";
 import { goalNeedOf, goalOrder } from "../fundone.js";
 import { goalFor } from "../goalhistory.js";
@@ -11,9 +11,9 @@ import { catName, openCover, undoToast } from "../views/budget/move.js";
 import { laterMonths } from "./future.js";
 import { RTA, pourMoves, pourSources, pourTake } from "./pourplan.js";
 
-/** mode "fund" or "move"; `to` starts on one category, `from` takes out of one, `cover` marks overspending. */
-export function startMove(ctx, { mode = "move", month = monthKey(), from, to, cover = false } = {}) {
-  ctx.guideTo({ id: "pour", d: { mode, month, from, to, cover, depth: ctx.guideDepth(), lock: {} } });
+/** mode "fund", or "move" with `cover` for overspending; `to` starts on one category. */
+export function startMove(ctx, { mode = "move", month = monthKey(), to, cover = false } = {}) {
+  ctx.guideTo({ id: "pour", d: { mode, month, to, cover, depth: ctx.guideDepth(), lock: {} } });
 }
 
 const sum = (list) => round2(list.reduce((n, v) => n + v, 0));
@@ -29,9 +29,7 @@ function facts(ctx, s, d) {
     const savings = goalFor(c, month)?.type === "savings" ? (goalFor(c, month).target || 0) - avail(c.id) : 0;
     return round2(Math.max(-avail(c.id), goalNeedOf(c, snap, month), savings, 0));
   };
-  let sources = pourSources(s.budget, month, s.month);
-  if (d.from) sources = [{ key: d.from, catId: d.from, name: catName(s.budget, d.from), amount: Math.max(0, avail(d.from)), auto: true, group: "now" }];
-  return { month, cats, avail, need, sources };
+  return { month, cats, avail, need, sources: pourSources(s.budget, month, s.month) };
 }
 
 /** The categories a fresh card shows, and what each starts with: never more than the automatic sources hold. */
@@ -40,8 +38,7 @@ function start(ctx, s, d, f) {
   const savings = (c) => goalFor(c, f.month)?.type === "savings";
   const over = (c) => !c.creditCardId && f.avail(c.id) < -0.005;
   let ids;
-  if (d.from) ids = [];
-  else if (d.to) ids = [d.to];
+  if (d.to) ids = [d.to];
   else if (d.mode === "fund") ids = order.filter((c) => f.need(c) > 0.005).sort((a, b) => savings(a) - savings(b)).map((c) => c.id);
   else ids = order.filter((c) => (d.cover ? over(c) : f.need(c) > 0.005)).sort((a, b) => over(b) - over(a)).map((c) => c.id);
   let room = sum(f.sources.filter((x) => x.auto && x.catId !== d.to).map((x) => x.amount));
@@ -58,7 +55,7 @@ function start(ctx, s, d, f) {
 /** The sources that can be used now (a category getting money can't also give this month's), and what they give. */
 function plan(d, f) {
   const sources = f.sources.filter((x) => (x.fromMonth && x.fromMonth !== monthKey()) || !(d.amt[x.catId] > 0));
-  const usable = d.amt[RTA] > 0 ? sources.filter((x) => x.group === "now") : sources;
+  const usable = sources;
   const total = sum(d.ids.map((id) => d.amt[id] || 0));
   return { sources: usable, total, ...pourTake(total, usable, d.lock), pool: sum(usable.map((x) => x.amount)) };
 }
@@ -204,8 +201,7 @@ export const POUR = {
       return row.el;
     });
 
-    const others = [...(d.from ? [{ id: RTA, name: "Ready to Assign" }] : []), ...[...f.cats].sort((a, b) => f.avail(b.id) - f.avail(a.id))]
-      .filter((c) => !d.ids.includes(c.id) && c.id !== d.from);
+    const others = [...f.cats].sort((a, b) => f.avail(b.id) - f.avail(a.id)).filter((c) => !d.ids.includes(c.id));
     const showOthers = d.more || (d.mode === "move" && !d.to) || !d.ids.length;
     const add = !others.length ? [] : !showOthers
       ? [h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "Add another category", onclick: () => { d.more = true; ctx.render(); } }))]
@@ -214,7 +210,7 @@ export const POUR = {
           h("span", { text: c.name }), h("span", { class: "gd-amt", text: `${fmt(f.avail(c.id))}\u00a0›` })))];
 
     // Source rows are built once; which ones show follows what is getting money.
-    const open = d.open ?? !!d.from;
+    const open = !!d.open;
     let group = null;
     const gives = [];
     if (open) {
@@ -252,26 +248,18 @@ export const POUR = {
         ctx.render();
       } }))) : null;
 
-    // What a card category keeps must still pay its card.
-    const card = (s.budget.creditCards || []).find((c) => c.id === f.cats.find((x) => x.id === d.from)?.creditCardId);
-    const cardShort = h("p", { class: "gd-say warn" });
-    if (card) updates.push((now) => {
-      const short = round2(Math.max(0, Number(accountBalances(s.budget)[card.id]) || 0) - (f.avail(d.from) - now.total));
-      cardShort.textContent = now.total > 0 && short > 0.005 ? `${card.name} will be ${fmt(short)} short for its payment.` : "";
-    });
-
     update();
     return {
       tab: word,
       tight: true,
       body: [
         chips,
-        kicker, total, note, bar, key, cardShort,
+        kicker, total, note, bar, key,
         d.ids.length ? h("p", { class: "gd-sub", text: "Goes to" }) : null,
         !d.ids.length && d.mode === "fund" ? h("p", { class: "gd-say", text: `Goals are funded for ${monthLabel(d.month)}.` }) : null,
         h("div", { class: "gd-pour-to" }, ...gets),
         ...add,
-        d.from ? null : h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: open ? "Hide where it comes from" : "Change where it comes from", onclick: () => { d.open = !open; ctx.render(); } })),
+        h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: open ? "Hide where it comes from" : "Change where it comes from", onclick: () => { d.open = !open; ctx.render(); } })),
         open ? h("p", { class: "gd-sub", text: "Comes from" }) : null,
         ...gives,
       ].filter(Boolean),

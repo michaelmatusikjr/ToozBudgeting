@@ -1,7 +1,8 @@
 // Money bar rules.
 import { round2 } from "../util.js";
-import { available, budgetSnapshot } from "../calc.js";
+import { budgetSnapshot } from "../calc.js";
 import { goalFor } from "../goalhistory.js";
+import { held } from "./moveplan.js";
 
 export const RTA = "rta";
 const rank = (cat, mk) => ({ undefined: 0, savings: 1 }[goalFor(cat, mk)?.type] ?? 2);
@@ -14,13 +15,13 @@ export function pourSources(budget, month, today) {
   const mb = budget.monthlyBudgets || {};
   for (const mk of Object.keys(mb).filter((k) => k > month).sort().reverse()) {
     out.push(...usable(budget)
-      .map((c) => ({ c, amount: round2(Math.min(Number(mb[mk][c.id] || 0), available(budget, c.id, mk))) }))
+      .map((c) => ({ c, amount: held(budget, c.id, mk, today) }))
       .filter((x) => x.amount > 0.005)
       .sort((a, b) => rank(a.c, mk) - rank(b.c, mk) || b.amount - a.amount)
       .map(({ c, amount }) => ({ key: `${c.id}@${mk}`, catId: c.id, fromMonth: mk, name: c.name, amount, auto: true, group: mk })));
   }
   out.push(...usable(budget)
-    .map((c) => ({ c, amount: round2(available(budget, c.id, today)) }))
+    .map((c) => ({ c, amount: held(budget, c.id, today, today) }))
     .filter((x) => x.amount > 0.005)
     .sort((a, b) => b.amount - a.amount)
     .map(({ c, amount }) => ({ key: c.id, catId: c.id, ...(month === today ? {} : { fromMonth: today }), name: c.name, amount, auto: false, group: "now" })));

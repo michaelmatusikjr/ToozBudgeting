@@ -203,6 +203,25 @@ const UNDOABLE = new Set(["move", "cover", "cover-future", "assign"]);
 export const canUndoMove = (entry) => !!entry && UNDOABLE.has(entry.type) && !entry.undone && !!(entry.entries || []).length;
 
 /** Put back every amount of one History line and log the undo as its own line. */
+/** A move whose two sides may sit in different months. moves: [{ from, fromMonth, to, toMonth, amount }]; null is Ready to Assign. */
+export function transferMoney(budget, month, moves) {
+  const use = (moves || []).filter((m) => m.amount > 0.005);
+  if (!use.length) return budget;
+  const mb = deepClone(budget.monthlyBudgets || {});
+  const add = (mk, id, n) => {
+    if (!id) return;
+    mb[mk] = { ...(mb[mk] || {}) };
+    mb[mk][id] = round2((mb[mk][id] || 0) + n);
+  };
+  const entries = use.map((m) => {
+    add(m.fromMonth || month, m.from, -m.amount);
+    add(m.toMonth || month, m.to, m.amount);
+    return { from: m.from || "rta", to: m.to || "rta", amount: round2(m.amount),
+      ...(m.from && m.fromMonth !== month ? { fromMonth: m.fromMonth } : {}), ...(m.to && m.toMonth !== month ? { toMonth: m.toMonth } : {}) };
+  });
+  return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove(budget, { type: "move", month, entries }) });
+}
+
 export function undoMove(budget, entryId) {
   const log = budget.moneyMoveLog || [];
   const idx = log.findIndex((e) => (e.id || e.ts) === entryId);
@@ -216,10 +235,10 @@ export function undoMove(budget, entryId) {
   };
   for (const r of entry.entries) {
     add(r.fromMonth || entry.month, r.from, r.amount);
-    add(entry.month, r.to, -r.amount);
+    add(r.toMonth || entry.month, r.to, -r.amount);
   }
   const marked = log.map((e, i) => (i === idx ? { ...e, undone: true } : e));
-  const back = entry.entries.map((r) => ({ from: r.to, to: r.from, ...(r.fromMonth ? { toMonth: r.fromMonth } : {}), amount: r.amount }));
+  const back = entry.entries.map((r) => ({ from: r.to, to: r.from, ...(r.fromMonth ? { toMonth: r.fromMonth } : {}), ...(r.toMonth ? { fromMonth: r.toMonth } : {}), amount: r.amount }));
   return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove({ moneyMoveLog: marked }, { type: "undo", month: entry.month, undoOf: entryId, entries: back }) });
 }
 

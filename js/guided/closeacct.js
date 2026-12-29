@@ -11,7 +11,7 @@ import { withUndo } from "../views/budget/move.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { startTransfer } from "./purchase.js";
-import { startMove } from "./pour.js";
+import { startMoneyMove } from "./movecard.js";
 
 /** Transactions that block reconciling or closing an account; each opens in the review deck. */
 export const fixRows = (ctx, budget, list) => list.map((t) => row(displayName(budget, t.originalPayee || t.payee) || "No payee", fmt(Math.abs(t.amount)),
@@ -46,7 +46,7 @@ export const CLOSING = {
         return page("Still owed", [
           say(`${fmt(balance)} is owed but only ${fmt(aside)} is set aside. Set aside the rest and pay the card off first.`),
           fact(["Short by", fmt(balance - aside)]),
-          pay ? primary("Move money to it", () => startMove(ctx, { to: pay.id })) : null,
+          pay ? primary("Move money to it", () => startMoneyMove(ctx, { main: pay.id, dir: "from" })) : null,
         ]);
       }
       return page(`${verb} it?`, [primary(verb, finish)]);

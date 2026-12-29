@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.50.0",
+    slides: [{ title: "Guide: a new Move money", body: "Pick a category, flip the switch to send money to other categories or bring it from them, then add each one with its own month and slider." }],
+  },
+  {
     version: "2.49.2",
     slides: [{ title: "Guide: amounts stay inside the row", body: "In Move money and funding lists, a long category name no longer pushes the amount and arrow off the edge." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.46.1",
     slides: [{ title: "Guide: Money came in is a tile", body: "It now sits with the main tiles on Start, right after I bought something." }],
-  },
-  {
-    version: "2.46.0",
-    slides: [{ title: "Guide: money came in", body: "A new shortcut on Start for income and returns. Income goes to Ready to Assign, and a return goes back to the category you pick." }],
   },
 ];
 

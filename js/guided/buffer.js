@@ -1,4 +1,4 @@
-// The top of Guide Start: days of buffer, shown as messages that take turns.
+// Guide Start: days of buffer.
 import { h } from "../ui.js";
 import { insightSeries, reachDate, bufferProgress, enoughHistory, NEEDS_HISTORY } from "../insights.js";
 import { fmt } from "../util.js";

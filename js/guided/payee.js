@@ -1,4 +1,4 @@
-// Guide payee editing: a short list, one card per thing to change.
+// Guide payee editing.
 import { h, confirmModal, textInput, toast } from "../ui.js";
 import { row, link, primary, say, sub } from "./parts.js";
 import { openPicker } from "../ui/picker.js";

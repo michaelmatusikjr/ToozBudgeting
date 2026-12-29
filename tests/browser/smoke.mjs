@@ -782,22 +782,19 @@ await tp.close();
       await gp.waitForTimeout(700);
       await gp.screenshot({ path: join(shots, `25i-start-${id}.png`) });
     }
-    // The money bar: a category tapped, typed, the sources opened, then moved.
+    // Move money: a category, the switch, another category, an amount, every look.
     await gd.locator(".gd-home").click();
     await gd.getByRole("button", { name: /^Plan my money/ }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "Move money" }).click({ timeout: 3000 });
-    await gd.locator(".gd-pour-bar").waitFor({ timeout: 3000 });
-    await gd.locator(".gd-lead .gd-row").first().click({ timeout: 3000 });
-    const sliders = gd.locator(".gd-pour-to input[type=range]");
-    const last = sliders.nth((await sliders.count()) - 1);
-    await last.fill("50");
-    const change = gd.getByRole("button", { name: "Change where it comes from" });
-    // A toast can lie over it on a slow runner.
-    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
-    await change.evaluate((el) => el.scrollIntoView({ block: "center" }));
-    await change.click({ timeout: 8000 });
-    await gp.waitForTimeout(900);
-    await gp.screenshot({ path: join(shots, "26a-money-bar.png") });
+    await gd.locator(".gd-lead .gd-row", { hasText: "Ready to Assign" }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "+ Add a category" }).click({ timeout: 3000 });
+    await gd.locator(".gd-lead .gd-row").last().click({ timeout: 3000 });
+    await gd.locator(".gd-move-box input[type=range]").fill("50");
+    for (const id of ["bank", "glass", "instrument", "stack", "atelier"]) {
+      await gp.evaluate((look) => { document.querySelector("#toasts")?.replaceChildren(); document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
+      await gp.waitForTimeout(700);
+      await gp.screenshot({ path: join(shots, `26a-move-${id}.png`) });
+    }
     await gd.getByRole("button", { name: /^Move \$/ }).click({ timeout: 3000 });
     await gd.getByText("Ready to Assign").first().waitFor({ timeout: 3000 });
     // Funding goals, and the same card for a later month, in every look.

@@ -1,4 +1,4 @@
-// Guide duplicates and card payment matching, one question per card.
+// Guide duplicates and card matching.
 import { h, btn } from "../ui.js";
 import { fmt } from "../util.js";
 import { friendlyDate } from "../friendly.js";

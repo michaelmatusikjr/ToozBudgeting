@@ -1,4 +1,4 @@
-// Guide restore, erase, server address and the payee reset lists.
+// Guide restore, erase and resets.
 import { row, link, primary, say, sub } from "./parts.js";
 import { textInput, toast, confirmDialog } from "../ui.js";
 import { importData } from "../store.js";

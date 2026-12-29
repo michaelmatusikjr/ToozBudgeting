@@ -16,6 +16,7 @@ import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
 import { CATEGORIES, startCategory } from "./categories.js";
 import { POUR, startMove } from "./pour.js";
+import { MOVECARD, startMoneyMove } from "./movecard.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
 import { PAYEE_LIST } from "./payeelist.js";
@@ -157,6 +158,7 @@ export const SCREENS = {
   ...PURCHASE,
   ...MONEY_IN,
   ...POUR,
+  ...MOVECARD,
   ...SPLITS,
   ...PAYEES,
   ...PAYEE_LIST,
@@ -215,9 +217,9 @@ export const SCREENS = {
         edit && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startMove(ctx, { to: c.id, cover: true }) },
         edit && !c.creditCardId && { label: "I bought something", run: () => buy(ctx, { categoryId: c.id }) },
         edit && need > 0.005 && { label: "Fund the goal", small: fmt(need), run: () => startMove(ctx, { mode: "fund", to: c.id }) },
-        edit && { label: "Put money here", run: () => startMove(ctx, { to: c.id }) },
+        edit && { label: "Put money here", run: () => startMoneyMove(ctx, { main: c.id, dir: "from" }) },
         edit && !c.creditCardId && { label: "Fund a later month", run: () => startMove(ctx, { mode: "fund", to: c.id, month: laterMonths(s.budget, s.month)[0] }) },
-        edit && av > 0.005 && { label: "Take money out", run: () => startMove(ctx, { from: c.id }) },
+        edit && av > 0.005 && { label: "Take money out", run: () => startMoneyMove(ctx, { main: c.id, dir: "to" }) },
         { label: "History", small: "Month by month", to: { id: "cathist", cat: c.id } },
         edit && { label: "Edit category", small: "Name, goal, note", to: { id: "cedit", cat: c.id } },
         { label: "Look closer", small: "All activity", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
@@ -234,7 +236,7 @@ export const SCREENS = {
     warn: short(s.snap.free),
     picks: [
       !s.ro && { label: "Fund my goals", run: () => startMove(ctx, { mode: "fund" }) },
-      !s.ro && { label: "Move money", run: () => startMove(ctx) },
+      !s.ro && { label: "Move money", run: () => startMoneyMove(ctx) },
       !s.ro && { label: "Fund a later month", to: { id: "months" } },
       { label: "Categories and goals", small: "Add, edit, reorder", to: { id: "cats" } },
       { label: "Past months", to: { id: "past" } },
