@@ -1,0 +1,7 @@
+
+##### n3.mjs exit 0
+[N19] N19-01-start: ToozBudget | SEARCH | 5862 days of buffer | Next goal 5880 | Trends › | I bought something | Money came in | Check the budget | What's left | Needs you | 7 now, 4 later | Plan my money | $5,000.00 to assign | My accounts | Recent activity | I'M AT A STORE: REMEMBER THIS SPOT | FULL APP | SETTINGS
+[N19] N19-02-today: ToozBudget | SEARCH | START | REVIEW | OVERSPENT IN SEPTEMBER 2026 | Gas | $40.00 over | Cover it | Later | 7 now, 4 later. Swipe to set one aside.
+[N19] N19-03-after: ToozBudget | SEARCH | START | REVIEW | OVERSPENT | 3 categories | $115.00 over | Gas | Since September | $40.00 | Groceries | Since November | $55.00 | Dining Out | This month | $20.00 | Cover it | Later | 7 now, 4 later. Swipe to set one aside.
+[N19] N19-04-cover: ToozBudget | SEARCH | START | REVIEW | COVER | COVERING | $0.00 | Overspent | Gas | $0.00 | Over since September 2026, $40.00 over | Groceries | $0.00 | Over since November 2026, $55.00 over | Dining Out | $0.00 | $20.00 over | Comes from | + ADD A CATEGORY | Cover | BACK | CANCEL
+
