@@ -166,7 +166,7 @@ export function missingText(form, budget) {
   if (!(Math.abs(Number(form.amount) || 0) > 0)) need.push("an amount");
   if (!form.accountId) need.push("an account");
   const isPaymentTx = isPaymentCategory(budget, form.categoryId);
-  if (form.isTransfer && !isPaymentTx) { if (!form.transferAccountId) need.push("the account it went to"); }
+  if (form.isTransfer && !isPaymentTx) { if (!form.transferAccountId) need.push(form.incoming ? "the account it came from" : "the account it went to"); }
   else if (!isPaymentTx && !(form.payee || "").trim()) need.push("a payee");
   if (need.length) return `To save, add ${need.length > 1 ? need.slice(0, -1).join(", ") + " and " + need.at(-1) : need[0]}.`;
   if (form.splits) return "Each split needs a category and an amount, and they have to add up to the total.";

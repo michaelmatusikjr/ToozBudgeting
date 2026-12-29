@@ -3,7 +3,7 @@ import { withUndo } from "../budget/move.js";
 import { h, art, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText, isTouchUi } from "../../ui.js";
 import { askLine } from "../asks.js";
 import { txKey } from "../../asks.js";
-import { fmt, todayKey, makePayFrom, RTA, toTitleCase } from "../../util.js";
+import { fmt, todayKey, makePayFrom, RTA, toTitleCase, isIncomingTransfer } from "../../util.js";
 import { displayName, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
@@ -56,6 +56,7 @@ export function openTx(ctx, existing, opts = {}) {
     })(),
     transferAccountId: existing?.transferAccountId || "",
     isTransfer: !!existing?.transferAccountId || existing?.type === "transfer",
+    incoming: isIncomingTransfer(budget, existing),
     splits: existing?.splits ? existing.splits.map((s) => ({ ...s, amount: Math.abs(s.amount) })) : null,
     type: existing?.type || "expense",
     categoryConfirmed: existing?.categoryConfirmed,
@@ -361,7 +362,7 @@ export function openTx(ctx, existing, opts = {}) {
         }
         if (isTransfer && !isPayment) {
           tuck.push(searchableSel({
-            label: "Transfer to",
+            label: form.incoming ? "Transfer from" : "Transfer to",
             value: form.transferAccountId || "",
             placeholder: "Search accounts...",
             disabled: locked,

@@ -1,5 +1,5 @@
 // Budget mutations: transactions and card payment partners.
-import { uid, toTitleCase, todayKey, addDays, isCard, isBank, ccPayCat, isPayFrom, payFromId, round2, RTA } from "../util.js";
+import { uid, toTitleCase, todayKey, addDays, isCard, isBank, ccPayCat, isPayFrom, payFromId, isIncomingTransfer, round2, RTA } from "../util.js";
 import { ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName, mostUsedCategory } from "../payees.js";
 import { touch } from "./assign.js";
 
@@ -216,7 +216,12 @@ export function replaceTransaction(budget, id, form) {
     : (budget.categories || []).some((c) => c.id === form.categoryId && c.creditCardId));
   const drop = payPartner && !stillPayment ? [id, payPartner.id] : [id];
   const cleared = deleteTransactions(budget, drop, { withPaymentPartner: false });
-  const res = addTransaction(cleared, { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared });
+  const next = { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared };
+  // addTransaction sends from accountId, so a receiving entry is rebuilt from its sender's side and keeps its id.
+  if (next.transferAccountId && isIncomingTransfer(budget, old)) {
+    Object.assign(next, { accountId: form.transferAccountId, transferAccountId: form.accountId, id: partner?.id, partnerId: id });
+  }
+  const res = addTransaction(cleared, next);
   return res.error ? res : { budget: keepBankFields(res.budget, id, old) };
 }
 

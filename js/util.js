@@ -1,7 +1,7 @@
 /** Shared helpers. No DOM. Dates are local calendar dates (YYYY-MM-DD), never UTC slices. */
 
 export const APP_NAME = "ToozBudget";
-export const APP_VERSION = "2.50.1";
+export const APP_VERSION = "2.50.2";
 export const SCHEMA_VERSION = 1;
 
 export const uid = () => {
@@ -224,6 +224,8 @@ export const deepClone = (v) => {
   return JSON.parse(JSON.stringify(v));
 };
 
+/** True for the receiving entry of a transfer. Money out is negative on a bank account and positive on a card. */
+export const isIncomingTransfer = (budget, tx) => tx?.type === "transfer" && (isCard(budget, tx.accountId) ? Number(tx.amount) < 0 : Number(tx.amount) > 0);
 export const isCard = (budget, id) => (budget.creditCards || []).some((c) => c.id === id);
 export const isBank = (budget, id) => (budget.accounts || []).some((a) => a.id === id);
 export const findCat = (budget, id) => (budget.categories || []).find((c) => c.id === id);

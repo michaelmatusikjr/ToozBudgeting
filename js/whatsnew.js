@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.50.2",
+    slides: [{ title: "Editing a transfer keeps its direction", body: "Saving a change from the receiving account no longer turns the transfer around. That side now reads Transfer from. A transfer that already turned around stays as it is." }],
+  },
+  {
     version: "2.50.1",
     slides: [{ title: "Guide: clearer Move money list", body: "Each category's name and this month's available amount share the first line, with what's assigned in later months underneath. Long names wrap under the name." }],
   },
@@ -39,10 +43,6 @@ const RELEASES = [
   {
     version: "2.46.3",
     slides: [{ title: "Trends wait for three months", body: "Days of buffer, age of money and their charts now show once your spending goes back three months. Large purchases can still be checked before then." }],
-  },
-  {
-    version: "2.46.2",
-    slides: [{ title: "Guide: type the payee right away", body: "The payee card is now a name box, with no Someone else tap. A store is suggested only when you're at a saved spot." }],
   },
 ];
 

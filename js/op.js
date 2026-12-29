@@ -54,8 +54,8 @@ export function opReconcile(budget, accId) {
 
 export function opTransfer(budget, form, editing) {
   const amt = fmt(Math.abs(Number(form.amount) || 0));
-  const from = accName(budget, form.accountId);
-  const to = accName(budget, form.transferAccountId);
+  const ends = [form.accountId, form.transferAccountId];
+  const [from, to] = (form.incoming ? ends.reverse() : ends).map((id) => accName(budget, id));
   return { action: "transfer", label: editing ? `Edited a transfer of ${amt} from ${from} to ${to}` : `Added a transfer of ${amt} from ${from} to ${to}` };
 }
 

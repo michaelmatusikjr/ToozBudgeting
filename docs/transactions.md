@@ -15,3 +15,4 @@
 - 2026-12-25 (2.42.0): default categories are gone (Mick: nothing should be filed without them noticing). A payee holds one suggested category; bank and imported transactions arrive unconfirmed. Typed purchases still count as confirmed. Old `defaultCategoryId` becomes the suggestion on load (js/mutate/payeeDefaults.js).
 
 - Dec 25 (2.43.1, server 2.11.4): a save that categorizes or approves leads with the transaction, not payee records saved with it (the 2.42.0 default-category rewrite rode along with the first save on each phone). Stored entries with this mix show their saved label.
+- 2026-12-28 (2.50.2): editing the receiving entry of a transfer used to rebuild it with that account as sender. replaceTransaction now reads direction from the old entry (isIncomingTransfer). Transfers flipped earlier were not changed.

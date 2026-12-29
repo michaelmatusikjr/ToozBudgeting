@@ -1,5 +1,5 @@
 /** A transaction’s fields and payee names. */
-import { fmt, RTA } from "./util.js";
+import { fmt, RTA, isIncomingTransfer } from "./util.js";
 import { displayName } from "./payees.js";
 import { isLocked } from "./mutate.js";
 import { needsApproval } from "./notify.js";
@@ -53,10 +53,9 @@ export function detailRows(budget, tx) {
   rows.push(["Amount", signedAmount(budget, tx)]);
   rows.push(["Type", sb ? "Starting balance" : TYPE_LABEL[tx.type] || pretty(tx.type) || "—"]);
   if (tx.type === "transfer" || tx.transferAccountId) {
-    const v = Number(tx.amount) || 0;
     const other = n.account(tx.transferAccountId) || "(other account)";
     rows.push(["Account", n.account(tx.accountId) || "—"]);
-    rows.push([v < 0 ? "From" : "To", other]);
+    rows.push([isIncomingTransfer(budget, tx) ? "From" : "To", other]);
   } else {
     rows.push(["Account", n.account(tx.accountId) || "—"]);
   }
