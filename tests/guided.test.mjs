@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek, incomeAccountId, returnAccountId } from "../js/guided/data.js";
+import { payeesNear, payeeCategories, recentPayees, orderItems, frequentCategories, lastWeek, incomeAccountId } from "../js/guided/data.js";
 import { pushTarget } from "../js/guided/push.js";
 import { GUIDE_LOOKS, lookById } from "../js/guided/looks.js";
 import { changeSpot, placeCounts, placesAt, renamedPlaces, sharePlace, sharedWith, spotsByPayee } from "../js/places.js";
@@ -134,7 +134,7 @@ test("a location shared by two payees renames for both and leaves one when remov
   assert.deepEqual(changeSpot(places, spot(), null), { Shell: [[1, 1, "Plaza"]] });
 });
 
-test("money in: income lands in cash, a return goes back where it was bought", () => {
+test("money in: income lands in cash", () => {
   const b = {
     accounts: [{ id: "a1" }, { id: "a2" }], creditCards: [{ id: "cc" }], payees: [],
     transactions: [
@@ -145,6 +145,4 @@ test("money in: income lands in cash, a return goes back where it was bought", (
   };
   assert.equal(incomeAccountId(b), "a2");
   assert.equal(incomeAccountId({ accounts: [{ id: "a1" }], creditCards: [{ id: "cc" }] }), "a1");
-  assert.equal(returnAccountId(b, "Target"), "cc");
-  assert.equal(returnAccountId(b, "Nowhere"), "");
 });

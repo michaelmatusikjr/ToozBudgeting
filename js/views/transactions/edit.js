@@ -14,7 +14,7 @@ import { saveTx } from "./savetx.js";
 import { mergeLink } from "./mergelink.js";
 import { bufferControl } from "../bufferlarge.js";
 import { orderCategoryOptions, seemsCardPayment } from "./catorder.js";
-import { accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
+import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
 export function openTx(ctx, existing, opts = {}) {
   const budget = ctx.budget();
@@ -36,6 +36,7 @@ export function openTx(ctx, existing, opts = {}) {
   const quick = !editing && !existing?.draft && !opts.approval;
   let more = false;
   let filled = "", shownCat = ""; // the category the payee filled in, and the one on screen
+  let usualAccount = existing ? "" : defaultAccountId(budget), shownAccount = ""; // "" once one is picked by hand
   // A new purchase can start with a payee or category already chosen.
   const start = existing ? {} : { payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeSuggestedCategory(budget, opts.payee) : "") };
   const form = {
@@ -45,7 +46,7 @@ export function openTx(ctx, existing, opts = {}) {
     amount: existing ? Math.abs(Number(existing.amount) || 0) : start.amount,
     // "+" means money in: refunds and income.
     isRefund: existing ? existing.type === "income" || (existing.type === "expense" && Number(existing.amount) < 0) : start.isRefund,
-    accountId: existing?.accountId || (existing ? "" : start.accountId || defaultAccountId(budget)),
+    accountId: existing?.accountId || (existing ? "" : accountForPayee(budget, start, start.payee, usualAccount)),
     categoryId: (() => {
       if (existing?.type === "income") return RTA;
       if (existing?.type === "payment") {
@@ -85,6 +86,7 @@ export function openTx(ctx, existing, opts = {}) {
         // A fill goes with its name: typing on past a match takes it back.
         if (filled && form.categoryId === filled) form.categoryId = "";
         filled = "";
+        if (quick && usualAccount && !form.splits && !form.isTransfer) form.accountId = accountForPayee(budget, form, name, usualAccount);
         if (!form.splits && !form.categoryId && autoCat) {
           form.categoryId = filled = autoCat;
           if (autoCat === RTA && !editing) form.isRefund = true;
@@ -173,7 +175,7 @@ export function openTx(ctx, existing, opts = {}) {
           window.visualViewport?.removeEventListener("resize", fitDrop);
           closeDrop();
           applyPayeeCategory(form.payee || "");
-          if (form.categoryId !== shownCat) paint();
+          if (form.categoryId !== shownCat || form.accountId !== shownAccount) paint();
         }, 150));
         wrap.append(input, drop);
         if (nearby && form.payee === nearby) {
@@ -290,6 +292,7 @@ export function openTx(ctx, existing, opts = {}) {
         const isTransfer = !!form.isTransfer;
         const isSpecial = isPayment || isTransfer;
         shownCat = form.categoryId;
+        shownAccount = form.accountId;
         const kids = [];
         const tuck = quick ? [] : kids;
         if (opts.approval) kids.push(approvalBox());
@@ -333,6 +336,7 @@ export function openTx(ctx, existing, opts = {}) {
           options: accountSelectOptions(budget, form.accountId),
           onChange: (v) => {
             form.accountId = v;
+            usualAccount = "";
             if (!catOptionsForAccount(budget, v).some((o) => o.value === form.categoryId)) form.categoryId = "";
             form.splits = null;
             if (form.transferAccountId === v) form.transferAccountId = "";

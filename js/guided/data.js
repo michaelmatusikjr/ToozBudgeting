@@ -103,10 +103,3 @@ export function incomeAccountId(budget) {
   const open = (budget.accounts || []).filter((a) => !a.archived).map((a) => a.id);
   return incomes(budget).find((t) => open.includes(t.accountId))?.accountId || open[0] || "";
 }
-
-/** The account last used to buy at this payee. */
-export function returnAccountId(budget, payee) {
-  const open = new Set([...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived).map((a) => a.id));
-  return (budget.transactions || []).filter((t) => t.type === "expense" && open.has(t.accountId) && nameOf(budget, t) === payee)
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.accountId || "";
-}

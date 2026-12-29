@@ -63,3 +63,22 @@ test("filters that are on show as chips", async () => {
   const on = filterSummary(budget, { ...blankTxFilters(), accountId: "chk", payee: "Shop", categoryId: UNCONFIRMED_FILTER, amountVal: "20", amountGT: true });
   assert.deepEqual(on.map((c) => c.label), ["Checking", "Needs a category", "Payee: Shop", "More than $20.00"]);
 });
+
+test("a new entry moves to the account last used at its store", async () => {
+  const { lastAccountAt, accountForPayee } = await import("../js/views/transactions/fields.js");
+  const b = { ...budget, payees: [{ name: "WM SUPERCENTER", canonicalName: "Walmart" }], categories: [...budget.categories, { id: "pay", name: "Visa", creditCardId: "visa", groupId: "g" }], transactions: [
+    { type: "expense", accountId: "chk", payee: "Walmart", date: "2026-12-01" },
+    { type: "expense", accountId: "visa", payee: "WM SUPERCENTER", date: "2026-12-03" },
+    { type: "expense", accountId: "chk", payee: "Walmart", date: "2026-12-02" },
+    { type: "expense", accountId: "old", payee: "Walmart", date: "2026-12-09" },
+    { type: "expense", accountId: "visa", payee: "Cafe", date: "2026-12-04" },
+    { type: "expense", accountId: "chk", payee: "Cafe", date: "2026-12-04" },
+  ] };
+  assert.equal(lastAccountAt(b, "Walmart"), "visa", "merged names count, closed accounts don't");
+  assert.equal(lastAccountAt(b, "Cafe"), "chk", "the later of two on one day");
+  assert.equal(lastAccountAt(b, "Nowhere"), "");
+  assert.equal(accountForPayee(b, { accountId: "chk" }, "wm supercenter ", "chk"), "chk", "names are matched as typed");
+  assert.equal(accountForPayee(b, { accountId: "chk" }, "Walmart", "chk"), "visa");
+  assert.equal(accountForPayee(b, { accountId: "visa" }, "New Store", "chk"), "chk", "a new store goes back to the usual one");
+  assert.equal(accountForPayee(b, { accountId: "chk", categoryId: "pay" }, "Walmart", "chk"), "chk", "a card payment stays put");
+});

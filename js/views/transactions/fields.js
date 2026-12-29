@@ -1,4 +1,4 @@
-// Transactions edit sheet helpers: category, account and transfer pickers, sign toggle, approval.
+// Transactions: edit sheet pickers and helpers.
 import { h, toast } from "../../ui.js";
 import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, RTA } from "../../util.js";
 import { displayName, isAccountPayee } from "../../payees.js";
@@ -157,6 +157,25 @@ export function defaultAccountId(budget) {
   let best = "", n = 0;
   for (const t of [...recent].reverse()) if (counts.get(t.accountId) > n) { best = t.accountId; n = counts.get(t.accountId); }
   return best || (open.size === 1 ? [...open][0] : "");
+}
+
+/** The open account last used to buy at this payee, or "". */
+export function lastAccountAt(budget, payee) {
+  if (!payee) return "";
+  const open = new Set([...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived).map((a) => a.id));
+  let last = null;
+  for (const t of budget.transactions || []) {
+    if (t.type !== "expense" || !open.has(t.accountId) || (last && String(t.date) < String(last.date))) continue;
+    if (displayName(budget, t.originalPayee || t.payee) === payee) last = t;
+  }
+  return last?.accountId || "";
+}
+
+/** The account a new entry moves to once its payee is known: the store's last one, else `usual`. It stays put when the chosen category can't be used there. */
+export function accountForPayee(budget, form, name, usual) {
+  if (isPaymentCategory(budget, form.categoryId)) return form.accountId || usual;
+  const to = lastAccountAt(budget, displayName(budget, String(name || "").trim())) || usual;
+  return !form.categoryId || form.categoryId === RTA || catOptionsForAccount(budget, to).some((o) => o.value === form.categoryId) ? to : form.accountId;
 }
 
 /** What still stops Save, in one plain line, or "" when it can save. */

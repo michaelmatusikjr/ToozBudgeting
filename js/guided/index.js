@@ -13,6 +13,7 @@ import { payeesNear } from "./data.js";
 import { arrive, leave } from "./motion.js";
 import { currentLook, loadLook, paintChrome } from "./looks.js";
 import { pushTarget } from "./push.js";
+import { dropEntry, keepEntry, waitingEntry } from "./entries.js";
 import { cardFor } from "./cards.js";
 import { bankOnOpen } from "../banksync.js";
 import { syncNow } from "../sync.js";
@@ -27,7 +28,10 @@ let shownScroll = 0, shownKey = "", budgetId = "";
 export async function initGuided(ctx) {
   ctx.ui.guided = !!(await deviceGet(KEY));
   await loadLook();
+  const keep = () => { if (ctx.ui.guided && ctx.budget()?.id === budgetId) keepEntry(ctx, stack); };
+  addEventListener("pagehide", keep);
   document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") keep();
     if (document.visibilityState !== "visible" || !ctx.ui.guided || ctx.nav !== "guided") return;
     // Coming back to the app is a new errand: start over, and look again for a store.
     // A half-entered purchase survives a trip to another app.
@@ -118,7 +122,13 @@ export function renderGuided(root, ctx) {
   ctx.guideTo = open;
   ctx.guideFocus = (sel) => stage.ownerDocument.querySelector(sel)?.focus();
   /** Drops the whole draft; nothing is saved before Save. */
-  ctx.guideCancel = () => { const { d } = stack.at(-1); if (d) ctx.guideCut(stack.findIndex((s) => s.d === d)); };
+  ctx.guideCancel = () => { const { d } = stack.at(-1); if (d) { ctx.guideDone(d); ctx.guideCut(stack.findIndex((s) => s.d === d)); } };
+  /** Saved or given up: nothing left to pick up. */
+  ctx.guideDone = (d) => dropEntry(ctx, d);
+  ctx.guideWaiting = () => {
+    const e = ctx.txReadOnly(null) ? null : waitingEntry(ctx);
+    return e && { text: e.text, run: () => { stack = [{ id: "home" }, ...e.steps()]; show("open"); } };
+  };
   ctx.guideDepth = () => stack.length;
   ctx.guideCut = (depth) => { stack = stack.slice(0, depth); show("back"); };
   ctx.guideBack = () => { if (stack.length > 1) stack.pop(); show("back"); };
@@ -151,6 +161,7 @@ export function renderGuided(root, ctx) {
       view.foot ? h("div", { class: "gd-foot" }, view.foot) : null,
       links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: "gd-all", text: l.label, onclick: act(l) }))) : null,
       shorts.length ? h("div", { class: "gd-shorts", role: "group", "aria-label": "Shortcuts" }, ...shorts.map((p) => h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) }))) : null]).filter(Boolean));
+    keepEntry(ctx, stack);
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     const inner = !!view.body?.length && !picks.length;
     if (inner) scene.classList.add("inner");
@@ -185,6 +196,7 @@ export function renderGuided(root, ctx) {
   }
 
   root.append(page);
+  page.addEventListener("input", () => keepEntry(ctx, stack));
   // A repaint of the same card (a save, a sync) must not replay the motion or move the scroll.
   const fresh = !shownKey || !stage.isConnected || !ctx.ui.guidedPainted;
   ctx.ui.guidedPainted = true;

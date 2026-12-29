@@ -1,4 +1,4 @@
-// The drag bar under a split line, for the sheet and the Guide.
+// The drag bar under a split line.
 import { h } from "../../ui.js";
 
 export function splitBar({ total, value, label, onDrag }) {

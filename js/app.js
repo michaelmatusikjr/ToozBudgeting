@@ -41,6 +41,7 @@ import { netLine } from "./netline.js";
 import { budgetHeadline } from "./views/budget/headline.js";
 import { initGuided, renderGuided, guidedFromPush } from "./guided/index.js";
 import { paintChrome } from "./guided/looks.js";
+import { forgetEntries } from "./guided/entries.js";
 try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage blocked */ }
 const appRoot = document.getElementById("app");
 let root = appRoot;
@@ -68,11 +69,13 @@ export const ctx = {
   /** Read-only for this transaction: View only, or a Spender looking at one they didn't add. */
   txReadOnly(tx) { return ctx.readOnly() && !spenderOwns(ctx.account, ctx.state?.activeBudgetId, tx) && !askToMe(ctx.budget(), txKey(tx?.id), myUserId(ctx.account)); },
   clearHistory() { undoStack.length = 0; redoStack.length = 0; },
-  async commit(next, { undo = true, op } = {}) {
+  async commit(next, { undo = true, op, fresh = false } = {}) {
     if (!next) return;
     const checked = checkCommit(ctx.account, ctx.state, next);
     if (checked.refused) { toast(checked.refused); ctx.render(); return; }
     next = checked.next;
+    // Another budget's history can't be stepped back into.
+    if (fresh) ctx.clearHistory();
     // Doing what someone asked for answers it (bank imports resolve things by themselves).
     if (op?.action !== "bank-import" && ctx.state?.budgets && next.budgets !== ctx.state.budgets) {
       const me = myUserId(ctx.account);
@@ -166,13 +169,14 @@ export const ctx = {
     const next = state?.budgets ? state : importData(state);
     if (!next.activeUserId && ctx.state.activeUserId) next.activeUserId = ctx.state.activeUserId;
     if (!next.users?.length) next.users = ctx.state.users;
-    ctx.commit(next, { undo: false });
+    ctx.commit(next, { undo: false, fresh: true });
   },
   async reset() {
     // Signed in: sign out first, so erasing this device never erases the household's budget.
     const wasAccount = !!ctx.account?.token;
     if (wasAccount) { await signOut(); ctx.account = null; }
-    ctx.commit({ sv: 1, setupComplete: false, activeBudgetId: null, activeUserId: wasAccount ? null : ctx.state.activeUserId, users: ctx.state.users, budgets: [] }, { undo: false });
+    forgetEntries();
+    ctx.commit({ sv: 1, setupComplete: false, activeBudgetId: null, activeUserId: wasAccount ? null : ctx.state.activeUserId, users: ctx.state.users, budgets: [] }, { undo: false, fresh: true });
   },
   undoLabel(redo = false) { const st = redo ? redoStack : undoStack; return st[st.length - 1]?.label || ""; },
   undoMark() { return undoStack.at(-1); },
