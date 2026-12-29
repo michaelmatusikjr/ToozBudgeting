@@ -1,4 +1,4 @@
-// The one list every dropdown opens: a sheet from the bottom (centered on a computer), with search on long lists.
+// The one list every dropdown opens, with search on long lists.
 import { h, clear, openSheet, art } from "../ui.js";
 import { nameArt } from "../art.js";
 
@@ -83,7 +83,8 @@ export function openPicker({ title, options = [], value, onPick, heading, placeh
     }
   });
 
-  const current = list.querySelector(".pick-opt.on");
+  // "No category" sits last: with nothing chosen, start at the top.
+  const current = value ? list.querySelector(".pick-opt.on") : null;
   current?.scrollIntoView({ block: "center" });
   const computer = onComputer();
   if (input && (computer || (!noKeyboard && options.length >= AUTOFOCUS_ON_PHONE_FROM))) queueMicrotask(() => input.focus());

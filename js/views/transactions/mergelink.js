@@ -1,4 +1,4 @@
-// Edit transaction: a "Merge name" link under the payee, and a hint when similar payee names could be merged.
+// Edit transaction: a link that merges similar payee names.
 import { h } from "../../ui.js";
 import { displayName, payeeDirectory } from "../../payees.js";
 import { openDisplayName, openSuggestions, currentSuggestionGroups } from "../payees/sheets.js";

@@ -120,6 +120,7 @@ export function renderGuided(root, ctx) {
     show("open");
   };
   ctx.guideTo = open;
+  ctx.guideFind = (sel) => stage.ownerDocument.querySelector(`.gd ${sel}`);
   ctx.guideFocus = (sel) => stage.ownerDocument.querySelector(sel)?.focus();
   /** Drops the whole draft; nothing is saved before Save. */
   ctx.guideCancel = () => { const { d } = stack.at(-1); if (d) { ctx.guideDone(d); ctx.guideCut(stack.findIndex((s) => s.d === d)); } };

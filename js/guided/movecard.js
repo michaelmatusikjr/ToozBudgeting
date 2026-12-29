@@ -9,8 +9,9 @@ import { catName, undoToast } from "../views/budget/move.js";
 import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, nextAuto } from "./moveplan.js";
 
 /** Without `main`, the category is asked first. dir "to" sends from main, "from" brings into it. */
-export function startMoneyMove(ctx, { main, dir } = {}) {
-  const d = { items: [], depth: ctx.guideDepth() };
+/** `need` is what a short card payment is missing: Ready to Assign gives it, as far as it goes. Every other way in starts empty. */
+export function startMoneyMove(ctx, { main, dir, need } = {}) {
+  const d = { items: [], depth: ctx.guideDepth(), need };
   if (!main) { ctx.guideTo({ id: "move", d }); return; }
   choose(ctx, d, main, dir);
 }
@@ -19,7 +20,19 @@ function choose(ctx, d, id, dir) {
   const budget = ctx.budget();
   const over = id !== RTA && available(budget, id, monthKey()) < -0.005;
   Object.assign(d, { main: { id, month: monthKey() }, dir: dir || (over ? "from" : "to"), items: [] });
+  onlyOne(budget, d);
+  if (d.need) {
+    const n = Math.min(round2(d.need), held(budget, RTA, monthKey()));
+    if (n > 0.005) d.items = [{ id: RTA, month: monthKey(), n }];
+  }
   ctx.guideTo({ id: "movecard", d });
+}
+
+/** With one possible category on the other side, it is picked already; its amount still starts at zero. */
+function onlyOne(budget, d) {
+  if (d.items.length) return;
+  const rows = moveChoices(budget, d.dir, [d.main.id]).flatMap((g) => g.rows);
+  if (rows.length === 1) d.items.push({ id: rows[0].id, month: rows[0].month, n: 0 });
 }
 
 const availIn = (budget, id, m) => (id === RTA ? freeNow(budget) : available(budget, id, m));
@@ -202,7 +215,8 @@ export const MOVECARD = {
       const then = round2(now + (d.dir === "to" ? -total(d) : total(d)));
       big.textContent = fmt(then);
       big.classList.toggle("gd-move-bad", then < -0.005);
-      before.textContent = total(d) ? `${fmt(now)} before this move` : "available";
+      const lack = d.need && d.dir === "from" ? round2(d.need - total(d)) : 0;
+      before.textContent = `${total(d) ? `${fmt(now)} before this move` : "available"}${lack > 0.005 ? ` · ${fmt(lack)} more pays the card` : ""}`;
     });
     const head = h("div", { class: "gd-move-box" }, h("h1", { text: catName(budget, d.main.id) }),
       d.main.id === RTA ? null : stepper(monthsFor(budget, d.main.id, d.dir === "from"), d.main.month, (m) => { d.main.month = m; zero(); ctx.render(); }), big, before);
@@ -210,8 +224,9 @@ export const MOVECARD = {
     const sw = h("button", { type: "button", class: `gd-move-switch ${d.dir}`, role: "switch", "aria-checked": String(d.dir === "to"), "aria-label": "Move to the categories below", onclick: () => {
       d.dir = d.dir === "to" ? "from" : "to";
       zero();
+      onlyOne(budget, d);
       ctx.render();
-    } }, h("i", {}, h("span")), h("b", { text: d.dir === "to" ? "To" : "From" }));
+    } }, h("i", {}, h("span")), h("b", { text: d.dir === "to" ? "Goes to" : "Comes from" }), h("small", { text: "Tap to switch" }));
 
     const fromRta = d.main.id === RTA && d.dir === "to";
     const card = (id) => (budget.creditCards || []).find((c) => c.id === budget.categories.find((x) => x.id === id)?.creditCardId);

@@ -1,7 +1,7 @@
 // Guided review deck.
 import { h, btn, toast, searchableSel } from "../ui.js";
 import { fmt, monthKey, monthLabel, todayKey, RTA } from "../util.js";
-import { available, overspentMonths } from "../calc.js";
+import { available, ccMismatches, overspentMonths } from "../calc.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { isLocked, setTxCategory } from "../mutate.js";
@@ -10,15 +10,16 @@ import { needsApproval, collectReminders, canWait } from "../notify.js";
 import { askToMe } from "../asks.js";
 import { myUserId } from "../spender.js";
 import { askLine, sendBack } from "../views/asks.js";
-import { openTx } from "../views/transactions.js";
-import { openCover, withUndo } from "../views/budget/move.js";
+import { withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { startMove } from "./pour.js";
 import { startMoneyMove } from "./movecard.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
-import { FIXED_CATEGORY, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
+import { FIXED_CATEGORY, accountSelectOptions, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
 import { categoryUsage, orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { applyDraft } from "../views/transactions/reviewdraft.js";
+import { bulkAccount } from "../views/transactions/bulk.js";
+import { openPicker } from "../ui/picker.js";
 import { runAlertAction } from "../app/panels.js";
 import { howMany, orderItems } from "./data.js";
 import { payeeLink } from "./parts.js";
@@ -45,7 +46,8 @@ function alertRun(ctx, n) {
   if (n.kind === "fuzzy") return ctx.guideTo({ id: "txdupes" });
   if (n.kind === "cc") {
     const cat = budget.categories.find((c) => c.creditCardId === n.id.slice(3));
-    if (cat) return startMoneyMove(ctx, { main: cat.id, dir: "from" });
+    const m = ccMismatches(budget, monthKey()).find((x) => x.pay.id === cat?.id);
+    if (cat) return startMoneyMove(ctx, { main: cat.id, dir: "from", need: m && m.owed - m.setAside });
   }
   if (n.kind === "reconcile") {
     const id = n.id.split(":")[1];
@@ -55,10 +57,7 @@ function alertRun(ctx, n) {
   }
   if (n.kind === "moneycheck") return ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), dateFrom: `${n.targetMonth}-01`, dateTo: `${n.targetMonth}-31` }, locked: true });
   if (n.kind === "merge") return ctx.guideTo({ id: "psug" });
-  if (n.kind === "overspend") {
-    const month = n.targetMonth || String(n.id || "").split(":")[1] || monthKey();
-    return month === monthKey() ? startMove(ctx) : openCover(ctx, month);
-  }
+  if (n.kind === "overspend") return startMove(ctx, { month: n.targetMonth || String(n.id || "").split(":")[1] });
   return ctx.guideAway(() => runAlertAction(ctx, n));
 }
 
@@ -71,7 +70,7 @@ function txCard(ctx, { tx }) {
     h("div", { class: "gd-line" }, h("h1", {}, payeeLink(payee)), h("p", { class: "gd-big", text: amountLabel(budget, tx) })),
   ];
   if (ctx.txReadOnly(tx)) return kids;
-  if (!tx.accountId) return [...kids, h("p", { class: "gd-say", text: "It has no account yet." }), btn("Pick an account", { block: true, onClick: () => openTx(ctx, tx) })];
+  if (!tx.accountId) return [...kids, h("p", { class: "gd-say", text: "It has no account yet." }), btn("Pick an account", { block: true, onClick: () => openPicker({ title: "Account", options: accountSelectOptions(budget).slice(1), onPick: (v) => withUndo(ctx, "Saved", () => bulkAccount(ctx, [tx.id], v)) }) })];
   const name = budget.categories.find((c) => c.id === tx.categoryId)?.name || (tx.categoryId === RTA ? "Ready to Assign" : "");
   const save = (categoryId, op) => withUndo(ctx, "Saved", () => ctx.updateBudget((b) => applyDraft(b, { [tx.id]: { categoryId } }), { op }));
   const available = availableIn(budget, (tx.date || todayKey()).slice(0, 7));
@@ -111,7 +110,7 @@ function txCard(ctx, { tx }) {
 /** A card with its hand-off lines: who asked and why on top, "Ask someone" or "send it back" underneath. */
 function cardParts(ctx, item, repaint) {
   const ask = askToMe(ctx.budget(), item.key, myUserId(ctx.account));
-  const details = item.tx ? h("button", { type: "button", class: "gd-key", text: "Details", onclick: () => openTx(ctx, item.tx) }) : null;
+  const details = item.tx ? h("button", { type: "button", class: "gd-key", text: "Details", onclick: () => ctx.guideTo({ id: "tx", tx: item.tx.id }) }) : null;
   const hand = ask
     ? h("button", { type: "button", class: "gd-key", text: "Send it back", onclick: () => { sendBack(ctx, ask); repaint(); } })
     : item.alert && canWait(item.alert) ? null : askLine(ctx, item.key, { cls: "gd-key", then: repaint });
@@ -132,7 +131,7 @@ function cardBody(ctx, item) {
       h("p", { class: "gd-kicker", text: `Overspent in ${monthLabel(item.month)}` }),
       h("h1", { text: item.cat.name }),
       h("p", { class: "gd-big warn", text: `${fmt(item.short)} over` }),
-      ctx.readOnly() ? null : btn("Cover it", { block: true, onClick: () => openCover(ctx, item.month, undefined, item.cat.id) }),
+      ctx.readOnly() ? null : btn("Cover it", { block: true, onClick: () => startMove(ctx, { to: item.cat.id, month: item.month }) }),
     ];
   }
   const n = item.alert;
@@ -167,16 +166,24 @@ function draggable(card, away) {
   card.addEventListener("click", (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
 }
 
+const reviewNow = (ctx, step) => {
+  const items = reviewItems(ctx.budget(), step.focus, myUserId(ctx.account));
+  return step.only ? items.filter((i) => i.key === step.focus) : items;
+};
+/** A step opened for one item is over once that item is dealt with. */
+export const reviewOver = (ctx, step) => !!step.only && !reviewNow(ctx, step).length;
+
 /** The stack of cards over the "all reviewed" words on the page behind them. `step` remembers what was set aside. */
 export function reviewDeck(ctx, step, home) {
   const skipped = (step.skipped ||= new Set());
   const deck = h("div", { class: "gd-deck" });
   const paint = () => {
-    const all = step.loading ? [] : reviewItems(ctx.budget(), step.focus, myUserId(ctx.account));
+    const all = step.loading ? [] : reviewNow(ctx, step);
     const items = all.filter((i) => !skipped.has(i.key));
     const done = h("div", { class: `gd-done${items.length > 1 ? " under" : ""}` }, ...(step.loading
       ? [h("p", { text: step.wait || "Checking the bank…" })]
       : [h("p", { text: all.length ? `${all.length} saved for later.` : "You've reviewed all alerts." }), btn("Back to start", { onClick: home })]));
+    if (!items.length && step.only) { ctx.guideBack(); return; }
     if (!items.length) { deck.replaceChildren(done); return; }
     const item = items[0];
     const card = h("article", { class: "gd-card" }, ...cardParts(ctx, item, paint).filter(Boolean));
@@ -189,7 +196,7 @@ export function reviewDeck(ctx, step, home) {
     };
     card.querySelector(".gd-keys").append(h("button", { type: "button", class: "gd-key", text: "Later", onclick: () => away(-1) }));
     draggable(card, away);
-    deck.replaceChildren(done, card, h("p", { class: "gd-count", text: items.length > 1 ? `${howMany(items)}. Swipe to set one aside.` : "Last one." }));
+    deck.replaceChildren(...(step.only ? [card] : [done, card, h("p", { class: "gd-count", text: items.length > 1 ? `${howMany(items)}. Swipe to set one aside.` : "Last one." })]));
   };
   paint();
   return deck;

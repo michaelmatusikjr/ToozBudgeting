@@ -3,12 +3,36 @@ import { row, link } from "./parts.js";
 import { h, btn, openPad, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { friendlyDate } from "../friendly.js";
-import { fmt, todayKey, round2 } from "../util.js";
-import { accountSelectOptions, availableIn, splitCatOptions, transferSelectOptions, withAvailable } from "../views/transactions/fields.js";
+import { fmt, isIncomingTransfer, makePayFrom, todayKey, round2 } from "../util.js";
+import { displayName } from "../payees.js";
+import { isLocked } from "../mutate.js";
+import { accountSelectOptions, availableIn, splitCatOptions, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions } from "../views/transactions/catorder.js";
-import { saveDraft } from "./purchase.js";
+import { deleteDraft, saveDraft } from "./purchase.js";
 import { dragSplit, shareSplit } from "../splitshare.js";
 import { splitBar } from "../views/transactions/splitbar.js";
+
+/** A draft of a saved transfer or card payment, or null. The card always reads From, then To; `flip` means the receiving side was opened. */
+export function editTransfer(budget, t) {
+  const pay = t.type === "payment";
+  if ((!pay && t.type !== "transfer") || t.draft || !t.accountId || isLocked(budget, t)) return null;
+  const flip = pay ? (budget.creditCards || []).some((c) => c.id === t.accountId) : isIncomingTransfer(budget, t);
+  const other = !pay ? t.transferAccountId : flip ? t.paymentFromAccountId : budget.categories.find((c) => c.id === t.categoryId)?.creditCardId;
+  return { existing: t, pay, flip, to: (flip ? t.accountId : other) || "", form: {
+    date: t.date, payee: displayName(budget, t.originalPayee || t.payee), note: t.note || "", amount: Math.abs(Number(t.amount) || 0),
+    accountId: (flip ? other : t.accountId) || "", categoryId: "", transferAccountId: "", splits: null, isRefund: false,
+  } };
+}
+
+/** What the transfer card saves, seen from the side that was opened. */
+export function transferForm(budget, d) {
+  const { accountId: from } = d.form;
+  const own = d.flip ? d.to : from;
+  const base = { ...d.form, payee: d.flip === undefined ? "" : d.form.payee, splits: null, isRefund: false, accountId: own };
+  if (!d.pay) return { ...base, categoryId: "", isTransfer: true, transferAccountId: d.flip ? from : d.to, type: "transfer" };
+  const categoryId = d.flip ? makePayFrom(from) : budget.categories.find((c) => c.creditCardId === d.to)?.id || "";
+  return { ...base, categoryId, isTransfer: false, transferAccountId: "", type: "payment" };
+}
 
 const catLabel = (s, id) => s.budget.categories.find((c) => c.id === id)?.name || "Choose";
 export const splitLeft = (d) => round2(d.form.amount - d.lines.reduce((n, l) => n + l.amount, 0));
@@ -18,6 +42,24 @@ function keepLines(d) {
   d.split = d.lines.length > 1;
   if (d.split) d.form.categoryConfirmed = true;
   else if (d.lines.length) { d.form.categoryId = d.lines[0].categoryId; d.form.categoryConfirmed = true; }
+}
+
+/** The first thing that stops a split from saving: { text, line? }, or null. */
+export function splitProblem(d, nameOf) {
+  if (!d.lines.length) return { text: "Add a category first." };
+  const line = d.lines.find((l) => !l.categoryId) || d.lines.find((l) => !(l.amount > 0));
+  if (line) return { text: line.categoryId ? `${nameOf(line.categoryId)} needs an amount.` : `Choose a category for ${fmt(line.amount)}.`, line };
+  const left = splitLeft(d);
+  if (Math.abs(left) < 0.005) return null;
+  return { text: left > 0 ? `${fmt(left)} is left to assign.` : `The lines add up to ${fmt(-left)} too much.` };
+}
+
+/** Says what is missing and goes to that line. */
+export function showProblem(ctx, problem) {
+  toast(problem.text);
+  const at = ctx.guideFind(problem.line ? "[data-needs]" : ".gd-split .gd-amt");
+  at?.scrollIntoView({ block: "center", behavior: "smooth" });
+  at?.focus({ preventScroll: true });
 }
 
 const pad = (title, value, done) => openPad({ title, value, onCommit: (n) => done(round2(Math.abs(n))) });
@@ -42,19 +84,21 @@ export const SPLITS = {
     const painters = [];
     const leftText = h("span");
     const leftSum = h("b");
-    let saveBtn = null;
+    const marks = new Map();
     // Updated in place: a repaint would replace the bar under the finger.
     const sync = () => {
       const left = splitLeft(d);
+      const stuck = splitProblem(d, (id) => catLabel(s, id))?.line;
       for (const paint of painters) paint();
       leftText.textContent = left < -0.004 ? "Too much by" : "Left to assign";
       leftSum.textContent = fmt(Math.abs(left));
-      saveBtn.disabled = !(d.lines.length && Math.abs(left) < 0.005 && d.lines.every((l) => l.categoryId && l.amount > 0));
+      marks.forEach((el, line) => el.toggleAttribute("data-needs", line === stuck));
     };
     const rows = d.lines.map((line) => {
       const name = catLabel(s, line.categoryId);
       const amount = h("button", { type: "button", class: "gd-amt", "aria-label": `Type the amount for ${name}`, onclick: () => typeAmount(ctx, d, line, name) });
       const bar = splitBar({ total: f.amount, value: line.amount, label: name, onDrag: (v) => { dragSplit(f.amount, d.lines, line, v); sync(); } });
+      marks.set(line, amount);
       painters.push(() => { amount.textContent = fmt(line.amount); bar.set(line.amount, f.amount); });
       return h("div", { class: "gd-split" },
         h("div", {}, h("button", { type: "button", text: `${name} ›`, onclick: () => ctx.guideTo({ id: "splitline", d, line }) }), amount), bar);
@@ -66,12 +110,13 @@ export const SPLITS = {
       ctx.render();
     });
     const save = () => {
+      const problem = splitProblem(d, (id) => catLabel(s, id));
+      if (problem) { showProblem(ctx, problem); return; }
       // One line is just a category.
       const one = d.lines.length === 1;
       saveDraft(ctx, s.budget, d, { ...f, categoryId: one ? d.lines[0].categoryId : "", categoryConfirmed: true, splits: one ? null : d.lines.map((l) => ({ ...l })) });
     };
     const saveRow = h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save }));
-    saveBtn = saveRow.querySelector("button");
     sync();
     return {
       tab: "Split",
@@ -111,8 +156,11 @@ export const SPLITS = {
     const d = p.d;
     const f = d.form;
     if (d.saved) return null;
-    const accounts = accountSelectOptions(s.budget, f.accountId);
-    const targets = transferSelectOptions(s.budget, f.accountId);
+    if (d.existing && !(s.budget.transactions || []).some((t) => t.id === d.existing.id)) return null;
+    // A payment goes from a bank account to a card.
+    const side = (card) => (o) => !d.pay || (o.group === "Credit Cards") === card;
+    const accounts = accountSelectOptions(s.budget, f.accountId).filter(side(false));
+    const targets = accountSelectOptions(s.budget, d.to).filter((o) => o.value && o.value !== f.accountId).filter(side(true));
     if (d.to === f.accountId) d.to = "";
     const named = (list, id) => list.find((o) => o.value && o.value === id)?.label || "Choose";
     const date = h("input", { type: "date", value: f.date, "aria-label": "Date" });
@@ -120,21 +168,22 @@ export const SPLITS = {
     const note = h("input", { class: "input", type: "text", value: f.note, placeholder: "Add a note...", "aria-label": "Note" });
     note.addEventListener("input", () => { f.note = note.value; });
     const save = () => {
-      if (!d.to) { toast("Choose where the money went."); return; }
-      saveDraft(ctx, s.budget, d, { ...f, payee: "", categoryId: "", splits: null, isRefund: false, isTransfer: true, transferAccountId: d.to, type: "transfer" });
+      if (!d.to || !f.accountId) { toast(`Choose where the money ${d.to ? "came from" : "went"}.`); return; }
+      saveDraft(ctx, s.budget, d, transferForm(s.budget, d));
     };
     return {
-      tab: "Transfer",
+      tab: d.pay ? "Payment" : "Transfer",
       tight: true,
-      kicker: "Between accounts",
-      title: `Transfer ${fmt(f.amount)}`,
+      kicker: d.existing ? "Edit" : "Between accounts",
+      title: `${d.pay ? "Card payment" : "Transfer"} ${fmt(f.amount)}`,
       retitle: () => pad("Amount", f.amount, (n) => { if (n > 0) { f.amount = n; ctx.render(); } }),
       body: [
         row("From", named(accounts, f.accountId), () => openPicker({ title: "From", options: accounts, value: f.accountId, onPick: (v) => { f.accountId = v; ctx.render(); } })),
-        row("To", named(targets, d.to), () => openPicker({ title: "To", options: targets.slice(1), value: d.to, onPick: (v) => { d.to = v; ctx.render(); } })),
+        row("To", named(targets, d.to), () => openPicker({ title: "To", options: targets, value: d.to, onPick: (v) => { d.to = v; ctx.render(); } })),
         h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${friendlyDate(f.date)}\u00a0›` }), date),
         d.noting || f.note ? note : row("Note", "Add", () => { d.noting = true; ctx.render(); ctx.guideFocus(".gd-lead input[type=text]"); }),
         h("div", { class: "gd-edit" }, btn("Save", { block: true, kind: "primary", onClick: save })),
+        d.flip === undefined ? null : h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "Delete", onclick: () => deleteDraft(ctx, d) })),
       ],
     };
   },

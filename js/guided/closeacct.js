@@ -13,9 +13,9 @@ import { friendlyDate } from "../friendly.js";
 import { startTransfer } from "./purchase.js";
 import { startMoneyMove } from "./movecard.js";
 
-/** Transactions that block reconciling or closing an account; each opens in the review deck. */
+/** Transactions that block reconciling or closing an account; each opens on its own review card and comes back here. */
 export const fixRows = (ctx, budget, list) => list.map((t) => row(displayName(budget, t.originalPayee || t.payee) || "No payee", fmt(Math.abs(t.amount)),
-  () => ctx.guideTo({ id: "review", focus: `tx:${t.id}` }), friendlyDate(t.date)));
+  () => ctx.guideTo({ id: "review", focus: `tx:${t.id}`, only: true }), friendlyDate(t.date)));
 
 export const CLOSING = {
   aclose(ctx, s, p) {

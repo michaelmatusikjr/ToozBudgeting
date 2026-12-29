@@ -5,6 +5,16 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.52.3",
+    slides: [
+      { title: "Guide: fewer trips to the full app", body: "Editing a transfer or card payment, Details in a review, picking a missing account and covering an earlier month all have their own Guide cards. Look closer is gone from a category's card, since History and Edit category do the same." },
+      { title: "Category lists open at the top", body: "With nothing chosen yet, the list starts on your most used categories instead of the end." },
+      { title: "Guide: fewer dead ends", body: "An account, payee or archived category has a See all button under its newest transactions. A transaction opened from Reconcile is the only one shown, then you're back at Reconcile. Save on a split says which line needs an amount and goes there." },
+      { title: "Guide: Move money", body: "The switch says Goes to or Comes from. When only one category can give or get the money, it's already picked. A short card payment opens with the missing amount filled in." },
+      { title: "Guide: small fixes", body: "Creating a category is now called New category everywhere, and the check mark in Select several is round again." },
+    ],
+  },
+  {
     version: "2.52.2",
     slides: [{ title: "Guide: one month, one move", body: "Auto-assign goals now fills one month. After you tap Move, it asks about the next month if money is left, as a separate move with its own Undo." }],
   },
@@ -49,10 +59,6 @@ const RELEASES = [
   {
     version: "2.49.1",
     slides: [{ title: "Long names wrap neatly", body: "A word too long for its line now breaks with a hyphen, so amounts stay on screen. In Guide lists a wrapped name stays beside its drawing, with the amount and arrow centered." }],
-  },
-  {
-    version: "2.49.0",
-    slides: [{ title: "Guide: pending charges set apart", body: "Charges still pending at the bank sit in their own box above Recent spending and All transactions. A hollow circle marks anything else that hasn't cleared." }],
   },
 ];
 

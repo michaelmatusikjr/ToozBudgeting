@@ -75,3 +75,51 @@ test("the store decides the account until one is picked by hand", () => {
   assert.equal(d.form.accountId, "visa");
   assert.equal(newDraft(budget, { payee: "Somewhere New" }).form.accountId, "chk");
 });
+
+test("a split that can't be saved says why, and which line", async () => {
+  const { splitProblem } = await import("../js/guided/split.js");
+  const name = (id) => budget.categories.find((c) => c.id === id)?.name;
+  const why = (lines, amount = 10) => splitProblem({ form: { amount }, lines }, name);
+  assert.equal(why([]).text, "Add a category first.");
+  const zero = { categoryId: "home", amount: 0 };
+  const p = why([{ categoryId: "food", amount: 10 }, zero]);
+  assert.equal(p.text, "Home needs an amount.");
+  assert.equal(p.line, zero);
+  assert.equal(why([{ categoryId: "", amount: 4 }, { categoryId: "food", amount: 6 }]).text, "Choose a category for $4.00.");
+  assert.equal(why([{ categoryId: "food", amount: 4 }]).text, "$6.00 is left to assign.");
+  assert.equal(why([{ categoryId: "food", amount: 14 }]).text, "The lines add up to $4.00 too much.");
+  assert.equal(why([{ categoryId: "food", amount: 4 }, { categoryId: "home", amount: 6 }]), null);
+});
+
+test("a saved transfer or card payment is edited from either side without turning round", async () => {
+  const { editTransfer, transferForm } = await import("../js/guided/split.js");
+  const { addTransaction, replaceTransaction } = await import("../js/mutate.js");
+  const { makePayFrom } = await import("../js/util.js");
+  const base = {
+    id: "m", accounts: [{ id: "chk", name: "Checking", type: "checking" }, { id: "sav", name: "Savings", type: "savings" }],
+    creditCards: [{ id: "visa", name: "Visa" }], categoryGroups: [{ id: "g", name: "G" }],
+    categories: [{ id: "pv", name: "Visa Payment", groupId: "g", creditCardId: "visa" }], payees: [], transactions: [], monthlyBudgets: {},
+  };
+  const amounts = (b) => Object.fromEntries(b.transactions.map((t) => [t.accountId, t.amount]));
+  const forms = [
+    { accountId: "chk", transferAccountId: "sav", type: "transfer", amount: 40, date: "2026-12-02" },
+    { accountId: "chk", categoryId: "pv", type: "expense", amount: 40, date: "2026-12-02" },
+    { accountId: "visa", categoryId: makePayFrom("chk"), type: "expense", amount: 40, date: "2026-12-02" },
+  ];
+  for (const form of forms) {
+    const { budget: b } = addTransaction(base, form);
+    assert.equal(b.transactions.length, 2);
+    const was = amounts(b);
+    for (const t of b.transactions) {
+      const d = editTransfer(b, t);
+      assert.equal(d.form.accountId, "chk");
+      assert.equal(d.to, form.transferAccountId || "visa");
+      d.form.amount = 55;
+      const { budget: after, error } = replaceTransaction(b, t.id, transferForm(b, d));
+      assert.equal(error, undefined);
+      assert.deepEqual(after.transactions.map((x) => x.id).sort(), b.transactions.map((x) => x.id).sort());
+      assert.deepEqual(amounts(after), Object.fromEntries(Object.entries(was).map(([k, n]) => [k, Math.sign(n) * 55])));
+    }
+  }
+  assert.equal(editTransfer(base, { id: "e", type: "expense", accountId: "chk", amount: 5 }), null);
+});

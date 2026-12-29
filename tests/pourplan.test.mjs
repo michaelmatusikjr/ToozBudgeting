@@ -43,3 +43,9 @@ test("moves add up to what each destination gets", () => {
     { from: "x", fromMonth: "2027-01", to: "food", amount: 30 },
   ]);
 });
+
+test("covering an earlier month: this month's money is listed once and never picked unasked", () => {
+  const list = pourSources(budget, "2026-11", "2026-12");
+  assert.deepEqual(list.filter((s) => s.catId === "now").map((s) => [s.key, s.fromMonth, s.auto]), [["now", "2026-12", false]]);
+  assert.equal(list[0].amount, pourSources(budget, "2026-12", "2026-12")[0].amount);
+});

@@ -34,6 +34,7 @@
 .gd-move-month b { min-width: 6.5em; text-align: center; }
 .gd-move-big { margin: 4px 0 0; font-size: 2rem; font-weight: 700; }
 .gd .gd-move-switch { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px auto 10px; background: none; color: var(--ink); }
+.gd-move-switch small { color: var(--muted); font-size: .8rem; }
 .gd-move-switch i { display: block; position: relative; width: 52px; height: 88px; border-radius: 99px; background: var(--line); }
 .gd-move-switch i span { position: absolute; left: 4px; top: 4px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-style: normal; font-size: 1.5rem; }
 .gd-move-switch.to i span { top: 40px; }

@@ -7,11 +7,12 @@ import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { openTx } from "../views/transactions.js";
 import { editDraft, startTransfer } from "./purchase.js";
+import { editTransfer } from "./split.js";
 import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { owes, payeeCategories } from "./data.js";
-import { payeeLink } from "./parts.js";
+import { link, payeeLink } from "./parts.js";
 import { bufferControl } from "../views/bufferlarge.js";
 
 const LAST = 5; // newest transactions on an account, payee or category card
@@ -28,13 +29,14 @@ export const row = (ctx, to, title, sub, amount) => h("button", { type: "button"
   h("span", {}, h("b", { text: title }), sub ? h("small", { text: sub }) : null),
   h("span", { class: "gd-amt", text: amount }));
 
-/** A heading and tappable transaction rows, newest first, saying how many are left out. */
-function txRows(ctx, budget, list, max, title = who) {
+/** A heading and tappable transaction rows, newest first, saying how many are left out; `filter` lists them all. */
+function txRows(ctx, budget, list, max, { title = who, filter } = {}) {
   const rows = newest(list);
   if (!rows.length) return [h("p", { class: "gd-say", text: "No transactions yet." })];
   return [
     h("p", { class: "gd-sub", text: rows.length > max ? `Newest ${max} of ${rows.length} transactions` : "Transactions" }),
     ...rows.slice(0, max).map((t) => row(ctx, { id: "tx", tx: t.id }, title(budget, t), friendlyDate(t.date), signedAmount(budget, t))),
+    filter && rows.length > max ? link([`See all ${rows.length}`, () => ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), ...filter }, locked: true })]) : null,
   ];
 }
 
@@ -52,8 +54,9 @@ export const CARDS = {
       title: payeeLink(name),
       body: [big(signedAmount(s.budget, t)), ...facts.map(fact), bufferControl(ctx, t.id),
         edit(ctx.txReadOnly(t) ? "View" : "Edit", () => {
-          const d = !ctx.txReadOnly(t) && editDraft(s.budget, t);
-          if (d) ctx.guideTo({ id: "buycheck", d }); else openTx(ctx, t);
+          const between = !ctx.txReadOnly(t) && editTransfer(s.budget, t);
+          const d = between || (!ctx.txReadOnly(t) && editDraft(s.budget, t));
+          if (d) ctx.guideTo({ id: between ? "xfer" : "buycheck", d }); else openTx(ctx, t);
         })],
     };
   },
@@ -79,7 +82,7 @@ export const CARDS = {
           s.ro ? null : edit("Reconcile", () => ctx.guideTo({ id: "rec", acc: a.id, d: {} })),
           s.ro || card ? null : edit("Transfer", () => startTransfer(ctx, a.id))),
         s.ro ? null : edit("Edit", () => ctx.guideTo({ id: "aedit", acc: a.id })),
-        ...txRows(ctx, s.budget, mine, LAST)],
+        ...txRows(ctx, s.budget, mine, LAST, { filter: { accountId: a.id } })],
     };
   },
 
@@ -98,7 +101,7 @@ export const CARDS = {
         mine.length ? fact(["Last", friendlyDate(newest(mine)[0].date)]) : null,
         ...usual.map((c) => row(ctx, { id: "cat", cat: c.id }, c.name, "Usual category", left(s.avail(c.id)))),
         edit("Edit", () => ctx.guideTo({ id: "pedit", ref: p })),
-        ...txRows(ctx, s.budget, mine, LAST, (b, t) => s.cats.find((c) => c.id === t.categoryId)?.name || who(b, t))],
+        ...txRows(ctx, s.budget, mine, LAST, { title: (b, t) => s.cats.find((c) => c.id === t.categoryId)?.name || who(b, t), filter: { payee: p.name } })],
     };
   },
 
@@ -128,7 +131,7 @@ export const CARDS = {
       title: c.name,
       body: [fact(["Group", (s.budget.categoryGroups || []).find((g) => g.id === c.groupId)?.name || "None"]),
         s.ro ? null : edit("Edit or restore", () => ctx.guideTo({ id: "cedit", cat: c.id })),
-        ...txRows(ctx, s.budget, mine, LAST)],
+        ...txRows(ctx, s.budget, mine, LAST, { filter: { categoryId: c.id } })],
       links: [{ label: "History", to: { id: "cathist", cat: c.id } }],
     };
   },

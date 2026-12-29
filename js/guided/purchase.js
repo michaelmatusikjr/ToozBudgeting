@@ -14,6 +14,7 @@ import { saveTx } from "../views/transactions/savetx.js";
 import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, isPaymentCategory, missingText, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { orderCategoryOptions, seemsCardPayment } from "../views/transactions/catorder.js";
 import { setReturnStore } from "./moneyin.js";
+import { showProblem, splitProblem } from "./split.js";
 import { shareSplit } from "../splitshare.js";
 
 const usual = payeeSuggestedCategory;
@@ -40,9 +41,9 @@ export function newDraft(budget, { payee = "", categoryId = "" } = {}) {
   return d;
 }
 
-/** A draft of a saved transaction, or null when it needs the full form (transfers, card payments, locked, mixed-sign splits). */
+/** A draft of a saved transaction, or null when it needs another form (transfers and payments: `editTransfer`; the full one for locked and mixed-sign splits). */
 export function editDraft(budget, t) {
-  if (!["expense", "income"].includes(t.type) || (t.splits && new Set(t.splits.map((l) => l.amount < 0)).size > 1) || t.transferAccountId || t.draft || t.subtype === "starting_balance" || !t.accountId || isLocked(budget, t)) return null;
+  if (!["expense", "income"].includes(t.type) || (t.splits && new Set(t.splits.map((l) => l.amount < 0)).size > 1) || t.transferAccountId || t.draft || t.subtype === "starting_balance" || isLocked(budget, t)) return null;
   const lines = t.splits?.map((l) => ({ ...l, amount: Math.abs(l.amount) }));
   return { filled: "", existing: t, lines, split: !!lines, form: {
     date: t.date, payee: displayName(budget, t.originalPayee || t.payee), note: t.note || "", amount: Math.abs(Number(t.amount) || 0),
@@ -60,6 +61,13 @@ export function saveDraft(ctx, budget, d, form) {
     ctx.guideDone(d);
     if (d.existing || d.transfer) ctx.guideCancel(); else ctx.guideStart();
   }) });
+}
+
+/** Deletes the saved transaction a draft edits. */
+export function deleteDraft(ctx, d) {
+  withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [d.existing.id]), { op: opDeleteTx(d.existing) }));
+  d.saved = true;
+  ctx.guideCancel();
 }
 
 /** From an account's card: the same amount question, then the transfer card. */
@@ -174,7 +182,11 @@ export const PURCHASE = {
     const editing = !!d.existing;
     if (editing && !(budget.transactions || []).some((t) => t.id === d.existing.id)) return null;
     const repaint = () => ctx.render();
-    const save = () => saveDraft(ctx, budget, d, d.split ? { ...f, categoryId: "", splits: d.lines.map((l) => ({ ...l })) } : f);
+    const save = () => {
+      const problem = d.split && splitProblem(d, (id) => s.budget.categories.find((c) => c.id === id)?.name || "A line");
+      if (problem) { ctx.guideTo({ id: "split", d }); showProblem(ctx, problem); return; }
+      saveDraft(ctx, budget, d, d.split ? { ...f, categoryId: "", splits: d.lines.map((l) => ({ ...l })) } : f);
+    };
     const date = h("input", { type: "date", value: f.date, "aria-label": "Date" });
     date.addEventListener("change", () => { f.date = date.value || f.date; repaint(); });
     const note = h("input", { class: "input", type: "text", value: f.note, placeholder: "Add a note...", "aria-label": "Note" });
@@ -205,11 +217,7 @@ export const PURCHASE = {
         h("div", { class: "gd-mores" },
           d.split || d.kind === "income" || isPaymentCategory(budget, f.categoryId) ? null : h("button", { type: "button", class: "gd-short", text: "Split", onclick: () => ctx.guideTo({ id: "split", d }) }),
           d.kind ? null : h("button", { type: "button", class: "gd-short", text: "Transfer", onclick: () => ctx.guideTo({ id: "xfer", d }) }),
-          editing ? h("button", { type: "button", class: "gd-short", text: "Delete", onclick: () => {
-            withUndo(ctx, "Deleted", () => ctx.updateBudget((b) => deleteTransactions(b, [d.existing.id]), { op: opDeleteTx(d.existing) }));
-            d.saved = true;
-            ctx.guideCancel();
-          } }) : null),
+          editing ? h("button", { type: "button", class: "gd-short", text: "Delete", onclick: () => deleteDraft(ctx, d) }) : null),
       ],
     };
   },

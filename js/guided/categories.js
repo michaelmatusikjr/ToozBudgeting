@@ -69,7 +69,7 @@ export const CATEGORIES = {
         ];
       }),
       shortcuts: [
-        !s.ro && { label: "Add a category", run: () => startCategory(ctx) },
+        !s.ro && { label: "New category", run: () => startCategory(ctx) },
         !s.ro && { label: "Add a group", to: { id: "gadd" } },
         !s.ro && { label: "Change the order", to: { id: "corder" } },
         archived && { label: `Archived (${archived})`, to: { id: "carch" } },
@@ -238,7 +238,7 @@ export const CATEGORIES = {
     };
     const el = input("Category name", d.name, "e.g. Coffee", next);
     el.addEventListener("input", () => { d.name = el.value; });
-    return { tab: "New", tight: true, kicker: "New category", title: "What's it called?", body: [el, primary(d.groupId ? "Add category" : "Next", () => next(el.value))], opened: () => el.focus() };
+    return { tab: "New", tight: true, kicker: "New category", title: "What's it called?", body: [el, primary(d.groupId ? "Create category" : "Next", () => next(el.value))], opened: () => el.focus() };
   },
 
   caddgroup(ctx, s, p) {
@@ -281,7 +281,7 @@ export const CATEGORIES = {
         fixed ? null : el,
         fixed ? null : primary("Save name", () => save(el.value)),
         ...cats.map((c) => row(c.name, "", () => ctx.guideTo({ id: "cedit", cat: c.id }))),
-        g.name === CARD_GROUP ? null : link(["Add a category here", () => startCategory(ctx, g.id)]),
+        g.name === CARD_GROUP ? null : link(["New category here", () => startCategory(ctx, g.id)]),
         fixed ? null : link(["Delete group", async () => {
           if (!await confirmModal({ title: `Delete ${g.name}?`, body: cats.length ? "Its categories move to Uncategorized." : "It has no categories.", yes: "Delete", danger: true })) return;
           withUndo(ctx, `Deleted ${g.name}`, () => ctx.updateBudget((b) => deleteGroup(b, g.id)));

@@ -1,27 +1,30 @@
 // Guide money bar, for covering.
 import { h, btn, toast, openAmountPad } from "../ui.js";
 import { fmt, monthKey, monthLabel, round2 } from "../util.js";
-import { budgetSnapshot, globalFree, overspentMonths } from "../calc.js";
+import { budgetSnapshot, globalFree } from "../calc.js";
 import { applyFunding, fundGoals } from "../mutate.js";
 import { goalNeedOf } from "../fundone.js";
 import { opCover } from "../op.js";
-import { catName, openCover, undoToast } from "../views/budget/move.js";
+import { catName, undoToast } from "../views/budget/move.js";
 import { RTA, pourMoves, pourSources, pourTake } from "./pourplan.js";
 
-/** Covers overspending this month; `to` starts on one category. */
-export function startMove(ctx, { to } = {}) {
-  ctx.guideTo({ id: "pour", d: { month: monthKey(), to, depth: ctx.guideDepth(), lock: {} } });
+/** Covers overspending this month, or in an earlier `month`; `to` starts on one category. */
+export function startMove(ctx, { to, month } = {}) {
+  ctx.guideTo({ id: "pour", d: { month: month || monthKey(), to, depth: ctx.guideDepth(), lock: {} } });
 }
 
 const sum = (list) => round2(list.reduce((n, v) => n + v, 0));
 
 function facts(ctx, s, d) {
   const month = d.month;
+  const past = month < s.month;
   const snap = budgetSnapshot(s.budget, month, s.month);
-  const cats = s.budget.categories.filter((c) => !c.archived);
-  const avail = (id) => round2(id === RTA ? snap.free : snap.available[id] || 0);
-  const need = (c) => (c ? round2(Math.max(-avail(c.id), goalNeedOf(c, snap, month), 0)) : 0);
-  return { month, cats, avail, need, sources: pourSources(s.budget, month, s.month) };
+  const free = past ? budgetSnapshot(s.budget, s.month, s.month).free : snap.free;
+  const avail = (id) => round2(id === RTA ? free : snap.available[id] || 0);
+  // An earlier month takes money only for what went over there.
+  const cats = s.budget.categories.filter((c) => !c.archived && (!past || (!c.creditCardId && avail(c.id) < -0.005)));
+  const need = (c) => (c ? round2(Math.max(-avail(c.id), past ? 0 : goalNeedOf(c, snap, month), 0)) : 0);
+  return { month, past, cats, avail, need, sources: pourSources(s.budget, month, s.month) };
 }
 
 /** The categories a fresh card shows, and what each starts with: never more than the automatic sources hold. */
@@ -57,15 +60,10 @@ function save(ctx, d, f) {
   // Money freed in a later month must reach Ready to Assign; never leave it further below zero.
   const free = globalFree(apply(budget), month);
   if (free < -0.005 && free < globalFree(budget, month) - 0.005) { toast("That would leave Ready to Assign below zero, so nothing moved. Pick less."); return; }
-  const later = () => overspentMonths(ctx.budget(), monthKey()).find((o) => o.month > month);
-  const had = later();
   d.done = true;
   ctx.updateBudget(apply, { op: opCover(p.total) });
   undoToast(ctx, label);
   ctx.guideCut(d.depth);
-  // As the full Cover sheet does: covering this month can leave a later one short.
-  const short = later();
-  if (short && !had) { ctx.setMonth(short.month); openCover(ctx, short.month, `Covering ${monthLabel(month)} left ${monthLabel(short.month)} overspent too. You can cover it here.`); }
 }
 
 /** One category's line with its slider. `read` gives { max, value, text, sub } on every change. */
@@ -108,7 +106,7 @@ export const POUR = {
     // Ready to Assign apart from the rest, which is only there to be moved.
     const rest = sum(f.sources.filter((x) => x.key !== RTA).map((x) => x.amount));
     const free = `${fmt(f.avail(RTA))} ready to assign${rest > 0.005 ? `, plus ${fmt(rest)} in other categories and months` : ""}`;
-    const kicker = h("p", { class: "gd-kicker", text: "Covering" });
+    const kicker = h("p", { class: "gd-kicker", text: f.past ? `Covering ${monthLabel(f.month)}` : "Covering" });
     const total = h("h1");
     const note = h("p", { class: "gd-note" });
     const bar = h("div", { class: "gd-pour-bar", "aria-hidden": "true" });

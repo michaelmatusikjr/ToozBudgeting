@@ -1,4 +1,4 @@
-// Transactions: card-payment halves the bank sent whose other side hasn't arrived yet, and a way to pick the other account by hand.
+// Transactions: card payments missing their other side.
 import { h, openSheet, btnRow } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { stillWaiting } from "../../bankmap.js";

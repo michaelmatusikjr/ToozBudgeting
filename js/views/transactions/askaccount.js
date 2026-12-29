@@ -1,4 +1,4 @@
-// Transactions: asks which account paid a card payment.
+// Transactions: which account paid a card payment.
 import { h, openSheet, btnRow, toast } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { ensurePaymentPartner, updateTransaction } from "../../mutate/transactions.js";

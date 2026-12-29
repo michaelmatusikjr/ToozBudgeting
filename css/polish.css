@@ -119,7 +119,7 @@ body.hide-amounts .topbar { padding-top: 10px; }
 .fix-card.urgent .fix-all { color: #ffd9d5; font-weight: 600; }
 
 body { overflow-wrap: break-word; }
-.gd-row > :is(span, b):not(.gd-amt, :empty), .gd-row > .gd-grow { min-width: min(6em, 100%); }
+.gd-row > :is(span, b):not(.gd-amt, .gd-check, :empty), .gd-row > .gd-grow { min-width: min(6em, 100%); }
 .gd-fact > b, .sheet-head > :not(button) { min-width: 0; }
 .gd-amt { flex: none; overflow-wrap: normal; }
 .gd-row > .gd-amt.words { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; text-align: right; }

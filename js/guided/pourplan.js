@@ -10,10 +10,11 @@ const usable = (budget) => (budget.categories || []).filter((c) => !c.archived &
 
 // Order (Mickey, Dec 28): RTA, later months (furthest first: no goal, savings, rest), then this month, unpicked.
 export function pourSources(budget, month, today) {
-  const free = budgetSnapshot(budget, month, today).free;
+  const last = month > today ? month : today;
+  const free = budgetSnapshot(budget, last, today).free;
   const out = [{ key: RTA, catId: null, name: "Ready to Assign", amount: round2(Math.max(0, free)), auto: true, group: "" }];
   const mb = budget.monthlyBudgets || {};
-  for (const mk of Object.keys(mb).filter((k) => k > month).sort().reverse()) {
+  for (const mk of Object.keys(mb).filter((k) => k > last).sort().reverse()) {
     out.push(...usable(budget)
       .map((c) => ({ c, amount: held(budget, c.id, mk, today) }))
       .filter((x) => x.amount > 0.005)

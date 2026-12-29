@@ -1151,7 +1151,7 @@ await tp.close();
     await gd.locator(".gd-pick", { hasText: "Categories and goals" }).click({ timeout: 15000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30a-categories.png") });
-    await gd.getByRole("button", { name: "Add a category" }).click({ timeout: 15000 });
+    await gd.getByRole("button", { name: "New category" }).click({ timeout: 15000 });
     await gd.locator(".gd-lead input").fill("Smoke Coffee");
     await gd.getByRole("button", { name: "Next" }).click({ timeout: 15000 });
     await gd.locator(".gd-row").first().click({ timeout: 15000 });

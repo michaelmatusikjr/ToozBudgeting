@@ -11,8 +11,6 @@ import { learnPlace, loadPlaces, newSpot, savePlaces } from "../places.js";
 import { PURCHASE, startPurchase } from "./purchase.js";
 import { MONEY_IN } from "./moneyin.js";
 import { askSpotName } from "../spots.js";
-import { openCategorySheet } from "../views/budget/catsheet.js";
-import { categoryForm, openNote } from "../views/budget/category.js";
 import { CATEGORIES, startCategory } from "./categories.js";
 import { POUR, startMove } from "./pour.js";
 import { MOVECARD, startMoneyMove } from "./movecard.js";
@@ -24,7 +22,7 @@ import { CLOSING } from "./closeacct.js";
 import { ACCOUNTS, archivedAccounts } from "./account.js";
 import { RECONCILE } from "./reconcile.js";
 import { atBank, pendingBox, ringKey, stateMark } from "./parts.js";
-import { reviewDeck, reviewItems } from "./review.js";
+import { reviewDeck, reviewItems, reviewOver } from "./review.js";
 import { myUserId } from "../spender.js";
 import { CARDS } from "./cards.js";
 import { TXLIST } from "./txlist.js";
@@ -190,7 +188,7 @@ export const SCREENS = {
     say: "Most used first.",
     // Card payment money is asked about too, just never ahead of spending.
     picks: [...categoriesByUse(s.budget, todayKey()), ...s.cats.filter((c) => c.creditCardId)].map((c) => catPick(s, c)),
-    links: [!s.ro && { label: "Add a category", run: () => startCategory(ctx) }, { label: "Categories and goals", to: { id: "cats" } }],
+    links: [!s.ro && { label: "New category", run: () => startCategory(ctx) }, { label: "Categories and goals", to: { id: "cats" } }],
   }),
 
   cat(ctx, s, p) {
@@ -213,12 +211,11 @@ export const SCREENS = {
         edit && av > 0.005 && { label: "Take money out", run: () => startMoneyMove(ctx, { main: c.id, dir: "to" }) },
         { label: "History", small: "Month by month", to: { id: "cathist", cat: c.id } },
         edit && { label: "Edit category", small: "Name, goal, note", to: { id: "cedit", cat: c.id } },
-        { label: "Look closer", small: "All activity", run: () => openCategorySheet(ctx, c, { categoryForm, openNote }) },
       ],
     };
   },
 
-  review: (ctx, s, p) => ({ tab: "Review", deck: () => reviewDeck(ctx, p, () => ctx.guideStart()) }),
+  review: (ctx, s, p) => (reviewOver(ctx, p) ? null : { tab: "Review", deck: () => reviewDeck(ctx, p, () => ctx.guideStart()) }),
 
   plan: (ctx, s) => ({
     tab: "Plan",

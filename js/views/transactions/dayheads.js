@@ -1,4 +1,4 @@
-// Transaction list helpers: a header per day (date and that day's net), and the two halves of a transfer placed together.
+// Transaction list helpers: a header per day.
 import { h } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { friendlyDate } from "../../friendly.js";
