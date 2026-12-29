@@ -800,18 +800,17 @@ await tp.close();
     }
     await gd.getByRole("button", { name: /^Move \$/ }).click({ timeout: 3000 });
     await gd.getByText("Ready to Assign").first().waitFor({ timeout: 3000 });
-    // Funding goals, and the same card for a later month, in every look.
-    await gd.getByRole("button", { name: "Fund my goals" }).click({ timeout: 3000 });
-    await gd.locator(".gd-pour-bar").waitFor({ timeout: 3000 });
-    for (const id of ["bank", "glass", "instrument", "stack", "atelier"]) {
-      await gp.evaluate((look) => { document.querySelector("#toasts")?.replaceChildren(); document.querySelector(".gd").dataset.look = look; document.body.dataset.look = look; }, id);
-      await gp.waitForTimeout(700);
-      await gp.screenshot({ path: join(shots, `26b-fund-${id}.png`) });
-    }
-    await gd.locator(".gd-cats button").nth(1).click({ timeout: 3000 });
-    await gp.waitForTimeout(700);
-    await gp.screenshot({ path: join(shots, "26c-fund-next-month.png") });
-    await gd.locator(".gd-pill", { hasText: "Cancel" }).click({ timeout: 3000 });
+    // Goal funding: Ready to Assign, then Auto-assign.
+    await gd.getByRole("button", { name: "Move money" }).click({ timeout: 3000 });
+    await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
+    await gd.locator(".gd-lead .gd-row", { hasText: "Ready to Assign" }).click({ timeout: 8000 });
+    await gd.getByRole("button", { name: "Auto-assign goals" }).click({ timeout: 8000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "26b-auto.png") });
+    const no = gp.locator(".scrim").getByRole("button", { name: "No" });
+    if (await no.count()) await no.click();
+    await gp.waitForTimeout(900);
+    await gd.locator(".gd-pill", { hasText: "Cancel" }).click({ timeout: 8000 });
     console.log("26-guide-move: moved");
     // Cancel and the keypad's ✕ both leave without saving.
     await gd.locator(".gd-home").click();

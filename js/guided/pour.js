@@ -1,19 +1,16 @@
-// Guide money bar.
+// Guide money bar, for covering.
 import { h, btn, toast, openAmountPad } from "../ui.js";
 import { fmt, monthKey, monthLabel, round2 } from "../util.js";
 import { budgetSnapshot, globalFree, overspentMonths } from "../calc.js";
-import { applyFunding, fundGoals, moveMoney } from "../mutate.js";
-import { goalNeedOf, goalOrder } from "../fundone.js";
-import { goalFor } from "../goalhistory.js";
-import { opCover, opMove } from "../op.js";
-import { sortKey } from "../views/budget/shared.js";
+import { applyFunding, fundGoals } from "../mutate.js";
+import { goalNeedOf } from "../fundone.js";
+import { opCover } from "../op.js";
 import { catName, openCover, undoToast } from "../views/budget/move.js";
-import { laterMonths } from "./future.js";
 import { RTA, pourMoves, pourSources, pourTake } from "./pourplan.js";
 
-/** mode "fund", or "move" with `cover` for overspending; `to` starts on one category. */
-export function startMove(ctx, { mode = "move", month = monthKey(), to, cover = false } = {}) {
-  ctx.guideTo({ id: "pour", d: { mode, month, to, cover, depth: ctx.guideDepth(), lock: {} } });
+/** Covers overspending this month; `to` starts on one category. */
+export function startMove(ctx, { to } = {}) {
+  ctx.guideTo({ id: "pour", d: { month: monthKey(), to, depth: ctx.guideDepth(), lock: {} } });
 }
 
 const sum = (list) => round2(list.reduce((n, v) => n + v, 0));
@@ -23,31 +20,17 @@ function facts(ctx, s, d) {
   const snap = budgetSnapshot(s.budget, month, s.month);
   const cats = s.budget.categories.filter((c) => !c.archived);
   const avail = (id) => round2(id === RTA ? snap.free : snap.available[id] || 0);
-  /** What a category is short: overspent, or what its goal still asks for. */
-  const need = (c) => {
-    if (!c) return 0;
-    const savings = goalFor(c, month)?.type === "savings" ? (goalFor(c, month).target || 0) - avail(c.id) : 0;
-    return round2(Math.max(-avail(c.id), goalNeedOf(c, snap, month), savings, 0));
-  };
+  const need = (c) => (c ? round2(Math.max(-avail(c.id), goalNeedOf(c, snap, month), 0)) : 0);
   return { month, cats, avail, need, sources: pourSources(s.budget, month, s.month) };
 }
 
 /** The categories a fresh card shows, and what each starts with: never more than the automatic sources hold. */
-function start(ctx, s, d, f) {
-  const order = goalOrder(f.cats, f.month, ctx.ui.goalFundOrder || [], sortKey, s.budget.categoryGroups || []);
-  const savings = (c) => goalFor(c, f.month)?.type === "savings";
-  const over = (c) => !c.creditCardId && f.avail(c.id) < -0.005;
-  let ids;
-  if (d.to) ids = [d.to];
-  else if (d.mode === "fund") ids = order.filter((c) => f.need(c) > 0.005).sort((a, b) => savings(a) - savings(b)).map((c) => c.id);
-  else ids = order.filter((c) => (d.cover ? over(c) : f.need(c) > 0.005)).sort((a, b) => over(b) - over(a)).map((c) => c.id);
+function start(d, f) {
+  d.ids = d.to ? [d.to] : f.cats.filter((c) => !c.creditCardId && f.avail(c.id) < -0.005).map((c) => c.id);
   let room = sum(f.sources.filter((x) => x.auto && x.catId !== d.to).map((x) => x.amount));
-  d.ids = ids;
   d.amt = {};
-  for (const id of ids) {
-    const c = f.cats.find((x) => x.id === id);
-    const wanted = d.to || (d.mode === "fund" ? !savings(c) : over(c)) ? f.need(c) : 0;
-    d.amt[id] = round2(Math.min(wanted, room));
+  for (const id of d.ids) {
+    d.amt[id] = round2(Math.min(f.need(f.cats.find((x) => x.id === id)), room));
     room = round2(room - d.amt[id]);
   }
 }
@@ -69,29 +52,24 @@ function save(ctx, d, f) {
   const ahead = moves.some((m) => m.fromMonth);
   const to = d.ids.filter((id) => d.amt[id] > 0);
   const toName = to.length === 1 ? catName(budget, to[0]) : `${to.length} categories`;
-  const label = d.mode === "fund" ? `Funded ${toName} with ${fmt(p.total)}` : `Moved ${fmt(p.total)} to ${toName}`;
-  const op = d.cover ? opCover(p.total)
-    : moves.length === 1 && !ahead ? opMove(budget, moves[0].from, moves[0].to, moves[0].amount)
-      : { action: "move", label };
-  const apply = (b) => (ahead ? applyFunding(b, month, moves)
-    : moves.length === 1 && !d.cover ? moveMoney(b, month, moves[0].from, moves[0].to, moves[0].amount)
-      : fundGoals(b, month, moves, d.cover ? "cover" : "move"));
+  const label = `Covered ${toName} with ${fmt(p.total)}`;
+  const apply = (b) => (ahead ? applyFunding(b, month, moves) : fundGoals(b, month, moves, "cover"));
   // Money freed in a later month must reach Ready to Assign; never leave it further below zero.
   const free = globalFree(apply(budget), month);
   if (free < -0.005 && free < globalFree(budget, month) - 0.005) { toast("That would leave Ready to Assign below zero, so nothing moved. Pick less."); return; }
   const later = () => overspentMonths(ctx.budget(), monthKey()).find((o) => o.month > month);
   const had = later();
   d.done = true;
-  ctx.updateBudget(apply, { op });
+  ctx.updateBudget(apply, { op: opCover(p.total) });
   undoToast(ctx, label);
   ctx.guideCut(d.depth);
   // As the full Cover sheet does: covering this month can leave a later one short.
-  const short = d.cover && later();
+  const short = later();
   if (short && !had) { ctx.setMonth(short.month); openCover(ctx, short.month, `Covering ${monthLabel(month)} left ${monthLabel(short.month)} overspent too. You can cover it here.`); }
 }
 
 /** One category's line with its slider. `read` gives { max, value, text, sub } on every change. */
-function slider(name, onInput, onType, onDrag) {
+function slider(name, onInput, onType) {
   const val = h("button", { type: "button", class: "gd-pour-val", onclick: onType });
   const sub = h("small");
   const of = h("small");
@@ -102,7 +80,7 @@ function slider(name, onInput, onType, onDrag) {
     onInput(v >= max - 0.5 ? max : Math.round(v));
   });
   const el = h("div", { class: "gd-pour-row" },
-    h("div", { class: "gd-pour-top" }, onDrag, h("b", { class: "gd-pour-name", text: name }), val),
+    h("div", { class: "gd-pour-top" }, h("b", { class: "gd-pour-name", text: name }), val),
     h("div", { class: "gd-pour-facts" }, sub, of), input);
   return { el, set({ max, value, text, note, goal = "" }) {
     input.max = String(max);
@@ -115,49 +93,19 @@ function slider(name, onInput, onType, onDrag) {
   } };
 }
 
-/** Drag, or arrow keys, to change which goal is filled first. */
-function handle(ctx, d, id, name) {
-  const move = (to) => {
-    const from = d.ids.indexOf(id);
-    if (to < 0 || to >= d.ids.length || to === from) return;
-    d.ids.splice(to, 0, ...d.ids.splice(from, 1));
-    ctx.ui.goalFundOrder = [...d.ids];
-    // Fill again from the top with the same total.
-    let room = sum(d.ids.map((x) => d.amt[x] || 0));
-    for (const x of d.ids) { d.amt[x] = round2(Math.min(d.need[x] || 0, room)); room = round2(room - d.amt[x]); }
-    ctx.render();
-  };
-  const el = h("span", { class: "gd-pour-drag", role: "button", tabindex: "0", "aria-label": `Move ${name} up or down`, text: "⠿" });
-  el.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    el.setPointerCapture?.(e.pointerId);
-    const rows = [...el.closest(".gd-pour-to").children];
-    el.addEventListener("pointerup", (up) => {
-      let to = rows.findIndex((r) => { const b = r.getBoundingClientRect(); return up.clientY < b.top + b.height / 2; });
-      if (to < 0) to = rows.length;
-      move(to > d.ids.indexOf(id) ? to - 1 : to);
-    }, { once: true });
-  });
-  el.addEventListener("keydown", (e) => {
-    const step = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
-    if (step) { e.preventDefault(); move(d.ids.indexOf(id) + step); }
-  });
-  return el;
-}
-
 export const POUR = {
   pour(ctx, s, p) {
     const d = p.d;
     if (d.done || s.ro) return null;
     const f = facts(ctx, s, d);
-    if (!d.amt) start(ctx, s, d, f);
-    d.ids = d.ids.filter((id) => id === RTA || f.cats.some((c) => c.id === id));
+    if (!d.amt) start(d, f);
+    d.ids = d.ids.filter((id) => f.cats.some((c) => c.id === id));
     d.need = Object.fromEntries(d.ids.map((id) => [id, f.need(f.cats.find((c) => c.id === id))]));
-    const word = d.cover ? "Cover" : d.mode === "fund" ? "Fund" : "Move";
+    const word = "Cover";
     const updates = [];
     const update = () => { const now = plan(d, f); updates.forEach((u) => u(now)); };
 
-    const kicker = h("p", { class: "gd-kicker", text: d.cover ? "Covering" : d.mode === "fund" ? "Funding" : "Moving" });
+    const kicker = h("p", { class: "gd-kicker", text: "Covering" });
     const total = h("h1");
     const note = h("p", { class: "gd-note" });
     const bar = h("div", { class: "gd-pour-bar", "aria-hidden": "true" });
@@ -178,7 +126,6 @@ export const POUR = {
       key.replaceChildren(...used.map(([from, n], i) => h("span", {}, h("i", { class: `c${i % 6}` }), `${from} ${fmt(n)}`)));
     });
 
-    const goals = d.mode === "fund" && !d.to;
     const gets = d.ids.map((id) => {
       const name = catName(s.budget, id);
       const c = f.cats.find((x) => x.id === id);
@@ -191,7 +138,7 @@ export const POUR = {
       const row = slider(name, set, () => openAmountPad({ title: name, value: d.amt[id] || 0, onCommit: (n) => {
         if (n > room() + 0.001) toast(`Only ${fmt(room())} can go to ${name}`);
         set(n);
-      } }), goals && d.ids.length > 1 ? handle(ctx, d, id, name) : null);
+      } }));
       updates.push(() => {
         const value = d.amt[id] || 0;
         const need = d.need[id];
@@ -202,7 +149,7 @@ export const POUR = {
     });
 
     const others = [...f.cats].sort((a, b) => f.avail(b.id) - f.avail(a.id)).filter((c) => !d.ids.includes(c.id));
-    const showOthers = d.more || (d.mode === "move" && !d.to) || !d.ids.length;
+    const showOthers = d.more || !d.ids.length;
     const add = !others.length ? [] : !showOthers
       ? [h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: "Add another category", onclick: () => { d.more = true; ctx.render(); } }))]
       : [h("p", { class: "gd-sub", text: d.ids.length ? "Other categories" : "Tap where it should go" }), ...others.map((c) =>
@@ -241,22 +188,13 @@ export const POUR = {
       go.disabled = now.short > 0.005 || !(now.total > 0);
     });
 
-    const months = d.mode === "fund" ? [s.month, ...laterMonths(s.budget, s.month)] : [];
-    const chips = months.length > 1 ? h("div", { class: "gd-cats", role: "group", "aria-label": "Month" }, ...months.map((m) =>
-      h("button", { type: "button", "aria-pressed": String(m === d.month), text: monthLabel(m).split(" ")[0], onclick: () => {
-        Object.assign(d, { month: m, amt: null, lock: {} });
-        ctx.render();
-      } }))) : null;
-
     update();
     return {
       tab: word,
       tight: true,
       body: [
-        chips,
         kicker, total, note, bar, key,
         d.ids.length ? h("p", { class: "gd-sub", text: "Goes to" }) : null,
-        !d.ids.length && d.mode === "fund" ? h("p", { class: "gd-say", text: `Goals are funded for ${monthLabel(d.month)}.` }) : null,
         h("div", { class: "gd-pour-to" }, ...gets),
         ...add,
         h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: open ? "Hide where it comes from" : "Change where it comes from", onclick: () => { d.open = !open; ctx.render(); } })),

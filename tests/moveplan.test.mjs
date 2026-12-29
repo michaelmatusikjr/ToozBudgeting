@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { held, monthsFor, moveChoices, moveList, RTA } from "../js/guided/moveplan.js";
+import { autoRows, nextAuto, held, monthsFor, moveChoices, moveList, RTA } from "../js/guided/moveplan.js";
 import { transferMoney, undoMove } from "../js/mutate.js";
 
 const cat = (id, goal) => ({ id, name: id, groupId: "g", rollover: "rollover", ...(goal ? { goal } : {}) });
@@ -52,4 +52,14 @@ test("a past month never gives, and receives only where it was overspent", () =>
 test("money already spent in a later month cannot be taken from this one", () => {
   const spent = { ...budget, transactions: [...budget.transactions, { id: "j", type: "expense", accountId: "a", categoryId: "fun", amount: 120.11, date: "2027-01-03" }] };
   assert.equal(held(spent, "fun", "2026-12", today), 9.89);
+});
+
+test("auto-assign fills this month's goals while the money lasts, then finds the next month", () => {
+  const by = { saved: [], sortKey: () => 0 };
+  const rows = autoRows(budget, today, 200, [], by, today);
+  assert.deepEqual(rows.map((r) => [r.id, r.n]), [["rent", 200], ["save", 0]]);
+  const full = [{ id: "rent", month: today, n: 500, want: 500 }, { id: "save", month: today, n: 0, want: 0 }];
+  const next = nextAuto(budget, full, 800, by, today);
+  assert.equal(next.month, "2027-01");
+  assert.deepEqual(next.rows.map((r) => r.id), ["rent"]);
 });

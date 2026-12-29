@@ -22,6 +22,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/search.md`: universal search: two-finger swipe, + menu pill, what it finds and where a tap goes (1.49.0).
 - `docs/asks.md`: handing a fix-now item to a household member (Ask someone), permissions and notifications (1.79.0).
 - `docs/guided.md`: the Guide tab test (cards, store welcome) and how to remove it (1.77.0).
+- `docs/guided-money.md`: Guide Move money and goal Auto-assign.
 - `worker-bank/README.md`: Worker setup, API, migrations.
 
 Add a dated note for each release to the topic file it belongs to, or start a new topic file and add a line here. Keep every doc under 20 KB (`node tools/check-size.mjs`).

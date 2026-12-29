@@ -57,7 +57,7 @@ function alertRun(ctx, n) {
   if (n.kind === "merge") return ctx.guideTo({ id: "psug" });
   if (n.kind === "overspend") {
     const month = n.targetMonth || String(n.id || "").split(":")[1] || monthKey();
-    return month === monthKey() ? startMove(ctx, { cover: true }) : openCover(ctx, month);
+    return month === monthKey() ? startMove(ctx) : openCover(ctx, month);
   }
   return ctx.guideAway(() => runAlertAction(ctx, n));
 }
