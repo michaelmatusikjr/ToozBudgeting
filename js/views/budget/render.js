@@ -2,7 +2,7 @@
 import { h, btn, openSheet, toast, isTouchUi, amountInput, bindContextMenu, btnRow, hoverUi, artLabel } from "../../ui.js";
 import { fmt, fmtSigned, monthLabel, monthKey, round2 } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, catReturned, inflowsOf } from "../../calc.js";
-import { setAssigned, planClawback, applyClawback, archiveCategory } from "../../mutate.js";
+import { setAssigned, planClawback, applyClawback } from "../../mutate.js";
 import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
 import { goalBadgeInfo } from "../../goalbadge.js";
@@ -10,7 +10,7 @@ import { openFundGoal, openAuto } from "./fund.js";
 import { askFund, isEmptyCat } from "./emptyrow.js";
 import { trackHeight } from "../../app/layout.js";
 import { activityClass, availableClass, budgetGridClass, fmtActivity, goMonthActivity, noteOf, openGoalCategories, openNotePeek, underfundedGoalCats, userNote, showActivityCol, sortKey } from "./shared.js";
-import { maybeOpenExpiredGoals, openCover, openMove } from "./move.js";
+import { maybeOpenExpiredGoals, openCover, openMove, toggleArchive } from "./move.js";
 import { renderArrange, startArrange } from "./arrange.js";
 import { openCategory, categoryForm, openNote } from "./category.js";
 import { openGroup, openLog } from "./sheets.js";
@@ -126,7 +126,7 @@ export function renderBudget(root, ctx) {
             class: "bud-restore",
             type: "button",
             text: "↩ Restore",
-            onclick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)),
+            onclick: () => toggleArchive(ctx, cat),
           }),
         ));
       }
@@ -371,7 +371,7 @@ function categoryRow(ctx, cat, snap, month, today) {
   bindContextMenu(wrap, () => [
     { label: "↕ Edit categories", edit: true, onClick: () => startArrange(ctx) },
     { label: "⚙️ Category settings", edit: true, onClick: () => openCategory(ctx, cat) },
-    { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => ctx.updateBudget((b) => archiveCategory(b, cat.id, month)) },
+    { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => toggleArchive(ctx, cat) },
     { label: "📝 Add note for this month", edit: true, onClick: () => openNote(ctx, cat) },
     { label: "📊 View activity", onClick: () => goMonthActivity(ctx, { categoryId: cat.id }) },
   ], { readOnly: ro, title: cat.name, moreIn: nameCell });

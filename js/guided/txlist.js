@@ -5,7 +5,7 @@ import { fmt, todayKey, round2, RTA } from "../util.js";
 import { friendlyDate } from "../friendly.js";
 import { signedAmount } from "../txInfo.js";
 import { stillWaiting } from "../bankmap.js";
-import { UNCONFIRMED_FILTER, blankTxFilters, filterSummary, filterTxRows, needsAttention, netOfRows } from "../views/transactions/filters.js";
+import { UNCONFIRMED_FILTER, blankTxFilters, filterSummary, filterTxRows, needsAttention, netOfRows, oneAccount } from "../views/transactions/filters.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { selectionTools } from "../views/transactions/selbar.js";
 import { bulkAccount, bulkCategory, bulkCleared, bulkConfirm, bulkDelete, liveDuplicatePairs } from "../views/transactions/bulk.js";
@@ -97,7 +97,7 @@ export const TXLIST = {
       ? [h("div", { class: "gd-mores" },
           more(allOn ? "Deselect all" : "Select all", () => { if (allOn) picked.clear(); else rows.forEach((t) => picked.add(t.id)); ctx.render(); }))]
       : [row("Filters", on.length ? `${on.length} on` : "", () => ctx.guideTo({ id: "txfilter", list: st })),
-        on.length ? h("p", { class: "gd-say", text: `${on.join(" · ")}. ${plural(rows.length)}, net ${signed(netOfRows(budget, rows))}.` }) : null,
+        on.length ? h("p", { class: "gd-say", text: `${on.join(" · ")}. ${plural(rows.length)}, net ${signed(netOfRows(budget, rows, oneAccount(st.f, st.chips)))}.` }) : null,
         on.length ? h("div", { class: "gd-mores" }, more("Clear filters", () => { clearFilters(st); ctx.render(); })) : null,
         ...notices(ctx, budget),
         !s.ro && rows.length ? h("div", { class: "gd-mores" }, more("Select several", () => { st.picked = new Set(); ctx.render(); })) : null];
@@ -133,7 +133,7 @@ export const TXLIST = {
     const categories = [{ value: "", label: f.categoryLabel || "All categories" }, { value: UNCONFIRMED_FILTER, label: "Needs a category" },
       ...catOptionsForAccount(budget, "").filter((o) => o.value)];
     const payees = [{ value: "", label: "All payees" }, ...payeeNames(budget).sort((a, b) => a.localeCompare(b)).map((n) => ({ value: n, label: n }))];
-    const types = [["", "All types"], ["expense", "Expenses"], ["income", "Income"], ["payment", "Payments"], ["adjustment", "Adjustments"]].map(([value, label]) => ({ value, label }));
+    const types = [["", "All types"], ["expense", "Expenses"], ["income", "Income"], ["payment", "Payments"], ["transfer", "Transfers"], ["adjustment", "Adjustments"]].map(([value, label]) => ({ value, label }));
     const cleared = [["", "All"], ["cleared", "Cleared only"], ["uncleared", "Uncleared only"]].map(([value, label]) => ({ value, label }));
     const date = (label, key) => {
       const input = h("input", { type: "date", value: f[key] || "", "aria-label": `${label} date` });

@@ -1,5 +1,5 @@
 /** A transaction’s fields and payee names. */
-import { fmt, RTA, isIncomingTransfer, signedValue } from "./util.js";
+import { fmt, fmtSigned, RTA, isIncomingTransfer, signedValue } from "./util.js";
 import { displayName } from "./payees.js";
 import { isLocked } from "./mutate.js";
 import { needsApproval } from "./notify.js";
@@ -27,8 +27,7 @@ export function namer(budget) {
 
 /** Signed amount as the list shows it: + money in, − money out. */
 export function signedAmount(budget, tx) {
-  const v = signedValue(budget, tx);
-  return `${v > 0 ? "+" : "−"}${fmt(Math.abs(v))}`;
+  return fmtSigned(signedValue(budget, tx));
 }
 
 /** Shown name, plus the pre-merge and bank names only where they differ. */

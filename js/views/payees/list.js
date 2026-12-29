@@ -1,6 +1,7 @@
 // Payees screen: the list of payees and each row.
 import { h, btn, openSheet, bindLongPress } from "../../ui.js";
 import { displayName, originalsForCanonical, buildMergeGroups, payeeCounts, payeeDirectory } from "../../payees.js";
+import { plain } from "../../util.js";
 import { openMerge, openSuggestions } from "./sheets.js";
 import { openPayeeSheet } from "./payeesheet.js";
 import { loadPlaces, placeCounts } from "../../places.js";
@@ -22,8 +23,8 @@ export function openPayeesSheet(ctx) {
   function paint() {
     const budget = ctx.budget();
     const ro = !!ctx.readOnly();
-    const q = (ui.payeeQuery || "").toLowerCase();
-    const names = payeeDirectory(budget).filter((n) => !q || n.toLowerCase().includes(q)).sort((a, b) => a.localeCompare(b));
+    const q = plain(ui.payeeQuery);
+    const names = payeeDirectory(budget).filter((n) => !q || plain(n).includes(q)).sort((a, b) => a.localeCompare(b));
     const counts = Object.fromEntries(payeeCounts(budget));
     const added = new Set((budget.payees || []).filter((p) => p.added).map((p) => displayName(budget, p.name)));
     const spots = placeCounts(budget, loadPlaces(budget.id));

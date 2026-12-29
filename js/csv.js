@@ -1,5 +1,5 @@
 /** CSV parse, date/amount detection, and column guessing. */
-import { toTitleCase } from "./util.js";
+import { toTitleCase, signedValue } from "./util.js";
 
 export function parseCSV(text) {
   const rows = [];
@@ -143,7 +143,9 @@ export function applyMapping(row, headers, mapping, opts = {}) {
   return { date, payee, amount };
 }
 
-export function prepareImportRows(rows, headers, mapping, existingTxs, accountId) {
+/** Each saved entry answers for one row (`match`), so two equal purchases in the file aren't one repeat. */
+export function prepareImportRows(rows, headers, mapping, existingTxs, accountId, creditCards = []) {
+  const used = new Set();
   const existing = (existingTxs || []).filter((tx) => tx.accountId === accountId);
   const parsed = [];
   // Rows whose date or amount can't be read are counted and reported, never imported as a guess.
@@ -156,15 +158,19 @@ export function prepareImportRows(rows, headers, mapping, existingTxs, accountId
     const amount = Number(mapped.amount) || 0;
     if (!amount) continue;
     const named = toTitleCase(payee);
-    const isDup = existing.some((tx) => tx.date === mapped.date
+    const match = existing.find((tx) => tx.date === mapped.date && !used.has(tx.id)
+      && signedValue({ creditCards }, tx) < 0 === amount > 0
       && Math.abs(Math.abs(tx.amount) - Math.abs(amount)) < 0.005
       && (tx.originalPayee || tx.payee || "").trim().toLowerCase() === payee.toLowerCase());
+    const isDup = !!match;
+    if (match) used.add(match.id);
     parsed.push({
       date: mapped.date,
       payee,
       amount,
       categoryId: "",
       duplicate: isDup,
+      match: match?.id || "",
       skip: isDup || !named,
     });
   }

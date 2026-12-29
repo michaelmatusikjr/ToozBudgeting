@@ -3,7 +3,7 @@ import { amt } from "./parts.js";
 import { h, btn, openPad, textInput, toast, isTouchUi } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { friendlyDate } from "../friendly.js";
-import { fmt, todayKey, uid, RTA } from "../util.js";
+import { fmt, plain, todayKey, uid, RTA } from "../util.js";
 import { displayName, payeeSuggestedCategory } from "../payees.js";
 import { isLocked, deleteTransactions } from "../mutate.js";
 import { opDeleteTx } from "../op.js";
@@ -148,8 +148,8 @@ export const PURCHASE = {
     const next = h("div", { class: "gd-edit" }, btn("Next", { block: true, onClick: go }));
     // Suggestions step aside while a name is being typed.
     const suggest = () => {
-      const q = input.value.trim().toLowerCase();
-      matches.replaceChildren(...(q ? names.filter((n) => n.toLowerCase().includes(q)).slice(0, 6) : [])
+      const q = plain(input.value.trim());
+      matches.replaceChildren(...(q ? names.filter((n) => plain(n).includes(q)).slice(0, 6) : [])
         .map((n) => h("button", { type: "button", text: n, onclick: () => pick(n) })));
       next.hidden = !q;
       const tiles = input.closest(".gd-scene")?.querySelector(".gd-picks");

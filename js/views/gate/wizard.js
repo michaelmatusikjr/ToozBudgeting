@@ -3,6 +3,7 @@ import { h, artLabel, field, textInput, btn, toast, openAmountPad } from "../../
 import { toTitleCase, uid, fmt, monthKey } from "../../util.js";
 import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../../mutate.js";
 import { importData } from "../../store.js";
+import { NOT_SET_ASIDE } from "../accounts/reconcile.js";
 import { friendlyError } from "../../friendly.js";
 
 function isBackup(parsed) {
@@ -30,10 +31,11 @@ function dupNames(list) {
   };
 }
 
-function amountInput(label, value, onCommit, placeholder = "0.00") {
+function amountInput(label, value, onCommit, placeholder = "0.00", allowNegative = false) {
   const open = () => openAmountPad({
     title: label,
     value: value ?? 0,
+    allowNegative,
     onCommit,
   });
   const b = h("button", { type: "button", class: "money-btn" + (value == null ? " is-empty" : ""), onclick: open });
@@ -232,7 +234,7 @@ export function renderWizard(root, ctx) {
           draft.accErr = "";
           draft.focus = "acc-add";
           paint();
-        }, "e.g., $1000.00"),
+        }, "e.g., $1000.00", true),
         addBtn,
       ),
     );
@@ -240,7 +242,7 @@ export function renderWizard(root, ctx) {
   };
 
   const cards = (body) => {
-    body.append(h("p", { class: "wiz-lede", text: "Existing balances will be reserved in your budget automatically." }));
+    body.append(h("p", { class: "wiz-lede", text: NOT_SET_ASIDE }));
     for (const c of draft.cards) {
       body.append(h("div", { class: "wiz-item" },
         h("div", {},

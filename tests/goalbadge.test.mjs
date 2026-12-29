@@ -14,7 +14,7 @@ test("savings goal: ring only, no amount", () => {
 });
 test("date goal: matches the banner's figure", () => {
   const m = getGoalMetrics({ goal: { type: "date", target: 120, targetDate: "2027-03" } }, 0, 0, "2026-12");
-  assert.equal(goalBadgeInfo(m, 0).need, 40);
+  assert.equal(goalBadgeInfo(m, 0).need, 30);
   assert.equal(goalBadgeInfo(null), null);
 });
 

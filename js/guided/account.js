@@ -4,6 +4,7 @@ import { h, openPad, textInput, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { fmt } from "../util.js";
 import { addAccount, addCreditCard, renameAccount } from "../mutate.js";
+import { NOT_SET_ASIDE } from "../views/accounts/reconcile.js";
 import { requestAccountAction } from "../views/accounts/list.js";
 
 
@@ -27,14 +28,14 @@ export const ACCOUNTS = {
     const card = d.kind === "card";
     const input = nameInput(d.name, card ? "Name, like Amex Blue" : "Name, like Chase Checking");
     input.addEventListener("input", () => { d.name = input.value; });
-    const balance = () => openPad({ title: card ? "Owed" : "Balance", value: d.balance || 0, onCommit: (n) => { d.balance = Math.abs(n); ctx.render(); } });
+    const balance = () => openPad({ title: card ? "Owed" : "Balance", value: d.balance || 0, allowNegative: !card, onCommit: (n) => { d.balance = card ? Math.abs(n) : n; ctx.render(); } });
     const save = () => {
       const name = d.name.trim();
       if (!name) { toast("Type a name."); return; }
       if (d.balance === null) { toast("Enter a balance, even if it's zero."); return; }
       if (taken(ctx.budget(), card, name)) { toast(`"${name}" already exists.`); return; }
       d.saved = true;
-      ctx.updateBudget((b) => (card ? addCreditCard(b, { name, balance: d.balance }) : addAccount(b, { name, type: d.kind, balance: d.balance })));
+      ctx.updateBudget((b) => (card ? addCreditCard(b, { name, balance: Math.abs(d.balance) }) : addAccount(b, { name, type: d.kind, balance: d.balance })));
       toast(`Added ${name}`);
       ctx.guideCancel();
     };
@@ -43,7 +44,7 @@ export const ACCOUNTS = {
       tight: true,
       kicker: "New",
       title: card ? "Credit card" : "Account",
-      say: card ? "What you owe is set aside in your budget." : "The balance goes to Ready to Assign.",
+      say: card ? NOT_SET_ASIDE : "The balance goes to Ready to Assign.",
       body: [input,
         row("Kind", KINDS.find(([k]) => k === d.kind)[1], () => openPicker({ title: "Kind", options: KINDS.map(([value, label]) => ({ value, label })), value: d.kind, noKeyboard: true, onPick: (v) => { d.kind = v; ctx.render(); } })),
         row(card ? "Owed now" : "Balance now", d.balance === null ? "Enter" : fmt(d.balance), balance),

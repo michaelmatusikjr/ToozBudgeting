@@ -7,6 +7,7 @@ import { rejectMerge, setCanonical } from "../mutate.js";
 import { loadPlaces, placeCounts } from "../places.js";
 import { PAYEE_FILTERS, payeeStatus } from "../views/payees/status.js";
 import { currentSuggestionGroups } from "../views/payees/sheets.js";
+import { plain } from "../util.js";
 import { withUndo } from "../views/budget/move.js";
 
 const FILTERS = [...PAYEE_FILTERS, ["location", "Has location"]];
@@ -25,8 +26,8 @@ export const PAYEE_LIST = {
     input.setAttribute("aria-label", "Search payees");
     const list = h("div");
     const paint = () => {
-      const q = (p.q || "").toLowerCase();
-      const shown = names.filter((n) => n.toLowerCase().includes(q));
+      const q = plain(p.q);
+      const shown = names.filter((n) => plain(n).includes(q));
       list.replaceChildren(...(shown.length ? shown.map((n) => row(n, String(counts.get(n) || 0), () => ctx.guideTo({ id: "payee", name: n }), payeeStatus(s.budget, n).text)) : [say("No payees here.")]));
     };
     input.addEventListener("input", () => { p.q = input.value; paint(); });

@@ -61,10 +61,7 @@ export function bulkDelete(ctx, ids, done) {
   });
 }
 
-export function liveDuplicatePairs(budget) {
-  const has = (id) => (budget.transactions || []).some((t) => t.id === id);
-  return (budget.pendingDuplicates || []).filter((p) => has(p.newTxId) && has(p.existingTxId));
-}
+export { duplicatePairs as liveDuplicatePairs } from "../../payees.js";
 
 /** keep: "left" (the new one), "right" or "both". False when nothing could be done. */
 export function resolveDupe(ctx, pair, keep) {

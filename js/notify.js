@@ -2,7 +2,7 @@
 import { deviceGet, deviceSet } from "./store.js";
 import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util.js";
 import { overspentMonths, staleReconcile, ccMismatches, moneyCheck, available } from "./calc.js";
-import { buildMergeGroups, payeeDirectory, displayName } from "./payees.js";
+import { buildMergeGroups, payeeDirectory, displayName, duplicatePairs } from "./payees.js";
 import { overrunCategories } from "./overrun.js";
 import { wrongAccountPairs } from "./bankmerge.js";
 import { friendlyDate } from "./friendly.js";
@@ -52,13 +52,6 @@ function suggestedMergeGroups(budget) {
   }
   const shown = payeeDirectory(budget).filter((n) => counts[n]);
   return buildMergeGroups(shown, budget.rejectedMerges || [], budget.mergeExcludeWords || ["TST*"]);
-}
-
-function pendingFuzzyDuplicates(budget) {
-  return (budget.pendingDuplicates || []).filter((p) =>
-    (budget.transactions || []).some((t) => t.id === p.newTxId)
-    && (budget.transactions || []).some((t) => t.id === p.existingTxId)
-  );
 }
 
 function dateLabel(date) {
@@ -235,7 +228,7 @@ export function collectReminders(budget, month) {
       url: `./#accounts/${s.id}`,
     });
   }
-  const dups = pendingFuzzyDuplicates(budget);
+  const dups = duplicatePairs(budget);
   if (dups.length) {
     const n = dups.length;
     push({

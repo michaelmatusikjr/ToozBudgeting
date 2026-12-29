@@ -1,6 +1,9 @@
 // Transactions: CSV import.
 import { h, setText, btn, openSheet, field, toast, searchableSel, btnRow, append, clear } from "../../ui.js";
-import { fmt, toTitleCase, RTA, todayKey } from "../../util.js";
+import { ccPayCat, dateDiffDays, fmt, fmtSigned, isCard, isPayFrom, makePayFrom, signedValue, toTitleCase, RTA, todayKey } from "../../util.js";
+import { friendlyDate } from "../../friendly.js";
+import { byActivity } from "../../accountorder.js";
+import { looksLikeCardPayment } from "../../bankmap.js";
 import { displayName, payeeSuggestedCategory } from "../../payees.js";
 import { addTransaction } from "../../mutate.js";
 import { parseCSV, guessColumnMapping, prepareImportRows } from "../../csv.js";
@@ -33,32 +36,62 @@ const columnsOf = (st) => ({
   amountMode: st.amountMode, signConvention: st.signConvention,
 });
 
-/** The rows to review, each with the category its payee usually gets. `rejected` counts unreadable ones. */
+/** The bank account a payment on this card's file most likely came from: a half already waiting, the last one that paid it, or the busiest. */
+function payingAccount(budget, cardId, p) {
+  const open = (budget.accounts || []).filter((a) => !a.archived);
+  const pay = ccPayCat(budget, cardId)?.id;
+  const waiting = (budget.transactions || []).find((t) => t.type === "payment" && t.categoryId && t.categoryId === pay && t.paymentLinkStatus !== "linked"
+    && Math.abs(t.amount + p.amount) < 0.005 && dateDiffDays(t.date, p.date) <= 5);
+  const last = (budget.transactions || []).filter((t) => t.type === "payment" && t.accountId === cardId && open.some((a) => a.id === t.paymentFromAccountId))
+    .sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  return waiting?.accountId || last?.paymentFromAccountId || byActivity(budget, open)[0]?.id || "";
+}
+
+/**
+ * The rows to review, each with a suggested category. `rejected` counts unreadable ones.
+ * On a card, money in is a payment or a return, never income. `maybe` is a saved entry the row might repeat.
+ */
 export function reviewRows(budget, st) {
-  const parsed = prepareImportRows(st.rows, st.headers, columnsOf(st), budget.transactions, st.accountId);
+  const card = isCard(budget, st.accountId);
+  const parsed = prepareImportRows(st.rows, st.headers, columnsOf(st), budget.transactions, st.accountId, budget.creditCards);
+  const used = new Set(parsed.map((p) => p.match).filter(Boolean));
+  const mine = (budget.transactions || []).filter((t) => t.accountId === st.accountId && t.subtype !== "starting_balance");
+  const near = (p, days, ok) => mine.find((t) => !used.has(t.id) && signedValue(budget, t) < 0 === p.amount > 0
+    && Math.abs(Math.abs(t.amount) - Math.abs(p.amount)) < 0.005 && dateDiffDays(t.date, p.date) <= days && ok(t));
   for (const p of parsed) {
-    if (p.skip || p.duplicate) continue;
-    const displayed = displayName(budget, toTitleCase(p.payee));
-    p.categoryId = p.amount > 0 ? payeeSuggestedCategory(budget, displayed) : RTA;
+    if (!p.payee) continue;
+    const usual = payeeSuggestedCategory(budget, displayName(budget, toTitleCase(p.payee)));
+    const paid = card && p.amount < 0 && looksLikeCardPayment({ name: p.payee });
+    const from = paid && payingAccount(budget, st.accountId, p);
+    p.categoryId = from ? makePayFrom(from) : card || p.amount > 0 ? usual : RTA;
+    if (card && p.amount < 0 && p.categoryId === RTA) p.categoryId = "";
+    if (p.duplicate) continue;
+    const entered = paid && near(p, 5, (t) => t.type === "payment" || t.type === "transfer");
+    if (entered) p.duplicate = p.skip = true;
+    const like = entered || near(p, 2, () => true);
+    if (!like) continue;
+    used.add(like.id);
+    p.maybe = `${displayName(budget, like.originalPayee || like.payee) || "No payee"}, ${friendlyDate(like.date)}`;
   }
   return parsed;
 }
+
+/** What the check screen says about a row that may already be here. */
+export const repeatText = (p) => (p.duplicate ? `Already here${p.maybe ? `: ${p.maybe}` : ""}` : p.maybe ? `Might repeat ${p.maybe}` : "");
+/** Money in with a plus, spending with a minus. */
+export const rowAmount = (p) => fmtSigned(-p.amount);
 
 /** Adds the reviewed rows and remembers the columns for this account. Returns what happened. */
 export function importRows(ctx, budget, st) {
   const map = columnsOf(st);
   let b = { ...budget, csvMappings: { ...(budget.csvMappings || {}), [st.accountId]: map } };
-  let added = 0; let skipped = 0; let dup = 0;
-  const seen = new Set((b.transactions || []).map((t) => `${t.accountId}|${t.date}|${Math.abs(t.amount)}|${(t.originalPayee || t.payee || "").toLowerCase()}`));
+  let added = 0; let skipped = 0;
+  const had = new Set((b.transactions || []).map((t) => t.id));
   for (const parsed of st.parsedTxs) {
     const named = toTitleCase((parsed.payee || "").trim());
     if (parsed.skip || !named) { skipped++; continue; }
-    const key = `${st.accountId}|${parsed.date}|${Math.abs(parsed.amount)}|${named.toLowerCase()}`;
-    if (parsed.duplicate || seen.has(key)) { skipped++; continue; }
-    seen.add(key);
     const chosen = parsed.categoryId || "";
     const isRta = chosen === RTA;
-    const expense = !isRta && parsed.amount > 0;
     const sugCat = payeeSuggestedCategory(b, named) || "";
     const confirmed = !chosen || isRta || chosen !== sugCat;
     const res = addTransaction(b, {
@@ -66,19 +99,26 @@ export function importRows(ctx, budget, st) {
       accountId: st.accountId,
       categoryId: isRta ? RTA : chosen,
       // A charge sent to Ready to Assign stays a charge (money out of Ready to Assign).
-      type: isRta ? (parsed.amount > 0 ? "expense" : "income") : (expense ? "expense" : "income"),
+      type: isRta && parsed.amount < 0 ? "income" : "expense",
       isRefund: !isRta && parsed.amount < 0,
       categoryConfirmed: !!confirmed,
       cleared: true,
+      fromFile: true,
     });
     if (res.error) continue;
     b = res.budget;
     added++;
-    if ((b.pendingDuplicates || []).length > dup) dup = (b.pendingDuplicates || []).length;
   }
+  // The file says nothing about the account a card payment came from, so that half still has to clear there.
+  const fresh = (t) => !had.has(t.id);
+  b = { ...b, transactions: b.transactions.map((t) => (fresh(t) && t.accountId !== st.accountId ? { ...t, cleared: false } : t)) };
+  // The file's own rows are never repeats of each other.
+  const isNew = new Set(b.transactions.filter(fresh).map((t) => t.id));
+  b.pendingDuplicates = (b.pendingDuplicates || []).filter((p) => !(isNew.has(p.newTxId) && isNew.has(p.existingTxId)));
+  const dup = b.pendingDuplicates.filter((p) => isNew.has(p.newTxId)).length;
   const importOp = { action: "transaction-added", label: `Added ${added} transaction${added === 1 ? "" : "s"}` };
   ctx.updateBudget(() => b, { op: importOp });
-  return `Imported ${added}${skipped ? `, skipped ${skipped}` : ""}${dup ? `, ${dup} possible duplicates` : ""}`;
+  return `Imported ${added}${skipped ? `, skipped ${skipped}` : ""}${dup ? `, ${dup} possible duplicate${dup === 1 ? "" : "s"}` : ""}`;
 }
 
 // ---------- the sheet ----------
@@ -242,6 +282,7 @@ export function openImport(ctx) {
               meta.push(new Date(p.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }));
             } catch { meta.push(p.date); }
             if (isRTA) meta.push("· to Ready to Assign");
+            else if (isPayFrom(p.categoryId)) meta.push("· card payment");
             else if (!isPositive) meta.push("· refund or return");
             else meta.push("expense");
             if (sugCat && !isRTA && isPositive) meta.push("Suggested pre-filled");
@@ -250,10 +291,10 @@ export function openImport(ctx) {
             const row = h("div", { class: `tx-import-row${p.duplicate ? " dup" : ""}${p.skip ? " skipped" : ""}` },
               h("div", { class: "tx-import-row-top" },
                 h("span", { class: "tx-import-payee", text: p.payee || "No payee" }),
-                h("span", { class: `tx-import-amt ${amtClass}`, text: fmt(p.amount) }),
+                h("span", { class: `tx-import-amt ${amtClass}`, text: rowAmount(p) }),
               ),
               h("div", { class: "tx-import-meta", text: meta.join(" · ") }),
-              p.duplicate ? h("div", { class: "tx-import-dup", text: "Possible duplicate of an existing transaction" }) : null,
+              repeatText(p) ? h("div", { class: "tx-import-dup", text: repeatText(p) }) : null,
               h("label", { class: "tx-import-skip" }, skip, h("span", { text: p.duplicate ? "Skip (duplicate)" : (p.payee ? "Skip this row" : "Skipped — no payee") })),
             );
             if (!p.skip) {

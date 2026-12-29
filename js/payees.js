@@ -1,4 +1,4 @@
-import { normalizeMerge, uid, fixApostropheCaps } from "./util.js";
+import { normalizeMerge, uid, fixApostropheCaps, signedValue } from "./util.js";
 
 export const wordsMatch = (a, b) => {
   if (!a || !b || a.length < 3 || b.length < 3) return false;
@@ -282,7 +282,26 @@ export function prunePayees(list, transactions) {
   return (list || []).filter((p) => p.added || used.has(p.name));
 }
 
-export function findFuzzyDuplicates(newTx, existing) {
+const fromOutside = (t) => !!(t.bankId || t.fromFile);
+
+/** A return never repeats a purchase. Two stores are asked about only when a bank or a file may have spelled one differently. */
+export function couldRepeat(budget, a, b) {
+  if (signedValue(budget, a) < 0 !== signedValue(budget, b) < 0) return false;
+  const [x, y] = [a, b].map((t) => displayName(budget, t.originalPayee || t.payee || "").trim().toLowerCase());
+  return !x || !y || x === y || fromOutside(a) || fromOutside(b);
+}
+
+/** Saved pairs still worth asking about. Entries from a file imported before 2.58.0 carry no mark, so their account keeps its pairs. */
+export function duplicatePairs(budget) {
+  const byId = new Map((budget.transactions || []).map((t) => [t.id, t]));
+  return (budget.pendingDuplicates || []).filter((p) => {
+    const a = byId.get(p.newTxId), b = byId.get(p.existingTxId);
+    if (!a || !b) return false;
+    return couldRepeat(budget, a, budget.csvMappings?.[a.accountId] ? { ...b, fromFile: true } : b);
+  });
+}
+
+export function findFuzzyDuplicates(budget, newTx, existing) {
   if (newTx.subtype === "starting_balance") return [];
   const matches = [];
   for (const ex of existing) {
@@ -292,7 +311,7 @@ export function findFuzzyDuplicates(newTx, existing) {
     if (Math.abs(Math.abs(ex.amount) - Math.abs(newTx.amount)) > 0.05) continue;
     const a = new Date(ex.date + "T00:00:00").getTime();
     const b = new Date(newTx.date + "T00:00:00").getTime();
-    if (Math.abs(a - b) / 86400000 > 2) continue;
+    if (Math.abs(a - b) / 86400000 > 2 || !couldRepeat(budget, newTx, ex)) continue;
     matches.push({ newTxId: newTx.id, existingTxId: ex.id });
   }
   return matches;

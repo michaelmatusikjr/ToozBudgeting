@@ -1,9 +1,9 @@
 // Budget: category sheet, note, Add Category.
-import { withUndo } from "./move.js";
+import { toggleArchive, withUndo } from "./move.js";
 import { h, btn, openSheet, field, textInput, amountInput, btnRow } from "../../ui.js";
 import { iconField } from "../../ui/iconfield.js";
 import { fmt, monthLabel, monthKey, toTitleCase } from "../../util.js";
-import { addCategory, archiveCategory, deleteCategory, setMonthNote } from "../../mutate.js";
+import { addCategory, deleteCategory, setMonthNote } from "../../mutate.js";
 import { categorySettings, saveCategory } from "./catsave.js";
 import { GOAL_TYPES, ROLLOVER_OPTS, errLine, goalChangeLines, noteOf, optCard, userNote } from "./shared.js";
 import { describeGoal } from "../../goalnotes.js";
@@ -28,9 +28,18 @@ export function categoryForm(ctx, cat, host, close) {
   let goalTarget = startGoal?.target || 0;
   let goalDate = startGoal?.targetDate || "";
   let deleteConfirm = false;
+  let checkGoal = () => {};
+  const target = (n) => { goalTarget = Math.abs(n); checkGoal(); };
   const used = (budget.transactions || []).some((t) => t.categoryId === cat.id || t.splits?.some((s) => s.categoryId === cat.id));
   const tabs = cat.creditCardId ? [["note", "📝 Note"]] : [["goal", "🎯 Goal"], ["rollover", "🔄 Rollover"], ["note", "📝 Note"]];
+  // What a goal still needs before it can be saved; one saved that way before doesn't hold up other changes.
+  const missing = () => {
+    if (!goalType || (goalType === startGoal?.type && goalTarget === (startGoal.target || 0) && goalDate === (startGoal.targetDate || ""))) return "";
+    if (goalType === "date") return goalTarget && goalDate ? "" : `${goalTarget ? "Pick a month" : goalDate ? "Enter a total" : "Enter a total and a month"} to save this goal.`;
+    return goalTarget ? "" : "Enter an amount to save this goal.";
+  };
   const paint = () => {
+    const goalLine = h("div", { class: "form-error" });
     const nm = textInput({ value: name });
     nm.addEventListener("input", () => { name = nm.value; nameError = ""; });
     const group = h("select", { class: "input", disabled: !!cat.creditCardId });
@@ -73,11 +82,11 @@ export function categoryForm(ctx, cat, host, close) {
         }));
       }
       kids.push(field("Goal type", list));
-      if (goalType === "savings") kids.push(field("Savings target", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g., $1000.00" })));
-      if (goalType === "monthly") kids.push(field("Amount each month", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g., $500.00" })));
+      if (goalType === "savings") kids.push(field("Savings target", amountInput({ value: goalTarget, onChange: target, onCommit: target, placeholder: "e.g., $1000.00" })));
+      if (goalType === "monthly") kids.push(field("Amount each month", amountInput({ value: goalTarget, onChange: target, onCommit: target, placeholder: "e.g., $500.00" })));
       if (goalType === "date") {
-        kids.push(field("Total to save", amountInput({ value: goalTarget, onCommit: (n) => { goalTarget = n; }, placeholder: "e.g., $3000.00" })));
-        kids.push(field("Target month", h("input", { class: "input", type: "month", value: goalDate, min: today, onchange: (e) => { goalDate = e.target.value; } })));
+        kids.push(field("Total to save", amountInput({ value: goalTarget, onChange: target, onCommit: target, placeholder: "e.g., $3000.00" })));
+        kids.push(field("Target month", h("input", { class: "input", type: "month", value: goalDate, min: today, onchange: (e) => { goalDate = e.target.value; checkGoal(); } })));
       }
     }
     if (tab === "rollover" && !cat.creditCardId) {
@@ -135,6 +144,7 @@ export function categoryForm(ctx, cat, host, close) {
       box.addEventListener("change", () => { bufferAlways = box.checked; });
       kids.push(h("label", { class: "ins-check" }, h("span", { text: "Always count in days of buffer" }), box));
     }
+    kids.push(goalLine);
     const actions = btnRow(
       { label: "Cancel", kind: "ghost", onClick: () => close() },
       { label: "Save", onClick: () => {
@@ -146,10 +156,12 @@ export function categoryForm(ctx, cat, host, close) {
     );
     // Pinned while the sheet scrolls, although "Remove or reset" follows it.
     actions.classList.add("pin-actions");
+    checkGoal = () => { goalLine.textContent = missing(); goalLine.hidden = !goalLine.textContent; actions.lastElementChild.disabled = !!goalLine.textContent; };
+    checkGoal();
     kids.push(actions);
     const foot = h("div", { class: "cat-foot" });
     foot.append(h("div", { class: "set-sec-h", text: "Remove or reset" }));
-    foot.append(btn(cat.archived ? "↩ Restore category" : "🗂 Archive category", { kind: "ghost", block: true, onClick: () => { ctx.updateBudget((b) => archiveCategory(b, cat.id, month)); close(); } }));
+    foot.append(btn(cat.archived ? "↩ Restore category" : "🗂 Archive category", { kind: "ghost", block: true, onClick: () => { close(); toggleArchive(ctx, cat); } }));
     if (!cat.archived) foot.append(h("div", { class: "form-muted center", text: "Hides it from the budget. Its history stays, and you can restore it." }));
     if (deleteConfirm) {
       foot.append(h("div", { class: "danger-note", text: `Delete "${cat.name}"? You'll lose this category, its goal and its notes. Money assigned to it in any month goes back to Ready to Assign.` }));

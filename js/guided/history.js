@@ -188,10 +188,10 @@ export const HISTORY = {
     return {
       tab: "Past months",
       title: "Past months",
-      say: "Spent, and what was left unassigned at the end of the month.",
+      say: "What you spent each month.",
       body: byYear(rows,
         (r) => h("button", { type: "button", class: "gd-row", onclick: () => ctx.guideTo({ id: "pastmonth", month: r.month }) },
-          h("span", {}, h("b", { text: monthLabel(r.month) }), h("small", { text: r.month === today ? `This month · ${fmt(s.snap.free)} to assign` : `${fmt(r.trulyFree)} unassigned` })),
+          h("span", {}, h("b", { text: monthLabel(r.month) }), r.month === today ? h("small", { text: `This month · ${fmt(s.snap.free)} to assign` }) : null),
           h("span", { class: "gd-amt", text: fmt(r.spent) })),
         (year, mine) => `${year} · ${fmt(total(mine, "spent"))} spent`),
     };
@@ -209,8 +209,7 @@ export const HISTORY = {
         r.starting ? fact(["Starting money", fmt(r.starting)]) : null,
         fact(["Income", fmt(r.income)]),
         fact(["Assigned", fmt(r.budgeted)]),
-        // This month says what Plan my money says, after money already assigned to later months.
-        fact(p.month === monthKey() ? ["Ready to assign", fmt(s.snap.free)] : ["Left unassigned at the end of the month", fmt(r.trulyFree)]),
+        p.month === monthKey() ? fact(["Ready to assign", fmt(s.snap.free)]) : null,
         cats.length ? sub("By category") : null,
         ...cats.map(({ c, n }) => (!c ? fact(["No category", fmt(n)]) : row(ctx, { id: "cathist", cat: c.id }, c.name, c.archived ? "Archived" : null, fmt(n)))),
       ].filter(Boolean),

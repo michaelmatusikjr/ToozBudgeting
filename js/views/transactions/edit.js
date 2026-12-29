@@ -3,7 +3,7 @@ import { withUndo } from "../budget/move.js";
 import { h, art, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText, isTouchUi } from "../../ui.js";
 import { askLine } from "../asks.js";
 import { txKey } from "../../asks.js";
-import { fmt, todayKey, makePayFrom, RTA, toTitleCase, isIncomingTransfer } from "../../util.js";
+import { fmt, todayKey, makePayFrom, RTA, toTitleCase, isIncomingTransfer, plain } from "../../util.js";
 import { displayName, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
 import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
@@ -138,10 +138,10 @@ export function openTx(ctx, existing, opts = {}) {
         const drop = h("div", { class: "tx-payee-drop" });
         const closeDrop = () => { drop.replaceChildren(); drop.classList.remove("open"); };
         const openDrop = () => {
-          const q = input.value.trim().toLowerCase();
+          const q = plain(input.value.trim());
           drop.replaceChildren();
           if (!q) { drop.classList.remove("open"); return; }
-          const matches = payeeNames(budget).filter((n) => n.toLowerCase().includes(q)).slice(0, 8);
+          const matches = payeeNames(budget).filter((n) => plain(n).includes(q)).slice(0, 8);
           if (!matches.length) { drop.classList.remove("open"); return; }
           for (const name of matches) {
             drop.append(h("button", { type: "button", class: "tx-payee-opt", text: name, onmousedown: (e) => {
@@ -339,7 +339,6 @@ export function openTx(ctx, existing, opts = {}) {
             form.accountId = v;
             usualAccount = "";
             if (!catOptionsForAccount(budget, v).some((o) => o.value === form.categoryId)) form.categoryId = "";
-            form.splits = null;
             if (form.transferAccountId === v) form.transferAccountId = "";
             paint();
           },

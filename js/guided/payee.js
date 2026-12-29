@@ -7,6 +7,7 @@ import { removePayee, setCanonical, unmergeOriginal } from "../mutate.js";
 import { forgetPlaces, loadPlaces, removeSpot, renameSpot, spotsByPayee } from "../places.js";
 import { setPayeeMode, payeeCategoryOptions, payeeStatus, MODE_HELP } from "../views/payees/status.js";
 import { spenderOwns } from "../spender.js";
+import { plain } from "../util.js";
 import { withUndo } from "../views/budget/move.js";
 
 const mine = (budget, name) => (budget.transactions || []).filter((t) => t.subtype !== "starting_balance" && displayName(budget, t.originalPayee || t.payee) === name);
@@ -155,8 +156,8 @@ export const PAYEES = {
     const counts = new Map();
     for (const t of s.budget.transactions || []) if (t.subtype !== "starting_balance") { const n = displayName(s.budget, t.originalPayee || t.payee); counts.set(n, (counts.get(n) || 0) + 1); }
     const paint = () => {
-      const q = input.value.trim().toLowerCase();
-      list.replaceChildren(...names.filter((n) => n.toLowerCase().includes(q)).map((n) => row(n, String(counts.get(n) || 0), () => ctx.guideTo({ id: "pkeep", ref: p.ref, other: n }))));
+      const q = plain(input.value.trim());
+      list.replaceChildren(...names.filter((n) => plain(n).includes(q)).map((n) => row(n, String(counts.get(n) || 0), () => ctx.guideTo({ id: "pkeep", ref: p.ref, other: n }))));
     };
     input.addEventListener("input", paint);
     paint();

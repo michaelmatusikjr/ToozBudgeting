@@ -273,6 +273,8 @@ function openAdd(ctx) {
   });
 }
 
+export const NOT_SET_ASIDE = "Nothing is set aside yet. Assign money to pay it.";
+
 export function openNewAccount(ctx, card) {
   let name = "";
   let type = "checking";
@@ -303,7 +305,7 @@ export function openNewAccount(ctx, card) {
       nm.setAttribute("autofocus", "");
       nm.addEventListener("input", () => { name = nm.value; error = ""; paintSave(); });
       const kids = [
-        h("div", { class: "acc-add-hint", text: card ? "💡 Existing balance will be reserved in your budget." : "💡 Balance added to Ready to Assign." }),
+        h("div", { class: "acc-add-hint", text: card ? `💡 ${NOT_SET_ASIDE}` : "💡 Balance added to Ready to Assign." }),
         field(card ? "Card Name" : "Account Name", nm),
       ];
       if (!card) {
@@ -315,7 +317,7 @@ export function openNewAccount(ctx, card) {
         typeSel.addEventListener("change", () => { type = typeSel.value; });
         kids.push(h("div", { class: "acc-add-grid" },
           field("Type", typeSel),
-          amountInput({ label: "Balance ($)", placeholder: "e.g., $1000.00", onChange: (v) => { balance = v; error = ""; paintSave(); }, onCommit: (v) => { balance = v; error = ""; paintSave(); } }),
+          amountInput({ label: "Balance ($)", placeholder: "e.g., $1000.00", allowNegative: true, onChange: (v) => { balance = v; error = ""; paintSave(); }, onCommit: (v) => { balance = v; error = ""; paintSave(); } }),
         ));
       } else {
         kids.push(amountInput({ label: "Balance owed ($)", placeholder: "e.g., $450.00", onChange: (v) => { balance = Math.abs(v); error = ""; paintSave(); }, onCommit: (v) => { balance = Math.abs(v); error = ""; paintSave(); } }));

@@ -44,9 +44,12 @@ function niceMax(v) {
   return [1, 2, 5, 10].map((m) => m * p).find((c) => c >= v * 1.05) || v;
 }
 
-function card(title, blurb, series, key, unit) {
-  const now = series[series.length - 1][key];
-  const before = series.length > 1 ? series[series.length - 2][key] : null;
+function card(title, blurb, all, key, unit) {
+  // Days of buffer count whole days only, as the Guide does.
+  const whole = (v) => (v == null ? null : key === "buffer" ? Math.floor(v) : v);
+  const series = all.map((p) => ({ month: p.month, value: whole(p[key]) }));
+  const now = series.at(-1).value;
+  const before = series.length > 1 ? series.at(-2).value : null;
   const delta = now != null && before != null ? Math.round(now - before) : null;
   return h("section", { class: "ins-card" },
     h("div", { class: "ins-head" },
@@ -54,7 +57,7 @@ function card(title, blurb, series, key, unit) {
       h("div", { class: "ins-now" }, h("strong", { text: now == null ? "No data yet" : `${Math.round(now)} ${unit}` }),
         delta == null || delta === 0 ? null : h("span", { class: `ins-delta ${delta > 0 ? "up" : "down"}`, text: `${delta > 0 ? "+" : "−"}${Math.abs(delta)} since last month` }))),
     h("p", { class: "hint", text: blurb }),
-    lineChart(series.map((p) => ({ label: monthLabelShort(p.month), value: p[key] })), unit),
+    lineChart(series.map((p) => ({ label: monthLabelShort(p.month), value: p.value })), unit),
   );
 }
 

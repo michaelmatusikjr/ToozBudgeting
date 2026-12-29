@@ -49,7 +49,7 @@ export function openTxFilters(ctx) {
           searchableSel({ label: "Payee", value: f.payee || "", placeholder: "Search payees...",
             options: [{ value: "", label: "All payees" }, ...payeeNames(budget).sort((a, b) => a.localeCompare(b)).map((n) => ({ value: n, label: n }))],
             onChange: (v) => setF({ payee: v }) }),
-          field("Type", select(f.type, [{ value: "", label: "All types" }, { value: "expense", label: "Expenses" }, { value: "income", label: "Income" }, { value: "payment", label: "Payments" }, { value: "adjustment", label: "Adjustments" }], (v) => setF({ type: v }))),
+          field("Type", select(f.type, [{ value: "", label: "All types" }, { value: "expense", label: "Expenses" }, { value: "income", label: "Income" }, { value: "payment", label: "Payments" }, { value: "transfer", label: "Transfers" }, { value: "adjustment", label: "Adjustments" }], (v) => setF({ type: v }))),
           field("Cleared", select(f.cleared, [{ value: "", label: "All" }, { value: "cleared", label: "Cleared only" }, { value: "uncleared", label: "Uncleared only" }], (v) => setF({ cleared: v }))),
           field("From date", dateInput("dateFrom")),
           field("To date", dateInput("dateTo")),

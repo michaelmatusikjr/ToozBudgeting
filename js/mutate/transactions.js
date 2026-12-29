@@ -75,7 +75,7 @@ export function lockedOtherSide(budget, tx) {
 }
 
 function withDupes(budget, tx, existing) {
-  const pairs = findFuzzyDuplicates(tx, existing);
+  const pairs = findFuzzyDuplicates(budget, tx, existing);
   if (!pairs.length) return budget.pendingDuplicates || [];
   const already = budget.pendingDuplicates || [];
   const fresh = pairs.filter((p) => !already.some((e) => e.newTxId === p.newTxId && e.existingTxId === p.existingTxId));
@@ -94,6 +94,7 @@ export function addTransaction(budget, form) {
   const base = {
     id, date: form.date || todayKey(), payee: originalPayee, originalPayee,
     note: (form.note || "").trim(), accountId: form.accountId, reconciled: false, cleared: !!form.cleared,
+    ...(form.fromFile ? { fromFile: true } : {}),
   };
 
   if (form.type === "transfer" || form.transferAccountId) {
@@ -241,7 +242,7 @@ export function replaceTransaction(budget, id, form) {
 // An edit rebuilds the transaction: restore its bank link so it stays pending until the bank clears it.
 function keepBankFields(budget, id, old) {
   const keep = {};
-  for (const k of ["bankId", "bankAccountId", "bankPending", "bankName", "bankPfc", "merged", "buffer"]) if (old[k] !== undefined) keep[k] = old[k];
+  for (const k of ["bankId", "bankAccountId", "bankPending", "bankName", "bankPfc", "merged", "buffer", "fromFile"]) if (old[k] !== undefined) keep[k] = old[k];
   if (!Object.keys(keep).length) return budget;
   return { ...budget, transactions: budget.transactions.map((t) => t.id === id ? { ...t, ...keep } : t) };
 }

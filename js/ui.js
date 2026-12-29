@@ -508,7 +508,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
   let expr = amountDigits(value);
   let negative = Number(value) < 0 || sign === "−" || sign === "-";
   let replace = expr.length > 0;
-  const signed = (n) => (negative ? -Math.abs(n) : Math.abs(n));
+  const signed = (n) => (negative ? -Math.abs(n) : allowNegative ? n : Math.abs(n));
   const MAX_DIGITS = 10;
 
   const display = h("div", { class: "dock-raw" });

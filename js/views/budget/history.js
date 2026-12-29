@@ -3,7 +3,7 @@ import { renderInsights } from "../insights.js";
 import { h, clear, btn, openSheet } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
 import { fmt, monthLabel, monthLabelShort, monthKey, prevMonth, nextMonth, round2, RTA } from "../../util.js";
-import { budgetStart, furthestMonth, readyToAssign, inflowsOf } from "../../calc.js";
+import { budgetStart, furthestMonth, globalFree, inflowsOf } from "../../calc.js";
 
 function svgEl(tag, attrs = {}, ...kids) {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -74,8 +74,7 @@ export function budgetHistoryData(budget, today = monthKey()) {
     const income = round2(Number(inf[mk] || 0) - start);
     const budgeted = Object.values(mb[mk] || {}).reduce((s, v) => s + Number(v || 0), 0);
     const spent = round2(spentBy[mk] || 0);
-    const trulyFree = readyToAssign(budget, mk, mb, inf, today);
-    return { month: mk, label: monthLabelShort(mk), income, budgeted, spent, trulyFree, starting: start };
+    return { month: mk, label: monthLabelShort(mk), income, budgeted, spent, free: mk === today ? globalFree(budget, today) : null, starting: start };
   });
 }
 
@@ -85,7 +84,7 @@ export const HISTORY_RANGES = [["6", "6M"], ["12", "1Y"], ["24", "2Y"], ["all", 
  * The months the chart shows: the last `range` months up to today, plus any future months already planned.
  * By "year", each bar is a calendar year: the `sum` fields add up; the `last` field is the year's last month.
  */
-export function historyView(series, { range = "12", by = "month", today = monthKey(), sum = ["income", "budgeted", "spent"], last = "trulyFree" } = {}) {
+export function historyView(series, { range = "12", by = "month", today = monthKey(), sum = ["income", "budgeted", "spent"], last = "free" } = {}) {
   let rows = series;
   if (range !== "all") {
     const n = Number(range) || 12;
@@ -179,8 +178,9 @@ function historyChart(series, spec) {
     const cx = L + (i + 0.5) * slot;
     const iy = y(Math.max(0, s[ka]));
     const sy = y(Math.max(0, s[kb]));
-    kids.push(svgEl("rect", { x: cx - barW - 1, y: iy, width: barW, height: Math.max(0, B - iy), fill: spec.bars[0][2] }));
-    kids.push(svgEl("rect", { x: cx + 1, y: sy, width: barW, height: Math.max(0, B - sy), fill: spec.bars[1][2] }));
+    const zero = y(0);
+    kids.push(svgEl("rect", { x: cx - barW - 1, y: iy, width: barW, height: zero - iy, fill: spec.bars[0][2] }));
+    kids.push(svgEl("rect", { x: cx + 1, y: sy, width: barW, height: zero - sy, fill: spec.bars[1][2] }));
     // Only every few labels when there are many bars, always including the last one.
     if ((n - 1 - i) % labelEvery === 0) kids.push(svgEl("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": "10", fill: "var(--ink-2)", text: s.label }));
   });
@@ -202,12 +202,11 @@ function historyChart(series, spec) {
 export const BUDGET_SPEC = {
   aria: "Budget history",
   bars: [["income", "Income", "var(--good)"], ["spent", "Spent", "var(--danger)"]],
-  // Mick (Dec 14): the chart shows no "Left unassigned" line; each month's card still lists it.
   line: null,
-  last: "trulyFree",
   sum: ["income", "budgeted", "spent"],
   card: (row) => ({
-    head: ["Left unassigned ", fmt(row.trulyFree)],
+    // Only this month says what is left: another month's leftover may be assigned in a later one (Mick, Dec 29).
+    head: row.free == null ? null : ["Ready to Assign ", fmt(row.free)],
     meta: [
       row.starting ? `Starting money: ${fmt(row.starting)}` : null,
       `Income: ${fmt(row.income)}`,
@@ -231,7 +230,7 @@ export function historyPanel(ctx, host, series, spec = BUDGET_SPEC, { before = n
   const ranges = HISTORY_RANGES.map(([v]) => v);
   let range = ranges.includes(ctx.ui.historyRange) ? ctx.ui.historyRange : "12";
   let by = ctx.ui.historyBy === "year" ? "year" : "month";
-  const view = (opts) => historyView(series, { ...opts, today, sum: spec.sum, last: spec.last || spec.line?.[0] });
+  const view = (opts) => historyView(series, { ...opts, today, sum: spec.sum, last: spec.line?.[0] });
   const paint = () => {
     clear(host);
     before?.(host);
@@ -272,7 +271,7 @@ export function historyPanel(ctx, host, series, spec = BUDGET_SPEC, { before = n
       },
         h("div", { class: "hist-card-h" },
           h("span", { text: monthLabel(row.month) + (isToday ? " (Today)" : "") }),
-          h("span", { class: "hist-free" }, h("small", { class: "muted", text: c.head[0] }), c.head[1]),
+          c.head ? h("span", { class: "hist-free" }, h("small", { class: "muted", text: c.head[0] }), c.head[1]) : null,
         ),
         h("div", { class: "hist-card-meta" }, ...c.meta.filter(Boolean).map((t) => h("span", { text: t }))),
       ));

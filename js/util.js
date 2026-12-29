@@ -49,9 +49,12 @@ export const fmtPlain = (v) => {
 // only after a lowercase letter or a lone I: all-caps names and O'Brien / D'Arcy keep their capitals.
 export const fixApostropheCaps = (s) => String(s || "").replace(/(?<=[a-z]|\bI)(['\u2019])([STDM]|L[Ll]|R[Ee]|V[Ee])(?![A-Za-z])/g, (m, q, end) => q + end.toLowerCase());
 
-export const toTitleCase = (s) => fixApostropheCaps((s || "").replace(/\b\w/g, (c) => c.toUpperCase()));
+export const toTitleCase = (s) => fixApostropheCaps((s || "").replace(/(?<![\p{L}\p{M}\p{N}_])\p{L}/gu, (c) => c.toUpperCase()));
 
-export const normalizeSearch = (s) => (s || "").toLowerCase().replace(/[^a-z0-9# ]/g, "").replace(/\s+/g, " ").trim();
+/** Lower case without accents, so a search for "cafe rio" finds Café Río. */
+export const plain = (s) => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export const normalizeSearch = (s) => plain(s).replace(/[^a-z0-9# ]/g, "").replace(/\s+/g, " ").trim();
 export const normalizeMerge = (s) => (s || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
 
 const pad = (n) => String(n).padStart(2, "0");

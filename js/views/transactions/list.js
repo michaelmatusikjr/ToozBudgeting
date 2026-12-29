@@ -3,7 +3,7 @@ import { withUndo } from "../budget/move.js";
 import { h, btn, confirmDialog, keepFocus, iconBtn, bindLongPress, clear, hoverUi } from "../../ui.js";
 import { fmt, RTA, signedValue, uid } from "../../util.js";
 import { deviceSet } from "../../store.js";
-import { displayName } from "../../payees.js";
+import { displayName, duplicatePairs } from "../../payees.js";
 import { deleteTransactions, isLocked, setTransactionsCleared } from "../../mutate.js";
 import { opDeleteTx } from "../../op.js";
 import { needsApproval } from "../../notify.js";
@@ -11,7 +11,7 @@ import { makeSwipeable } from "../../swipe.js";
 import { rowActions, rowActionOrder } from "../../rowacts.js";
 import { openTxDetails } from "../txDetails.js";
 import { dayHeaders, pairTransfers } from "./dayheads.js";
-import { blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, searchSuggestions } from "./filters.js";
+import { blankTxFilters, filterSummary, filterTxRows, filtersAreActive, needsAttention, netOfRows, oneAccount, searchSuggestions } from "./filters.js";
 import { deleteBlocked } from "./bulk.js";
 import { openTx } from "./edit.js";
 import { openTxFilters } from "./filtersheet.js";
@@ -194,7 +194,7 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
   }
 
   if (filtersAreActive(q, chips, f)) {
-    const total = netOfRows(budget, rows);
+    const total = netOfRows(budget, rows, oneAccount(f, chips));
     const net = `${total >= 0 ? "+" : ""}${fmt(total)}`;
     root.append(h("div", { class: "tx-net" },
       h("span", { text: `${rows.length} transaction${rows.length !== 1 ? "s" : ""}` }),
@@ -202,7 +202,7 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
     ));
   }
 
-  const dups = (budget.pendingDuplicates || []).filter((p) => budget.transactions.some((t) => t.id === p.newTxId) && budget.transactions.some((t) => t.id === p.existingTxId));
+  const dups = duplicatePairs(budget);
   if (dups.length) {
     root.append(h("button", { class: "notice", type: "button", onclick: () => openDupes(ctx) },
       h("strong", { text: `${dups.length} possible duplicate${dups.length === 1 ? "" : "s"}` }),
@@ -229,7 +229,7 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
   const table = hoverUi() && matchMedia("(min-width: 960px)").matches;
   list.classList.add(table ? "tx-table" : "by-day");
   if (table && shown.length) list.append(h("div", { class: "tx-th" }, ...["Date", "Payee", "Category", "Account", "Amount"].map((t) => h("span", { text: t }))));
-  const head = table ? () => null : dayHeaders(budget, settled);
+  const head = table ? () => null : dayHeaders(budget, settled, oneAccount(ctx.ui.txFilter, ctx.ui.txChips));
   for (const { tx, link } of pairTransfers(shown)) {
     const hd = head(tx);
     if (hd) list.append(hd);
@@ -314,8 +314,8 @@ function txRow(ctx, tx, selected) {
 
   const pill = txPill(ctx, tx, { isSplit, isStartingBalance, isRefundTx, isSuggested, isMissingCat, isCardTx, cat, acct, locked });
 
-  const sign = signedValue(budget, tx) > 0 ? "+" : "-";
-  const amtText = `${sign}${fmt(Math.abs(Number(tx.amount) || 0))}`;
+  const value = signedValue(budget, tx);
+  const amtText = `${value > 0.004 ? "+" : value < -0.004 ? "-" : ""}${fmt(Math.abs(value))}`;
 
   const cls = ["tx"];
   if (selected.has(tx.id)) cls.push("sel");

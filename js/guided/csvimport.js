@@ -1,10 +1,10 @@
 // Guide bank-file import: account, file, columns, then check each row. Nothing is added before the last button.
 import { h, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
-import { fmt, RTA, todayKey } from "../util.js";
+import { RTA, todayKey } from "../util.js";
 import { parseCSV } from "../csv.js";
 import { friendlyDate } from "../friendly.js";
-import { mappingFor, mappingReady, reviewRows, importRows } from "../views/transactions/import.js";
+import { mappingFor, mappingReady, repeatText, reviewRows, rowAmount, importRows } from "../views/transactions/import.js";
 import { availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
 import { row, link, primary, say, sub } from "./parts.js";
 
@@ -74,8 +74,8 @@ export const CSV = {
     const catName = (id) => cats.find((c) => c.value === id)?.label || "No category";
     return card("Check", `${going} to import`, [
       say(`${dups ? `${dups} look like ones you already have. ` : ""}Tap a row to change its category or skip it.`),
-      ...d.parsed.map((t, i) => row(t.payee || "No payee", fmt(t.amount), () => ctx.guideTo({ id: "csvrow", d, i }),
-        `${friendlyDate(t.date)} · ${t.skip ? "Skipped" : catName(t.categoryId)}${t.duplicate ? " · Possible duplicate" : ""}`)),
+      ...d.parsed.map((t, i) => row(t.payee || "No payee", rowAmount(t), () => ctx.guideTo({ id: "csvrow", d, i }),
+        `${friendlyDate(t.date)} · ${t.skip ? "Skipped" : catName(t.categoryId)}${repeatText(t) ? ` · ${repeatText(t)}` : ""}`)),
       going ? primary(`Import ${going}`, () => {
         toast(importRows(ctx, ctx.budget(), { ...d, parsedTxs: d.parsed }));
         ctx.guideStart();
@@ -90,11 +90,11 @@ export const CSV = {
     const options = withAvailable(catOptionsForAccount(s.budget, p.d.accountId, [{ value: RTA, label: "Ready to Assign (record as income)" }]), availableIn(s.budget, month));
     const now = options.find((o) => o.value === t.categoryId);
     return card("Row", t.payee || "No payee", [
-      sub(`${friendlyDate(t.date)} · ${fmt(t.amount)}`),
-      t.duplicate ? say("This looks like a transaction you already have, so it is skipped.") : null,
+      sub(`${friendlyDate(t.date)} · ${rowAmount(t)}`),
+      t.duplicate || t.maybe ? say(`${repeatText(t)}.${t.skip ? " It is skipped." : ""}`) : null,
       t.skip ? null : row("Category", now?.label || "None", () => openPicker({ title: "Category", options, value: t.categoryId || "", noKeyboard: true, onPick: (v) => { t.categoryId = v; ctx.render(); } })),
       primary("Done", () => ctx.guideBack()),
-      t.duplicate ? null : link([t.skip ? "Import this row" : "Skip this row", () => { t.skip = !t.skip; ctx.render(); }]),
+      link([t.skip ? "Import this row" : "Skip this row", () => { t.skip = !t.skip; ctx.render(); }]),
     ]);
   },
 };

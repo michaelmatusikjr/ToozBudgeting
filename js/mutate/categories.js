@@ -1,5 +1,5 @@
 // Budget mutations: categories, notes, payees, groups.
-import { uid, toTitleCase, round2, deepClone } from "../util.js";
+import { uid, toTitleCase, round2, deepClone, monthKey } from "../util.js";
 import { available } from "../calc.js";
 import { ensurePayee, prunePayees, originalsForCanonical, displayName, canonicalNames, isAccountPayee } from "../payees.js";
 import { touch } from "./assign.js";
@@ -21,7 +21,26 @@ export function addCategory(budget, { name, groupId, icon, rollover, rolloverMax
   return { budget: touch(budget, { categories: [...budget.categories, cat] }), cat };
 }
 
-export function archiveCategory(budget, catId, month) {
+/** What a category still holds this month and in every later one, by month. */
+function heldAhead(budget, catId) {
+  const today = monthKey();
+  const later = Object.keys(budget.monthlyBudgets || {}).filter((mk) => mk > today && budget.monthlyBudgets[mk][catId]);
+  let trial = budget;
+  const out = {};
+  for (const mk of [today, ...later.sort()]) {
+    const n = round2(available(trial, catId, mk));
+    if (n < 0.005) continue;
+    out[mk] = n;
+    const mb = trial.monthlyBudgets || {};
+    trial = { ...trial, monthlyBudgets: { ...mb, [mk]: { ...mb[mk], [catId]: round2((mb[mk]?.[catId] || 0) - n) } } };
+  }
+  return out;
+}
+
+/** What archiving a category gives back to Ready to Assign. */
+export const archiveFrees = (budget, catId) => round2(Object.values(heldAhead(budget, catId)).reduce((n, v) => n + v, 0));
+
+export function archiveCategory(budget, catId) {
   const cat = budget.categories.find((c) => c.id === catId);
   if (!cat) return budget;
   if (!cat.archived) {
@@ -30,11 +49,10 @@ export function archiveCategory(budget, catId, month) {
     if (!uc) { uc = { id: uid(), name: "Uncategorized", sort: nextSort(groups) }; groups = [...groups, uc]; }
     const base = `(${dateStamp()}) ${cat.name}`;
     const name = uniqueName(base, budget.categories.filter((c) => c.id !== cat.id).map((c) => c.name));
-    const avail = available(budget, cat.id, month);
     const mb = deepClone(budget.monthlyBudgets || {});
-    if (avail > 0.001) {
-      mb[month] = mb[month] || {};
-      mb[month][cat.id] = round2((mb[month][cat.id] || 0) - avail);
+    for (const [mk, n] of Object.entries(heldAhead(budget, cat.id))) {
+      mb[mk] = mb[mk] || {};
+      mb[mk][cat.id] = round2((mb[mk][cat.id] || 0) - n);
     }
     return touch(budget, {
       categoryGroups: groups,

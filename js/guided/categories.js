@@ -3,12 +3,13 @@ import { h, btn, confirmModal, openPad, textInput, toast } from "../ui.js";
 import { openIconPicker } from "../ui/iconpicker.js";
 import { link, primary, row, say, sub } from "./parts.js";
 import { fmt, monthLabel, toTitleCase } from "../util.js";
-import { addCategory, addGroup, archiveCategory, deleteCategory, deleteGroup, renameGroup, setMonthNote } from "../mutate.js";
+import { addCategory, addGroup, deleteCategory, deleteGroup, renameGroup, setMonthNote } from "../mutate.js";
 import { goalFor, goalHistoryLines } from "../goalhistory.js";
 import { describeGoal, goalChangeLines } from "../goalnotes.js";
 import { GOAL_TYPES, ROLLOVER_OPTS, noteOf, reorderHandle, sortKey } from "../views/budget/shared.js";
 import { categorySettings, saveCategory } from "../views/budget/catsave.js";
-import { withUndo } from "../views/budget/move.js";
+import { overBy, toggleArchive, withUndo } from "../views/budget/move.js";
+import { startCover } from "./cover.js";
 
 const CARD_GROUP = "Credit Card Payments";
 const choice = (label, on, run, hint) => row(label, on ? "✓" : "", run, hint);
@@ -51,7 +52,8 @@ function create(ctx, d, groupId) {
 const card = (build) => (ctx, s, p) => {
   const c = s.budget.categories.find((x) => x.id === p.cat);
   if (!c || s.ro || p.d?.done) return null;
-  return { tight: true, ...build(ctx, s, p, c, categorySettings(c, s.month)) };
+  const made = build(ctx, s, p, c, categorySettings(c, s.month));
+  return made && { tight: true, ...made };
 };
 
 export const CATEGORIES = {
@@ -103,8 +105,7 @@ export const CATEGORIES = {
         row(`Note for ${monthLabel(s.month)}`, "", to("cmonth"), note),
         primary("Done", () => ctx.guideBack()),
         link([c.archived ? "Restore category" : "Archive category", () => {
-          withUndo(ctx, c.archived ? `Restored ${c.name}` : `Archived ${c.name}`, () => ctx.updateBudget((b) => archiveCategory(b, c.id, s.month)));
-          ctx.guideBack();
+          if (toggleArchive(ctx, c, () => ctx.guideTo({ id: "carchive", cat: c.id }))) ctx.guideBack();
         }]),
         used ? say("It has transactions, so it can be archived but not deleted.") : link(["Delete category", async () => {
           if (!await confirmModal({ title: `Delete ${c.name}?`, body: "Its goal and notes go too. Money assigned to it goes back to Ready to Assign.", yes: "Delete", danger: true })) return;
@@ -112,6 +113,13 @@ export const CATEGORIES = {
         }]),
       ].filter(Boolean),
     };
+  }),
+
+  // Only an overspent category stops here on its way to the archive.
+  carchive: card((ctx, s, p, c) => {
+    const over = overBy(s.budget, c.id);
+    return over && { bar: "cancel", tab: "Archive", kicker: c.name, title: `${fmt(over.need)} over`,
+      body: [say("Cover it first, then you can archive it."), primary("Cover it", () => startCover(ctx))] };
   }),
 
   cname: card((ctx, s, p, c) => {

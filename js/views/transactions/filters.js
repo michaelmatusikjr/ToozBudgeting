@@ -1,5 +1,5 @@
 // Transactions: filters, navigation from other pages and search suggestions.
-import { fmt, toTitleCase, uid, monthLabel } from "../../util.js";
+import { fmt, toTitleCase, uid, monthLabel, plain, round2, signedValue } from "../../util.js";
 import { displayName } from "../../payees.js";
 import { rangeLabel, inWholeRange } from "../../amountrange.js";
 import { isLocked } from "../../mutate.js";
@@ -54,7 +54,7 @@ export function applyTxNav(ctx, patch = {}) {
 }
 
 export function filterTxRows(budget, { query = "", chips = [], filters = {}, showReconciled = false } = {}) {
-  const search = (query || "").trim().toLowerCase();
+  const search = plain(query).trim();
   const f = { ...blankTxFilters(), ...filters };
   const amountVal = parseFloat(f.amountVal);
   // Newest first; on the same day the one added last (later in the array) goes on top.
@@ -64,7 +64,7 @@ export function filterTxRows(budget, { query = "", chips = [], filters = {}, sho
     if (!showReconciled && isLocked(budget, tx)) return false;
     if (search) {
       const name = displayName(budget, tx.originalPayee || tx.payee) || "";
-      if (!`${name} ${tx.note || ""} ${tx.date || ""}`.toLowerCase().includes(search)) return false;
+      if (!plain(`${name} ${tx.note || ""} ${tx.date || ""}`).includes(search)) return false;
     }
     if (f.accountId && tx.accountId !== f.accountId) return false;
     if (f.categoryId === UNCONFIRMED_FILTER) {
@@ -120,7 +120,12 @@ export function filterTxRows(budget, { query = "", chips = [], filters = {}, sho
   });
 }
 
-export function netOfRows(budget, rows) {
+/** Whether the list is for one account, so its totals can match the bank's. */
+export const oneAccount = (f, chips) => !!f?.accountId || (chips || []).some((c) => c.type === "account");
+
+/** Money in minus money out. Moving money between accounts counts only in one account's own list. */
+export function netOfRows(budget, rows, one = false) {
+  if (one) return round2(rows.reduce((s, tx) => s + signedValue(budget, tx), 0));
   return rows.reduce((s, tx) => {
     const isCardTx = (budget.creditCards || []).some((c) => c.id === tx.accountId);
     if (tx.type === "income") return s + Math.abs(tx.amount);
@@ -144,16 +149,16 @@ export function filtersAreActive(query, chips, f) {
 export function searchSuggestions(budget, raw) {
   const value = (raw || "").trim();
   if (!value) return [];
-  const q = value.toLowerCase();
+  const q = plain(value);
   const groups = [];
-  const payeeMatches = payeeNames(budget).filter((n) => n.toLowerCase().includes(q)).slice(0, 4);
+  const payeeMatches = payeeNames(budget).filter((n) => plain(n).includes(q)).slice(0, 4);
   if (payeeMatches.length) groups.push({ group: "Payees", icon: "👤", items: payeeMatches.map((n) => ({ type: "payee", label: n, value: n, display: n })) });
   // Card payment categories hold money for a card; transactions are never categorized to them, so they aren't offered.
-  const catMatches = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId && c.name.toLowerCase().includes(q)).slice(0, 4);
+  const catMatches = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId && plain(c.name).includes(q)).slice(0, 4);
   if (catMatches.length) groups.push({ group: "Categories", icon: "🏷", items: catMatches.map((c) => ({ type: "category", label: c.name, value: c.id, display: c.name })) });
   const accMatches = [
-    ...(budget.accounts || []).filter((a) => !a.archived && a.name.toLowerCase().includes(q)).map((a) => ({ type: "account", label: a.name, value: a.id, display: a.name })),
-    ...(budget.creditCards || []).filter((c) => !c.archived && c.name.toLowerCase().includes(q)).map((c) => ({ type: "account", label: c.name, value: c.id, display: c.name })),
+    ...(budget.accounts || []).filter((a) => !a.archived && plain(a.name).includes(q)).map((a) => ({ type: "account", label: a.name, value: a.id, display: a.name })),
+    ...(budget.creditCards || []).filter((c) => !c.archived && plain(c.name).includes(q)).map((c) => ({ type: "account", label: c.name, value: c.id, display: c.name })),
   ].slice(0, 4);
   if (accMatches.length) groups.push({ group: "Accounts", icon: "🏦", items: accMatches });
   const digitsOnly = value.replace(/[^0-9]/g, "");

@@ -28,7 +28,7 @@ const { historyView } = await import("../js/views/budget.js");
 
 const months = [];
 for (let y = 2023; y <= 2026; y++) for (let m = 1; m <= 12; m++) months.push(`${y}-${String(m).padStart(2, "0")}`);
-const series = months.map((month, i) => ({ month, label: month, income: 100, budgeted: 80, spent: 50, trulyFree: i }));
+const series = months.map((month, i) => ({ month, label: month, income: 100, budgeted: 80, spent: 50, free: i }));
 
 test("range tabs keep the last N months up to today, plus planned future months", () => {
   assert.equal(historyView(series, { range: "6", today: "2026-06" }).length, 6 + 6);
@@ -37,13 +37,13 @@ test("range tabs keep the last N months up to today, plus planned future months"
   assert.equal(historyView(series, { range: "all", today: "2026-12" }).length, 48);
 });
 
-test("by year adds up income and spending, and Truly Free is the year's last month", () => {
+test("by year adds up income and spending, and what is left is the year's last month", () => {
   const years = historyView(series, { range: "all", by: "year", today: "2026-12" });
   assert.deepEqual(years.map((y) => y.label), ["2023", "2024", "2025", "2026"]);
   assert.equal(years[0].income, 1200);
   assert.equal(years[0].spent, 600);
-  assert.equal(years[0].trulyFree, 11);
-  assert.equal(years[3].trulyFree, 47);
+  assert.equal(years[0].free, 11);
+  assert.equal(years[3].free, 47);
 });
 
 test("month labels are short, with the year on January and on the first bar", () => {

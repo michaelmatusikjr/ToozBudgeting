@@ -1,6 +1,6 @@
 // Guide Move money.
 import { h, btn, toast, openAmountPad, confirmModal, bindLongPress } from "../ui.js";
-import { fmt, monthKey, monthLabel, round2, nextMonth } from "../util.js";
+import { fmt, monthKey, monthLabel, plain, round2, nextMonth } from "../util.js";
 import { accountBalances, available, budgetSnapshot } from "../calc.js";
 import { transferMoney } from "../mutate.js";
 import { goalNeedOf } from "../fundone.js";
@@ -34,7 +34,7 @@ function catRow(budget, r, run, on) {
     r.bad ? `Overspent ${fmt(-availIn(budget, r.id, r.month))} in ${short(r.month)}` : r.need ? `Goal needs ${fmt(r.need)}` : "",
     later ? `${fmt(later)} assigned later` : "",
   ].filter(Boolean);
-  return h("button", { type: "button", "data-name": catName(budget, r.id).toLowerCase(), class: `gd-row gd-move-row${on === undefined ? "" : on ? " gd-move-pick on" : " gd-move-pick"}`, "aria-pressed": on === undefined ? null : String(on), onclick: run },
+  return h("button", { type: "button", "data-name": plain(catName(budget, r.id)), class: `gd-row gd-move-row${on === undefined ? "" : on ? " gd-move-pick on" : " gd-move-pick"}`, "aria-pressed": on === undefined ? null : String(on), onclick: run },
     h("b", { text: catName(budget, r.id) }),
     h("span", { class: `gd-amt${av < -0.005 ? " gd-move-bad" : ""}`, text: `${fmt(av)}\u00a0›` }),
     notes.length ? h("small", { class: r.bad ? "gd-move-bad" : "", text: notes.join(" · ") }) : null);
@@ -43,7 +43,7 @@ function catRow(budget, r, run, on) {
 function searchable(d, nodes) {
   const none = h("p", { class: "gd-note", text: "No category by that name." });
   const apply = () => {
-    const q = (d.q || "").trim().toLowerCase();
+    const q = plain(d.q).trim();
     let head = null, any = false;
     for (const el of nodes) {
       if (!el.dataset.name) { head = el; el.hidden = true; continue; }

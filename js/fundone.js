@@ -20,8 +20,7 @@ export function spareOf(cat, avail, budgeted, month) {
   if (g?.type === "date" && g.targetDate) {
     const m = getGoalMetrics(cat, avail, budgeted, month);
     if (!m) return round2(a);
-    // x lowers assigned and available: on track while b - x >= (target - avail + x) / monthsLeft.
-    const onTrack = (m.monthsLeft * budgeted - (g.target || 0) + avail) / (m.monthsLeft + 1);
+    const onTrack = budgeted - m.monthlyNeeded;
     const done = m.complete ? avail - (g.target || 0) : 0;
     return round2(Math.min(a, Math.max(0, onTrack, done)));
   }

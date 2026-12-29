@@ -1,10 +1,12 @@
 // Budget screen: Move money, Cover overspending and expired date goals.
-import { h, setText, btn, openSheet, field, toast, amountInput } from "../../ui.js";
+import { h, setText, btn, confirmDialog, openSheet, field, toast, amountInput } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
 import { budgetSnapshot, ccMismatches, overspentMonths } from "../../calc.js";
 import { goalFor } from "../../goalhistory.js";
-import { fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
+import { archiveCategory, archiveFrees, fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
+import { ARCHIVE_RE } from "../../mutate/accounts.js";
 import { opCover } from "../../op.js";
+import { overspent } from "../../guided/coverplan.js";
 import { openAllocate } from "./allocate.js";
 
 export { openMove } from "./movesheet.js";
@@ -22,6 +24,24 @@ export function withUndo(ctx, message, run) {
   const before = ctx.state;
   run();
   if (ctx.state !== before) undoToast(ctx, message);
+}
+
+/** What a category is over by in all its months, and since when; nothing for one that isn't over. */
+export const overBy = (budget, catId) => overspent(budget, monthKey()).find((o) => o.id === catId);
+
+/** Archive or restore, saying what came back. An overspent category is covered first: `cover` opens the way to do that. */
+export function toggleArchive(ctx, cat, cover = (over) => confirmDialog({
+  title: `${cat.name} is ${fmt(over.need)} over`,
+  message: "Cover it first, then you can archive it.",
+  confirm: "Cover it",
+  onConfirm: () => openCover(ctx, over.since, null, cat.id),
+})) {
+  const over = cat.archived ? null : overBy(ctx.budget(), cat.id);
+  if (over) { cover(over); return false; }
+  const freed = cat.archived ? 0 : archiveFrees(ctx.budget(), cat.id);
+  const said = cat.archived ? `Restored ${cat.name.replace(ARCHIVE_RE, "")}` : `Archived ${cat.name}${freed ? `. ${fmt(freed)} came back.` : ""}`;
+  withUndo(ctx, said, () => ctx.updateBudget((b) => archiveCategory(b, cat.id)));
+  return true;
 }
 
 export function catName(budget, id) {

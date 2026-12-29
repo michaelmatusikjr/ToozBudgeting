@@ -1,5 +1,6 @@
 // The list every dropdown opens.
 import { h, clear, openSheet, art } from "../ui.js";
+import { plain } from "../util.js";
 import { nameArt } from "../art.js";
 
 const SEARCH_FROM = 6;
@@ -21,8 +22,8 @@ export function openPicker({ title, options = [], value, onPick, heading, placeh
   }) : null;
 
   const matches = () => {
-    const ql = q.trim().toLowerCase();
-    return ql ? options.filter((o) => o.label.toLowerCase().includes(ql) || (o.group || "").toLowerCase().includes(ql) || (o.find || "").toLowerCase().includes(ql)) : options;
+    const ql = plain(q.trim());
+    return ql ? options.filter((o) => [o.label, o.group, o.find].some((t) => plain(t).includes(ql))) : options;
   };
   const choose = (o) => {
     if (!o || o.disabled) return;
