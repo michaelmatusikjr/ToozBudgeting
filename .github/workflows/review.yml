@@ -1,7 +1,7 @@
 # Temporary: screenshots for the second flaw review, with made-up data. Never merge.
 name: Review pictures
 on: { push: { branches: [claude/flaw-review-2] } }
-permissions: { contents: read }
+permissions: { contents: write }
 concurrency: { group: review, cancel-in-progress: true }
 jobs:
   shots:
@@ -25,6 +25,8 @@ jobs:
         run: if ls rv/now/*.webkit.mjs >/dev/null 2>&1; then timeout 200 "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps webkit >/dev/null 2>&1; fi
       - name: shots
         run: mkdir -p out; timeout 700 node rv/run.mjs 2>&1 | tee out/log.txt || true
-      - uses: actions/upload-artifact@v4
+      - name: hand over
         if: always()
-        with: { name: out, path: out, retention-days: 3, compression-level: 1 }
+        run: |
+          cd out; git init -q -b o; git add -A; git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Temporary pictures for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" o:refs/heads/claude/flaw-review-2-out
