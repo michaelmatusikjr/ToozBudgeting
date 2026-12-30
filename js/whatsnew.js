@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.63.0",
+    slides: [
+      { title: "Cover it: change the order", body: "Drag the dots beside a category to move it up or down, on either side. Its list fills from the top again with the same total. This phone keeps your order for overspent categories." },
+    ],
+  },
+  {
     version: "2.62.0",
     slides: [
       { title: "Cover it: the sliders move together", body: "Slide what a category gives, and the overspent ones fill by the same amount, from the top down. Slide an overspent one, and the categories paying for it follow. Both sides always match, and a slider stops once everything is covered." },
@@ -71,20 +77,6 @@ const RELEASES = [
   {
     version: "2.58.1",
     slides: [{ title: "Archived categories and History Undo", body: "New purchases no longer go to a category you archived or deleted. History won't undo a move when its category is gone or the money has been used." }],
-  },
-  {
-    version: "2.58.0",
-    slides: [
-      { title: "Transfers and card payments stay whole", body: "Deleting or changing one side changes the other too, and a payment you enter here joins the bank's own record of it. If the other side is reconciled, you're told to unlock it first." },
-      { title: "Pay a card from its page", body: "Pay is next to Reconcile. It says what you owe, and one tap fills that in." },
-      { title: "Two phones at once", body: "When two phones change the same thing before they sync, both changes stay: money moves, names, bank links and notes." },
-      { title: "Importing a bank file", body: "A payment or transfer you already have starts skipped, and the row says which one it matches. Files with a summary on top or no headings work too. Money in has a plus and spending a minus." },
-      { title: "Accounts with history are archived", body: "Past months are built on them, so Delete is only for accounts you never used. If money is left, pick the categories it comes out of." },
-      { title: "A wrong year is caught", body: "A date more than two years back is asked about before it saves." },
-      { title: "A card that owes you", body: "Type a minus when you reconcile or add a card with a credit." },
-      { title: "Goals and archiving", body: "A goal's last month counts too, so $1,200 by March asks for $300 in December. Archiving a category gives back money set aside for later months." },
-      { title: "Guide: Needs you", body: "What can't wait comes first, and overspending is one card. While the bubble after a change shows, a tap anywhere else only closes it." },
-    ],
   },
 ];
 
