@@ -225,7 +225,7 @@ export const HISTORY = {
       kicker: monthLabel(p.m),
       title: "What was assigned",
       body: (s.budget.categories || []).filter((c) => !c.archived).map((c) => h("button", { type: "button", class: "gd-row", onclick: () => openPad({
-        title: c.name, value: Number(assigned[c.id] || 0), onCommit: (n) => { commitAssigned(ctx, c, p.m, n); ctx.render(); } }) },
+        title: c.name, value: Number(assigned[c.id] || 0), allowNegative: true, onCommit: (n) => { commitAssigned(ctx, c, p.m, n); ctx.render(); } }) },
       h("span", { text: c.name }), h("span", { class: "gd-amt", text: fmt(Number(assigned[c.id] || 0)) }))),
     };
   },

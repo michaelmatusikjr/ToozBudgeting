@@ -11,6 +11,8 @@ import { deleteBlocked } from "../transactions/bulk.js";
 import { openTx } from "../transactions/edit.js";
 import { displayName } from "../../payees.js";
 
+export const MINUS_CARD = "A minus means the card owes you.";
+
 /** The amount for a new transaction that closes the gap: a charge (positive) or a refund (negative), to the cent. */
 export function gapAmount(diff, card) {
   if (Math.abs(diff) < 0.005) return 0;
@@ -208,7 +210,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         add.textContent = !known || Math.abs(diff) < 0.005 ? "+ Add transaction" : `+ Add transaction (${fmt(diff)} gap)`;
       };
       const onReal = (n) => {
-        real = card ? Math.abs(n) : n;
+        real = n;
         if (known) applySuggestion();
         paint();
       };
@@ -218,7 +220,7 @@ export function openReconcile(ctx, a, card, computed, after) {
       let typed = false;
       const bank = amountInput({
         label: card ? "Actual balance owed, from your statement ($)" : "Actual balance, from your bank ($)",
-        placeholder: "Enter it", allowNegative: !card,
+        placeholder: "Enter it", allowNegative: true,
         // The keypad counts on Done; a typed field counts as it is typed, and not at all while blank.
         onChange: (n) => { typed = true; if (!isTouchUi()) { known = amount.value !== ""; onReal(n); } },
         onCommit: (n) => {
@@ -237,6 +239,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         field("Date", dateEl),
         shows,
         bank,
+        card ? h("p", { class: "hint", text: MINUS_CARD }) : null,
         diffRow,
         h("div", { class: "acc-rec-btns" },
           btn("Cancel", { kind: "ghost", onClick: () => sheet.close() }),

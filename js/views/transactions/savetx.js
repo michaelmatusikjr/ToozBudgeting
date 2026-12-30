@@ -1,6 +1,7 @@
 // Saves a transaction, for the sheet and the Guide.
 import { withUndo } from "../budget/move.js";
 import { toast, confirmModal } from "../../ui.js";
+import { sureOfDates } from "../../ui/askdate.js";
 import { todayKey, RTA, toTitleCase } from "../../util.js";
 import { displayName, payeeUseCount } from "../../payees.js";
 import { addTransaction, replaceTransaction, renamePayee, renameBankPayee } from "../../mutate.js";
@@ -17,6 +18,7 @@ export async function saveTx(ctx, { budget, existing, form, spot, onSaved }) {
     if (Math.abs(sum - Math.abs(form.amount)) > 0.02) { toast("Splits have to add up to the amount"); return; }
     if (form.splits.some((sp) => !sp.categoryId)) { toast("Each split needs a category"); return; }
   }
+  if (form.date && !(editing && form.date === existing.date) && !await sureOfDates([form.date])) return;
   const rtaType = form.isRefund ? "income" : "expense";
   if (!form.isTransfer) form.transferAccountId = "";
   const payload = { ...form, payee: form.payee, type: form.transferAccountId ? "transfer" : (form.categoryId === RTA ? rtaType : (form.type === "income" ? "expense" : form.type)) };

@@ -5,7 +5,7 @@ import { askLine } from "../asks.js";
 import { txKey } from "../../asks.js";
 import { fmt, todayKey, makePayFrom, RTA, toTitleCase, isIncomingTransfer, plain } from "../../util.js";
 import { displayName, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
-import { addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, unreconcileTransaction } from "../../mutate.js";
+import { accountGone, addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, setTxCategory, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
 import { dragSplit, shareSplit } from "../../splitshare.js";
 import { splitBar } from "./splitbar.js";
@@ -33,6 +33,7 @@ export function openTx(ctx, existing, opts = {}) {
   }
   const editing = !!(existing?.id && !existing.draft);
   const locked = editing && isLocked(budget, existing);
+  const gone = editing && accountGone(budget, existing);
   // A new purchase leads with amount, payee and category; the rest waits under "More".
   const quick = !editing && !existing?.draft && !opts.approval;
   let more = false;
@@ -65,6 +66,7 @@ export function openTx(ctx, existing, opts = {}) {
     preSplitCategoryId: "",
     preSplitAmount: 0,
   };
+  const startCat = form.categoryId;
   // Only a new purchase typed on a phone asks where it is.
   const spot = quick && !existing && isTouchUi() ? whereAmI() : null;
   let nearby = "", late = false, keepSpot = false; // stored only when turned on
@@ -297,7 +299,7 @@ export function openTx(ctx, existing, opts = {}) {
         const kids = [];
         const tuck = quick ? [] : kids;
         if (opts.approval) kids.push(approvalBox());
-        if (locked) kids.push(h("div", { class: "tx-lock-banner", text: "🔒 This transaction is locked (reconciled). Category and note can still be edited." }));
+        if (locked) kids.push(h("div", { class: "tx-lock-banner", text: gone ? "🔒 This transaction's account was deleted. Category and note can still be edited." : "🔒 This transaction is locked (reconciled). Category and note can still be edited." }));
         if (existing?.draft) {
           kids.push(h("p", { class: "lede", text: "This is the missing side of a card payment. Check the account and category, then add it." }));
         }
@@ -383,7 +385,7 @@ export function openTx(ctx, existing, opts = {}) {
             label: "Category",
             value: form.categoryId,
             placeholder: "Search categories...",
-            disabled: locked && !form.categoryId,
+            disabled: locked && isPayment,
             autoOpen: openCat,
             options: () => ordered(catOptionsForAccount(budget, form.accountId, [{ value: RTA, label: "Ready to Assign" }])),
             onChange: (v) => {
@@ -429,12 +431,16 @@ export function openTx(ctx, existing, opts = {}) {
         if (locked) {
           if (!ctx.txReadOnly(existing)) {
             const actions = [h("div", { class: "btn-row tx-edit-actions" }, btn("Save & close", { kind: "primary", onClick: () => {
-              const patch = { note: form.note };
-              if (form.categoryId) patch.categoryId = form.categoryId === RTA ? null : form.categoryId;
-              ctx.updateBudget((b) => updateTransaction(b, existing.id, patch), { op: opEditTx({ ...existing, ...patch }) });
+              // Only what was changed here: saving the rest again took a Ready to Assign line's category away.
+              const noted = form.note !== (existing.note || "");
+              const moved = form.categoryId && form.categoryId !== startCat;
+              if (noted || moved) ctx.updateBudget((b) => {
+                const next = noted ? updateTransaction(b, existing.id, { note: form.note }) : b;
+                return moved ? setTxCategory(next, existing.id, form.categoryId) : next;
+              }, { op: opEditTx(existing) });
               sheet.close();
             } }))];
-            actions.push(btn("Unreconcile", { kind: "ghost", block: true, onClick: () => {
+            if (!gone) actions.push(btn("Unreconcile", { kind: "ghost", block: true, onClick: () => {
               confirmDialog({
                 title: "Unreconcile this transaction?",
                 message: "It will no longer be treated as reconciled, and you can edit or delete it.",

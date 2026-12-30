@@ -7,7 +7,8 @@
  */
 import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js";
 import { emptyApp, normalizeBudget } from "./mutate.js";
-import { SYNC_KINDS, remoteWins, cellId } from "./syncmerge.js";
+import { SYNC_KINDS, cellId } from "./syncmerge.js";
+import { JOINED, joinRemote, loneHalves, movedAmounts, settled, stackEdit } from "./syncjoin.js";
 
 const DB_NAME = "toozbudgeting";
 const DB_VER = 1;
@@ -97,7 +98,8 @@ function rec(kind, id, budgetId, body, prev) {
   if (prev && !prev.deleted && prev._json === json) return prev;
   return {
     id, kind, budgetId: budgetId || null,
-    t: Date.now(), dev: deviceId, sv: SCHEMA_VERSION,
+    // Never older than what it replaces, even when this device's clock is behind.
+    t: Math.max(Date.now(), (prev?.t || 0) + 1), dev: deviceId, sv: SCHEMA_VERSION,
     deleted: false, body, _json: json,
   };
 }
@@ -242,7 +244,7 @@ export async function loadState() {
 }
 
 /** Save changed records. False when IndexedDB isn't usable, so the caller keeps a localStorage copy instead. */
-async function writeChanges(changed) {
+async function writeChanges(changed, before, moved) {
   try {
     const db = await openDb();
     if (!changed.length) return true;
@@ -252,7 +254,9 @@ async function writeChanges(changed) {
       for (const r of changed) {
         const { _json, ...stored } = r;
         if (SYNC_KINDS.has(r.kind)) stored.dirty = 1;
-        recs.put(stored);
+        if (r.deleted || !JOINED.has(r.kind)) { recs.put(stored); continue; }
+        const g = recs.get(r.id);
+        g.onsuccess = () => recs.put(stackEdit(stored, g.result, before.get(r.id), moved(r), deviceId));
       }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -295,7 +299,7 @@ export function changedRecords(nextMap, prevMap) {
     // Monthly income totals from older versions are left alone: older devices still read them.
     if (prev.kind === "inflow") continue;
     if (!nextMap.has(id)) {
-      changed.push({ ...prev, deleted: true, t: Date.now(), dev: deviceId, sv: SCHEMA_VERSION, body: prev.body });
+      changed.push({ ...prev, deleted: true, t: Math.max(Date.now(), prev.t + 1), dev: deviceId, sv: SCHEMA_VERSION, body: prev.body });
     }
   }
   return changed;
@@ -321,12 +325,26 @@ export function recordsForPush(prevState, nextState, op) {
 }
 
 
+/** How much a changed month amount moved by, or null when it was typed (or isn't one). */
+function moveCheck(before, next) {
+  const logs = new Map();
+  return (r) => {
+    if (r.kind !== "assignmentCell") return null;
+    const key = "budget:" + r.budgetId;
+    if (!logs.has(key)) logs.set(key, movedAmounts(before.get(key)?.body?.moneyMoveLog, next.get(key)?.body?.moneyMoveLog));
+    const n = logs.get(key).get(`${r.body.month} ${r.body.categoryId}`);
+    const was = before.get(r.id);
+    return n && Math.abs((Number(r.body.amount) || 0) - (was && !was.deleted ? Number(was.body.amount) || 0 : 0) - n) < 0.005 ? n : null;
+  };
+}
+
 export async function saveState(state, opts = {}) {
   const next = explode(state);
-  const changed = attachOp(changedRecords(next, memoryRecords), opts.op);
+  const before = memoryRecords;
+  const changed = attachOp(changedRecords(next, before), opts.op);
   memoryRecords = next;
   if (changed.length) storeGen++;
-  keepSnapshot(state, await writeChanges(changed));
+  keepSnapshot(state, await writeChanges(changed, before, moveCheck(before, next)));
   return changed.length;
 }
 
@@ -474,7 +492,9 @@ export async function markPushed(sent) {
       const g = s.get(r.id);
       g.onsuccess = () => {
         const cur = g.result;
-        if (cur && cur.dirty && cur.t === r.t && cur.dev === r.dev) { cur.dirty = 0; s.put(cur); }
+        if (!cur?.dirty) return;
+        // Changed again while it was being sent: still waiting, but that much is there.
+        s.put(cur.t === r.t && cur.dev === r.dev ? settled(cur) : { ...cur, sentT: r.t });
       };
     }
     tx.oncomplete = () => resolve();
@@ -538,28 +558,31 @@ export async function clearSharedRecords() {
   });
 }
 
+let halves = []; // transactions a sync changed, for tidyHalves
+
 /**
- * Apply records from the server. Last write wins per record by (t, dev): a local edit that is newer and
- * not yet pushed is kept (it goes up next push); otherwise the server copy replaces it.
- * Returns how many records changed.
+ * Apply records from the server (see joinRemote). `denied` are ids the server refused to take from this device: its
+ * copy replaces them. Returns how many records changed.
  */
-export async function applyRemote(remote) {
+export async function applyRemote(remote, denied = new Set()) {
   if (!remote.length) return 0;
   const db = await openDb();
   let changed = 0;
   await new Promise((resolve, reject) => {
     const tx = db.transaction("records", "readwrite");
     const s = tx.objectStore("records");
-    for (const r of remote) {
-      if (!SYNC_KINDS.has(r.kind)) continue;
-      const g = s.get(r.id);
+    for (const raw of remote) {
+      if (!SYNC_KINDS.has(raw.kind)) continue;
+      const g = s.get(raw.id);
       g.onsuccess = () => {
         const local = g.result;
-        if (!remoteWins(local, r)) return;
-        let body = r.body;
+        let body = raw.body;
         if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
-        const next = { id: r.id, kind: r.kind, budgetId: r.budgetId ?? null, t: r.t, dev: r.dev, sv: SCHEMA_VERSION, deleted: !!r.deleted, body: r.deleted ? (local?.body ?? null) : body, dirty: 0 };
-        if (local && !local.dirty && local.t === next.t && local.dev === next.dev && !!local.deleted === next.deleted) return;
+        const r = { id: raw.id, kind: raw.kind, budgetId: raw.budgetId ?? null, t: raw.t, dev: raw.dev, sv: SCHEMA_VERSION, deleted: !!raw.deleted, body: raw.deleted ? (local?.body ?? null) : body, dirty: 0 };
+        if (local && !local.dirty && local.t === r.t && local.dev === r.dev && !!local.deleted === r.deleted && !denied.has(r.id)) return;
+        const next = denied.has(r.id) ? r : joinRemote(local, r, deviceId);
+        if (r.kind === "transaction") halves.push({ id: r.id, was: local?.body, wasDeleted: !!local?.deleted, deleted: next ? !!next.deleted : false, kept: !next && r.deleted });
+        if (!next) return;
         s.put(next);
         changed++;
       };
@@ -568,6 +591,31 @@ export async function applyRemote(remote) {
     tx.onerror = () => reject(tx.error);
   });
   return changed;
+}
+
+/** After a pull: a transfer deleted on one device and edited on another goes on both sides. Returns how many changed. */
+export async function tidyHalves() {
+  const changes = halves;
+  halves = [];
+  if (!changes.length) return 0;
+  const all = await readAllRecords();
+  const live = new Map();
+  for (const r of all.values()) if (r.kind === "transaction" && !r.deleted) live.set(r.body.id, r.body);
+  const { remove, restore } = loneHalves(changes.map((c) => ({ ...c, id: c.id.slice(3) })), live);
+  const out = [];
+  const op = { id: uid(), action: "transaction-deleted", label: "Removed the other side of a deleted transfer" };
+  const put = (id, patch, o) => { const { _json, ...r } = all.get("tx:" + id); out.push({ ...r, ...patch, t: Math.max(Date.now(), r.t + 1), dev: deviceId, dirty: 1, op: o }); };
+  for (const id of remove) put(id, { deleted: true }, op);
+  for (const t of restore) put(t.id, { body: t }, undefined);
+  if (!out.length) return 0;
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("records", "readwrite");
+    for (const r of out) tx.objectStore("records").put(r);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  return out.length;
 }
 
 /** Rebuild the app state from what's stored, after applyRemote. Keeps this device's own choices. */

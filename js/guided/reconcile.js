@@ -9,7 +9,7 @@ import { opReconcile } from "../op.js";
 import { displayName } from "../payees.js";
 import { openTx } from "../views/transactions/edit.js";
 import { fixRows } from "./closeacct.js";
-import { gapAmount, nextTicks, startsTicked, uncategorized } from "../views/accounts/reconcile.js";
+import { MINUS_CARD, gapAmount, nextTicks, startsTicked, uncategorized } from "../views/accounts/reconcile.js";
 
 const who = (b, t) => displayName(b, t.originalPayee || t.payee) || (t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
 
@@ -49,7 +49,7 @@ export const RECONCILE = {
     const diff = Math.round((real - ticked) * 100) / 100;
     const matches = known && Math.abs(diff) < 0.005;
     let typed = false;
-    const enter = () => openPad({ title: card ? "Owed on your statement" : "Balance at your bank", value: real, allowNegative: !card, onChange: () => { typed = true; }, onCommit: (n) => {
+    const enter = () => openPad({ title: card ? "Owed on your statement" : "Balance at your bank", value: real, allowNegative: true, onChange: () => { typed = true; }, onCommit: (n) => {
       if (!known && !n && !typed) { toast("Type 0 if the balance is zero"); return; }
       d.real = n;
       // Untick what would explain the gap, as the full screen does.
@@ -78,6 +78,7 @@ export const RECONCILE = {
       title: "Reconcile",
       body: [
         bank,
+        card ? say(MINUS_CARD) : null,
         h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${friendlyDate(d.date)}\u00a0›` }), date),
         fact(["Ticked here", fmt(ticked)]),
         fact(["Difference", !known ? "Not known yet" : matches ? "None, it matches" : fmt(diff)]),
@@ -91,7 +92,7 @@ export const RECONCILE = {
             h("span", { class: "gd-grow" }, who(budget, t), h("small", { text: friendlyDate(t.date) })),
             h("span", { class: "gd-amt", text: fmt(effect(t)) }));
         }),
-      ],
+      ].filter(Boolean),
     };
   },
 };

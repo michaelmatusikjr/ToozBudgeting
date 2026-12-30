@@ -1,6 +1,6 @@
 // Changes to many transactions at once, duplicates and hand matching: shared by the full list and the Guide.
 import { toast, confirmDialog } from "../../ui.js";
-import { deleteTransactions, lockedOtherSide, isLocked, setTxCategory, categoryCanChange, updateTransaction, confirmCategories, setTransactionsCleared, resolveDuplicatePair } from "../../mutate.js";
+import { deleteTransactions, lockedOtherSide, lockedSideText, isLocked, setTxCategory, categoryCanChange, updateTransaction, confirmCategories, setTransactionsCleared, resolveDuplicatePair } from "../../mutate.js";
 import { accName, opApprove, opCategorize, opDeleteTx } from "../../op.js";
 import { applyBankBatch } from "../../bankmap.js";
 import { withUndo } from "../budget/move.js";
@@ -47,7 +47,7 @@ export function bulkAccount(ctx, ids, accountId) {
 /** Says why, when the other half is reconciled. */
 export function deleteBlocked(ctx, tx) {
   const other = lockedOtherSide(ctx.budget(), tx);
-  if (other) toast(`The ${accName(ctx.budget(), other.accountId)} side is reconciled. Unlock that side first, then delete.`);
+  if (other) toast(lockedSideText(ctx.budget(), other));
   return !!other;
 }
 

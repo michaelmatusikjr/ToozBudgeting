@@ -46,7 +46,7 @@ export function closeAccountBalance(budget, { accountId, action, selections, abs
       amt = Math.min(amt, round2(available({ ...budget, monthlyBudgets: mb }, catId, mk)));
       if (!(amt > 0.004)) continue;
       mb = { ...mb, [mk]: { ...mb[mk], [catId]: round2((mb[mk]?.[catId] || 0) - amt) } };
-      entries.push({ from: catId, to: "rta", amount: amt });
+      entries.push({ from: catId, to: "rta", amount: amt, ...(mk === todayMk ? {} : { fromMonth: mk }) });
     }
     selected = round2(selected + amt);
     room = round2(room - amt);
@@ -62,7 +62,7 @@ export function closeAccountBalance(budget, { accountId, action, selections, abs
   let next = touch(budget, {
     monthlyBudgets: mb,
     transactions: [...(budget.transactions || []), tx],
-    moneyMoveLog: entries.length ? logMove(budget, { type: "move", month: todayMk, entries }) : budget.moneyMoveLog,
+    moneyMoveLog: entries.length ? logMove(budget, { type: "close", month: todayMk, entries }) : budget.moneyMoveLog,
   });
   if (covered) next = finishAccountClose(next, accountId, action, false);
   return { budget: next, covered, remaining: round2(Math.max(0, Math.abs(absBalance) - selected)) };

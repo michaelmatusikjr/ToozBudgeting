@@ -2,13 +2,13 @@
  * Household budget sync engine.
  *
  * Every change is already saved on this device first, so the app works offline. When signed in, this
- * pushes changed records to the household server and pulls everyone else's, on open, when the app comes
+ * pulls everyone else's changes from the household server and pushes this device's, on open, when the app comes
  * back to the front, a moment after each change, and every minute while it's open.
- * Conflicts are last-write-wins per record (one transaction, one category, one month's amount for one
- * category), so two people editing different things never collide.
+ * Two people editing different things never collide. The same record changed on both: syncjoin.js keeps both changes
+ * where it can (moved money, names, notes, bank links); otherwise the later one wins.
  */
 import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js";
-import { pendingRecords, pendingCount, markPushed, markRefused, refusedCount, applyRemote, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js";
+import { pendingRecords, pendingCount, markPushed, markRefused, refusedCount, applyRemote, tidyHalves, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js";
 
 const PUSH_BYTES = 350 * 1024;
 const PUSH_MAX = 800;
@@ -107,12 +107,32 @@ async function syncInner(ctx) {
   try {
     if (!a.linked) { await firstLink(ctx, a); a = await account(); }
     const role = a.me?.role;
-    const fromPush = [];
-    let pushed = 0;
-    let refused = 0;
+    let pushed = 0, pulled = 0, changed = 0, refused = 0;
     let cursor = a.cursor || 0;
-    if (role) {
+    let accessRev = a.accessRev;
+    const pullAll = async () => {
+      for (let page = 0; page < 100; page++) {
+        const res = await api("GET", `/sync/pull?since=${cursor}`);
+        if (res.accessRev !== accessRev && cursor > 0) {
+          // What this person may see changed. Drop budgets they lost, then pull from the start.
+          accessRev = res.accessRev; cursor = 0;
+          const next = await refreshMe().catch(() => null);
+          // Only drop budgets on a fresh answer, and never for a household Owner (Owner of every budget).
+          if (next?.me?.access && next.me.householdRole !== "owner") await purgeBudgetsNotInAccess(next.me.access);
+          ctx.clearHistory?.();
+          continue;
+        }
+        accessRev = res.accessRev;
+        changed += await applyRemote(res.records || []);
+        pulled += (res.records || []).length;
+        cursor = res.seq;
+        if (!res.more) break;
+      }
+      changed += await tidyHalves();
+    };
+    const pushAll = async () => {
       const pend = await pendingRecords();
+      let more = false;
       status.total = pend.length; status.uploaded = 0; emit();
       for (const part of chunks(pend)) {
         const res = await api("POST", "/sync/push", { records: part });
@@ -121,41 +141,27 @@ async function syncInner(ctx) {
         // The server's copy replaces a refused record only when it is the same thing (same kind, same budget).
         // A copy from another budget (an id that clashes) must never overwrite this budget's record.
         const sentById = new Map(part.map((r) => [r.id, r]));
-        const same = (r) => { const s = sentById.get(r.id); return !s || (s.kind === r.kind && (s.budgetId ?? null) === (r.budgetId ?? null)); };
-        const current = (res.current || []).filter(same);
+        const isSame = (r) => { const s = sentById.get(r.id); return !s || (s.kind === r.kind && (s.budgetId ?? null) === (r.budgetId ?? null)); };
+        const current = (res.current || []).filter(isSame);
         const back = new Set(current.map((r) => r.id));
         refused += [...no].filter((id) => !back.has(id)).length;
-        await markPushed(part.filter((r) => !no.has(r.id) || back.has(r.id)));
+        await markPushed(part.filter((r) => !no.has(r.id) && !back.has(r.id)));
         await markRefused(part.filter((r) => no.has(r.id) && !back.has(r.id)));
-        fromPush.push(...current);
+        changed += await applyRemote(current, no);
         pushed += res.applied || 0;
         // Nobody else wrote since our last pull: skip pulling our own records back.
-        if (res.from === cursor) cursor = res.seq;
+        if (res.from === cursor) cursor = res.seq; else more = true;
+        if (current.length) more = true;
         status.uploaded += part.length; emit();
       }
-    }
+      return more;
+    };
+    // Others' changes first, so an edit here is joined with theirs instead of replacing it. Once more when someone
+    // wrote in between or a joined record has to go up.
+    await pullAll();
+    for (let round = 0; role && round < 4 && await pushAll(); round++) await pullAll();
     // Includes records still waiting after an earlier refusal, so the count doesn't drop to 0 while they wait.
     status.refused = Math.max(refused, await refusedCount());
-    let accessRev = a.accessRev;
-    let changed = await applyRemote(fromPush);
-    let pulled = 0;
-    for (let page = 0; page < 100; page++) {
-      const res = await api("GET", `/sync/pull?since=${cursor}`);
-      if (res.accessRev !== accessRev && cursor > 0) {
-        // What this person may see changed. Drop budgets they lost, then pull from the start.
-        accessRev = res.accessRev; cursor = 0;
-        const next = await refreshMe().catch(() => null);
-        // Only drop budgets on a fresh answer, and never for a household Owner (Owner of every budget).
-        if (next?.me?.access && next.me.householdRole !== "owner") await purgeBudgetsNotInAccess(next.me.access);
-        ctx.clearHistory?.();
-        continue;
-      }
-      accessRev = res.accessRev;
-      changed += await applyRemote(res.records || []);
-      pulled += (res.records || []).length;
-      cursor = res.seq;
-      if (!res.more) break;
-    }
     if (role !== a.me?.role || accessRev !== a.accessRev) await refreshMe().catch(() => {});
     await patchAccount({ cursor, accessRev, lastSyncAt: Date.now(), syncError: null });
     if (changed) ctx.applyRemoteState?.(await reloadState());

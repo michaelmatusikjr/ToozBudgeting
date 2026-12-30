@@ -326,6 +326,12 @@ export function runPaymentMatchScan(transactions, creditCards, accounts, categor
   const payCardOf = (bTx) => catCard.get(bTx.categoryId);
   const linked = new Map();
   const used = new Set();
+  // A payment from a bank account since deleted keeps its other half: that money did leave the budget.
+  const byId = new Map(transactions.filter((t) => t.type === "payment").map((t) => [t.id, t]));
+  for (const tx of byId.values()) {
+    const other = tx.paymentLinkStatus === "linked" ? byId.get(tx.paymentLinkId) : null;
+    if (other && other.paymentLinkId === tx.id && !isBank((tx.categoryId ? tx : other).accountId)) { linked.set(tx.id, other.id); used.add(tx.id); }
+  }
   for (const ccTx of ccSide) {
     if (linked.has(ccTx.id)) continue;
     const preferred = ccTx.paymentFromAccountId;

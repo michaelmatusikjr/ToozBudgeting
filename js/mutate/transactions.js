@@ -73,6 +73,13 @@ export function lockedOtherSide(budget, tx) {
   return other && isLocked(budget, other) ? other : null;
 }
 
+/** Why an entry can't go while its other half stays. */
+export function lockedSideText(budget, other) {
+  if (accountGone(budget, other)) return "Its other side is on an account you deleted, so it has to stay.";
+  const name = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === other.accountId)?.name || "other";
+  return `The ${name} side is reconciled. Unlock that side first, then delete.`;
+}
+
 function withDupes(budget, tx, existing) {
   const pairs = findFuzzyDuplicates(budget, tx, existing);
   if (!pairs.length) return budget.pendingDuplicates || [];
@@ -196,8 +203,9 @@ export function resolveDuplicatePair(budget, pair, keep) {
   if (!tx) return { budget: touch(budget, { pendingDuplicates: pending }) };
   if (tx.subtype === "starting_balance") return { budget, error: "Starting balances can’t be deleted." };
   if (isLocked(budget, tx)) return { budget, error: "That transaction is locked (reconciled) and can’t be deleted." };
-  if (tx.type === "transfer" && lockedOtherSide(budget, tx)) return { budget, error: "The other side of that transfer is reconciled. Unlock that side first." };
-  const next = deleteTransactions(budget, [deleteId], { withPaymentPartner: false });
+  const other = lockedOtherSide(budget, tx);
+  if (other) return { budget, error: lockedSideText(budget, other) };
+  const next = deleteTransactions(budget, [deleteId]);
   return { budget: touch(next, { pendingDuplicates: pending }) };
 }
 
@@ -214,6 +222,7 @@ export function replaceTransaction(budget, id, form) {
       && (old.type !== "payment" || (old.paymentFromAccountId
         ? isPayFrom(form.categoryId) && payFromId(form.categoryId) === old.paymentFromAccountId
         : form.categoryId === old.categoryId));
+    if (!sameMoney && accountGone(budget, partner || payPartner)) return { budget, error: "Its other side is on an account you deleted. Only the payee and note can change." };
     if (!sameMoney) return { budget, error: `The other side of this ${old.type === "transfer" ? "transfer" : "payment"} is reconciled. Unlock it before changing the amount, date or accounts.` };
     return { budget: updateTransaction(budget, id, { payee: form.payee, note: form.note, cleared: form.cleared ?? old.cleared }) };
   }
@@ -252,10 +261,13 @@ export function setAlwaysCounted(budget, catId, on) {
   return touch(budget, { categories: (budget.categories || []).map((c) => c.id === catId ? { ...c, bufferAlways: !!on } : c) });
 }
 
+/** True when the entry's account was deleted: its closing amount is final, so the entry is too. */
+export const accountGone = (budget, tx) => !!tx?.accountId && !!budget.accounts && !isBank(budget, tx.accountId) && !isCard(budget, tx.accountId);
+
 export function isLocked(budget, tx) {
   if (!tx) return false;
   if (tx.subtype === "starting_balance") return true;
-  if (tx.reconciled) return true;
+  if (tx.reconciled || accountGone(budget, tx)) return true;
   const acc = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === tx.accountId);
   if (acc?.reconciledDate && tx.date <= acc.reconciledDate) return true;
   return false;
@@ -264,6 +276,7 @@ export function isLocked(budget, tx) {
 export function unreconcileTransaction(budget, txId) {
   const tx = (budget.transactions || []).find((t) => t.id === txId);
   if (!tx || tx.subtype === "starting_balance") return { budget, error: "Starting balances stay locked." };
+  if (accountGone(budget, tx)) return { budget, error: "Its account was deleted, so it stays locked." };
   if (!isLocked(budget, tx)) return { budget };
   const transactions = (budget.transactions || []).map((t) => t.id === txId ? { ...t, reconciled: false } : t);
   const roll = (list) => list.map((a) => {
@@ -354,9 +367,13 @@ export function setTxCategory(budget, txId, categoryId) {
   if (isLocked(budget, tx)) {
     // Reconciled: the account's balance is fixed, but which category the money counts against can still change
     // (YNAB allows this too). Turning it into a card payment needs it unlocked first.
-    const ok = tx.type === "expense" && !tx.splits && categoryCanChange(tx) && !isPayFrom(categoryId)
+    const ok = (tx.type === "expense" || tx.type === "income") && !tx.splits && !isPayFrom(categoryId)
       && !(budget.categories || []).some((c) => c.id === categoryId && c.creditCardId);
-    if (!ok) return budget;
+    if (!ok || (tx.type === "income" && categoryId === RTA)) return budget;
+    if (tx.type === "income") {
+      const next = { ...tx, type: "expense", categoryId, amount: -Math.abs(Number(tx.amount) || 0), categoryConfirmed: true };
+      return touch(budget, { transactions: budget.transactions.map((t) => t.id === txId ? next : t) });
+    }
     if (categoryId === RTA && Number(tx.amount) < 0) {
       // Money in (a refund or cash back) sent to Ready to Assign becomes income. The account moves the same way
       // either way (an expense of -X and income of X both add X), so the reconciled balance is unchanged.

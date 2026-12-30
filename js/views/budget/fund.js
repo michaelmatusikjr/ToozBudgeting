@@ -59,7 +59,7 @@ export function openFunding(ctx, { month, only }) {
       });
       // Money freed in a later month must reach Ready to Assign; never leave it below zero.
       if (globalFree(applyFunding(ctx.budget(), month, steps), month) < -0.005) { toast("That would leave Ready to Assign below zero, so nothing moved. Pick less."); return; }
-      ctx.updateBudget((b) => applyFunding(b, month, steps), { op: { action: "move", label: `Funded goals with ${fmt(total)}` } });
+      ctx.updateBudget((b) => applyFunding(b, month, steps, true), { op: { action: "move", label: `Funded goals with ${fmt(total)}` } });
       undoToast(ctx, `Moved ${fmt(total)} to your goals`);
       if (!shortGoals(ctx, month).length) openLeftover(ctx, month);
     },
@@ -105,7 +105,7 @@ function openSavings(ctx, month) {
     empty: "Ready to Assign is empty.",
     applyLabel: "Fund",
     onApply: (moves, total) => {
-      ctx.updateBudget((b) => applyFunding(b, month, moves), { op: { action: "move", label: `Funded savings goals with ${fmt(total)}` } });
+      ctx.updateBudget((b) => applyFunding(b, month, moves, true), { op: { action: "move", label: `Funded savings goals with ${fmt(total)}` } });
       undoToast(ctx, `Moved ${fmt(total)} to savings goals`);
     },
   });

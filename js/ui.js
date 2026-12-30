@@ -509,7 +509,7 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
   // Cash-register entry (util.js amountEntryValue): the last two digits typed are the cents.
   let expr = amountDigits(value);
   let negative = Number(value) < 0 || sign === "−" || sign === "-";
-  let replace = expr.length > 0;
+  let replace = expr.length > 0, picked = !!(sign || onToggleSign);
   const signed = (n) => (negative ? -Math.abs(n) : allowNegative ? n : Math.abs(n));
   const MAX_DIGITS = 10;
 
@@ -526,6 +526,11 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
     const isOp = /^[+\-*/]$/.test(val);
     if (replace) {
       replace = false;
+      if (negative && !picked) {
+        // A new number is a plus; math goes on from the minus.
+        if (isOp) expr = `-${expr}`;
+        setSign(false);
+      }
       if (!isOp) expr = "";
     }
     if (isOp) {
@@ -564,18 +569,21 @@ export function openPad({ title = "Amount", value = 0, onCommit, onChange, allow
   const pad = h("div", { class: "dock-pad", onpointerdown: (e) => e.stopPropagation(), onclick: (e) => e.stopPropagation() });
   const signBtn = (allowNegative || onToggleSign || sign)
     ? h("button", {
-      type: "button", class: "dock-sign",
-      text: negative ? "−" : "+",
+      type: "button", class: "dock-sign", "aria-label": "Plus or minus",
       onpointerdown: (e) => {
         e.preventDefault();
-        negative = !negative;
-        e.currentTarget.textContent = negative ? "−" : "+";
-        e.currentTarget.classList.toggle("neg", negative);
+        picked = true;
+        setSign(!negative);
         onToggleSign?.();
       },
     })
     : null;
-  if (signBtn && negative) signBtn.classList.add("neg");
+  function setSign(minus) {
+    negative = minus;
+    if (signBtn) signBtn.textContent = minus ? "−" : "+";
+    signBtn?.classList.toggle("neg", minus);
+  }
+  setSign(negative);
 
   pad.append(
     h("div", { class: "dock-mirror" },

@@ -106,18 +106,19 @@ function plaidSign(budget, tx) {
   }
 }
 
-/** A hand-entered transaction that is clearly this bank one: same account, amount, direction, within 3 days. */
-function findManualMatch(budget, accountId, t, claimed) {
+/** A hand-entered transaction that is clearly this bank one: same account, amount, direction, within 3 days (7 for a payment or transfer, which take longer to post). */
+function findManualMatch(budget, accountId, t, claimed, only) {
   const amt = Math.abs(t.amount);
   const dir = Math.sign(t.amount);
+  const moved = looksLikeCardPayment(t) || isTransferPfc(t);
   let best = null;
   for (const tx of budget.transactions || []) {
-    if (tx.bankId || claimed.has(tx.id) || tx.accountId !== accountId) continue;
+    if (tx.bankId || claimed.has(tx.id) || tx.accountId !== accountId || (only && !only.includes(tx.type))) continue;
     if (tx.subtype === "starting_balance" || tx.type === "adjustment") continue;
     if (Math.abs(Math.abs(Number(tx.amount)) - amt) > 0.005) continue;
     if (plaidSign(budget, tx) !== dir) continue;
     const gap = dateDiffDays(tx.date, t.date);
-    if (gap > (tx.placeholder ? 5 : 3)) continue;
+    if (gap > (tx.placeholder ? 5 : moved && (tx.type === "transfer" || tx.type === "payment") ? 7 : 3)) continue;
     if (!best || gap < best.gap) best = { tx, gap };
   }
   return best?.tx || null;
@@ -127,19 +128,22 @@ const nameKey = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const namesClose = (a, c) => a.length >= 3 && c.length >= 3 && (a.includes(c) || c.includes(a) || a.slice(0, 5) === c.slice(0, 5));
 
 /** An unlinked pending charge this posted one completes; 30% (min $3) leeway covers a tip or a grocery substitution. */
-export function findPendingMatch(budget, accountId, t) {
+export function findPendingMatch(budget, accountId, t, removed) {
   const amt = Math.abs(t.amount);
   const dir = Math.sign(t.amount);
   const keys = [nameKey(payeeFromPlaid(t)), nameKey(t.name)];
   let best = null;
   for (const tx of budget.transactions || []) {
-    if (!tx.bankPending || !tx.bankId || tx.accountId !== accountId || tx.type === "transfer") continue;
+    if (!tx.bankPending || !tx.bankId || tx.accountId !== accountId) continue;
     if (plaidSign(budget, tx) !== dir || dateDiffDays(tx.date, t.date) > 7) continue;
     const was = Math.abs(Number(tx.amount) || 0);
     const diff = Math.abs(was - amt);
     if (diff > Math.max(3, was * 0.3)) continue;
     const k = nameKey(tx.bankName || tx.payee);
-    if (!keys.some((c) => namesClose(k, c))) continue;
+    // A payment's name often changes when it posts, but not its amount.
+    const same = diff < 0.005 && (tx.type === "transfer" || tx.type === "payment" || removed?.has(tx.bankId));
+    if (tx.type === "transfer" && diff > 0.005) continue;
+    if (!same && !keys.some((c) => namesClose(k, c))) continue;
     if (!best || diff < best.diff) best = { tx, diff };
   }
   return best?.tx || null;
@@ -255,6 +259,14 @@ export function formFor(budget, target, t, batchCardSide = [], batchBankSide = [
   return { ...base, type: "income", categoryId: RTA };
 }
 
+/** Both sides of a transfer at the bank's amount, unless one is reconciled. */
+function resizeTransfer(budget, tx, amount) {
+  const abs = round2(Math.abs(amount));
+  const pair = (budget.transactions || []).filter((t) => t.id === tx.id || (tx.transferLinkId && t.type === "transfer" && t.transferLinkId === tx.transferLinkId));
+  if (abs < 0.005 || Math.abs(Math.abs(Number(tx.amount)) - abs) < 0.005 || pair.some((t) => isLocked(budget, t))) return budget;
+  return annotate(budget, pair.map((t) => t.id), (t) => ({ amount: Number(t.amount) < 0 ? -abs : abs }));
+}
+
 function amountFor(tx, t) {
   if (tx.type === "expense") return round2(t.amount);
   return round2(Math.abs(t.amount));
@@ -320,8 +332,12 @@ export function applyBankBatch(budget, batch, opts = {}) {
   const today = opts.today || todayKey();
   const sides = sidesOf(ready);
   const readyKept = [];
+  // One already in the budget, typed or pending, is matched below instead of waiting for its other half.
+  const gone = new Set((batch.removed || []).map((r) => r.transaction_id));
+  const known = (r) => !!(findManualMatch(b, r.target.id, r.t, claimed, ["transfer", "payment"]) || (r.t.pending_transaction_id && findBankTx(b, r.t.pending_transaction_id)) || findPendingMatch(b, r.target.id, r.t, gone)
+    || (!r.target.card && isTransferPfc(r.t) && transferPartner(b, r.target.id, r.t)));
   for (const r of ready) {
-    if (mustHold(b, r, sides, today, opts.pairWith)) {
+    if (!known(r) && mustHold(b, r, sides, today, opts.pairWith)) {
       held.added.push(r.t); stats.holdPay++;
       stats.holdList.push({ raw: r.t, id: r.t.transaction_id, itemId: batch.itemId, card: !!r.target.card, accountId: r.target.id, amount: Math.abs(r.t.amount), date: r.t.date, name: payeeFromPlaid(r.t) });
       continue;
@@ -335,8 +351,8 @@ export function applyBankBatch(budget, batch, opts = {}) {
   for (const r of ready) {
     if (r.t.pending) { rest.push(r); continue; }
     const linked = r.t.pending_transaction_id ? findBankTx(b, r.t.pending_transaction_id) : null;
-    const prev = linked?.bankPending ? linked : (!linked ? findPendingMatch(b, r.target.id, r.t) : null);
-    if (!prev || prev.type === "transfer") { rest.push(r); continue; }
+    const prev = linked?.bankPending ? linked : (!linked ? findPendingMatch(b, r.target.id, r.t, gone) : null);
+    if (!prev) { rest.push(r); continue; }
     if (isLocked(b, prev)) {
       b = annotate(b, [prev.id], mergeFields(b, prev, r.t));
       stats.locked++;
@@ -346,15 +362,25 @@ export function applyBankBatch(budget, batch, opts = {}) {
     const was = Math.abs(Number(prev.amount) || 0);
     if (round2(Math.abs(amount)) !== round2(was)) stats.changes.push({ payee: prev.payee, from: was, to: Math.abs(amount) });
     const fields = mergeFields(b, prev, r.t);
-    b = updateTransaction(b, prev.id, { date: r.t.date, amount });
+    b = prev.type === "transfer" ? resizeTransfer(b, prev, amount) : updateTransaction(b, prev.id, { date: r.t.date, amount });
     b = annotate(b, [prev.id], fields);
     stats.updated++;
     stats.replaced++;
   }
 
-  // Transfers between two mapped bank accounts in this batch become one app transfer.
+  // A transfer typed here first: each side takes its bank record, so the pair below isn't added again.
   const used = new Set();
-  const outs = rest.filter((r) => !r.target.card && isTransferPfc(r.t) && r.t.amount > 0);
+  for (const r of rest) {
+    const typed = findManualMatch(b, r.target.id, r.t, claimed, ["transfer"]);
+    if (!typed) continue;
+    claimed.add(typed.id);
+    used.add(r);
+    b = annotate(b, [typed.id], mergeFields(b, typed, r.t));
+    stats.matched++;
+  }
+
+  // Transfers between two mapped bank accounts in this batch become one app transfer.
+  const outs = rest.filter((r) => !used.has(r) && !r.target.card && isTransferPfc(r.t) && r.t.amount > 0);
   for (const o of outs) {
     const i = rest.find((r) => !used.has(r) && r !== o && !r.target.card && isTransferPfc(r.t) && r.t.amount < 0
       && r.target.id !== o.target.id && Math.abs(Math.abs(r.t.amount) - o.t.amount) < 0.005 && dateDiffDays(r.t.date, o.t.date) <= 3);
@@ -423,7 +449,12 @@ export function applyBankBatch(budget, batch, opts = {}) {
     const tx = findBankTx(b, t.transaction_id);
     if (!tx) continue;
     if (isLocked(b, tx)) { stats.locked++; continue; }
-    if (tx.type === "transfer") { stats.skipped++; continue; }
+    if (tx.type === "transfer") {
+      const fields = mergeFields(b, tx, t);
+      b = annotate(resizeTransfer(b, tx, Math.abs(t.amount)), [tx.id], fields);
+      stats.updated++;
+      continue;
+    }
     if (t.pending && !includePending && !tx.bankPending) { stats.skipped++; continue; }
     const patch = { date: t.date, amount: amountFor(tx, t) };
     const fresh = payeeFromPlaid(t);
@@ -443,7 +474,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
     }
     if (isLocked(b, tx)) { stats.locked++; continue; }
     if (tx.type === "transfer") {
-      b = annotate(b, [tx.id], () => ({ bankId: null }));
+      b = annotate(b, [tx.id], () => ({ bankId: null, bankPending: false }));
       stats.skipped++;
       continue;
     }

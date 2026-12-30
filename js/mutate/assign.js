@@ -87,8 +87,8 @@ export function fundGoals(budget, month, moves, type = "move") {
   });
 }
 
-// One History line for the whole move; `fromMonth` marks money leaving a later month.
-export function applyFunding(budget, month, moves) {
+// One History line for the whole move (`fund`: it fills goals); `fromMonth` marks money leaving a later month.
+export function applyFunding(budget, month, moves, fund = false) {
   const use = (moves || []).filter((m) => m.amount > 0.005);
   if (!use.length) return budget;
   const mb = deepClone(budget.monthlyBudgets || {});
@@ -102,7 +102,7 @@ export function applyFunding(budget, month, moves) {
     return { from: m.from || "rta", to: m.to, amount: round2(m.amount), ...(m.fromMonth ? { fromMonth: m.fromMonth } : {}) };
   });
   const type = entries.some((e) => e.fromMonth) ? "cover-future" : "move";
-  return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove(budget, { type, month, entries }) });
+  return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove(budget, { type, month, entries, ...(fund ? { fund } : {}) }) });
 }
 
 export function coverOverspending(budget, month, sources) {
