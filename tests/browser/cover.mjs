@@ -36,7 +36,7 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     is(sum(all.slice(0, gets)), sum(all.slice(gets)), `${what}, top and bottom totals`);
     return all;
   };
-  /** Drags a slider's thumb to a share of its track, drifting down 70px on the way, and looks at every step. */
+  /** Drags a slider's thumb to a share of its track, then drifting down 70px (a touch that starts downward moves no slider), and looks at every step. */
   const drag = async (name, to, gets, during) => {
     const el = slider(name);
     await el.scrollIntoViewIfNeeded();
@@ -46,16 +46,13 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     const scroll = () => app(() => [scrollY, ...[...document.querySelectorAll(".gd-lead, .gd-scene, .sheet, .sheet-body")].map((e) => e.scrollTop)]);
     const was = await scroll();
     const touch = (type, f, dy = 0) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x(f), y: box.y + box.height / 2 + dy, id: 1 }] });
-    const hit = await app(([X, Y]) => { const e = document.elementFromPoint(X, Y); return e?.outerHTML.slice(0, 90); }, [x(at), box.y + box.height / 2]);
-    console.log(name, to, "at", at.toFixed(2), "y", Math.round(box.y), hit, JSON.stringify(await amounts()));
     await touch("touchStart", at);
     for (let i = 1; i <= 12; i++) {
-      await touch("touchMove", at + ((to - at) * i) / 12, i * 6);
+      await touch("touchMove", at + ((to - at) * i) / 12, Math.max(0, i - 3) * 8);
       await same(gets, `${name} step ${i}`);
       if (i === 6) await during?.();
     }
     await touch("touchEnd");
-    console.log("   ->", JSON.stringify(await amounts()));
     is(await scroll(), was, `the page moved with ${name}`);
     await sleep(60);
     return same(gets, `${name} let go`);
@@ -90,7 +87,7 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     await sleep(400);
   };
 
-  for (const look of LOOKS.slice(0, 1)) await check(`Guide, ${look}`, async () => {
+  for (const look of LOOKS) await check(`Guide, ${look}`, async () => {
     await app(async (l) => { const S = await import("./js/store.js"); await S.deviceSet("guidedTab", true); await S.deviceSet("guideLook", l); location.hash = "#guided"; }, look);
     await page.reload({ waitUntil: "networkidle" });
     await sleep(700);
@@ -98,8 +95,7 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     await sleep(500);
     is(await page.locator(".slide-link:disabled").count(), 2, "sliders with no source yet");
     await add("Ready to Assign");
-    is(await drag("Ready to Assign", 0.2, 2), await amounts(), "amounts");
-    is((await amounts())[1], 0, `${two} before ${one} is full`);
+    is(await drag("Ready to Assign", 0.2, 2), [60, 0, 60], "from the top");
     const half = await drag("Ready to Assign", 0.6, 2);
     is(half[0], 100, `${one} fills first`);
     await quiet();
