@@ -13,6 +13,9 @@ import { askLine, sendBack } from "../views/asks.js";
 import { withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { startCover } from "./cover.js";
+import { startMoveExtra } from "./moveextra.js";
+import { fixPayment } from "../views/accounts/extra.js";
+import { fact } from "./cards.js";
 import { reviewItems } from "./reviewitems.js";
 import { startMoneyMove } from "./movecard.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
@@ -30,7 +33,9 @@ const SWIPE = 90; // px sideways that sends a card away
 function alertRun(ctx, n) {
   const budget = ctx.budget();
   if (n.kind === "overrun") return openOverrun(ctx, n.catId);
-  if (n.kind === "fuzzy") return ctx.guideTo({ id: "txdupes" });
+  if (n.pays) return fixPayment(ctx, n);
+  if (n.kind === "extra") return startMoveExtra(ctx, n.cardId);
+  if (n.kind === "fuzzy" || n.dupes) return ctx.guideTo({ id: "txdupes" });
   if (n.kind === "cc") {
     const cat = budget.categories.find((c) => c.creditCardId === n.id.slice(3));
     if (cat) return startCover(ctx, { what: "card", first: cat.id, need: n.need });
@@ -132,8 +137,9 @@ function cardBody(ctx, item) {
   return [
     n.tag ? h("p", { class: "gd-kicker", text: n.tag }) : null,
     h("h1", { text: n.title }),
-    n.body ? h("p", { class: "gd-say", text: n.body }) : null,
-    btn(n.action?.label || "Open", { block: true, onClick: () => alertRun(ctx, n) }),
+    n.body ? h("p", { class: "gd-say", text: n.lead || n.body }) : null,
+    ...(n.rows || []).map(fact),
+    ctx.readOnly() && n.kind.startsWith("extra") ? null : btn(n.action?.label || "Open", { block: true, onClick: () => alertRun(ctx, n) }),
   ];
 }
 

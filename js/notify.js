@@ -4,6 +4,7 @@ import { monthKey, todayKey, timeZone, monthLabel, fmt, daysSince } from "./util
 import { overspentMonths, staleReconcile, ccMismatches, moneyCheck, available } from "./calc.js";
 import { buildMergeGroups, payeeDirectory, displayName, duplicatePairs } from "./payees.js";
 import { overrunCategories } from "./overrun.js";
+import { extraAlert, extraReasons } from "./cardextra.js";
 import { wrongAccountPairs } from "./bankmerge.js";
 import { friendlyDate } from "./friendly.js";
 
@@ -69,7 +70,7 @@ export function needsApproval(tx) {
 }
 
 /** Alerts that can wait: a grey dot on the +. Every other kind is "fix now" and is counted in red. */
-export const canWait = (n) => !!n.asked || n.kind === "reconcile" || n.kind === "merge" || n.kind === "overrun";
+export const canWait = (n) => !!n.asked || n.kind === "reconcile" || n.kind === "merge" || n.kind === "overrun" || n.kind === "extra";
 
 /** What the + button and the sidebar show. Transactions needing a category are left out: the Transactions tab counts them. */
 export function alertSummary(notes) {
@@ -232,7 +233,11 @@ export function collectReminders(budget, month) {
       url: `./#accounts/${s.id}`,
     });
   }
-  const dups = duplicatePairs(budget);
+  const extras = extraReasons(budget);
+  for (const { action, ...n } of extras.map((r) => extraAlert(budget, r))) push({ ...n, icon: "💳", action: { label: action, color: "primary" }, panelOnly: true });
+  // A pair already named as the reason a card has extra isn't said twice.
+  const said = new Set(extras.map((r) => !r.paid && r.pair));
+  const dups = duplicatePairs(budget).filter((p) => !said.has(p));
   if (dups.length) {
     const n = dups.length;
     push({

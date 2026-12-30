@@ -2,6 +2,8 @@
 import { h, toast, btn, confirmModal } from "../ui.js";
 import { art } from "../art.js";
 import { openCardCover, openCover } from "../views/budget.js";
+import { openMoveExtra } from "../views/budget/move.js";
+import { fixPayment } from "../views/accounts/extra.js";
 import { openMissingSide, openDupes, openFixTransactions, openTxApproval } from "../views/transactions.js";
 import { openSuggestions } from "../views/payees.js";
 import { openOverrun } from "../views/budget/overrun.js";
@@ -11,6 +13,7 @@ import { openBankSync, bankRowsOf } from "../views/banksyncdetail.js";
 import { listActivity } from "../account.js";
 import { bankOnOpen } from "../banksync.js";
 import { alertSummary, canWait } from "../notify.js";
+import { monthKey } from "../util.js";
 import { syncNow } from "../sync.js";
 import { liveTargets } from "../asks.js";
 import { askLine } from "../views/asks.js";
@@ -139,19 +142,26 @@ export function runAlertAction(ctx, n) {
     openCardCover(ctx, String(n.id || "").replace(/^cc:/, ""), n.targetMonth);
     return;
   }
+  if (n.pays) return void fixPayment(ctx, n);
+  if (n.kind === "extra") {
+    ctx.month = monthKey();
+    ctx.go("budget");
+    queueMicrotask(() => openMoveExtra(ctx, n.cardId));
+    return;
+  }
   if (n.kind === "reconcile") {
     const id = String(n.id || "").split(":")[1];
     ctx.ui.focusAccount = id;
     ctx.go("accounts");
     return;
   }
-  if (n.kind === "fuzzy") {
+  if (n.kind === "fuzzy" || n.dupes) {
     ctx.go("transactions");
     queueMicrotask(() => openDupes(ctx));
   }
 }
 
-const ALERT_GROUP = { ask: "Asked of you", merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", reconcile: "Accounts" };
+const ALERT_GROUP = { ask: "Asked of you", merge: "Payees", unconfirmed: "Transactions", fuzzy: "Transactions", wrongacct: "Transactions", overspend: "Budget", overrun: "Budget", moneycheck: "Budget", payment: "Credit cards", cc: "Credit cards", extrafix: "Credit cards", reconcile: "Accounts" };
 const LATER = "When you have time";
 const groupOf = (n) => (canWait(n) ? LATER : ALERT_GROUP[n.kind] || "Other");
 /** Alerts in the panel are grouped by what they are about, in the order the first of each appears. */

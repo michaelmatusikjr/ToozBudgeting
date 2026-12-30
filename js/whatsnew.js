@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.66.0",
+    slides: [
+      { title: "Why a card has extra money", body: "An alert now says why a card has more set aside than it owes, like cash back or money it didn't need, with the fix under it. It stays quiet while anything on the card still needs a category." },
+    ],
+  },
+  {
     version: "2.65.0",
     slides: [
       { title: "Move it stops at the extra", body: "On a card with extra money, Move it now works like Cover it: slide what the card gives, and the categories you add get the same amount. It never takes what the card needs. To move more, use Move or assign money." },
@@ -61,12 +67,6 @@ const RELEASES = [
     slides: [
       { title: "Extra money on a card", body: "When a card has more set aside than you owe, its page says how much, and Move it opens Move money from that card. Your account list shows the extra, too." },
       { title: "What's set aside for a card", body: "A card's page now shows it under what you owe.", full: true },
-    ],
-  },
-  {
-    version: "2.59.1",
-    slides: [
-      { title: "A card payment that isn't really short", body: "A card purchase waiting for its category no longer makes the card's payment show as short. It still shows under what needs a category." },
     ],
   },
 ];
