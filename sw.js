@@ -90,6 +90,8 @@ const SHELL = [
   "./js/amounttext.js",
   "./js/amountrange.js",
   "./js/changepill.js",
+  "./js/others.js",
+  "./js/othersbubble.js",
   "./js/changes.js",
   "./js/coverlink.js",
   "./js/app/panels.js",

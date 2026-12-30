@@ -73,3 +73,5 @@ body:has(.notif-overlay, .srch) #notes { z-index: 210; background: none; }
 @keyframes note-in { from { opacity: 0; transform: translateY(6px); } }
 @media (min-width: 960px) { body:not(.modal-open) #notes { left: 220px; } }
 @media (prefers-reduced-motion: reduce) { .note-pill { animation: none; } }
+.toast.bubble.sticky.others { padding-top: 14px; }
+.toast.bubble.others .toast-msg { font-size: 15px; letter-spacing: 0; text-transform: none; color: inherit; }

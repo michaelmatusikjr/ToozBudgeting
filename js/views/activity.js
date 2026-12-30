@@ -84,13 +84,14 @@ export function mergeEvents(lists) {
 export function openActivity(ctx, scope) {
   const budget = scope?.budget || (scope?.id ? scope : null);
   const person = scope?.person || null;
+  let since = scope?.since || null; // what others changed since this person last looked (js/othersbubble.js)
   const allowed = activityBudgets(ctx);
   const filters = { action: "", user: person?.userId || "", from: "", to: "", category: "", account: "", budgetId: budget?.id || "" };
   let events = [];
   let cursors = {}; // budgetId → { next, more }
   let people = [];
   let savedAt = null;
-  const title = !budget && !person ? "📜 Activity" : person ? `📜 Activity — ${person.name || person.email}` : `📜 Activity — ${budget?.name || "Budget"}`;
+  const title = since ? "📜 Changes since you last looked" : !budget && !person ? "📜 Activity" : person ? `📜 Activity — ${person.name || person.email}` : `📜 Activity — ${budget?.name || "Budget"}`;
   openSheet({
     title,
     body: (host) => {
@@ -104,6 +105,7 @@ export function openActivity(ctx, scope) {
       };
       const paint = async ({ append = false } = {}) => {
         savedAt = null;
+        if (since) { events = since; render(); return; }
         if (typeof navigator !== "undefined" && navigator.onLine === false) { await offlineCopy(); return; }
         if (!budgetsInView().length) {
           host.replaceChildren(h("p", { class: "hint", text: "You can see activity for budgets you own. A household owner can see every budget." }));
@@ -142,6 +144,7 @@ export function openActivity(ctx, scope) {
         const cats = live?.categories || [];
         const accs = [...(live?.accounts || []), ...(live?.creditCards || [])];
         const kids = [];
+        if (!since) {
         const actionSel = h("select", { class: "input" });
         for (const [v, label] of ACTIONS) actionSel.append(h("option", { value: v, text: label }));
         actionSel.value = filters.action || "";
@@ -190,6 +193,8 @@ export function openActivity(ctx, scope) {
             } catch (e) { toast(friendlyError(e)); }
           } }));
         }
+        }
+        if (since) kids.push(btn("Show all activity", { kind: "ghost", block: true, onClick: () => { since = null; host.replaceChildren(); paint(); } }));
         if (savedAt) kids.push(h("p", { class: "hint", text: `You’re offline. This is the activity from ${activityWhen(savedAt)}.` }));
         const budgetOf = (ev) => (ctx.budget()?.id === ev.budgetId ? ctx.budget() : (ctx.state?.budgets || []).find((x) => x.id === ev.budgetId)) || {};
         // Entries where only bookkeeping changed (older versions logged them) would read as "nothing happened".

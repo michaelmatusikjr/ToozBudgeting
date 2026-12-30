@@ -38,6 +38,7 @@ import { accountUser, showRescue } from "./app/startup.js";
 import { trackHeight } from "./app/layout.js";
 import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindHideToggle } from "./hideamounts.js";
+import { startOthers } from "./othersbubble.js";
 import { bindPullSync, refreshButton } from "./pullsync.js";
 import { netLine } from "./netline.js";
 import { budgetHeadline } from "./views/budget/headline.js";
@@ -109,6 +110,7 @@ export const ctx = {
     ctx.clearHistory();
     if (!bankArrivals(was, ctx.budget())) noteChange(ctx, was, ctx.budget(), { wait: 1500 });
     renderWhenFree();
+    ctx.checkOthers?.();
   },
   async accountSignedIn(acct) {
     ctx.account = acct;
@@ -575,6 +577,7 @@ async function boot() {
     return !!el && el !== document.body && (el.isContentEditable || el.matches?.("input, textarea, select")) && String(el.value ?? el.textContent ?? "").trim() !== "";
   });
   registerSW();
+  startOthers(ctx);
   bindPullSync(ctx);
   ctx.render();
   if (ctx.budget()) {
