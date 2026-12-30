@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.69.0",
+    slides: [
+      { title: "Every look moves a little", body: "Each Guide look now has a subtle animated background. The Private bank line now crosses the whole screen on wide displays." },
+    ],
+  },
+  {
     version: "2.68.1",
     slides: [
       { title: "Switches look like switches", body: "Settings that turn something on or off now have a switch and a short description. Ones that open something have a ›. “This phone” now says “This device”." },
@@ -59,13 +65,6 @@ const RELEASES = [
     slides: [
       { title: "Cover it: the sliders move together", body: "Slide what a category gives, and the overspent ones fill by the same amount, from the top down. Slide an overspent one, and the categories paying for it follow. Both sides always match, and a slider stops once everything is covered." },
       { title: "The same for bills and card payments", body: "Covering an upcoming bill that is short, or a card payment, works the same way. Other short bills are on the same card, under the one you tapped." },
-    ],
-  },
-  {
-    version: "2.61.1",
-    slides: [
-      { title: "Changing a payee merges its old name", body: "Change a payee on a transaction, and the bank's name for it joins the payee you picked, shows in that payee's list of names, and stays there when you edit the transaction again." },
-      { title: "Only one purchase, or all of them", body: "If the old payee is one you use on other transactions, the app asks before changing those, too." },
     ],
   },
 ];
