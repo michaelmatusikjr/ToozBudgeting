@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.59.1",
+    slides: [
+      { title: "A card payment that isn't really short", body: "A card purchase waiting for its category no longer makes the card's payment show as short. It still shows under what needs a category." },
+    ],
+  },
+  {
     version: "2.59.0",
     slides: [
       { title: "Coming up", body: "See the bills due in the next 14 days, from what you usually pay, and whether each one's category has the money. In the Guide it's on Start; in the full app it's at the top of Insights." },
@@ -74,10 +80,6 @@ const RELEASES = [
       { title: "Guide: Recent activity", body: "Recent spending is now called Recent activity, because the list also shows paychecks and transfers." },
       { title: "Guide: the top of the screen", body: "On an iPhone, the strip behind the clock takes the color of the Guide look you use, and changes when you switch looks." },
     ],
-  },
-  {
-    version: "2.54.5",
-    slides: [{ title: "Guide: Auto-assign names the month", body: "The button says which month it will fill, notes the months already funded, and puts the month's name over the goals it adds." }],
   },
 ];
 
