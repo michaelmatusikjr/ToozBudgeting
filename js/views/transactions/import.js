@@ -63,6 +63,14 @@ function movesMoney(budget, accountId, payee) {
   return [...(budget.accounts || []), ...(budget.creditCards || [])].some((a) => a.id !== accountId && a.name.length > 3 && said.includes(` ${a.name.toLowerCase()} `));
 }
 
+/** "Payment to Visa": a saved half named by its other account. */
+function otherSide(budget, t) {
+  const from = t.type === "payment" ? t.paymentFromAccountId : isIncomingTransfer(budget, t) && t.transferAccountId;
+  const other = from || t.transferAccountId || budget.categories?.find((c) => c.id === t.categoryId)?.creditCardId;
+  const name = [...(budget.accounts || []), ...(budget.creditCards || [])].find((a) => a.id === other)?.name;
+  return name && `${t.type === "payment" || isCard(budget, other) || isCard(budget, t.accountId) ? "Payment" : "Transfer"} ${from ? "from" : "to"} ${name}`;
+}
+
 /**
  * The rows to review, each with a suggested category. `rejected` counts unreadable ones.
  * On a card, money in is a payment or a return, never income. `maybe` is a saved entry the row might repeat;
@@ -90,7 +98,7 @@ export function reviewRows(budget, st) {
     const like = entered || near(p, 2, () => true);
     if (!like) continue;
     used.add(like.id);
-    p.maybe = `${displayName(budget, like.originalPayee || like.payee) || "No payee"}, ${friendlyDate(like.date)}`;
+    p.maybe = `${entered && otherSide(budget, like) || displayName(budget, like.originalPayee || like.payee) || "No payee"}, ${friendlyDate(like.date)}`;
   }
   return parsed;
 }

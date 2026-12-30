@@ -119,7 +119,7 @@ body[data-look="glass"] .dock-key.op { background: #a9bce8; color: #141a2b; }
 body[data-look="glass"] .dock-key.done { background: #eef0f6; color: #141a2b; }
 body[data-look="instrument"] .dock-pad { font-family: var(--display); }
 body[data-look="instrument"] .dock-mirror { background: #1d211d; border: 6px solid #cfd0d4; }
-body[data-look="instrument"] .dock-mirror :is(.dock-label, .dock-raw, .dock-preview) { color: #c9f7c0; }
+body[data-look="instrument"] .dock-mirror :is(.dock-label, .dock-label span, .dock-raw, .dock-preview) { color: #c9f7c0; }
 body[data-look="instrument"] .dock-raw.is-zero { color: #93bd8c; }
 body[data-look="instrument"] .dock-grid, body[data-look="instrument"] .dock-keys { gap: 9px; }
 body[data-look="instrument"] .dock-grid { padding: 6px 10px 12px; }

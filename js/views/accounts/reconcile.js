@@ -308,7 +308,7 @@ export function openNewAccount(ctx, card) {
       nm.setAttribute("autofocus", "");
       nm.addEventListener("input", () => { name = nm.value; error = ""; paintSave(); });
       const kids = [
-        h("div", { class: "acc-add-hint", text: card ? `💡 ${NOT_SET_ASIDE}` : "💡 Balance added to Ready to Assign." }),
+        h("div", { class: "acc-add-hint", text: card ? `💡 ${NOT_SET_ASIDE} ${MINUS_CARD}` : "💡 Balance added to Ready to Assign." }),
         field(card ? "Card Name" : "Account Name", nm),
       ];
       if (!card) {
@@ -323,7 +323,7 @@ export function openNewAccount(ctx, card) {
           amountInput({ label: "Balance ($)", placeholder: "e.g., $1000.00", allowNegative: true, onChange: (v) => { balance = v; error = ""; paintSave(); }, onCommit: (v) => { balance = v; error = ""; paintSave(); } }),
         ));
       } else {
-        kids.push(amountInput({ label: "Balance owed ($)", placeholder: "e.g., $450.00", onChange: (v) => { balance = Math.abs(v); error = ""; paintSave(); }, onCommit: (v) => { balance = Math.abs(v); error = ""; paintSave(); } }));
+        kids.push(amountInput({ label: "Balance owed ($)", placeholder: "e.g., $450.00", allowNegative: true, onChange: (v) => { balance = v; error = ""; paintSave(); }, onCommit: (v) => { balance = v; error = ""; paintSave(); } }));
       }
       paintSave();
       append(host, ...kids, err, btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() }, save));

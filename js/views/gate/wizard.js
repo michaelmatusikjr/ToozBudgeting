@@ -3,7 +3,7 @@ import { h, artLabel, field, textInput, btn, toast, openAmountPad } from "../../
 import { toTitleCase, uid, fmt, monthKey } from "../../util.js";
 import { DEFAULT_GROUPS, DEFAULT_CATS, finishWizard } from "../../mutate.js";
 import { importData } from "../../store.js";
-import { NOT_SET_ASIDE } from "../accounts/reconcile.js";
+import { MINUS_CARD, NOT_SET_ASIDE } from "../accounts/reconcile.js";
 import { friendlyError } from "../../friendly.js";
 
 function isBackup(parsed) {
@@ -148,7 +148,7 @@ export function renderWizard(root, ctx) {
     }
     if (step === 2) {
       const hasName = !!draft.ccName.trim();
-      const hasBal = draft.ccBal !== null && draft.ccBal > 0;
+      const hasBal = !!draft.ccBal;
       const hasBalNull = draft.ccBal === null;
       if (hasName && draft.ccBal !== null) { if (addCC()) { draft.step = 3; paint(); } return; }
       if (hasName && hasBalNull) { draft.ccErr = "Enter a balance for this card (0 if none), or clear the name field to skip adding it."; paint(); return; }
@@ -242,12 +242,12 @@ export function renderWizard(root, ctx) {
   };
 
   const cards = (body) => {
-    body.append(h("p", { class: "wiz-lede", text: NOT_SET_ASIDE }));
+    body.append(h("p", { class: "wiz-lede", text: `${NOT_SET_ASIDE} ${MINUS_CARD}` }));
     for (const c of draft.cards) {
       body.append(h("div", { class: "wiz-item" },
         h("div", {},
           h("div", { class: "wiz-item-name", plain: c.name }),
-          h("div", { class: "wiz-item-meta", text: c.balance > 0 ? `${fmt(c.balance)} owed` : "No existing balance" }),
+          h("div", { class: "wiz-item-meta", text: c.balance > 0 ? `${fmt(c.balance)} owed` : c.balance < 0 ? `${fmt(-c.balance)} credit` : "No existing balance" }),
         ),
         h("button", { class: "wiz-x", type: "button", "aria-label": "Remove", text: "×", onclick: () => { draft.cards = draft.cards.filter((x) => x.id !== c.id); paint(); } }),
       ));
@@ -266,7 +266,7 @@ export function renderWizard(root, ctx) {
           draft.ccErr = "";
           draft.focus = "cc-add";
           paint();
-        }, "e.g., $450.00"),
+        }, "e.g., $450.00", true),
         addBtn,
       ),
     );

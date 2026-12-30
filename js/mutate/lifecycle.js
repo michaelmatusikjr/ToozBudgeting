@@ -80,7 +80,7 @@ export function freshBudgetShell(name, ownerId) {
 export function finishWizard({ name, accounts, creditCards, groups, categories, ownerId }) {
   const today = todayKey();
   const accs = accounts.map((a) => ({ id: a.id || uid(), name: toTitleCase(a.name.trim()), type: a.type || "checking", balance: 0, archived: false, _seed: round2(a.balance || 0) }));
-  const cards = creditCards.map((c) => ({ id: c.id || uid(), name: toTitleCase(c.name.trim()), balance: 0, archived: false, _seed: round2(Math.abs(c.balance || 0)) }));
+  const cards = creditCards.map((c) => ({ id: c.id || uid(), name: toTitleCase(c.name.trim()), balance: 0, archived: false, _seed: round2(c.balance || 0) }));
   const ccGrpId = uid();
   const ccGroup = { id: ccGrpId, name: "Credit Card Payments" };
   const ccCats = cards.map((cc) => ({ id: uid(), groupId: ccGrpId, name: `${cc.name} Payment`, creditCardId: cc.id, rollover: "rollover", archived: false }));

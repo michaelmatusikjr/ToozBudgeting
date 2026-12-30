@@ -58,7 +58,7 @@ export function addCreditCard(budget, { name, balance }) {
   const titled = toTitleCase(name.trim());
   const id = uid();
   const today = todayKey();
-  const bal = round2(Math.abs(balance || 0));
+  const bal = round2(balance || 0); // below zero: the card owes them
   let groups = budget.categoryGroups;
   let grp = groups.find((g) => g.name === "Credit Card Payments");
   if (!grp) { grp = { id: uid(), name: "Credit Card Payments" }; groups = [...groups, grp]; }

@@ -23,8 +23,7 @@ export function inflowsOf(budget) {
   if (hit) return hit;
   const out = {};
   const add = (mk, v) => { if (v) out[mk] = (out[mk] || 0) + v; };
-  // Card adjustments change debt, not Ready to Assign. Anything else counts, even on an account since deleted
-  // (closing one leaves its opening income and its closing adjustment behind).
+  // Card adjustments change debt, not Ready to Assign. Anything else counts, even on an account since deleted.
   const cards = new Set((budget.creditCards || []).map((c) => c.id));
   for (const tx of budget.transactions || []) {
     if (!tx.date) continue;
@@ -357,7 +356,7 @@ function walkMonths(budget, mb, inf) {
   return out;
 }
 
-/** First month, including any preview assignment maps that start earlier than the saved budget. */
+/** First month, preview assignments included. */
 const rangeStart = (budget, mb, inf) => walkMonths(budget, mb, inf)[0] || null;
 
 function monthsThrough(budget, mk, mb, inf) {

@@ -25,6 +25,8 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/guided-money.md`: Guide Move money and goal Auto-assign.
 - `docs/flaw-fixes.md`: fixes from the Dec 28 flaw test (2.52.0 on).
 - `docs/flaw-review-2.md`: fixes from the second review, B1 to B33 (2.58.0).
+- `docs/flaw-review-3.md`: fixes from the third review, C1 to C17 (2.58.0).
+- `docs/sync-join.md`: how two devices' changes to the same record are joined (2.58.0).
 - `worker-bank/README.md`: Worker setup, API, migrations.
 
 Add a dated note for each release to the topic file it belongs to, or start a new topic file and add a line here. Keep every doc under 20 KB (`node tools/check-size.mjs`).
