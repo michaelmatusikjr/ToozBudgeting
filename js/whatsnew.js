@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.63.1",
+    slides: [
+      { title: "Cover it: two containers", body: "In the Guide, what is short sits in a red container, and the categories paying for it in their own, in your look's color." },
+    ],
+  },
+  {
     version: "2.63.0",
     slides: [
       { title: "Cover it: change the order", body: "Drag the dots beside a category to move it up or down, on either side. Its list fills from the top again with the same total. This phone keeps your order for overspent categories." },
@@ -73,10 +79,6 @@ const RELEASES = [
       { title: "For a Spender", body: "The Guide has I bought something and Money came in. Undo takes back their own purchase, and alerts are only ones they can act on." },
       { title: "Setting up a budget", body: "A sync no longer starts it over, and a goal or limit asks for its amount." },
     ],
-  },
-  {
-    version: "2.58.1",
-    slides: [{ title: "Archived categories and History Undo", body: "New purchases no longer go to a category you archived or deleted. History won't undo a move when its category is gone or the money has been used." }],
   },
 ];
 

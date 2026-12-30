@@ -100,6 +100,7 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     is(half[0], 100, `${one} fills first`);
     await quiet();
     await picture(`guide-${look}`);
+    is(await page.locator(".gd-part.over .slide-link").count() + 10 * await page.locator(".gd-part.from .slide-link").count(), 12, "each side in its own container");
     if (look !== LOOKS[0]) return;
     is(await drag("Ready to Assign", 1, 2), [100, 200.5, 300.5], "all covered, not all $400");
     is(await drag(one, 0.4, 2), [40, 200.5, 240.5], `${one} down takes Ready to Assign along`);
