@@ -68,6 +68,8 @@ function box({ name, own, other, k, paint, tooMuch, remove, moved, mid = [] }) {
   };
 }
 
+const part = (side, title, ...kids) => h("section", { class: `gd-part ${side}` }, h("h2", { class: "gd-part-h", text: title }), ...kids);
+
 export const COVER = {
   cover(ctx, s, p) {
     const d = p.d;
@@ -121,12 +123,9 @@ export const COVER = {
       tight: true,
       body: [
         h("div", { class: "gd-cover-top" }, h("p", { class: "gd-kicker", text: "Covering" }), covering),
-        h("p", { class: "gd-sub", text: HEADS[d.what] || "Overspent" }),
-        h("div", { class: "gd-move-rows" }, ...gets.map((g) => g.el)),
-        h("p", { class: "gd-sub", text: "Comes from" }),
-        h("div", { class: "gd-move-rows" }, ...gives.map((g) => g.el)),
-        hint,
-        h("button", { type: "button", class: "gd-short gd-move-add", text: "+ Add a category", onclick: () => { d.multi = null; d.q = ""; ctx.guideTo({ id: "movepick", d }); } }),
+        part("over", HEADS[d.what] || "Overspent", h("div", { class: "gd-move-rows" }, ...gets.map((g) => g.el))),
+        part("from", "Comes from", h("div", { class: "gd-move-rows" }, ...gives.map((g) => g.el)), hint,
+          h("button", { type: "button", class: "gd-short gd-move-add", text: "+ Add a category", onclick: () => { d.multi = null; d.q = ""; ctx.guideTo({ id: "movepick", d }); } })),
       ],
       foot: go,
     };
