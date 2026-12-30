@@ -8,6 +8,8 @@ export const amt = (value) => h("span", { class: /^[−+-]?\$?\d/.test(value || 
 export const row = (label, value, run, hint) => h("button", { type: "button", class: "gd-row", onclick: run },
   hint ? h("span", {}, h("b", { text: label }), h("small", { text: hint })) : h("span", { text: label }),
   amt(value));
+export const swRow = (label, hint, on, run, off = false) => h("button", { type: "button", class: "gd-row gd-sw", role: "switch", "aria-checked": String(!!on), "aria-disabled": off ? "true" : null, onclick: run },
+  h("span", {}, h("b", { text: label }), h("small", { text: hint })), h("i", { "aria-hidden": "true" }));
 export const link = (...pairs) => h("div", { class: "gd-mores" }, ...pairs.map(([text, run]) => h("button", { type: "button", class: "gd-short", text, onclick: run })));
 export const primary = (text, onClick) => h("div", { class: "gd-edit" }, btn(text, { block: true, kind: "primary", onClick }));
 export const say = (text) => h("p", { class: "gd-say", text });

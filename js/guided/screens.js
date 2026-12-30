@@ -204,7 +204,7 @@ export const SCREENS = {
     return {
       tab: "Save spot",
       title: "Which store is this?",
-      say: "The spot is saved on this phone only. Next time you're here, the store shows on Start.",
+      say: "The spot is saved on this device only. Next time you're here, the store shows on Start.",
       picks: [
         !s.ro && { label: "A new store", small: "Type its name", wide: true, run: () => newStore(ctx, here) },
         ...recentPayees(s.budget).map((name) => ({ label: name, run: async () => nameIt(ctx, await saveSpot(ctx, here, s.budget, name)) })),

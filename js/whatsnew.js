@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.68.1",
+    slides: [
+      { title: "Switches look like switches", body: "Settings that turn something on or off now have a switch and a short description. Ones that open something have a ›. "This phone" now says "This device"." },
+    ],
+  },
+  {
     version: "2.68.0",
     slides: [
       { title: "Know when others change your budget", body: "Turn on Change alerts for a budget you own, under Budgets in Settings. You'll be told who made changes, with a button to review them. It's off until you turn it on." },
@@ -60,13 +66,6 @@ const RELEASES = [
     slides: [
       { title: "Changing a payee merges its old name", body: "Change a payee on a transaction, and the bank's name for it joins the payee you picked, shows in that payee's list of names, and stays there when you edit the transaction again." },
       { title: "Only one purchase, or all of them", body: "If the old payee is one you use on other transactions, the app asks before changing those, too." },
-    ],
-  },
-  {
-    version: "2.61.0",
-    slides: [
-      { title: "Overspending comes last", body: "In the Guide's review, every transaction comes before anything about overspending, and one card with everything overspent is the last one. If a transaction still isn't approved, that card says so." },
-      { title: "One card, not two", body: "When a credit card's payment is short only because a category is overspent, the review no longer adds a card for it. Covering the overspending fixes both." },
     ],
   },
 ];

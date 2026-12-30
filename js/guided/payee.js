@@ -120,7 +120,7 @@ export const PAYEES = {
       kicker: name,
       title: "Locations",
       body: [...(spots.length ? spots.map((sp) => row(sp.label, "", () => ctx.guideTo({ id: "pspot", ref: p.ref, at: [sp.lat, sp.lng] })))
-        : [say("None saved on this phone. Use “I'm at a store” on Start to add one.")])],
+        : [say("None saved on this device. Use “I'm at a store” on Start to add one.")])],
     };
   }),
 
@@ -136,7 +136,7 @@ export const PAYEES = {
       tab: spot.label,
       bar: "cancel",
       tight: true,
-      kicker: `${name} · saved on this phone only`,
+      kicker: `${name} · saved on this device only`,
       title: spot.label,
       body: [input, primary("Save name", save),
         // The coordinates leave the phone only when this is tapped.

@@ -11,6 +11,7 @@ import { download } from "../views/settings/data.js";
 import { startRestore } from "./upkeep.js";
 import { renderGoogleButton } from "../account.js";
 import { guidedSetting } from "./index.js";
+import { primary, row, sub, swRow } from "./parts.js";
 
 // The alert sign-up is read asynchronously; a card paints what was last read and repaints if it changed.
 let known = null;
@@ -26,7 +27,8 @@ const perm = () => ("Notification" in window ? Notification.permission : "unsupp
 const alerts = () => ({ granted: "On", denied: "Blocked", unsupported: "Not available" })[perm()] || "Off";
 
 const who = (ctx) => (ctx.account?.token ? ctx.account.me?.user?.displayName || ctx.account.me?.user?.name || "Signed in" : "Guest");
-const card = (tab, title, picks, more) => ({ tab, title, picks, ...more });
+// A tile that opens something gets a ›.
+const card = (tab, title, picks, more) => ({ tab, title, picks: picks.map((p) => p && { ...p, opens: p.opens ?? !!p.to }), ...more });
 
 export const SETTING_CARDS = {
   settings: (ctx, s) => card("Settings", "Settings", [
@@ -35,7 +37,7 @@ export const SETTING_CARDS = {
     { label: "People", small: who(ctx), to: { id: "setpeople" } },
     { label: "Budgets", small: s.budget.name, to: { id: "setbudgets" } },
     { label: "Banks", small: ctx.account?.token ? "Bank sync" : "Sign in first", to: { id: "setbanks" } },
-    { label: "Backup & phone", to: { id: "setbackup" } },
+    { label: "Backup & device", to: { id: "setbackup" } },
     { label: "About", small: `v${APP_VERSION}`, to: { id: "setabout" } },
   ], { say: "What is it about?" }),
 
@@ -57,28 +59,29 @@ export const SETTING_CARDS = {
     const st = read(ctx);
     const inside = !!ctx.account?.token;
     const prefs = inside ? currentPrefs(ctx) : null;
-    const flag = (v) => (v ? "On" : "Off");
-    return card("Alerts", "Notifications", [
-      prefs && { label: "Bank syncs", small: flag(prefs.bank !== false), run: () => savePrefs(ctx, { bank: prefs.bank === false }) },
-      prefs && { label: "Household requests", small: flag(prefs.asks !== false), run: () => savePrefs(ctx, { asks: prefs.asks === false }) },
-      prefs && { label: "Pause", small: pauseLabel(prefs), run: () => openPause(ctx) },
-      prefs && { label: "Budgets", small: budgetsLabel(ctx, prefs), run: () => openPushBudgets(ctx) },
-      st && { label: "This phone", small: flag(st.on), run: () => (st.can ? setPhone(ctx, !st.on) : toast(st.text)) },
-      st?.ready && { label: "Send a test", run: sendTest },
-      !inside && { label: "Sign in", small: "For bank syncs and requests", to: { id: "signin" } },
-    ], { say: st?.text || "" });
+    return card("Alerts", "Notifications", [], { tight: true, body: [
+      st && swRow("This device", st.on && st.ready ? "Gets notifications, even with the app closed" : st.text, st.on, () => (st.can ? setPhone(ctx, !st.on) : toast(st.text)), !st.can),
+      prefs && sub("Tell me about"),
+      prefs && swRow("Bank syncs", "New and updated bank transactions. Off still imports them.", prefs.bank !== false, () => savePrefs(ctx, { bank: prefs.bank === false })),
+      prefs && swRow("Household requests", "Someone asks you to handle something, or answers you", prefs.asks !== false, () => savePrefs(ctx, { asks: prefs.asks === false })),
+      prefs && sub("Quiet"),
+      prefs && row("Pause", pauseLabel(prefs), () => openPause(ctx), "Silences both on all your devices"),
+      prefs && row("Bank syncs for", budgetsLabel(ctx, prefs), () => openPushBudgets(ctx), "Which budgets send bank sync notices"),
+      !inside && row("Sign in", "", () => ctx.guideTo({ id: "signin" }), "For bank syncs and requests"),
+      st?.ready && primary("Send a test to my devices", sendTest),
+    ].filter(Boolean) });
   },
 
   setbackup(ctx, s) {
-    return card("Backup & phone", "Backup & phone", [
+    return card("Backup & device", "Backup & device", [
       { label: "Save a backup", run: () => download(ctx) },
-      { label: "Restore a backup", run: () => startRestore(ctx) },
+      { label: "Restore a backup", opens: true, run: () => startRestore(ctx) },
       !s.ro && { label: "Import a bank CSV", to: { id: "csvacct", d: { rows: [], headers: [], accountId: "" } } },
-      { label: "Guide tab", small: "On", to: { id: "guideswitch" } },
+      { label: "Guide tab", to: { id: "guideswitch" } },
       (canInstall() || (isIOS() && !isStandalone())) && { label: "Install app", run: async () => {
         if ((await promptInstall()).reason === "ios") toast("On iPhone: Share, then Add to Home Screen.");
       } },
-      { label: "Erase this phone", to: { id: "erase" } },
+      { label: "Erase this device", to: { id: "erase" } },
     ], {});
   },
 
@@ -89,12 +92,12 @@ export const SETTING_CARDS = {
     const host = h("div", { class: "gsi-host" });
     const err = h("p", { class: "error", text: ctx.account?.signedOutReason || "" });
     setTimeout(() => renderGoogleButton(host, { onSignedIn: (acct) => ctx.accountSignedIn(acct), onError: (m) => { err.textContent = m; } }), 0);
-    return card("Sign in", "Sign in to sync and share", [], { say: "Sign in with Google to use this budget on every phone and share it with your household.", body: [host, err] });
+    return card("Sign in", "Sign in to sync and share", [], { say: "Sign in with Google to use this budget on every device and share it with your household.", body: [host, err] });
   },
 
   setabout: () => card("About", `ToozBudget v${APP_VERSION}`, [
-    { label: "What's new", run: () => openWhatsNew(undefined, (note) => !note.full) },
-    { label: "Privacy", run: () => window.open("./privacy.html", "_blank") },
-    { label: "Terms", run: () => window.open("./terms.html", "_blank") },
+    { label: "What's new", opens: true, run: () => openWhatsNew(undefined, (note) => !note.full) },
+    { label: "Privacy", opens: true, run: () => window.open("./privacy.html", "_blank") },
+    { label: "Terms", opens: true, run: () => window.open("./terms.html", "_blank") },
   ]),
 };

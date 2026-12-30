@@ -29,7 +29,7 @@ export const UPKEEP = {
   },
 
   erase(ctx) {
-    return card("Erase", "Erase this phone?", [
+    return card("Erase", "Erase this device?", [
       say(ctx.account?.token
         ? "This signs this device out and erases the budgets on this device, then reopens the setup wizard. Your household’s budget stays safe on the server."
         : "This permanently erases everything in this copy of ToozBudget (all budgets, accounts, transactions and settings) and reopens the setup wizard."),

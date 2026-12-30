@@ -91,3 +91,5 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `css/guide-shortcu
 - 2.50.0 limits: no slider may take a category below zero in its month or a later one (`held`, also used by the money bar). Past months never give and receive only to cover overspending there (`monthsFor`; suggested to Mickey, not objected).
 - 2.50.1 (Dec 29, Mickey): Move money selector rows are name and this month's available on one line, notes under it (`.gd-move-row`).
 - 2.56.0 (Dec 29): Can I spend became Check the budget (tab Budget), with the Move money month arrows on it and on All categories: back to the budget's first month, up to a year ahead. A tile opens the category in that month.
+
+2.68.1 (Dec 30): in settings, on/off items are `swRow` switches (js/guided/parts.js) with a description and no ›; tiles that open something get a › (`opens`). Mickey asked for the two to be easy to tell apart.

@@ -52,7 +52,7 @@ export function openSpot(budget, spot, onDone) {
     closeLabel: "Done",
     onClose: onDone,
     body: (host) => host.append(
-      h("p", { class: "lede", text: `${spot.payee}. Saved on this phone only.${others.length ? ` Also used by ${others.join(", ")}; a new name changes it for all.` : ""}` }),
+      h("p", { class: "lede", text: `${spot.payee}. Saved on this device only.${others.length ? ` Also used by ${others.join(", ")}; a new name changes it for all.` : ""}` }),
       field("Location name", input),
       btn("Save name", { block: true, onClick: () => { renameSpot(budget, spot, input.value); toast("Saved"); sheet.close(); } }),
       mapLink(spot),
@@ -81,7 +81,7 @@ export function openSavedLocations(ctx) {
         h("div", { class: "pay-sheet-links" }, ...spots.map((s) => spotRow(s, () => openSpot(budget, s, paint)))));
       box.addEventListener("toggle", () => { if (box.open) open.add(payee); else open.delete(payee); });
       return box;
-    }) : [h("p", { class: "lede", text: "No saved locations on this phone yet." })]));
+    }) : [h("p", { class: "lede", text: "No saved locations on this device yet." })]));
   };
   sheet = openSheet({ title: "Saved locations", closeLabel: "Done", body: () => {} });
   paint();

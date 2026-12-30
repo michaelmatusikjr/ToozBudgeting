@@ -34,7 +34,7 @@ export async function bankPushStatus() {
   if (!on) return { kind: "off", text: "Off. Turn on to get notifications, even with the app closed." };
   const sub = await (await swRegistration())?.pushManager?.getSubscription?.();
   if (!sub) return { kind: "error", text: "This device lost its notification sign-up. Turn it off and on again." };
-  return { kind: "on", text: "On for this phone." };
+  return { kind: "on", text: "On for this device." };
 }
 
 function plain(e) {

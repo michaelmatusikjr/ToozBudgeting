@@ -112,7 +112,7 @@ export const PEOPLE = {
     const host = h("div", { class: "gsi-host" });
     const err = h("p", { class: "error", text: ctx.account?.signedOutReason || "" });
     setTimeout(() => renderGoogleButton(host, { onSignedIn: (acct) => ctx.accountSignedIn(acct), onError: (m) => { err.textContent = m; } }), 0);
-    return card("Sign in", "Sign in", [say("Your budgets then sync to every phone and computer, and you can share them."), host, err]);
+    return card("Sign in", "Sign in", [say("Your budgets then sync to every device, and you can share them."), host, err]);
   },
 
   phouse(ctx) {

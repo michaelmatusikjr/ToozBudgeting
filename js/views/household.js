@@ -46,7 +46,7 @@ export async function householdSection(ctx) {
   const a = await account();
   if (!a?.token) {
     return [
-      h("p", { class: "hint", text: "Sign in with Google to share this budget with your household. Everyone sees the same budget on every phone and computer, and bank transactions come in for all of you. Use Sign in with Google on the Account card above." }),
+      h("p", { class: "hint", text: "Sign in with Google to share this budget with your household. Everyone sees the same budget on every device, and bank transactions come in for all of you. Use Sign in with Google on the Account card above." }),
     ];
   }
   const me = a.me || {};

@@ -5,9 +5,9 @@ import { canManageBudgetAccess, hasBudgetAccess, listBudgetAccess, listDeletedBu
 import { switchBudget, setArchived, removeBudget, renameTo, createBudget, exportActivity } from "../views/settings/data.js";
 import { saveAccess } from "../views/access.js";
 import { activityOf } from "./history.js";
-import { newLabel, notifyOn, notifyText, toggleNotify } from "../seen.js";
+import { newLabel, notifyOn, toggleNotify } from "../seen.js";
 import { openSavedLocations } from "../spots.js";
-import { row, link, primary, say, sub, fact } from "./parts.js";
+import { row, link, primary, say, sub, fact, swRow } from "./parts.js";
 import { loaded, stale } from "./load.js";
 
 const ACCESS = [{ value: "owner", label: "Budget owner" }, { value: "spender", label: "Spender" }, { value: "none", label: "No access" }];
@@ -54,7 +54,7 @@ export const BUDGETS = {
       !b.archived && !active && !s.ro ? primary("Switch to this budget", () => { switchBudget(ctx, b.id); toast(`Switched to ${b.name}`); }) : null,
       b.archived ? null : row("Rename", "", to("bname")),
       manage ? row("Who can use it", "", () => ctx.guideTo({ id: "baccess", b: b.id, draft: {} })) : null,
-      !b.archived && notifyOn(ctx, b.id) !== null ? row(notifyText(notifyOn(ctx, b.id)), "Tell you what others changed", () => toggleNotify(ctx, b.id)) : null,
+      !b.archived && notifyOn(ctx, b.id) !== null ? swRow("Change alerts", "Tells you what others changed in this budget", notifyOn(ctx, b.id), () => toggleNotify(ctx, b.id)) : null,
       manage ? row("Activity", newLabel(ctx, b.id), () => ctx.guideTo({ id: "activity", f: activityOf(b.id) })) : null,
       b.archived && !s.ro ? primary("Restore", () => { setArchived(ctx, b.id, false); toast(`${b.name} restored`); }) : null,
       !b.archived && !active && !s.ro ? link(["Archive", () => { setArchived(ctx, b.id, true); toast(`${b.name} archived`); }]) : null,

@@ -5,7 +5,7 @@ import { formatTime } from "../time.js";
 import { bankSettings, setBankSettings } from "../bankmap.js";
 import { bankState, bankAccess, listItems, rememberItems, disconnectItem, plainBankError } from "../banksync.js";
 import { STATUS, goneAccounts, chooseTarget, startLink } from "../views/bank.js";
-import { row, link, primary, say, fact } from "./parts.js";
+import { row, link, primary, say, fact, swRow } from "./parts.js";
 import { loaded, stale } from "./load.js";
 
 const card = (tab, title, body, more) => ({ tab, title, tight: true, keep: true, body: body.filter(Boolean), ...more });
@@ -104,7 +104,7 @@ export const BANKS = {
     });
     return card("Options", "Bank options", [
       h("label", { class: "gd-row gd-date" }, h("span", { text: "Bring in from" }), h("span", { class: "gd-amt", text: `${settings.cutover ? formatTime(new Date(`${settings.cutover}T12:00:00`).getTime(), { hour: undefined, minute: undefined }) : "Choose"}\u00a0›` }), cut),
-      row("Pending transactions", settings.includePending ? "Included" : "Left out", () => ctx.updateBudget((b) => setBankSettings(b, { includePending: !settings.includePending })), "They show up early and update when they post"),
+      swRow("Pending transactions", "Bring them in early; they update when they post", settings.includePending, () => ctx.updateBudget((b) => setBankSettings(b, { includePending: !settings.includePending }))),
     ], { bar: "back" });
   },
 };

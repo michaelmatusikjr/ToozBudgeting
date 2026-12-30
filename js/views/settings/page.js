@@ -79,7 +79,7 @@ export async function renderSettings(root, ctx) {
     pane.append(await appearanceSection(ctx, theme));
     pane.append(setSec("Guide tab (test)", guidedSetting(ctx)));
     if (canInstall() || (isIOS() && !isStandalone())) {
-      pane.append(setSec("This phone", h("div", { class: "set-card" }, btn("Install app", { block: true, kind: "ghost", onClick: async () => {
+      pane.append(setSec("This device", h("div", { class: "set-card" }, btn("Install app", { block: true, kind: "ghost", onClick: async () => {
         const res = await promptInstall();
         if (res.reason === "ios") toast("On iPhone: Share, then Add to Home Screen.");
       } }))));
@@ -123,7 +123,7 @@ async function budgetsTab(ctx, pane, budget, signedIn) {
     for (const row of deleted) pane.append(deletedCard(row));
   }
   if (budget) pane.append(setSec(`Payees in ${budget.name}`, payeeSettingsCard(ctx)));
-  if (budget) pane.append(setSec("Locations on this phone", h("div", { class: "set-card" }, btn("Saved locations", { kind: "ghost", block: true, onClick: () => openSavedLocations(ctx) }))));
+  if (budget) pane.append(setSec("Locations on this device", h("div", { class: "set-card" }, btn("Saved locations", { kind: "ghost", block: true, onClick: () => openSavedLocations(ctx) }))));
   if (signedIn) pane.append(setSec("Activity", h("div", { class: "set-card" }, btn("📜 Open activity history", { kind: "ghost", block: true, onClick: () => openActivity(ctx, {}) }))));
   if (budget && !ctx.readOnly()) pane.append(setSec("Import transactions", btn("📥 Import a bank CSV file", { kind: "ghost", block: true, onClick: () => openImport(ctx) })));
   pane.append(secHead("Backup and restore", { info: [
@@ -188,7 +188,7 @@ function accountCard(ctx, user, signedIn, me) {
     const guest = h("div", { class: "set-card set-guest" });
     guest.append(
       h("div", { class: "set-guest-title" }, h("span", { text: "Sign in to sync and share" }),
-        infoBtn("Guest account", "This budget lives only on this device. Sign in with Google to use it on every phone and computer, and to share it with your household.")),
+        infoBtn("Guest account", "This budget lives only on this device. Sign in with Google to use it on every device, and to share it with your household.")),
     );
     const host = h("div", { class: "gsi-host" });
     const err = h("p", { class: "error", text: ctx.account?.signedOutReason || "" });

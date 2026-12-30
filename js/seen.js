@@ -28,7 +28,6 @@ export const newLabel = (ctx, budgetId) => (ctx.unseen?.[budgetId] ? `${ctx.unse
 
 /** null when there is no switch to show: not an owner, signed out, or not heard from the server yet. */
 export const notifyOn = (ctx, budgetId) => ctx.notify?.[budgetId] ?? null;
-export const notifyText = (on) => `Change alerts: ${on ? "On" : "Off"}`;
 
 export async function toggleNotify(ctx, budgetId) {
   const on = !ctx.notify?.[budgetId];

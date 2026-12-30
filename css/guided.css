@@ -190,3 +190,12 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd .gd-tiles .ssel-trigger { background-image: none; }
 .gd .gd-tiles .ssel-value { flex: none; color: var(--ink); }
 .gd-pick-2 { display: block; }
+/* On/off switches, and a › on tiles that open something. */
+.gd-sw > span { flex: 1; min-width: 0; }
+.gd-sw i { flex: none; position: relative; width: 48px; height: 28px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 26%, transparent); transition: background .2s; }
+.gd-sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0006; transition: transform .2s; }
+.gd-sw[aria-checked="true"] i { background: #2f9e5f; }
+.gd-sw[aria-checked="true"] i::after { transform: translateX(20px); }
+.gd-sw[aria-disabled="true"] i { opacity: .45; }
+.gd .gd-pick.opens { position: relative; padding-right: 30px; }
+.gd .gd-pick.opens::after { content: "›"; position: absolute; right: 12px; bottom: 10px; font-size: 1.3rem; line-height: 1; opacity: .8; }

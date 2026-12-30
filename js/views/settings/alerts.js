@@ -13,7 +13,7 @@ const SIGNED_OUT = {
   unsupported: "This browser can’t show notifications.",
 };
 
-/** The "this phone" switch: { on, can, text, ready }. `ready` means the server can reach this phone. */
+/** The "this device" switch: { on, can, text, ready }. `ready` means the server can reach this device. */
 export async function phoneState(ctx) {
   if (!ctx.account?.token) {
     const p = perm();
@@ -45,7 +45,7 @@ const row = (label, value, run) => h("button", { type: "button", class: "set-row
 
 export async function alertsSections(ctx) {
   const phone = await phoneState(ctx);
-  const out = [["This phone", h("div", { class: "set-card set-switches" },
+  const out = [["This device", h("div", { class: "set-card set-switches" },
     toggleRow("Notifications", phone.text, phone.on, (on, input) => { input.disabled = true; setPhone(ctx, on); }, !phone.can))]];
   if (!ctx.account?.token) return out;
   const prefs = currentPrefs(ctx);
