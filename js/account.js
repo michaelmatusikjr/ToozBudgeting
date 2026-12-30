@@ -193,6 +193,9 @@ export function activityQuery(filters = {}) {
 
 export const listActivity = (budgetId, filters = {}) => api("GET", `/budgets/${encodeURIComponent(budgetId)}/activity${activityQuery(filters)}`);
 
+export const getSeen = (budgetIds) => api("GET", `/activity/seen?budgets=${encodeURIComponent(budgetIds.join(","))}`);
+export const postSeen = (budget, marks) => api("POST", "/activity/seen", { budget, ...marks });
+
 export async function downloadActivityCsv(budgetId, filters = {}) {
   const base = await serverUrl();
   const a = await account();

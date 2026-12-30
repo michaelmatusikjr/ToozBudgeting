@@ -12,6 +12,7 @@ import { describeEvent } from "../activitytext.js";
 import { openEventDetail } from "./activitydetail.js";
 import { bankRowsOf, openBankSync } from "./banksyncdetail.js";
 import { friendlyDate, friendlyError } from "../friendly.js";
+import { viewActivity } from "../seen.js";
 
 export const ACTIONS = [
   ["", "All actions"],
@@ -105,7 +106,7 @@ export function openActivity(ctx, scope) {
       };
       const paint = async ({ append = false } = {}) => {
         savedAt = null;
-        if (since) { events = since; render(); return; }
+        if (since) { events = since; await viewActivity(ctx, events, { whole: true }); render(); return; }
         if (typeof navigator !== "undefined" && navigator.onLine === false) { await offlineCopy(); return; }
         if (!budgetsInView().length) {
           host.replaceChildren(h("p", { class: "hint", text: "You can see activity for budgets you own. A household owner can see every budget." }));
@@ -126,6 +127,7 @@ export function openActivity(ctx, scope) {
             return (page.events || []).map((ev) => ({ ...ev, budgetId: b.id, budgetName: b.name }));
           }));
           events = mergeEvents([append ? events : [], ...pages]);
+          await viewActivity(ctx, events, { whole: !Object.entries(q).some(([, v]) => v) });
           if (!append) keepForOffline(JSON.stringify(filters), events, people);
         } catch (e) {
           const offline = e.status === 0 || e.code === "OFFLINE" || /offline|connection/i.test(e.message || "");
@@ -202,10 +204,11 @@ export function openActivity(ctx, scope) {
         if (!shown.length) kids.push(h("p", { class: "hint", text: "No activity matches these filters." }));
         const list = h("div", { class: "act-list" });
         for (const ev of shown) {
-          const row = h("button", { type: "button", class: "act-row line" });
+          const row = h("button", { type: "button", class: `act-row line${ev.isNew ? " unseen" : ""}` });
           row.append(
             h("span", { class: "act-emoji", text: activityEmoji(ev.action, ev.source) }),
             h("span", { class: "act-text" },
+              ev.isNew ? h("span", { class: "new-tag", text: "New" }) : null,
               h("span", { class: "act-line", text: activityLine(ev, budgetOf(ev)) }),
               ev.budgetName && allowed.length > 1
                 ? h("span", { class: "act-budget", style: `--bh:${budgetHue(ev.budgetId)}`, plain: ev.budgetName }) : null),

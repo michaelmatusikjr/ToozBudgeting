@@ -5,6 +5,7 @@ import { canManageBudgetAccess, hasBudgetAccess, listBudgetAccess, listDeletedBu
 import { switchBudget, setArchived, removeBudget, renameTo, createBudget, exportActivity } from "../views/settings/data.js";
 import { saveAccess } from "../views/access.js";
 import { activityOf } from "./history.js";
+import { newLabel, notifyOn, notifyText, toggleNotify } from "../seen.js";
 import { openSavedLocations } from "../spots.js";
 import { row, link, primary, say, sub, fact } from "./parts.js";
 import { loaded, stale } from "./load.js";
@@ -29,7 +30,7 @@ export const BUDGETS = {
     const away = all.filter((b) => b.archived);
     const owner = ctx.account?.token && loaded(ctx, `deleted:${ctx.account.me?.user?.id}`, async () => ((await listDeletedBudgets()).budgets || []));
     const deleted = (owner?.data || []).filter((r) => canManageBudgetAccess(ctx.account, r.id));
-    const budgetRow = (b) => row(b.name, b.id === s.budget.id ? "In use" : "", () => ctx.guideTo({ id: "bud", b: b.id }));
+    const budgetRow = (b) => row(b.name, [b.id === s.budget.id ? "In use" : "", newLabel(ctx, b.id)].filter(Boolean).join(" · "), () => ctx.guideTo({ id: "bud", b: b.id }));
     return card("Budgets", "Budgets", [
       ...open.map(budgetRow),
       away.length ? sub("Archived") : null,
@@ -53,7 +54,8 @@ export const BUDGETS = {
       !b.archived && !active && !s.ro ? primary("Switch to this budget", () => { switchBudget(ctx, b.id); toast(`Switched to ${b.name}`); }) : null,
       b.archived ? null : row("Rename", "", to("bname")),
       manage ? row("Who can use it", "", () => ctx.guideTo({ id: "baccess", b: b.id, draft: {} })) : null,
-      manage ? row("Activity", "", () => ctx.guideTo({ id: "activity", f: activityOf(b.id) })) : null,
+      !b.archived && notifyOn(ctx, b.id) !== null ? row(notifyText(notifyOn(ctx, b.id)), "Tell you what others changed", () => toggleNotify(ctx, b.id)) : null,
+      manage ? row("Activity", newLabel(ctx, b.id), () => ctx.guideTo({ id: "activity", f: activityOf(b.id) })) : null,
       b.archived && !s.ro ? primary("Restore", () => { setArchived(ctx, b.id, false); toast(`${b.name} restored`); }) : null,
       !b.archived && !active && !s.ro ? link(["Archive", () => { setArchived(ctx, b.id, true); toast(`${b.name} archived`); }]) : null,
       b.archived && !active && !s.ro ? link(["Delete", () => ctx.guideTo({ id: "bdel", b: b.id })]) : null,

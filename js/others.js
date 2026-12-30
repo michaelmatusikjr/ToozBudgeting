@@ -26,3 +26,17 @@ export function othersMessage(events) {
   const changes = `${n} change${n === 1 ? "" : "s"}`;
   return people.size === 1 ? `${[...people.values()][0]} made ${changes}` : `${people.size} users made ${changes} to the budget`;
 }
+
+const isNew = (e, me, seen) => e.source !== "bank" && e.userId !== me && Number(e.id) > seen;
+
+/** Flags `isNew` on others' entries past their budget's mark; returns the newest id listed per budget. */
+export function flagNew(events, me, marks) {
+  const newest = {};
+  for (const e of events) {
+    const m = marks[e.budgetId];
+    if (!m) continue;
+    e.isNew = isNew(e, me, m.seen);
+    newest[e.budgetId] = Math.max(newest[e.budgetId] || 0, Number(e.id) || 0);
+  }
+  return newest;
+}

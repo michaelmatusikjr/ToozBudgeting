@@ -460,10 +460,9 @@ export async function purgeDeletedBudgets(env, asOf = now()) {
   if (!rows.length) return 0;
   const stmts = [];
   for (const r of rows) {
-    stmts.push(env.DB.prepare("DELETE FROM activity WHERE household_id = ? AND budget_id = ?").bind(r.household_id, r.budget_id));
-    stmts.push(env.DB.prepare("DELETE FROM activity_targets WHERE household_id = ? AND budget_id = ?").bind(r.household_id, r.budget_id));
-    stmts.push(env.DB.prepare("DELETE FROM budget_access WHERE household_id = ? AND budget_id = ?").bind(r.household_id, r.budget_id));
-    stmts.push(env.DB.prepare("DELETE FROM deleted_budgets WHERE household_id = ? AND budget_id = ?").bind(r.household_id, r.budget_id));
+    for (const table of ["activity", "activity_targets", "activity_seen", "budget_access", "deleted_budgets"]) {
+      stmts.push(env.DB.prepare(`DELETE FROM ${table} WHERE household_id = ? AND budget_id = ?`).bind(r.household_id, r.budget_id));
+    }
   }
   await env.DB.batch(stmts);
   return rows.length;

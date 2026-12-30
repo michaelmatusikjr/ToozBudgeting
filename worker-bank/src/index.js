@@ -17,6 +17,7 @@ import { authSession, signInGoogle, signInRedirect, redeemCode, signOut, meView,
 import { push, pull } from "./sync.js";
 import { askable } from "./asks.js";
 import { listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
+import { getSeen, markSeen } from "./seen.js";
 import { pushPrefs } from "./pushprefs.js";
 import { pushKey, pushStatus, pushSubscribe, pushUnsubscribe, pushTest } from "./notify.js";
 import { sweepQuiet } from "./pushquiet.js";
@@ -75,6 +76,8 @@ export function makeHandler({ fetchImpl } = {}) {
         return new Response(csv.body, { status: 200, headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${csv.filename}"`, "Cache-Control": "no-store", ...cors } });
       }
       else if (/^\/budgets\/[^/]+\/activity$/.test(path) && m === "GET") out = await listActivity(env, url, s, decodeURIComponent(path.split("/")[2]));
+      else if (path === "/activity/seen" && m === "GET") out = await getSeen(env, url, s);
+      else if (path === "/activity/seen" && m === "POST") out = await markSeen(env, req, s);
       else if (path === "/sync/pull" && m === "GET") out = await pull(env, url, s);
       else if (path === "/sync/push" && m === "POST") out = await push(env, req, s);
       else if (path === "/bank/link-token" && m === "POST") out = await linkToken(env, req, plaid, s);

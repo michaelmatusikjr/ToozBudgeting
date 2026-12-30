@@ -195,6 +195,18 @@ CREATE TABLE IF NOT EXISTS activity (
 );
 CREATE INDEX IF NOT EXISTS activity_budget_at ON activity (household_id, budget_id, at);
 CREATE INDEX IF NOT EXISTS activity_budget_user_at ON activity (household_id, budget_id, user_id, at);
+CREATE INDEX IF NOT EXISTS activity_budget_id ON activity (household_id, budget_id, id);
+
+CREATE TABLE IF NOT EXISTS activity_seen (
+  household_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  budget_id TEXT NOT NULL,
+  seen_id INTEGER NOT NULL DEFAULT 0,
+  told_id INTEGER NOT NULL DEFAULT 0,
+  notify INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER,
+  PRIMARY KEY (household_id, user_id, budget_id)
+);
 
 CREATE TABLE IF NOT EXISTS household_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

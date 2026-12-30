@@ -5,6 +5,7 @@ import { freshBudgetShell, copyCategories } from "../../mutate.js";
 import { canManageBudgetAccess, downloadActivityCsv } from "../../account.js";
 import { openManageAccess } from "../access.js";
 import { openActivity } from "../activity.js";
+import { newLabel, notifyOn, notifyText, toggleNotify } from "../../seen.js";
 import { formatTime } from "../../time.js";
 
 export function line(label, action, onClick, kind = "quiet") {
@@ -67,6 +68,8 @@ export function budgetCard(ctx, b, archived) {
   const info = h("div", { class: "set-budget-info" },
     nameEl,
     meta ? h("div", { class: `set-budget-meta${active ? " on" : ""}`, text: meta }) : null,
+    newLabel(ctx, b.id) ? h("div", { class: "set-budget-meta on", text: newLabel(ctx, b.id) }) : null,
+    !archived && notifyOn(ctx, b.id) !== null ? btn(notifyText(notifyOn(ctx, b.id)), { kind: "ghost small", onClick: () => toggleNotify(ctx, b.id) }) : null,
   );
   const actions = h("div", { class: "set-budget-actions" });
   if (archived) {
