@@ -13,7 +13,7 @@ jobs:
       - run: |
           npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" playwright
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install chromium
-          mkdir -p ~/.config/fontconfig
+          (sudo timeout 60 apt-get install -y fonts-inter >/dev/null 2>&1 || true); mkdir -p ~/.config/fontconfig
           printf '<?xml version="1.0"?><fontconfig>%s%s%s</fontconfig>' '<match target="pattern"><test name="family"><string>system-ui</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>' '<match target="pattern"><test name="family"><string>-apple-system</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>' '<match target="pattern"><test name="family"><string>sans-serif</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>' > ~/.config/fontconfig/fonts.conf; fc-cache -f
           ln -s "$RUNNER_TEMP/pw/node_modules" node_modules; mkdir -p out
           for e in chromium; do ENGINE=$e timeout 100 node tests/browser/pics.mjs > out/$e.txt 2>&1 & done; wait

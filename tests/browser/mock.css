@@ -1,0 +1,8 @@
+.gd { --r: 12px; } .gd[data-look=atelier] { --r: 6px; } .gd[data-look=bank] { --r: 3px; } .gd[data-look=glass] { --r: 18px; } .gd[data-look=instrument] { --r: 7px; } .gd[data-look=stack] { --r: 14px; }
+.gd .part { margin-top: 12px; } .gd .part .in > .gd-move-add { margin: 4px 0 8px; } .gd .part-h { margin: 0; }
+.gd[data-v=A] .part { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.gd[data-v=A] .part-h { background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 1rem; padding: 7px 12px; } .gd[data-v=A] .in, .gd[data-v=B] .in { padding: 2px 12px 4px; }
+.gd[data-v=B] .part-h { font: 700 .8rem var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 14px 2px 6px; }
+.gd[data-v=B] .in { border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: var(--r); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.gd[data-v=C] .part { --c: var(--accent); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 5px solid var(--c); border-radius: var(--r); background: color-mix(in srgb, var(--c) 11%, transparent); padding: 8px 12px 4px 11px; }
+.gd[data-v=C] .part.over { --c: var(--danger); } .gd[data-v=C] .part-h { color: var(--c); font-weight: 800; font-size: 1.15rem; }
