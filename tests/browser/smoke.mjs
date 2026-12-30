@@ -1096,7 +1096,9 @@ await tp.close();
     await gd.getByRole("button", { name: "My accounts" }).click({ timeout: 3000 });
     await gd.locator(".gd-pick", { hasText: "Chase Checking" }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "Edit", exact: true }).click({ timeout: 8000 });
-    await gd.getByRole("button", { name: /^Delete/ }).click({ timeout: 3000 });
+    // It has history: archive only.
+    if (await gd.getByRole("button", { name: /^Delete/ }).count()) errors.push("32: an account with history offers Delete");
+    await gd.getByRole("button", { name: /^Archive/ }).click({ timeout: 3000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "32b-close.png") });
     await gd.locator(".gd-home").click();
@@ -1115,7 +1117,7 @@ await tp.close();
     await gp.screenshot({ path: join(shots, "32d-restore.png") });
     await gd.getByRole("button", { name: "Restore backup" }).click({ timeout: 3000 });
     await gd.locator(".gd-buf").waitFor({ timeout: 5000 });
-    console.log("32-guide-upkeep: words, account delete, erase and restore cards");
+    console.log("32-guide-upkeep: words, account archive, erase and restore cards");
     // A full-app sheet over the Guide shows as a Guide card, in two looks.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     for (const [look, shot] of [["Atelier", "33a"], ["Private bank", "33b"]]) {

@@ -39,7 +39,7 @@ test("C1: the bank's record of a payment made here joins it, pending first and t
   const row = (transaction_id, account_id, amount, more) => ({ transaction_id, account_id, amount, date: DAY, name: "VISA PAYMENT THANK YOU", pending: false, pending_transaction_id: null, pfc: { primary: "LOAN_PAYMENTS", detailed: "LOAN_PAYMENTS_CREDIT_CARD_PAYMENT" }, ...more });
   const batch = (parts) => ({ v: 1, itemId: "i", accounts: [], added: [], modified: [], removed: [], ...parts });
   b = B.applyBankBatch(b, batch({ added: [row("a1", "p-chk", 80, { pending: true }), row("a2", "p-visa", -80, { pending: true })] })).budget;
-  b = B.applyBankBatch(b, batch({ removed: ["a1", "a2"], added: [row("b1", "p-chk", 80, { pending_transaction_id: "a1" }), row("b2", "p-visa", -80, { pending_transaction_id: "a2" })] })).budget;
+  b = B.applyBankBatch(b, batch({ removed: [{ transaction_id: "a1" }, { transaction_id: "a2" }], added: [row("b1", "p-chk", 80, { pending_transaction_id: "a1" }), row("b2", "p-visa", -80, { pending_transaction_id: "a2" })] })).budget;
   assert.equal(bal(b, chk), 1920);
   assert.equal(bal(b, visa), 0);
   assert.equal(C.moneyCheck(b), null);

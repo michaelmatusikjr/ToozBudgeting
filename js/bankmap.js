@@ -66,7 +66,7 @@ export function linkTarget(budget, plaidAccountId) {
   return { state: "ok", id: acct.id, card: isCard(budget, acct.id) };
 }
 
-export const findBankTx = (budget, plaidId) => (budget.transactions || []).find((t) => t.bankId === plaidId);
+export const findBankTx = (budget, plaidId) => (plaidId ? (budget.transactions || []).find((t) => t.bankId === plaidId) : undefined);
 /** Held card halves not yet in the budget. Derived, so Undo of a hand match puts the row straight back. */
 export const stillWaiting = (budget, items) => (items || []).filter((it) => !findBankTx(budget, it.id));
 
