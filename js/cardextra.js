@@ -11,9 +11,9 @@ const sum = (list) => round2(list.reduce((t, c) => t + c.amount, 0));
 const amountOf = (tx) => round2(Math.abs(Number(tx.amount) || 0));
 const isPay = (tx) => looksLikeCardPayment({ name: [tx.bankName, tx.originalPayee, tx.payee].filter(Boolean).join(" ") });
 
-function when(date) {
+function when(date, month = "long") {
   const year = date.slice(0, 4) === monthKey().slice(0, 4) ? undefined : "numeric";
-  return new Date(`${date.length > 7 ? date : `${date}-15`}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: date.length > 7 ? "numeric" : undefined, year });
+  return new Date(`${date.length > 7 ? date : `${date}-15`}T12:00:00`).toLocaleDateString("en-US", { month, day: date.length > 7 ? "numeric" : undefined, year });
 }
 
 /** What a line took off the card's balance without taking it from the money set aside. */
@@ -78,7 +78,7 @@ export function extraReasons(budget) {
   return out;
 }
 
-const KIND = { cash: "Cash back", correction: "Balance correction", transfer: "Balance transfer", assigned: "Assigned beyond what it needed" };
+const KIND = { cash: "Cash back", correction: "Balance correction", transfer: "Balance transfer", assigned: "Assigned to the card" };
 
 function sentence(budget, { kind, amount, date, tx }) {
   if (kind === "assigned") return `${fmt(amount)} more was assigned to this card in ${when(date)} than it needed.`;
@@ -105,10 +105,11 @@ export function extraAlert(budget, r) {
   if (r.causes.length === 1) return { ...base, body: sentence(budget, r.causes[0]) };
   const rows = Object.keys(KIND).flatMap((kind) => {
     const list = r.causes.filter((c) => c.kind === kind);
-    return list.length ? [[`${KIND[kind]}, ${list.length > 1 ? `${list.length} times` : when(list[0].date)}`, sum(list)]] : [];
+    return list.length ? [[`${KIND[kind]}, ${list.length > 1 ? `${list.length} times` : when(list[0].date, "short")}`, sum(list)]] : [];
   });
-  return { ...base, lead: rows.length > 1 ? `${rows.length === 2 ? "Two" : rows.length === 3 ? "Three" : "Four"} things made it:` : "It built up over time:", rows: rows.map(([label, n]) => [label, fmt(n)]),
-    body: `${rows.map(([label, n]) => `${label}: ${fmt(n)}`).join(". ")}.` };
+  const lead = rows.length > 1 ? `${rows.length === 2 ? "Two" : rows.length === 3 ? "Three" : "Four"} things made it` : "It built up over time";
+  return { ...base, lead: `${lead}:`, rows: rows.map(([label, n]) => [label, fmt(n)]),
+    body: `${lead}. ${rows.map(([label, n]) => `${label}: ${fmt(n)}`).join(". ")}.` };
 }
 
 /** Turn a credit marked as cash back and the spending that paid it into one card payment. Amounts, dates and balances stay. */

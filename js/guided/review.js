@@ -138,7 +138,7 @@ function cardBody(ctx, item) {
     n.tag ? h("p", { class: "gd-kicker", text: n.tag }) : null,
     h("h1", { text: n.title }),
     n.body ? h("p", { class: "gd-say", text: n.lead || n.body }) : null,
-    ...(n.rows || []).map(fact),
+    n.rows ? h("div", { class: "gd-why" }, ...n.rows.map(fact)) : null,
     ctx.readOnly() && n.kind.startsWith("extra") ? null : btn(n.action?.label || "Open", { block: true, onClick: () => alertRun(ctx, n) }),
   ];
 }
