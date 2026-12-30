@@ -27,6 +27,7 @@ export async function coverSliders(browser, base, sample, errors, shots) {
   const app = (fn, arg) => page.evaluate(fn, arg);
   const check = async (name, fn) => { try { await fn(); } catch (e) { errors.push(`cover, ${name}: ${e.message.split("\n")[0]}`); } };
   const is = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`); };
+  const picture = (name) => shots && page.screenshot({ path: `${shots}/cover-${name}.png` });
   const slider = (name) => page.locator(".slide-link").and(page.getByLabel(new RegExp(`${name}$`)));
   const amounts = () => app(() => [...document.querySelectorAll(".slide-link")].map((e) => Number(e.value)));
   const same = async (gets, what) => {
@@ -57,12 +58,27 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     return same(gets, `${name} let go`);
   };
 
+  /** Drags a row's handle by `rows` places. */
+  const reorder = async (name, rows, block) => {
+    const el = page.getByRole("button", { name: `Move ${name} up or down` });
+    await el.scrollIntoViewIfNeeded();
+    const box = await el.boundingBox();
+    const tall = await el.evaluate((e, s) => { const b = e.closest(s); return b.getBoundingClientRect().height + (b.nextElementSibling?.matches(".fg-keep") ? b.nextElementSibling.getBoundingClientRect().height : 0); }, block);
+    const touch = (type, dy) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: box.x + box.width / 2, y: box.y + box.height / 2 + dy, id: 1 }] });
+    await touch("touchStart", 0);
+    for (let i = 1; i <= 8; i++) await touch("touchMove", (rows * tall * 0.8 * i) / 8);
+    await sleep(200);
+    if (rows > 0) await picture(`drag-${block.slice(1)}`);
+    await touch("touchEnd", 0);
+    await sleep(400);
+  };
+  const names = () => app(() => [...document.querySelectorAll(".drag-handle")].map((e) => e.getAttribute("aria-label").slice(5, -11)));
+
   await page.goto(base, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Try it on this device" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: "short.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(made.backup)) });
   await sleep(1500);
   const [one, two, has] = made.names;
-  const picture = (name) => shots && page.screenshot({ path: `${shots}/cover-${name}.png` });
   const quiet = () => app(() => document.querySelectorAll("#toasts > *, #notes > *").forEach((e) => e.remove()));
   const add = async (name) => {
     await page.getByRole("button", { name: "+ Add a category" }).click();
@@ -91,6 +107,23 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     await add(has);
     is(await drag(has, 1, 2), [100, 200.5, 240.5, 60], "a second source gives only what is missing");
     is(await drag(two, 0, 2), [100, 0, 100, 0], "the last source gives way first");
+    await drag("Ready to Assign", 0.5, 2);
+    is(await amounts(), [100, 50, 150, 0], "before a new order");
+    await reorder(one, 1, ".gd-move-box");
+    is(await names(), [two, one, "Ready to Assign", has], "order after a drag");
+    is(await same(2, "a new order"), [150, 0, 150, 0], "the new first one fills first");
+    await reorder(has, -1, ".gd-move-box");
+    is(await same(2, "sources in a new order"), [150, 0, 80, 70], "the new first source gives first");
+    await page.getByRole("button", { name: `Move ${has} up or down` }).focus();
+    await page.keyboard.press("ArrowDown");
+    await sleep(300);
+    is(await same(2, "arrow key"), [150, 0, 150, 0], "arrow key");
+    await app(async () => { const { ctx } = await import("./js/app.js"); ctx.guideStart(); (await import("./js/guided/cover.js")).startCover(ctx); });
+    await sleep(500);
+    is(await names(), [two, one], "order next time");
+    await reorder(one, -1, ".gd-move-box");
+    await add("Ready to Assign");
+    await add(has);
     // A purchase from another phone arrives with the finger down: the card stays, then catches up.
     await drag("Ready to Assign", 0.7, 2, () => app(async ([id, accountId, date]) => {
       const { ctx } = await import("./js/app.js");
@@ -192,6 +225,15 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     await quiet();
     await picture("full-app");
     is(await drag("Ready to Assign", 1, 2), [100, 200.5, 300.5], "all covered");
+    await page.locator(".fg-row").filter({ hasText: has }).click();
+    await reorder(two, -1, ".fg-row");
+    is(await same(2, "a new order"), [200.5, 100, 300.5, 0], "covered in the new order");
+    is(await names(), [two, one, "Ready to Assign", has], "order in the full app");
+    await reorder("Ready to Assign", 1, ".fg-row");
+    is(await same(2, "sources in a new order"), [200.5, 100, 80, 220.5], "the new first source gives first");
+    await page.locator(".fg-row").filter({ hasText: has }).click();
+    await drag("Ready to Assign", 1, 2);
+    await reorder(two, 1, ".fg-row");
     is(await drag(two, 0, 2), [100, 0, 100], `${two} down takes Ready to Assign along`);
     await page.locator(".fg-row").filter({ hasText: one }).click();
     is(await amounts(), [0, 0], `${one} unticked`);

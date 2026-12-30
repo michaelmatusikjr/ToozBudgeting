@@ -8,6 +8,7 @@ import { archiveCategory, archiveFrees, fundGoals, expiredDateGoals, validateNew
 import { ARCHIVE_RE } from "../../mutate/accounts.js";
 import { opCover } from "../../op.js";
 import { overspent } from "../../guided/coverplan.js";
+import { inOrder, saveOrder, savedOrder } from "../../coverlink.js";
 import { openCoverSheet } from "./coversheet.js";
 
 export { openMove } from "./movesheet.js";
@@ -59,7 +60,7 @@ export function openCover(ctx, month, note, onlyCatId) {
   const read = () => {
     const snap = budgetSnapshot(ctx.budget(), month);
     const overs = (ctx.budget().categories || []).filter((c) => !c.archived && !c.creditCardId && (snap.available[c.id] || 0) < -0.005);
-    return { targets: overs.map((c) => ({ id: c.id, name: c.name, need: round2(Math.abs(snap.available[c.id])) })), sources: coverSources(ctx.budget(), snap) };
+    return { targets: inOrder(overs, savedOrder(ctx.budget())).map((c) => ({ id: c.id, name: c.name, need: round2(Math.abs(snap.available[c.id])) })), sources: coverSources(ctx.budget(), snap) };
   };
   const { targets } = read();
   if (!targets.length) { toast("Nothing overspent this month"); return; }
@@ -69,7 +70,8 @@ export function openCover(ctx, month, note, onlyCatId) {
     read,
     pickTargets: targets.some((t) => t.id === onlyCatId) ? [onlyCatId] : null,
     targetHead: "Overspent",
-    targetInfo: "Tick the categories to cover, then slide what the ones below give. These fill from the top. Slide one here to change what it gets, and the ones below follow.",
+    targetInfo: "Tick the categories to cover, then slide what the ones below give. These fill from the top. Slide one here to change what it gets, and the ones below follow. Drag ⠿ to change the order.",
+    onOrder: (ids) => saveOrder(ctx.budget(), ids),
     onApply: (moves, total) => coverWith(ctx, month, moves, total),
   });
 }

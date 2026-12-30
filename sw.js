@@ -155,6 +155,7 @@ const SHELL = [
   "./js/syncjoin.js",
   "./js/syncmerge.js",
   "./js/ui.js",
+  "./js/ui/draghandle.js",
   "./js/ui/linkslider.js",
   "./js/ui/pad.js",
   "./js/ui/searchsel.js",

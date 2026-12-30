@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reach, settle, slideTo, snap, total } from "../js/coverlink.js";
+import { inOrder, reach, refill, settle, slideTo, snap, total } from "../js/coverlink.js";
 import { coverMoves, coverSplit, overspent } from "../js/guided/coverplan.js";
 import { transferMoney } from "../js/mutate.js";
 import { available } from "../js/calc.js";
@@ -95,4 +95,12 @@ test("what the sliders say is what the budget gets, over two months and several 
   for (const g of gets) assert.equal(coverSplit(after, g.id, Infinity, today).reduce((n, p) => Math.round((n + p.n) * 100) / 100, 0), Math.round((g.max - g.n) * 100) / 100);
   assert.equal(available(after, "fun", today), 0);
   assert.equal(available(after, "pets", today), 160);
+});
+
+test("a new order fills again from the top with the same total, and leaves what isn't in it last", () => {
+  const gets = [row(200, 50), row(100, 100)];
+  refill(gets);
+  assert.deepEqual(ns(gets), [150, 0]);
+  assert.deepEqual(inOrder(["a", "b", "c", "d"], ["c", "x", "a"], (x) => x), ["c", "a", "b", "d"]);
+  assert.deepEqual(inOrder(["b", "a"], [], (x) => x), ["b", "a"]);
 });
