@@ -1,4 +1,4 @@
-// Guide whole year: what came in, what was spent and each category. No charts, as in Trends.
+// Guide whole year, by category.
 import { h } from "../ui.js";
 import { monthSpan, yearView, yearsOf } from "../year.js";
 import { yearFigures, whole } from "../views/yearcard.js";

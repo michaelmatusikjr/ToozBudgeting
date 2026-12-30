@@ -1,4 +1,4 @@
-// Guide People cards: your name, the household, invites, roles and sign out.
+// Guide People cards.
 import { h, confirmModal, textInput, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { formatTime } from "../time.js";

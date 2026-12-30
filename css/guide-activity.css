@@ -1,0 +1,18 @@
+/* Guide Activity. */
+.gd-act { margin: 10px 0 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.gd-act h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; padding: 10px 10px 8px; font-size: .88rem; }
+.gd-act h3 > span { min-width: 0; }
+.gd-act h3 small { display: block; color: var(--muted); font-weight: 400; }
+.gd-act time { color: var(--muted); font-weight: 400; white-space: nowrap; }
+.gd .gd-act-line { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 52px; margin: 0; padding: 8px 10px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; }
+.gd .gd-act-line[aria-expanded="true"], .gd-act-more { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.gd-act-ico { display: grid; place-items: center; font-size: 1.15rem; }
+.gd-act-ico .art { width: 24px; height: 24px; margin: 0; }
+.gd-act-text { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.gd-act-text b { display: block; line-height: 1.3; }
+.gd-act-text small { display: block; margin-top: 2px; color: var(--muted); }
+.gd-act-amt { grid-column: 3; font-weight: 700; white-space: nowrap; }
+.gd-act-more { padding: 0 10px 10px; font-size: .88rem; }
+.gd-act-more .gd-fact { border-top: 0; padding: 4px 0; }
+.gd-act-more .gd-fact b { min-width: 0; text-align: right; }
+.gd-act-more .gd-fact span { flex: none; max-width: 60%; }

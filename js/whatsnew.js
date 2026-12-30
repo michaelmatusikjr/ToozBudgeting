@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.67.0",
+    slides: [
+      { title: "Activity is grouped", body: "In the Guide, changes made together by one person now sit in one box, with each amount on its own line. Tap a line to see the details in place." },
+    ],
+  },
+  {
     version: "2.66.0",
     slides: [
       { title: "Why a card has extra money", body: "An alert now says why a card has more set aside than it owes, like cash back or money it didn't need, with the fix under it. It stays quiet while anything on the card still needs a category." },
@@ -60,13 +66,6 @@ const RELEASES = [
     version: "2.60.1",
     slides: [
       { title: "Extra money on a card", body: "A payment dated next month, or a refund waiting for its category, no longer makes a card look like it has extra." },
-    ],
-  },
-  {
-    version: "2.60.0",
-    slides: [
-      { title: "Extra money on a card", body: "When a card has more set aside than you owe, its page says how much, and Move it opens Move money from that card. Your account list shows the extra, too." },
-      { title: "What's set aside for a card", body: "A card's page now shows it under what you owe.", full: true },
     ],
   },
 ];
