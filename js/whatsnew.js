@@ -7,7 +7,7 @@ const RELEASES = [
   {
     version: "2.68.1",
     slides: [
-      { title: "Switches look like switches", body: "Settings that turn something on or off now have a switch and a short description. Ones that open something have a ›. "This phone" now says "This device"." },
+      { title: "Switches look like switches", body: "Settings that turn something on or off now have a switch and a short description. Ones that open something have a ›. “This phone” now says “This device”." },
     ],
   },
   {
