@@ -29,8 +29,17 @@
 .gd-move-box input[type=range] { display: block; width: 100%; height: 30px; margin: 0; accent-color: var(--accent); }
 .gd .gd-move-x { flex: none; width: 40px; min-height: 40px; background: none; color: var(--muted); font-size: 1.4rem; }
 .gd .gd-move-add { width: 100%; min-height: 44px; margin-top: 6px; }
+/* Red is what is short; the look's own color is what pays for it. */
+.gd-part { --c: var(--accent); --r: 14px; margin-top: 12px; padding: 8px 12px 4px 11px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 5px solid var(--c); border-radius: var(--r); background: color-mix(in srgb, var(--c) 11%, transparent); }
+.gd-part.over { --c: var(--danger); }
+.gd .gd-part-h { margin: 0; color: var(--c); font-size: 1.15rem; font-weight: 800; }
+.gd .gd-part > .gd-move-add { margin: 4px 0 8px; }
+[data-look="atelier"] .gd-part { --r: 6px; }
+[data-look="bank"] .gd-part { --r: 3px; }
+[data-look="glass"] .gd-part { --r: 18px; }
+[data-look="instrument"] .gd-part { --r: 7px; }
 .gd-cover-top { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
-.gd .gd-cover-top p, .gd .gd-move-box ~ p, .gd .gd-cover-top ~ .gd-sub { margin: 6px 0 0; }
+.gd .gd-cover-top p, .gd .gd-move-box ~ p, .gd .gd-part > p { margin: 6px 0 0; }
 .gd-lead .gd-move-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; }
 .gd-move-row > small { grid-column: 1 / -1; color: var(--muted); }
 .gd-move-row:has(.art) > small { padding-left: 1.9em; }
