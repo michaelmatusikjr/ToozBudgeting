@@ -1,4 +1,4 @@
-/* Insights tab: cards with a line chart each. */
+/* Insights line-chart cards. */
 .ins-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 12px; }
 .ins-h1 { font-size: 22px; margin: 0; }
 .ins-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }

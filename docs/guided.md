@@ -93,4 +93,4 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `css/guide-shortcu
 - 2.56.0 (Dec 29): Can I spend became Check the budget (tab Budget), with the Move money month arrows on it and on All categories: back to the budget's first month, up to a year ahead. A tile opens the category in that month.
 
 2.68.1 (Dec 30): in settings, on/off items are `swRow` switches (js/guided/parts.js) with a description and no ›; tiles that open something get a › (`opens`). Mickey asked for the two to be easy to tell apart.
-- 2.69.0 (Dec 30): each look has a moving background, all in css/guide-bg.css (still when the device asks for reduced motion).
+- 2.70.0 (Dec 30): each look has a moving background, all in css/guide-bg.css (still when the device asks for reduced motion).

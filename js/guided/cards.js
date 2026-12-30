@@ -1,4 +1,4 @@
-// Guide detail cards: facts, related things and Edit.
+// Guide detail cards.
 import { h, btn } from "../ui.js";
 import { fmt, todayKey } from "../util.js";
 import { cardAside, lastReconciledDate } from "../calc.js";
@@ -17,6 +17,7 @@ import { link, payeeLink } from "./parts.js";
 import { extraLine } from "../views/accounts/extra.js";
 import { payingAccount } from "../views/transactions/import.js";
 import { bufferControl } from "../views/bufferlarge.js";
+import { historyButton } from "../views/txHistory.js";
 
 const LAST = 5; // newest transactions on an account, payee or category card
 const FOUND = 30; // newest matches on a search-result card
@@ -51,16 +52,17 @@ export const CARDS = {
     const facts = detailRows(s.budget, t).filter(([k]) => k !== "Amount");
     const cat = !t.splits?.length && s.cats.find((c) => c.id === t.categoryId);
     if (cat) facts.splice(facts.findIndex(([k]) => k === "Category") + 1, 0, ["In that category", left(s.avail(cat.id))]);
+    const hist = historyButton(ctx, t, { block: true });
     return {
       tab: name,
       kicker: "Transaction",
       title: payeeLink(name),
       body: [big(signedAmount(s.budget, t)), ...facts.map(fact), bufferControl(ctx, t.id),
-        edit(ctx.txReadOnly(t) ? "View" : "Edit", () => {
+        h("div", { class: "gd-actions" }, edit(ctx.txReadOnly(t) ? "View" : "Edit", () => {
           const between = !ctx.txReadOnly(t) && editTransfer(s.budget, t);
           const d = between || (!ctx.txReadOnly(t) && editDraft(s.budget, t));
           if (d) ctx.guideTo({ id: between ? "xfer" : "buycheck", d }); else openTx(ctx, t);
-        })],
+        }), hist ? h("div", { class: "gd-edit" }, hist) : null)],
     };
   },
 

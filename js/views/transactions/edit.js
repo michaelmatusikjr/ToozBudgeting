@@ -14,6 +14,7 @@ import { saveTx } from "./savetx.js";
 import { deleteBlocked } from "./bulk.js";
 import { mergeLink } from "./mergelink.js";
 import { bufferControl } from "../bufferlarge.js";
+import { historyButton } from "../txHistory.js";
 import { orderCategoryOptions, seemsCardPayment } from "./catorder.js";
 import { accountForPayee, accountSelectOptions, availableIn, catOptionsForAccount, defaultAccountId, formCanSave, hasUsableAccount, isPaymentCategory, missingText, openMissingSide, overpaidText, payeeNames, signToggle, splitCatOptions, transferSelectOptions, withAvailable } from "./fields.js";
 
@@ -477,6 +478,8 @@ export function openTx(ctx, existing, opts = {}) {
           kids.push(h("p", { class: "tx-missing", "aria-live": "polite", text: missingText(form, budget) || overpaidText(form, budget, existing) }));
           kids.push(h("div", { class: "tx-form-actions" }, ...actions));
         }
+        const hist = editing ? historyButton(ctx, existing, { block: true }) : null;
+        if (hist) kids.push(h("div", { class: "tx-form-actions" }, hist));
         clear(host);
         append(host, ...kids);
       };

@@ -5,9 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.69.0",
+    version: "2.70.0",
     slides: [
       { title: "Every look moves a little", body: "Each Guide look now has a subtle animated background. The Private bank line now crosses the whole screen on wide displays." },
+    ],
+  },
+  {
+    version: "2.69.0",
+    slides: [
+      { title: "Change history for a transaction", body: "A Change history button on a transaction shows who added and changed it, what changed, and when. Household and budget owners see it." },
     ],
   },
   {
@@ -58,13 +64,6 @@ const RELEASES = [
     version: "2.63.0",
     slides: [
       { title: "Cover it: change the order", body: "Drag the dots beside a category to move it up or down, on either side. Its list fills from the top again with the same total. This phone keeps your order for overspent categories." },
-    ],
-  },
-  {
-    version: "2.62.0",
-    slides: [
-      { title: "Cover it: the sliders move together", body: "Slide what a category gives, and the overspent ones fill by the same amount, from the top down. Slide an overspent one, and the categories paying for it follow. Both sides always match, and a slider stops once everything is covered." },
-      { title: "The same for bills and card payments", body: "Covering an upcoming bill that is short, or a card payment, works the same way. Other short bills are on the same card, under the one you tapped." },
     ],
   },
 ];
