@@ -67,6 +67,7 @@ The free Plaid Trial allows **10 Items (bank logins) for the life of the account
 | GET | `/budgets/:id/askable` | budget access | Who else can be asked to do a task (2.9.0, record kind `ask`) |
 | GET, PUT | `/budgets/:id/access` | budget owner | Who can see or edit this budget |
 | GET | `/budgets/:id/activity` | budget access | Who changed what (`.csv` to download) |
+| GET, POST | `/activity/seen` | budget owner | What this owner has been told about and seen, and the change-alert switch |
 | POST | `/sync/push` | budget owner or member | Upload changed records |
 | GET | `/sync/pull?since=` | session | Records changed since a seq |
 | POST | `/bank/link-token` | owner | New Link token, or `{ itemId }` for Reconnect |

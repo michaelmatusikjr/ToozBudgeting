@@ -7,7 +7,8 @@ import { swipeAway } from "./ui/swipeaway.js";
 import { guardBubble } from "./ui/bubble.js";
 import { popIn } from "./ui/motion.js";
 import { openActivity, activityBudgets } from "./views/activity.js";
-import { remember } from "./seen.js";
+import { remember, viewActivity } from "./seen.js";
+import { activityOf } from "./guided/activity.js";
 import { eventsSince, newestId, byOthers, othersMessage } from "./others.js";
 
 const BUSY = ".scrim, .srch, .dock-host, iframe[id^='plaid']";
@@ -100,7 +101,9 @@ function show(budget, here, events, newest) {
   }
 }
 
-function reviewThem(budget, events) {
+async function reviewThem(budget, events) {
   if (budget.id !== ctx.budget()?.id) ctx.commit({ ...ctx.state, activeBudgetId: budget.id, setupComplete: true }, { undo: false });
-  openActivity(ctx, { budget, since: events });
+  if (!ctx.ui.guided || ctx.nav !== "guided") { openActivity(ctx, { budget, since: events }); return; }
+  await viewActivity(ctx, events, { whole: true });
+  ctx.guideTo({ id: "activity", f: activityOf(budget.id), log: { events, next: {} }, since: true });
 }

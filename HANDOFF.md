@@ -22,11 +22,13 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/search.md`: universal search: two-finger swipe, + menu pill, what it finds and where a tap goes (1.49.0).
 - `docs/asks.md`: handing a fix-now item to a household member (Ask someone), permissions and notifications (1.79.0).
 - `docs/guided.md`: the Guide tab test (cards, store welcome) and how to remove it (1.77.0).
+- `docs/guide-activity.md`: the Guide's grouped Activity list (2.67.0).
 - `docs/guided-money.md`: Guide Move money and goal Auto-assign.
 - `docs/flaw-fixes.md`: fixes from the Dec 28 flaw test (2.52.0 on).
 - `docs/flaw-review-2.md`: fixes from the second review, B1 to B33 (2.58.0).
 - `docs/flaw-review-3.md`: fixes from the third review, C1 to C17 (2.58.0).
 - `docs/flaw-review-4.md`: fixes from the fourth review, D1 to D17 (2.58.2).
+- `docs/change-alerts.md`: telling a budget owner what others changed, seen marks, the per-budget switch (2.68.0).
 - `docs/coming-year.md`: Coming up (bills due in 14 days) and the whole year (2.59.0).
 - `docs/sync-join.md`: how two devices' changes to the same record are joined (2.58.0).
 - `worker-bank/README.md`: Worker setup, API, migrations.

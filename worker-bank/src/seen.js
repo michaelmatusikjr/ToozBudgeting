@@ -29,7 +29,8 @@ export async function getSeen(env, url, session) {
   const budgets = {};
   for (const bid of asked.filter((b) => budgetRole(session, b) === "owner")) {
     const row = await rowFor(env, hid, uid, bid);
-    const unseen = await countAfter(env, hid, uid, bid, row.seen_id);
+    // Alerts off: nothing shows a count, so none is read (D1 daily read limit).
+    const unseen = row.notify ? await countAfter(env, hid, uid, bid, row.seen_id) : 0;
     const untold = unseen && row.told_id > row.seen_id ? await countAfter(env, hid, uid, bid, row.told_id) : unseen;
     budgets[bid] = { seen: row.seen_id, told: row.told_id, unseen, untold, notify: !!row.notify };
   }

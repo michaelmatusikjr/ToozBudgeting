@@ -18,7 +18,7 @@ test("seen marks and the alert switch are per owner, off until turned on", async
   const ann = await t.signIn("ann@example.com", { name: "Ann" });
   await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { id: "1", payee: "A", amount: 1 }, 2)] }, ann.auth);
   const after = await get(boss);
-  assert.deepEqual([after.unseen, after.untold], [1, 1]);
+  assert.deepEqual([after.unseen, after.untold], [0, 0]);
   await t.call("POST", "/activity/seen", { budget: "B", notify: true }, boss.auth);
   const on = await get(boss);
   assert.deepEqual([on.notify, on.unseen, on.untold], [true, 1, 0]);

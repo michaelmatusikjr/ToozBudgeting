@@ -1,4 +1,4 @@
-// Guide categories and groups: the list, one card per thing to change, add, order and archive.
+// Guide categories and groups.
 import { h, btn, confirmModal, openPad, textInput, toast } from "../ui.js";
 import { openIconPicker } from "../ui/iconpicker.js";
 import { link, primary, row, say, sub } from "./parts.js";

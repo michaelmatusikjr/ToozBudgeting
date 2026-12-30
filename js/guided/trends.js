@@ -1,4 +1,4 @@
-// Guide money trends, told as dates.
+// Guide money trends.
 import { h } from "../ui.js";
 import { insightSeries, reachDate, bufferSteps, bufferProgress, paceDate, enoughHistory, NEEDS_HISTORY, largeSpends, leftOutSpends, LARGE } from "../insights.js";
 import { largeList, largeSummary, outList, alwaysList } from "../views/bufferlarge.js";

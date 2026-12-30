@@ -5,6 +5,19 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.68.0",
+    slides: [
+      { title: "Know when others change your budget", body: "Turn on Change alerts for a budget you own, under Budgets in Settings. You'll be told who made changes, with a button to review them. It's off until you turn it on." },
+      { title: "New since you looked", body: "Activity marks what others changed that you haven't seen yet, on all your devices." },
+    ],
+  },
+  {
+    version: "2.67.0",
+    slides: [
+      { title: "Activity is grouped", body: "In the Guide, changes made together by one person now sit in one box, with each amount on its own line. Tap a line to see the details in place." },
+    ],
+  },
+  {
     version: "2.66.0",
     slides: [
       { title: "Why a card has extra money", body: "An alert now says why a card has more set aside than it owes, like cash back or money it didn't need, with the fix under it. It stays quiet while anything on the card still needs a category." },
@@ -54,19 +67,6 @@ const RELEASES = [
     slides: [
       { title: "Overspending comes last", body: "In the Guide's review, every transaction comes before anything about overspending, and one card with everything overspent is the last one. If a transaction still isn't approved, that card says so." },
       { title: "One card, not two", body: "When a credit card's payment is short only because a category is overspent, the review no longer adds a card for it. Covering the overspending fixes both." },
-    ],
-  },
-  {
-    version: "2.60.1",
-    slides: [
-      { title: "Extra money on a card", body: "A payment dated next month, or a refund waiting for its category, no longer makes a card look like it has extra." },
-    ],
-  },
-  {
-    version: "2.60.0",
-    slides: [
-      { title: "Extra money on a card", body: "When a card has more set aside than you owe, its page says how much, and Move it opens Move money from that card. Your account list shows the extra, too." },
-      { title: "What's set aside for a card", body: "A card's page now shows it under what you owe.", full: true },
     ],
   },
 ];
