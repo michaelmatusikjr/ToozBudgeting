@@ -34,5 +34,28 @@ export function settle(a, b) {
   if (over) pour(over > 0 ? a : b, -Math.abs(over));
 }
 
+/** After a new order: the same total, filled from the top again. */
+export function refill(rows) {
+  const sum = total(rows);
+  for (const r of rows) r.n = 0;
+  pour(rows, sum);
+}
+
+/** `list` in the order of `ids`; anything not in it keeps its place after those. */
+export function inOrder(list, ids, idOf = (x) => x.id) {
+  const at = new Map(ids.map((id, i) => [id, i]));
+  const rank = (x) => at.get(idOf(x)) ?? ids.length;
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
+// The order the overspent categories were last put in, on this phone, for the Guide and the full app.
+const KEY = "tooz.coverorder.";
+export function savedOrder(budget) {
+  try { const ids = JSON.parse(localStorage.getItem(KEY + budget.id)); return Array.isArray(ids) ? ids : []; } catch { return []; }
+}
+export function saveOrder(budget, ids) {
+  try { localStorage.setItem(KEY + budget.id, JSON.stringify([...new Set([...ids, ...savedOrder(budget)])].slice(0, 200))); } catch { /* not kept */ }
+}
+
 /** Whole dollars under a finger, except that the far end is exactly all of it. */
 export const snap = (v, max) => (v >= max - Math.min(0.5, max / 2) ? max : Math.round(v));

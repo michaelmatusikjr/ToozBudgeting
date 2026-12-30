@@ -1,7 +1,8 @@
 // Cover card.
 import { h, btn, toast, openAmountPad } from "../ui.js";
 import { linkSlider } from "../ui/linkslider.js";
-import { settle, total } from "../coverlink.js";
+import { dragHandle } from "../ui/draghandle.js";
+import { inOrder, refill, saveOrder, savedOrder, settle, total } from "../coverlink.js";
 import { fmt, monthKey, monthLabel, round2 } from "../util.js";
 import { globalFree } from "../calc.js";
 import { transferMoney } from "../mutate.js";
@@ -48,19 +49,21 @@ function save(ctx, d) {
   ctx.guideCut(d.depth);
 }
 
-/** A name, its amount (tap to type it) and a slider that takes the other list along. */
-function box({ name, own, other, k, paint, tooMuch, remove, mid = [] }) {
+/** A name, its amount (tap to type it) and a slider that takes the other list along. `moved` repaints after a new order. */
+function box({ name, own, other, k, paint, tooMuch, remove, moved, mid = [] }) {
   const slider = linkSlider({ name, own, other, k, paint });
   const val = h("button", { type: "button", class: "gd-pour-val", onclick: () => openAmountPad({ title: name, value: own[k].n, onCommit: (n) => {
     if (n > slider.most() + 0.001) toast(tooMuch(n, slider.most()));
     slider.set(n);
   } }) });
   const facts = h("small");
+  const handle = own.length < 2 ? null : dragHandle({ name, cls: "gd-pour-drag", at: k, rows: () => [...el.parentElement.children].map((b) => [b]), move: (to) => { own.splice(to, 0, ...own.splice(k, 1)); refill(own); moved(); } });
+  const el = h("div", { class: "gd-move-box" },
+    h("div", { class: "gd-pour-top" }, handle, h("b", { class: "gd-pour-name", text: name }), val,
+      remove ? h("button", { type: "button", class: "gd-move-x", "aria-label": `Remove ${name}`, text: "×", onclick: remove }) : null),
+    h("div", { class: "gd-move-mid" }, ...mid, facts), slider.el);
   return {
-    el: h("div", { class: "gd-move-box" },
-      h("div", { class: "gd-pour-top" }, h("b", { class: "gd-pour-name", text: name }), val,
-        remove ? h("button", { type: "button", class: "gd-move-x", "aria-label": `Remove ${name}`, text: "×", onclick: remove }) : null),
-      h("div", { class: "gd-move-mid" }, ...mid, facts), slider.el),
+    el,
     show(text) { slider.show(); val.textContent = fmt(own[k].n); facts.textContent = text; },
   };
 }
@@ -71,7 +74,8 @@ export const COVER = {
     if (d.done || s.ro) return null;
     const budget = s.budget;
     const today = monthKey();
-    const over = shortages(budget, d, today);
+    const all = !d.what || d.what === "over";
+    const over = inOrder(shortages(budget, d, today), d.gets.length ? d.gets.map((g) => g.key) : all ? savedOrder(budget) : [], (o) => o.key);
     if (!over.length) return { tab: "Cover", title: NONE[d.what] || "Nothing is overspent" };
     // Card payment categories never give, and one that is short can't pay for another.
     d.skip = [...over.map((o) => o.id), ...budget.categories.filter((c) => c.creditCardId).map((c) => c.id)];
@@ -101,11 +105,12 @@ export const COVER = {
     const gets = d.gets.map((g, k) => {
       const name = nameOf(budget, g);
       return box({ name, own: d.gets, other: d.items, k, paint,
+        moved: () => { if (all) saveOrder(budget, d.gets.map((x) => x.id)); ctx.render(); },
         tooMuch: (n, most) => (n > g.max + 0.001 ? `${name} only needs ${fmt(g.max)}` : d.items.length ? `The categories below can only give ${fmt(most)} here` : "Add where the money comes from first") });
     });
     const gives = d.items.map((i, k) => {
       const name = catName(budget, i.id);
-      return box({ name, own: d.items, other: d.gets, k, paint,
+      return box({ name, own: d.items, other: d.gets, k, paint, moved: () => ctx.render(),
         tooMuch: (_n, most) => `Only ${fmt(most)} can come from here`,
         remove: () => { d.items.splice(k, 1); ctx.render(); },
         mid: [i.id === RTA ? null : stepper(monthsFor(budget, i.id, false), i.month, (m) => { i.month = m; i.n = 0; ctx.render(); })] });
