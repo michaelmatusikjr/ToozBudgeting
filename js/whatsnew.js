@@ -5,6 +5,13 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.61.1",
+    slides: [
+      { title: "Changing a payee merges its old name", body: "Change a payee on a transaction, and the bank's name for it joins the payee you picked, shows in that payee's list of names, and stays there when you edit the transaction again." },
+      { title: "Only one purchase, or all of them", body: "If the old payee is one you use on other transactions, the app asks before changing those, too." },
+    ],
+  },
+  {
     version: "2.61.0",
     slides: [
       { title: "Overspending comes last", body: "In the Guide's review, every transaction comes before anything about overspending, and one card with everything overspent is the last one. If a transaction still isn't approved, that card says so." },
@@ -75,13 +82,6 @@ const RELEASES = [
   {
     version: "2.57.1",
     slides: [{ title: "Quick taps count", body: "A tap right after a screen opens now does what you meant. A double tap no longer goes through to the next screen." }],
-  },
-  {
-    version: "2.57.0",
-    slides: [
-      { title: "Guide: a smaller days of buffer", body: "Start shows only your days of buffer and the next goal, so the rows are full size again. Tap it for Trends." },
-      { title: "Guide: how to reach the next goal", body: "Trends shows how much more to save at what you spend now, how much less to spend with what you have now, and when you'd get there at your pace." },
-    ],
   },
 ];
 
