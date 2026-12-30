@@ -3,7 +3,7 @@ import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
 import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, signedValue, todayKey } from "../util.js";
 import { byActivity } from "../accountorder.js";
-import { budgetSnapshot, spentByMonthCat } from "../calc.js";
+import { budgetSnapshot, cardAside, spentByMonthCat } from "../calc.js";
 import { monthsFor, viewMonths } from "./moveplan.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
@@ -272,7 +272,7 @@ export const SCREENS = {
     picks: byActivity(s.budget, s.accounts).map((a) => {
       const n = Number(s.snap.balances[a.id] || 0);
       const card = (s.budget.creditCards || []).some((c) => c.id === a.id);
-      return { label: a.name, small: card ? owes(n) : fmt(n), warn: !card && short(n), to: { id: "account", acc: a.id } };
+      return { label: a.name, small: card ? owes(n) : fmt(n), extra: card && cardAside(s.budget, a.id, n)?.extra, warn: !card && short(n), to: { id: "account", acc: a.id } };
     }),
     links: [
       !s.ro && { label: "Add an account or card", run: () => ctx.guideTo({ id: "anew", d: { kind: "checking", name: "", balance: null } }) },

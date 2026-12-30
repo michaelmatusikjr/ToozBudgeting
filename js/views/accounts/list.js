@@ -3,7 +3,7 @@ import { withUndo } from "../budget/move.js";
 import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, btnRow } from "../../ui.js";
 import { byActivity } from "../../accountorder.js";
 import { fmt, isCard, monthKey, ccPayCat } from "../../util.js";
-import { accountBalances, available, lastReconciledDate, daysSince } from "../../calc.js";
+import { accountBalances, available, cardAside, lastReconciledDate, daysSince } from "../../calc.js";
 import { renameAccount, archiveAccount, archiveFrees, deleteAccount, hasHistory } from "../../mutate.js";
 import { openBalanceResolution, openOverdrawn, openTransfer } from "./balance.js";
 import { openAccountPage } from "./page.js";
@@ -113,7 +113,9 @@ function accountRow(ctx, a, balance, card, last) {
   } else {
     // What's owed is the red balance on the right; repeating it here wrapped the line.
     meta.append(h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }));
+    const extra = cardAside(budget, a.id, balance)?.extra;
     if (balance <= 0.005) meta.append(" · ", h("span", { class: "acc-paid", text: balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }));
+    if (extra) meta.append(h("div", { text: `${fmt(extra)} extra set aside` }));
   }
   const amt = h("button", {
     class: `acc-bal${card && balance > 0.005 ? " owed" : card ? " paid" : ""}`,

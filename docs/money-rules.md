@@ -70,3 +70,8 @@ Still open, and left alone on purpose:
 - Mick picked "Suggest only": an expense with `categoryConfirmed === false` counts as uncategorized (`countedCategory` in `js/calc.js`, and the category activity views). The stored id is only the suggestion, so no data migration.
 - Review cards offer `suggestionFor` (the payee's suggestion now, else the stored one) as a tile marked Suggested.
 - 2.59.1 (Dec 30, Mick asked why; both): a card purchase waiting for its category no longer makes "payment is short" (`cardWaiting`, `ccMismatches`). Picking the category sets the money aside, so covering it first set it aside twice. The short amount, both cover sheets and the "will be short" line leave it out. It still shows under "need a category", and a category without the money still makes the card short once picked. `tests/card-waiting.test.mjs`.
+
+## Extra money on a card (Dec 30, 2.60.0)
+- Mick picked C of three mockups: when a card's payment category holds more than the card owes, its page (Guide and full app) says "$75.00 more than you owe" with "Move it", and the account lists say "extra". It opens the usual Move money from that category, with nothing filled in. The full app's card page also says what is set aside.
+- `cardAside` in `js/calccheck.js`: this month's Available of the payment category minus what is owed now (a credit counts as 0). It matches the two numbers on the page, so purchases still waiting for a category keep their cover until picked. Extra comes from money assigned to the card, cash back filed to Ready to Assign, or a balance correction.
+- Someone who can only view sees the line without "Move it".

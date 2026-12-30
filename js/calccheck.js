@@ -110,6 +110,14 @@ export function ccMismatches(budget, month) {
 }
 
 
+/** What is set aside for a card, and what of it is extra. */
+export function cardAside(budget, cardId, owed = accountBalances(budget)[cardId] || 0) {
+  const pay = (budget.categories || []).find((c) => c.creditCardId === cardId && !c.archived);
+  if (!pay) return null;
+  const held = available(budget, pay.id, monthKey());
+  return { pay, held, extra: Math.max(0, round2(held - Math.max(0, owed))) };
+}
+
 /** Transactions whose signed amounts sum to -target, newest first. */
 export function findUnclearedSuggestion(txList, target) {
   const need = Math.round(-target * 100);

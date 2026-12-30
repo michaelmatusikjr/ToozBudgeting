@@ -1,11 +1,13 @@
 // Accounts: one account's page: balance and actions on top, its transactions below.
 import { h, btn, openSheet, btnRow } from "../../ui.js";
-import { fmt, fmtSigned } from "../../util.js";
-import { accountBalances, lastReconciledDate, txBalanceEffect } from "../../calc.js";
+import { fmt, fmtSigned, monthKey } from "../../util.js";
+import { accountBalances, cardAside, lastReconciledDate, txBalanceEffect } from "../../calc.js";
 import { displayName } from "../../payees.js";
 import { friendlyDate } from "../../friendly.js";
 import { payingAccount } from "../transactions/import.js";
 import { openTx } from "../transactions/edit.js";
+import { openMove } from "../budget/move.js";
+import { extraLine } from "./extra.js";
 import { openTransfer } from "./balance.js";
 import { openReconcile } from "./reconcile.js";
 
@@ -24,6 +26,7 @@ export function openAccountPage(ctx, account, card) {
   const rows = (budget.transactions || []).filter((t) => t.accountId === account.id)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const reconciled = lastReconciledDate(budget, account.id);
+  const aside = card && cardAside(budget, account.id, balance);
   const sheet = openSheet({
     title: account.name,
     closeLabel: "Close",
@@ -32,7 +35,9 @@ export function openAccountPage(ctx, account, card) {
       host.append(
         h("div", { class: "cat-sheet-k", text: card ? (balance < -0.005 ? "Credit" : "Owed") : "Balance" }),
         h("div", { class: `cat-left${(card ? balance > 0.005 : balance < -0.005) ? " neg" : ""}`, text: fmt(card ? Math.abs(balance) : balance) }),
-        h("p", { class: "cat-sheet-line muted", text: reconciled ? `Reconciled ${friendlyDate(reconciled)}` : "Never reconciled" }));
+        h("p", { class: "cat-sheet-line muted", text: reconciled ? `Reconciled ${friendlyDate(reconciled)}` : "Never reconciled" }),
+        ...(aside ? [h("p", { class: "cat-sheet-line muted", text: `${fmt(aside.held)} set aside to pay it` })] : []),
+        ...(aside?.extra ? [extraLine(aside.extra, !ro && then(() => { ctx.setMonth(monthKey()); openMove(ctx, aside.pay.id); }))] : []));
       if (!ro) {
         host.append(btnRow({ label: "Reconcile", onClick: then(() => openReconcile(ctx, account, card, balance)) },
           card ? { label: "Pay", kind: "ghost", onClick: then(() => openTransfer(ctx, payingAccount(budget, account.id), null, { toId: account.id, amount: 0, pays: true })) }

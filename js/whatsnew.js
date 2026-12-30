@@ -5,6 +5,13 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.60.0",
+    slides: [
+      { title: "Extra money on a card", body: "When a card has more set aside than you owe, its page says how much, and Move it opens Move money from that card. Your account list shows the extra, too." },
+      { title: "What's set aside for a card", body: "A card's page now shows it under what you owe.", full: true },
+    ],
+  },
+  {
     version: "2.59.1",
     slides: [
       { title: "A card payment that isn't really short", body: "A card purchase waiting for its category no longer makes the card's payment show as short. It still shows under what needs a category." },
@@ -70,16 +77,6 @@ const RELEASES = [
   {
     version: "2.56.0",
     slides: [{ title: "Guide: check any month", body: "Can I spend is now Check the budget, on a tab named Budget. Use the arrows to see what each category has in past and future months." }],
-  },
-  {
-    version: "2.55.0",
-    slides: [
-      { title: "Messages stay out of the way", body: "Messages like Saved are a small pill in their own space above the bottom buttons, so they don't cover anything. The bubble that shows a category's money changing looks the same and stays 6 seconds." },
-      { title: "Paying a card too much", body: "Before you save, one line says if a card payment is more than you owe. You can still save it." },
-      { title: "Payees and overdrawn accounts", body: "The payee list no longer shows transfers. Reconcile in the full app keeps the minus sign on an overdrawn balance." },
-      { title: "Guide: Recent activity", body: "Recent spending is now called Recent activity, because the list also shows paychecks and transfers." },
-      { title: "Guide: the top of the screen", body: "On an iPhone, the strip behind the clock takes the color of the Guide look you use, and changes when you switch looks." },
-    ],
   },
 ];
 

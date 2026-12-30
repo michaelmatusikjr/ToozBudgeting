@@ -1,18 +1,20 @@
 // Guide detail cards: facts, related things and Edit.
 import { h, btn } from "../ui.js";
 import { fmt, todayKey } from "../util.js";
-import { lastReconciledDate } from "../calc.js";
+import { cardAside, lastReconciledDate } from "../calc.js";
 import { detailRows, signedAmount } from "../txInfo.js";
 import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { openTx } from "../views/transactions.js";
 import { editDraft, startTransfer } from "./purchase.js";
+import { startMoneyMove } from "./movecard.js";
 import { editTransfer } from "./split.js";
 import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { owes, payeeCategories } from "./data.js";
 import { link, payeeLink } from "./parts.js";
+import { extraLine } from "../views/accounts/extra.js";
 import { payingAccount } from "../views/transactions/import.js";
 import { bufferControl } from "../views/bufferlarge.js";
 
@@ -69,7 +71,7 @@ export const CARDS = {
     const n = Number(s.snap.balances[a.id] || 0);
     const mine = (s.budget.transactions || []).filter((t) => t.accountId === a.id);
     const rec = lastReconciledDate(s.budget, a.id);
-    const pay = card && s.cats.find((c) => c.creditCardId === a.id);
+    const aside = card && cardAside(s.budget, a.id, n);
     const open = mine.filter((t) => !t.cleared && !t.reconciled && t.subtype !== "starting_balance").length;
     return {
       tab: a.name,
@@ -78,7 +80,8 @@ export const CARDS = {
       body: [big(card ? owes(n) : fmt(n), card ? n > 0.005 : n < -0.005),
         fact(["Reconciled", rec ? friendlyDate(rec) : "Never"]),
         fact(["Not cleared yet", String(open)]),
-        pay ? fact(["Set aside to pay it", fmt(s.avail(pay.id))]) : null,
+        aside ? fact(["Set aside to pay it", fmt(aside.held)]) : null,
+        aside?.extra ? extraLine(aside.extra, !s.ro && (() => startMoneyMove(ctx, { main: aside.pay.id, dir: "to" }))) : null,
         h("div", { class: "gd-actions" },
           s.ro ? null : edit("Reconcile", () => ctx.guideTo({ id: "rec", acc: a.id, d: {} })),
           s.ro ? null : card ? edit("Pay", () => startTransfer(ctx, payingAccount(s.budget, a.id), { to: a.id })) : edit("Transfer", () => startTransfer(ctx, a.id))),

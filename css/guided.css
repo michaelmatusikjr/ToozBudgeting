@@ -187,3 +187,4 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-tiles .ssel-trigger::after { display: none; }
 .gd .gd-tiles .ssel-trigger { background-image: none; }
 .gd .gd-tiles .ssel-value { flex: none; color: var(--ink); }
+.gd-pick-2 { display: block; }

@@ -392,3 +392,5 @@
 .ask-people { flex-direction: column; }
 .ask-line { align-items: center; justify-content: space-between; min-height: 44px; color: var(--muted); }
 .ask-link { background: none; border: 0; min-height: 44px; padding: 0 4px; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.acc-extra { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: .94em; text-align: left; }
+.acc-extra b { flex: none; font-weight: 600; color: var(--ink); }

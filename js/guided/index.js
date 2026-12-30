@@ -1,7 +1,7 @@
 // The Guide tab (test).
 // Cards over the same budget; see docs/guided.md.
 import { h, btn, clear } from "../ui.js";
-import { monthKey } from "../util.js";
+import { fmt, monthKey } from "../util.js";
 import { deviceGet, deviceSet } from "../store.js";
 import { loadPlaces, whereAmI } from "../places.js";
 import { openSearch } from "../search/screen.js";
@@ -160,7 +160,7 @@ export function renderGuided(root, ctx) {
         h("button", { type: "button", class: "gd-store", onclick: act(p) }, h("i", { "aria-hidden": "true" }), h("span", { text: p.label })))) : null,
       picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
         h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}`, onclick: act(p) },
-          h("span", { text: p.label }), p.small ? h("small", { class: `${p.warn ? "warn" : ""}${/^[−-]?\$\d/.test(p.small) ? " amt" : ""}`, text: p.small }) : null))) : null,
+          h("span", { text: p.label }), p.small ? h("small", { class: `${p.warn ? "warn" : ""}${/^[−-]?\$\d/.test(p.small) ? " amt" : ""}`}, p.small, p.extra ? h("span", { class: "gd-pick-2", text: `${fmt(p.extra)} extra` }) : null) : null))) : null,
       view.foot ? h("div", { class: "gd-foot" }, view.foot) : null,
       links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: "gd-all", text: l.label, onclick: act(l) }))) : null,
       shorts.length ? shortcuts(shorts, "Shortcuts") : null]).filter(Boolean));
