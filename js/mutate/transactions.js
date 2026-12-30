@@ -93,7 +93,7 @@ export function addTransaction(budget, form) {
   if (!form.accountId || !(amountAbs > 0)) return { budget, error: "Account and amount are required." };
   const card = isCard(budget, form.accountId);
   const bank = isBank(budget, form.accountId);
-  const originalPayee = toTitleCase((form.payee || "").trim());
+  const originalPayee = form.keepPayee || toTitleCase((form.payee || "").trim());
   const id = form.id || uid();
   const existing = budget.transactions || [];
   const base = {
@@ -229,6 +229,9 @@ export function replaceTransaction(budget, id, form) {
   const drop = payPartner && paymentOther(budget, form) !== payPartner.accountId ? [id, payPartner.id] : [id];
   const cleared = deleteTransactions(budget, drop, { withPaymentPartner: false });
   const next = { ...form, id, transferLinkId: old.transferLinkId, partnerId: partner?.id, paymentPartnerId: payPartner?.id, cleared: form.cleared ?? old.cleared };
+  // An untouched payee keeps its merge.
+  const name = old.originalPayee || old.payee;
+  if (name && String(form.payee || "").trim() === displayName(budget, name)) next.keepPayee = name;
   // addTransaction sends from accountId, so rebuild a receiving entry from the sender's side.
   if (next.transferAccountId && isIncomingTransfer(budget, old)) {
     Object.assign(next, { accountId: form.transferAccountId, transferAccountId: form.accountId, id: partner?.id, partnerId: id });

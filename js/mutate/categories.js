@@ -1,7 +1,7 @@
 // Budget mutations: categories, notes, payees, groups.
 import { uid, toTitleCase, round2, deepClone, monthKey } from "../util.js";
 import { available, effectiveRollover, rolloverLimit } from "../calc.js";
-import { ensurePayee, prunePayees, originalsForCanonical, displayName, canonicalNames, isAccountPayee } from "../payees.js";
+import { ensurePayee, prunePayees, originalsForCanonical, displayName, canonicalNames, isAccountPayee, payeeUseCount } from "../payees.js";
 import { touch } from "./assign.js";
 import { ARCHIVE_RE, dateStamp, uniqueName } from "./accounts.js";
 
@@ -111,27 +111,6 @@ export function setCanonical(budget, originalNames, canonicalName) {
   return touch(budget, { payees: prunePayees(payees, budget.transactions) });
 }
 
-/** Every transaction shown as `oldName` shows `newName` instead; bank names stay as they came so imports still match. */
-export function renamePayee(budget, oldName, newName) {
-  if (!oldName || !newName?.trim() || oldName === newName.trim()) return budget;
-  return setCanonical(budget, originalsForCanonical(budget, oldName), newName);
-}
-
-/**
- * An edited bank transaction keeps its bank-side name (and bank fields, which an edit drops) as its original payee,
- * and the new name becomes the merge name. If the original name were replaced, no transaction would use it and the
- * merge record would be pruned.
- */
-export function renameBankPayee(budget, txId, before, newName) {
-  const keep = before.originalPayee || before.payee;
-  const shownBefore = displayName(budget, keep);
-  const bank = {};
-  for (const k of ["bankId", "bankAccountId", "bankPending", "bankName", "bankPfc", "merged"]) if (before[k] !== undefined) bank[k] = before[k];
-  const transactions = (budget.transactions || []).map((t) => t.id === txId ? { ...t, ...bank, payee: keep, originalPayee: keep } : t);
-  const b = { ...budget, transactions };
-  return setCanonical(b, originalsForCanonical(b, shownBefore), newName);
-}
-
 /** A payee with no purchase yet. A name already on the list, in any case, is reused; `name` is how it is shown. */
 export function addPayee(budget, typed) {
   const titled = toTitleCase(String(typed || "").trim());
@@ -139,7 +118,13 @@ export function addPayee(budget, typed) {
   if (isAccountPayee(budget, titled)) return { budget, error: `"${titled}" is one of your accounts.` };
   const lower = titled.toLowerCase();
   const known = canonicalNames(budget).find((n) => n.toLowerCase() === lower);
-  if (known) return { budget, name: known };
+  if (known) {
+    const its = (p) => displayName(budget, p.name) === known;
+    if (payeeUseCount(budget, known, null) || (budget.payees || []).some((p) => p.added && its(p))) return { budget, name: known };
+    // Only merged names are left of it, and the list leaves those out.
+    const first = budget.payees.find(its);
+    return { budget: touch(budget, { payees: budget.payees.map((p) => p === first ? { ...p, added: true } : p) }), name: known };
+  }
   const record = { id: uid(), name: titled, canonicalName: titled, suggestedCategoryId: "", added: true };
   // A leftover record under this name (renamed away since) would swallow the new one.
   const others = (budget.payees || []).filter((p) => p.name !== titled);

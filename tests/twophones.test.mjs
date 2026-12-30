@@ -103,6 +103,24 @@ test("C9: money moved out of one category on two phones all counts", async () =>
   for (const p of [A, B]) assert.deepEqual(assigned(p), [300, 60, 20]);
 });
 
+test("a payee merged on one phone stays merged while the other types the same names and edits the purchase", async () => {
+  const { A, B, chk, settle } = await world();
+  const buy = (M, b, id, payee, more) => M.addTransaction(b, { id, date: "2026-12-20", payee, amount: 5, accountId: chk, categoryId: "Gas", ...more }).budget;
+  const raw = "Acme Fuel 456 Main", form = { date: "2026-12-20", amount: 5, accountId: chk, categoryId: "Gas", type: "expense", payee: "Acme" };
+  const names = (p) => (p.b().payees || []).filter((x) => x.canonicalName === "Acme" && x.name !== "Acme").map((x) => x.name);
+  await A.edit((b, M) => buy(M, b, "f1", raw, { fromFile: true }));
+  await B.edit((b, M) => buy(M, b, "f2", raw, { fromFile: true }));
+  await A.edit((b, M) => M.mergeEditedPayee(b, M.replaceTransaction(b, "f1", form).budget, "f1", "Acme"));
+  await settle();
+  await B.edit((b, M) => M.replaceTransaction(b, "f1", { ...form, note: "hi" }).budget);
+  await settle();
+  const { displayName } = await import("../js/payees.js");
+  for (const p of [A, B]) {
+    assert.ok(names(p).includes(raw));
+    for (const id of ["f1", "f2"]) assert.equal(displayName(p.b(), p.b().transactions.find((t) => t.id === id).originalPayee), "Acme");
+  }
+});
+
 test("C10: a transfer deleted on one phone and ticked on the other is gone on both", async () => {
   const { A, B, sav, settle } = await world();
   const halves = (p) => p.b().transactions.filter((t) => t.type === "transfer");

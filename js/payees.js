@@ -15,6 +15,12 @@ export function getSharedWordsDefault(names) {
   return shared.map((sw) => firstNameWords.find((w) => normalizeMerge(w) === sw) || sw).join(" ");
 }
 
+export const nameKey = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+export const namesClose = (x, y) => {
+  const a = nameKey(x), c = nameKey(y);
+  return a.length >= 3 && c.length >= 3 && (a.includes(c) || c.includes(a) || a.slice(0, 5) === c.slice(0, 5));
+};
+
 let mergeMemo = null;
 
 // Words that say nothing about which merchant it is. They never count as a match, and a name made only of them
@@ -191,7 +197,8 @@ function payeeMap(budget) {
   let map = payeeByName.get(budget);
   if (map) return map;
   map = new Map();
-  for (const p of budget?.payees || []) if (p?.name) map.set(p.name, p);
+  // Two phones can each save one name; the merged one counts.
+  for (const p of budget?.payees || []) if (p?.name && !(map.has(p.name) && (p.canonicalName || p.name) === p.name)) map.set(p.name, p);
   payeeByName.set(budget, map);
   return map;
 }
@@ -282,9 +289,10 @@ export function ensurePayee(list, originalName) {
   return [...list, { id: uid(), name: originalName, suggestedCategoryId: "", canonicalName: originalName }];
 }
 
+// Merged names stay unused: a dropped pending charge can come back.
 export function prunePayees(list, transactions) {
   const used = new Set((transactions || []).map((tx) => tx.originalPayee));
-  return (list || []).filter((p) => p.added || used.has(p.name));
+  return (list || []).filter((p) => p.added || used.has(p.name) || (p.canonicalName && p.canonicalName !== p.name));
 }
 
 const fromOutside = (t) => !!(t.bankId || t.fromFile);

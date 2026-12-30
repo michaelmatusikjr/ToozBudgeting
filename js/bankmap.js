@@ -7,7 +7,7 @@
  */
 import { toTitleCase, isCard, isBank, ccPayCat, makePayFrom, RTA, dateDiffDays, round2, todayKey } from "./util.js";
 import { addTransaction, updateTransaction, deleteTransactions, isLocked, touch } from "./mutate.js";
-import { displayName, payeeSuggestedCategory } from "./payees.js";
+import { displayName, nameKey, namesClose, payeeSuggestedCategory } from "./payees.js";
 import { mergeNote } from "./bankmerge.js";
 
 export const BANK_CUTOVER_DEFAULT = "2026-11-27";
@@ -123,9 +123,6 @@ function findManualMatch(budget, accountId, t, claimed, only) {
   }
   return best?.tx || null;
 }
-
-const nameKey = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-const namesClose = (a, c) => a.length >= 3 && c.length >= 3 && (a.includes(c) || c.includes(a) || a.slice(0, 5) === c.slice(0, 5));
 
 /** An unlinked pending charge this posted one completes; 30% (min $3) leeway covers a tip or a grocery substitution. */
 export function findPendingMatch(budget, accountId, t, removed) {
@@ -458,7 +455,7 @@ export function applyBankBatch(budget, batch, opts = {}) {
     if (t.pending && !includePending && !tx.bankPending) { stats.skipped++; continue; }
     const patch = { date: t.date, amount: amountFor(tx, t) };
     const fresh = payeeFromPlaid(t);
-    if (tx.originalPayee === tx.bankName && tx.payee === tx.bankName && fresh !== tx.bankName) patch.payee = fresh;
+    if (tx.originalPayee === tx.bankName && tx.payee === tx.bankName && fresh !== tx.bankName && displayName(b, tx.bankName) === tx.bankName) patch.payee = fresh;
     const fields = mergeFields(b, tx, t);
     b = updateTransaction(b, tx.id, patch);
     b = annotate(b, [tx.id], fields);

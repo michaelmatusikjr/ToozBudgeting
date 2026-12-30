@@ -117,6 +117,7 @@ const SHELL = [
   "./js/mutate/categories.js",
   "./js/mutate/ledgerIncome.js",
   "./js/mutate/payeeDefaults.js",
+  "./js/mutate/payeeEdit.js",
   "./js/mutate/lifecycle.js",
   "./js/mutate/normalize.js",
   "./js/mutate/transactions.js",

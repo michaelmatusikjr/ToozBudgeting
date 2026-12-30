@@ -5,7 +5,7 @@ import { askLine } from "../asks.js";
 import { txKey } from "../../asks.js";
 import { fmt, todayKey, makePayFrom, RTA, toTitleCase, isIncomingTransfer, plain } from "../../util.js";
 import { displayName, payeeSuggestedCategory, payeeUseCount } from "../../payees.js";
-import { accountGone, addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, renamePayee, renameBankPayee, confirmCategories, setTxCategory, unreconcileTransaction } from "../../mutate.js";
+import { accountGone, addTransaction, deleteTransactions, isLocked, updateTransaction, replaceTransaction, confirmCategories, setTxCategory, unreconcileTransaction } from "../../mutate.js";
 import { opApprove, opAddTx, opEditTx, opDeleteTx, opTransfer } from "../../op.js";
 import { dragSplit, shareSplit } from "../../splitshare.js";
 import { splitBar } from "./splitbar.js";
