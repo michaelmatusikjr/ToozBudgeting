@@ -10,6 +10,7 @@ import { buildSampleBudget } from "../fixtures/sampleBudget.mjs";
 import { quickTaps } from "./taps.mjs";
 import { comingAndYear } from "./coming.mjs";
 import { coverSliders } from "./cover.mjs";
+import { storeLinks } from "./stores.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const shots = process.env.SHOTS || "/tmp/smoke";
@@ -1272,6 +1273,7 @@ await pwStep("32-budget-picker", async () => {
 await quickTaps(browser, base, buildSampleBudget(), errors);
 await comingAndYear(browser, base, buildSampleBudget(), errors);
 await coverSliders(browser, base, buildSampleBudget(), errors, shots);
+await storeLinks(browser, base, buildSampleBudget(), errors, shots);
 
 await browser.close();
 server.close();

@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.64.0",
+    slides: [
+      { title: "Walmart purchase history", body: "In the Guide, tap a Walmart purchase's name on its review card or its details to open your Walmart orders, as with Amazon." },
+    ],
+  },
+  {
     version: "2.63.1",
     slides: [
       { title: "Cover it: two containers", body: "In the Guide, what is short sits in a red container, and the categories paying for it in their own, in your look's color." },
@@ -63,21 +69,6 @@ const RELEASES = [
       { title: "Move what's missing, or mark it paid", body: "Tap a bill for what you paid before. If it's short, you can move money to it. Not a bill hides a wrong guess." },
       { title: "Your whole year", body: "Every month's money in and out, and what each category cost over the year. In the Guide: Plan my money, Past months, Your whole year. In the full app: Insights." },
       { title: "Save the year as a spreadsheet", body: "The button is under the category list in Insights.", full: true },
-    ],
-  },
-  {
-    version: "2.58.2",
-    slides: [
-      { title: "Importing a bank file", body: "Purchases another phone or the bank adds while the import is open stay.", full: true },
-      { title: "Leftover money limits", body: "Changing what a category keeps at month end counts from that month on. Earlier months keep what they had." },
-      { title: "A card's payment category", body: "It stays as long as its card and goes when you archive the card. A purchase on a card can't be filed under it." },
-      { title: "Reconcile keeps your ticks", body: "Typing or correcting your bank's balance no longer changes what you ticked yourself." },
-      { title: "A new month", body: "Left open overnight, the app moves to the new month. The month in review shows once, and leaves card payments out of Spent.", full: true },
-      { title: "Asks before you lose something", body: "Category settings and month notes ask before closing on something you typed.", full: true },
-      { title: "Archiving an overdrawn account", body: "Cancel closes the sheet, and so does saving the transfer.", full: true },
-      { title: "Possible duplicates", body: "Keep both is remembered until the amount, date or account changes." },
-      { title: "For a Spender", body: "The Guide has I bought something and Money came in. Undo takes back their own purchase, and alerts are only ones they can act on." },
-      { title: "Setting up a budget", body: "A sync no longer starts it over, and a goal or limit asks for its amount." },
     ],
   },
 ];

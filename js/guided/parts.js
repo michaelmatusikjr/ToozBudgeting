@@ -2,6 +2,7 @@
 import { h, btn } from "../ui.js";
 import { art } from "../art.js";
 import { isLocked } from "../mutate.js";
+import { storeOf } from "./storelinks.js";
 
 export const amt = (value) => h("span", { class: /^[−+-]?\$?\d/.test(value || "") ? "gd-amt" : "gd-amt words", text: value ? `${value}\u00a0›` : "›" });
 export const row = (label, value, run, hint) => h("button", { type: "button", class: "gd-row", onclick: run },
@@ -31,9 +32,10 @@ export const pendingBox = (items, open, toggle, rowFor) => (items.length
     open ? items.map(rowFor) : null)
   : null);
 
-// Lists every Amazon charge, to find what a bank line paid for. Amazon asks for sign-in itself.
-export const AMAZON_TRANSACTIONS = "https://www.amazon.com/cpe/yourpayments/transactions";
-/** A payee heading's content; an Amazon payee's name is the link, so the card gets no extra row. */
-export const payeeLink = (payee) => (/amazon|amzn/i.test(payee)
-  ? h("a", { class: "gd-out", href: AMAZON_TRANSACTIONS, target: "_blank", rel: "noopener", draggable: "false", title: "Open your Amazon transactions", text: `${payee} \u2197` })
-  : payee);
+/** A payee heading's content; a store with a purchase history page has its name as the link, so the card gets no extra row. */
+export const payeeLink = (payee) => {
+  const store = storeOf(payee);
+  return store
+    ? h("a", { class: "gd-out", href: store.href, target: "_blank", rel: "noopener", draggable: "false", title: store.title, text: `${payee} \u2197` })
+    : payee;
+};
