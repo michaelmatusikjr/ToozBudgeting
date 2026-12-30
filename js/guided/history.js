@@ -194,6 +194,7 @@ export const HISTORY = {
           h("span", {}, h("b", { text: monthLabel(r.month) }), r.month === today ? h("small", { text: `This month · ${fmt(s.snap.free)} to assign` }) : null),
           h("span", { class: "gd-amt", text: fmt(r.spent) })),
         (year, mine) => `${year} · ${fmt(total(mine, "spent"))} spent`),
+      links: [{ label: "Your whole year, by category", to: { id: "year", y: today.slice(0, 4) } }],
     };
   },
 

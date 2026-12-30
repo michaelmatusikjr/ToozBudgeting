@@ -1,6 +1,6 @@
 // Move money: the source stays on top, an arrow points down to the categories that get it (tick, slide, apply).
 import { h, setText, openSheet, btnRow, secHead, toast, openAmountPad } from "../../ui.js";
-import { fmt, round2 } from "../../util.js";
+import { fmt, monthLabel, round2 } from "../../util.js";
 import { budgetSnapshot, accountBalances } from "../../calc.js";
 import { fundGoals, moveMoney } from "../../mutate.js";
 import { goalNeedOf } from "../../fundone.js";
@@ -19,7 +19,8 @@ export function moveAmounts(picks, needs, avail) {
   return out;
 }
 
-export function openMove(ctx, fromId, toId) {
+/** `want` is what `toId` starts with, instead of what its goal needs. */
+export function openMove(ctx, fromId, toId, want = null) {
   const budget = ctx.budget();
   const month = ctx.month;
   const snap = budgetSnapshot(budget, month);
@@ -28,11 +29,11 @@ export function openMove(ctx, fromId, toId) {
   // What a destination is short by: overspending, or what its goal still asks for this month.
   const needs = new Map(cats.map((c) => [c.id, round2(Math.max(-availOf(c.id), goalNeedOf(c, snap, month), 0))]));
   let from = fromId || "rta";
-  const picks = new Map(toId && toId !== from ? [[toId, null]] : []);
+  const picks = new Map(toId && toId !== from ? [[toId, want]] : []);
   let active = null; // the slider under the finger: refresh() must not move it
 
   const sheet = openSheet({
-    title: "Move or assign money",
+    title: want ? `Move money in ${monthLabel(month).split(" ")[0]}` : "Move or assign money",
     body: (host) => {
       const live = new Map(); // destination id -> { sub, slider, val }
       const left = h("span", { class: "mv-left" });

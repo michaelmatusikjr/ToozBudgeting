@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { buildSampleBudget } from "../fixtures/sampleBudget.mjs";
 import { quickTaps } from "./taps.mjs";
+import { comingAndYear } from "./coming.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const shots = process.env.SHOTS || "/tmp/smoke";
@@ -1268,6 +1269,7 @@ await pwStep("32-budget-picker", async () => {
 });
 
 await quickTaps(browser, base, buildSampleBudget(), errors);
+await comingAndYear(browser, base, buildSampleBudget(), errors);
 
 await browser.close();
 server.close();

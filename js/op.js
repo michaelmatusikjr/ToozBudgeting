@@ -99,3 +99,7 @@ export function opDeleteTx(tx, count = 1) {
 export function opBankImport(name) {
   return { action: "bank-import", label: `🏦 Bank sync (applied on ${name})` };
 }
+
+export function opEditBill(payee, hide) {
+  return { action: "edit", label: hide ? `${payee} is not a bill` : `${payee} is a bill again` };
+}

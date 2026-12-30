@@ -40,7 +40,7 @@ export function openTx(ctx, existing, opts = {}) {
   let filled = "", shownCat = ""; // the category the payee filled in, and the one on screen
   let usualAccount = existing ? "" : defaultAccountId(budget), shownAccount = ""; // "" once one is picked by hand
   // A new purchase can start with a payee or category already chosen.
-  const start = existing ? {} : { payee: opts.payee || "", categoryId: opts.categoryId || (opts.payee ? payeeSuggestedCategory(budget, opts.payee) : "") };
+  const start = existing ? {} : { payee: opts.payee || "", amount: opts.amount, categoryId: opts.categoryId || (opts.payee ? payeeSuggestedCategory(budget, opts.payee) : "") };
   const form = {
     date: existing?.date || start.date || todayKey(),
     payee: existing ? displayName(budget, existing.originalPayee || existing.payee) : start.payee,

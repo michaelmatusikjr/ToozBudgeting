@@ -1,0 +1,45 @@
+/* Coming up and the whole year: Insights cards, and what the Guide's cards share with them. */
+.cmg-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 7px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; }
+.cmg-line b { font-weight: 600; }
+.cmg-line small { display: block; color: var(--muted); }
+.cmg-side { flex: none; text-align: right; white-space: nowrap; }
+.cmg-side small { display: block; }
+.cmg-line .cmg-ok { color: var(--good); }
+.cmg-bad, .cmg-line .cmg-bad, .gd-lead .cmg-side .cmg-bad { color: var(--danger); font-weight: 700; }
+.gd .gd-lead .gd-mores.cmg-move { margin: 0 0 12px; }
+.gd-lead .cmg-total { border-top: 2px solid var(--accent); }
+.cmg-hint { margin: 2px 0 10px; }
+.gd-lead .gd-say + .cmg-off { margin-top: 14px; }
+.gd .cmg-off .gd-short { flex: none; padding-inline: 14px; }
+.gd-lead .gd-row b { font-weight: 600; }
+.yr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.yr-head h2 { margin: 0; font: 600 21px var(--display); }
+.yr-step { display: flex; align-items: center; }
+.yr-step button { min-width: 44px; min-height: 44px; border: 0; background: none; color: inherit; font-size: 22px; }
+.yr-step button:disabled { opacity: .3; }
+.yr-three { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin: 8px 0 10px; }
+.yr-three small { display: block; color: var(--muted); font-size: .84rem; }
+.yr-three b { font-size: min(1.28rem, 5.2vw); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gd .yr-three { margin: 12px 0; }
+.gd .yr-three b { font-weight: 600; }
+.yr-chart { display: block; width: 100%; margin-top: 8px; }
+.yr-chart .ins-axis.on { fill: var(--ink); font-weight: 700; }
+.yr-bar { fill: var(--accent); }
+.yr-in { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; paint-order: stroke; }
+.yr-on { fill: var(--bg-2); }
+.yr-hit { fill: transparent; }
+.yr-month { cursor: pointer; }
+.yr-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 44px; font-size: 12.5px; color: var(--ink-2); }
+.yr-key > :last-child { margin-left: auto; }
+.yr-key i { display: inline-block; margin-right: 6px; }
+.yr-k1 { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
+.yr-k2 { width: 14px; height: 3px; background: var(--ink); vertical-align: 3px; }
+.yr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(76px, auto); gap: 12px; align-items: baseline; width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; }
+.yr-row > :nth-child(n+2) { text-align: right; white-space: nowrap; }
+.yr-row > span:nth-child(2) { font-size: 14px; color: var(--ink-2); }
+.yr-row > span:first-child { overflow-wrap: anywhere; }
+.yr-row small { display: block; color: var(--muted); font-size: 12.5px; }
+.yr-row.yr-th, .yr-row.yr-th > span:nth-child(2) { min-height: 0; border-top: 0; font-size: 12px; font-weight: 700; color: var(--muted); }
+.yr-months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; padding: 2px 0 14px; font-size: 14px; }
+.yr-months small { display: block; color: var(--muted); font-size: 12px; }
+.yr-links { display: flex; justify-content: space-between; gap: 12px; }

@@ -38,6 +38,8 @@ import { bufferLead } from "./buffer.js";
 import { BUDGETS } from "./budgets.js";
 import { CSV } from "./csvimport.js";
 import { BANKS } from "./banks.js";
+import { COMING, comingTile } from "./coming.js";
+import { YEAR } from "./year.js";
 import { howMany, isNow, owes, payeesNear, payeeCategories, recentPayees, categoriesByUse, frequentCategories, lastWeek } from "./data.js";
 
 const short = (n) => n < -0.005;
@@ -156,6 +158,7 @@ const menu = (ctx, s, here) => {
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
       { label: "My accounts", to: { id: "accounts" } },
       { label: "Recent activity", to: { id: "recent" } },
+      comingTile(s.budget),
     ],
     shortcuts: [{ label: "I'm at a store: remember this spot", to: { id: "remember" } }],
     always: [
@@ -174,6 +177,8 @@ export const SCREENS = {
   ...BUDGETS,
   ...CSV,
   ...BANKS,
+  ...COMING,
+  ...YEAR,
   ...PURCHASE,
   ...MONEY_IN,
   ...COVER,

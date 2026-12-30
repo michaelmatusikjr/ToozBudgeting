@@ -5,6 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.59.0",
+    slides: [
+      { title: "Coming up", body: "See the bills due in the next 14 days, from what you usually pay, and whether each one's category has the money. In the Guide it's on Start; in the full app it's at the top of Insights." },
+      { title: "Move what's missing, or mark it paid", body: "Tap a bill for what you paid before. If it's short, you can move money to it. Not a bill hides a wrong guess." },
+      { title: "Your whole year", body: "Every month's money in and out, and what each category cost over the year. In the Guide: Plan my money, Past months, Your whole year. In the full app: Insights." },
+      { title: "Save the year as a spreadsheet", body: "The button is under the category list in Insights.", full: true },
+    ],
+  },
+  {
     version: "2.58.2",
     slides: [
       { title: "Importing a bank file", body: "Purchases another phone or the bank adds while the import is open stay.", full: true },
@@ -69,10 +78,6 @@ const RELEASES = [
   {
     version: "2.54.5",
     slides: [{ title: "Guide: Auto-assign names the month", body: "The button says which month it will fill, notes the months already funded, and puts the month's name over the goals it adds." }],
-  },
-  {
-    version: "2.54.4",
-    slides: [{ title: "Move or assign money", body: "Move money is now called Move or assign money." }],
   },
 ];
 

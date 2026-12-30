@@ -1,4 +1,4 @@
-const CACHE = "tooz-shell-v2116";
+const CACHE = "tooz-shell-v2117";
 const SHELL = [
   "./",
   "./index.html",
@@ -14,6 +14,7 @@ const SHELL = [
   "./css/picker.css",
   "./css/polish.css",
   "./css/insights.css",
+  "./css/coming.css",
   "./css/search.css",
   "./css/guided.css",
   "./css/guide-looks.css",
@@ -67,6 +68,8 @@ const SHELL = [
   "./js/guided/csvimport.js",
   "./js/guided/banks.js",
   "./js/guided/bar.js",
+  "./js/guided/coming.js",
+  "./js/guided/year.js",
   "./js/guided/account.js",
   "./js/guided/reconcile.js",
   "./js/guided/categories.js",
@@ -186,8 +189,12 @@ const SHELL = [
   "./js/views/budget/catsheet.js",
   "./js/views/budget/emptyrow.js",
   "./js/views/insights.js",
+  "./js/views/coming.js",
+  "./js/views/yearcard.js",
   "./js/views/bufferlarge.js",
   "./js/insights.js",
+  "./js/bills.js",
+  "./js/year.js",
   "./js/views/budget/monthcard.js",
   "./js/views/transactions/dayheads.js",
   "./js/views/budget/cathistory.js",

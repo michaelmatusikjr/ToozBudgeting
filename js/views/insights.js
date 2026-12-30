@@ -2,6 +2,8 @@
 import { h } from "../ui.js";
 import { insightSeries, leftOutSpends, enoughHistory, NEEDS_HISTORY, LARGE } from "../insights.js";
 import { largeList, outList, alwaysList } from "./bufferlarge.js";
+import { comingCard } from "./coming.js";
+import { yearCards } from "./yearcard.js";
 import { monthLabelShort } from "../util.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -77,6 +79,8 @@ export function renderInsights(root, ctx, repaint) {
     ...[6, 12].map((n) => h("button", { type: "button", class: range === n ? "on" : "", "aria-pressed": String(range === n), text: `${n} months`, onclick: () => { ctx.ui.insRange = n; repaint(); } })));
   const ready = enoughHistory(ctx.budget());
   root.append(...[
+    comingCard(ctx),
+    yearCards(ctx),
     ready ? h("div", { class: "ins-top" }, seg) : h("section", { class: "ins-card" }, h("h2", { class: "ins-title", text: "Trends" }), h("p", { class: "hint", text: NEEDS_HISTORY })),
     ready && card("Days of buffer", "How many days your cash accounts would last at your spending over the last 90 days. Credit card balances are not subtracted.", series, "buffer", "days"),
     h("section", { class: "ins-card" },

@@ -30,6 +30,7 @@ const TX = [
   ["originalPayee", "Original payee"], ["bankName", "Bank’s name"], ["bankId", "Linked to a bank charge", yes],
   ["bankPending", "Bank status", (v) => (v ? "Pending" : "Posted")], ["merged", "Merged with the bank’s charge", yes],
   ["paymentLinkStatus", "Card payment match", (v) => (v === "linked" ? "Matched" : "Waiting for the other side")],
+  ["notBill", "In Coming up", (v) => (v ? "Not a bill" : "A bill"), false],
 ];
 const CATEGORY = [
   ["name", "Name"], ["icon", "Drawing", (v) => words(v) || "Default", ""], ["groupId", "Group", (v, n, b) => (b.categoryGroups || []).find((g) => g.id === v)?.name || "(deleted group)"],
