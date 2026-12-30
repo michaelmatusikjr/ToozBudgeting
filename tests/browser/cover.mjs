@@ -3,7 +3,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LOOKS = ["atelier", "bank", "glass", "instrument", "stack"];
 
 /** Two categories $100 and $200.50 over, $400 to assign and $80 in a third one. */
-function shortBudget(sample) {
+export function shortBudget(sample) {
   const backup = structuredClone(sample);
   const b = backup.budgets[0];
   const d = new Date();
