@@ -48,13 +48,7 @@ export function openFixTransactions(ctx) {
     title: "⚠️ Fix transactions",
     onClose: () => { if (Object.keys(draft).length) toast("Not saved yet. Your picks are waiting in Fix transactions."); },
     body: (host) => {
-      const locked = () => {
-        if (!ctx.readOnly()) return false;
-        toast("View only — this budget can’t be edited");
-        return true;
-      };
       const stage = (id, patch) => {
-        if (locked()) return;
         const pick = { ...draft[id], ...patch };
         for (const k of Object.keys(pick)) if (!pick[k]) delete pick[k];
         if (Object.keys(pick).length) draft[id] = pick;
@@ -62,7 +56,6 @@ export function openFixTransactions(ctx) {
         paint();
       };
       const save = () => {
-        if (locked()) return;
         const budget = ctx.budget();
         const ids = Object.keys(draft);
         const picks = { ...draft };
@@ -79,7 +72,7 @@ export function openFixTransactions(ctx) {
       const paint = () => {
         const budget = ctx.budget();
         pruneDraft(budget, draft);
-        const rows = (budget.transactions || []).filter(needsAttention);
+        const rows = (budget.transactions || []).filter((t) => needsAttention(t) && ctx.mayEdit(t));
         clear(host);
         if (!rows.length) {
           host.append(h("p", { class: "tx-fix-empty", text: "All transactions have an account and category." }));
@@ -88,7 +81,7 @@ export function openFixTransactions(ctx) {
         }
         host.append(h("p", { class: "tx-fix-lede", text: fixLede(rows) }));
         const waiting = rows.filter((t) => isSuggestedCategory(t) && !draft[t.id]?.categoryId);
-        if (waiting.length > 1 && !ctx.readOnly()) {
+        if (waiting.length > 1) {
           host.append(btn(`✓ Approve all ${waiting.length} suggestions`, { kind: "ghost", block: true, onClick: () => {
             for (const t of waiting) draft[t.id] = { ...draft[t.id], categoryId: t.categoryId };
             paint();
@@ -107,7 +100,6 @@ export function openFixTransactions(ctx) {
           ));
           if (!tx.accountId) {
             const sel = fixAccountSelect(budget, accountId);
-            sel.disabled = !!ctx.readOnly();
             // A category offered for one account may not exist for another.
             sel.addEventListener("change", () => stage(tx.id, { accountId: sel.value, categoryId: "" }));
             row.append(sel);
@@ -120,7 +112,6 @@ export function openFixTransactions(ctx) {
               noKeyboard: true,
               value,
               placeholder: "Pick a category",
-              disabled: !!ctx.readOnly(),
               noteOnTrigger: true,
               // The picker covers the sheet, so it repeats which transaction it is for.
               heading: [
@@ -144,7 +135,7 @@ export function openFixTransactions(ctx) {
             });
             const wrap = h("div", { class: "tx-fix-cat" }, select);
             // The check only approves a guess; a category picked by hand needs none, and it never clears one.
-            if (isSuggestedCategory(tx) && value === tx.categoryId && !ctx.readOnly()) {
+            if (isSuggestedCategory(tx) && value === tx.categoryId) {
               const name = choices.find((c) => c.value === value)?.label || "this category";
               const on = !!pick.categoryId;
               const label = on ? `Undo ${name}` : `Keep ${name}`;

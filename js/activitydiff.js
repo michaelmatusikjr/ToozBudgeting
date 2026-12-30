@@ -36,7 +36,7 @@ const CATEGORY = [
   ["goal", "Goal", (v) => describeGoal(v), null],
   ["goalHistory", "Goal by month", (v) => (v || []).map((e) => `${describeGoal(e.goal)}${e.month ? ` from ${month(e.month)}` : ""}`).join(", ") || "None", null],
   ["rollover", "At month end", rollover, "rollover"], ["rolloverMax", "Most to keep", money, 0],
-  ["rolloverChanges", "Month-end changes", (v) => (v || []).map((c) => `${month(c.month)}: ${rollover(c.type)}`).join(", ") || "None", []],
+  ["rolloverChanges", "Month-end changes", (v) => (v || []).map((c) => `${month(c.month) || "Before"}: ${rollover(c.type)}${c.max === undefined ? "" : ` ${money(c.max)}`}`).join(", ") || "None", []],
   ["note", "Note", (v) => userNote({ note: v }) || "None", ""], ["archived", "Archived", yes, false], ["sort", "Place in list", (v) => String(Number(v) + 1)],
 ];
 const ACCOUNT = [["name", "Name"], ["type", "Type", (v) => TYPES[v] || words(v)], ["archived", "Archived", yes, false], ["sort", "Place in list", (v) => String(Number(v) + 1)]];

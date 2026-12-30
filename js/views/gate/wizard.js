@@ -52,6 +52,16 @@ function tipBanner(html) {
   return rest === undefined ? h("div", { class: "wiz-tip", html }) : h("div", { class: "wiz-tip" }, a, h("span", { html: rest }));
 }
 
+/** Setup is on screen for this person and no budget has arrived, so a sync leaves it and what was typed alone. */
+export function setupOpen(root, ctx) {
+  const by = root.querySelector("main.wiz")?.dataset.by;
+  return !!by && by === ctx.state.activeUserId && !(ctx.pendingInvite && !ctx.account?.token) && !ctx.state.pickBudget && !(ctx.state.setupComplete && ctx.budget());
+}
+
+/** Goals and limits still without their amount or month. */
+export const unfinished = (cats) => cats.filter((c) => (c.rollover === "max" && c.goal?.type !== "date" && !(c.rolloverMax > 0))
+  || (c.goal?.type && !(c.goal.target > 0)) || (c.goal?.type === "date" && !c.goal.targetDate));
+
 export function renderWizard(root, ctx) {
   const steps = ["Welcome", "Accounts", "Credit Cards", "Categories", "Done!"];
   const draft = {
@@ -84,7 +94,7 @@ export function renderWizard(root, ctx) {
     return { ...c, id: uid(), groupId: ng.id, rollover: c.rollover || "rollover", rolloverMax: c.rolloverMax || 0, goal: c.goal || null };
   });
 
-  const shell = h("main", { class: "wiz" });
+  const shell = h("main", { class: "wiz", "data-by": ctx.state.activeUserId || "" });
   root.append(shell);
 
   const addAcc = () => {
@@ -153,6 +163,13 @@ export function renderWizard(root, ctx) {
       if (hasName && draft.ccBal !== null) { if (addCC()) { draft.step = 3; paint(); } return; }
       if (hasName && hasBalNull) { draft.ccErr = "Enter a balance for this card (0 if none), or clear the name field to skip adding it."; paint(); return; }
       if (!hasName && hasBal) { draft.ccErr = "Enter a name for this card, or clear the balance field to skip adding it."; paint(); return; }
+    }
+    const short = step === 3 ? unfinished(draft.categories) : [];
+    if (short.length) {
+      draft.asked = true;
+      paint();
+      shell.querySelector(".wiz-short:not([hidden])")?.closest(".wiz-cat")?.scrollIntoView({ block: "center" });
+      return;
     }
     draft.step = step + 1;
     paint();
@@ -365,12 +382,15 @@ export function renderWizard(root, ctx) {
         }
         if (c.goal?.type === "date") {
           const month = h("input", { type: "month", class: "input", value: c.goal.targetDate || "", min: monthKey() });
-          month.addEventListener("change", () => { c.goal = { ...c.goal, targetDate: month.value }; });
+          month.addEventListener("change", () => { c.goal = { ...c.goal, targetDate: month.value }; recheck(); });
           row.append(h("div", { class: "wiz-form-row" },
             amountInput("Total Target ($)", c.goal.target || null, (v) => { c.goal = { ...c.goal, target: v }; paint(); }, "e.g. 3000"),
             field("Target date", month),
           ));
         }
+        const needs = c.goal?.type && !(c.goal.target > 0) ? "Enter an amount for this goal, or choose No goal."
+          : c.goal?.type === "date" && !c.goal.targetDate ? "Pick a month for this goal, or choose No goal." : "Enter the most to keep, or choose Roll over.";
+        row.append(problem(h("div", { class: "wiz-dup-note wiz-short", text: needs }), () => !!draft.asked && unfinished([c]).length > 0));
         block.append(row);
       }
       block.append(h("button", { type: "button", class: "wiz-add-cat", text: "+ Add category", onclick: () => {

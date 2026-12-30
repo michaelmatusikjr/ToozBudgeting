@@ -25,7 +25,7 @@ export function stepHistory(ctx, undo) {
   const what = ctx.undoLabel(!undo);
   const line = (w) => `${undo ? "↩ Undone" : "↪ Redone"}${w ? ` · ${w}` : ""}`;
   const say = () => toast(line(what), { short: line(what.split(" → ")[0]) });
-  if (undo) ctx.undo(say); else { ctx.redo(); say(); }
+  if (undo) ctx.undo(say); else if (ctx.redo()) say();
 }
 
 /** The Guide's two buttons, over the same history. */
@@ -36,7 +36,7 @@ export function undoButtons(ctx) {
     els: [back, forward],
     /** Greyed while something unsaved is open: stepping history under a draft could save stale values over it. */
     sync(busy) {
-      for (const [el, undo] of [[back, true], [forward, false]]) el.disabled = busy || ctx.readOnly() || !ctx.canUndo(undo);
+      for (const [el, undo] of [[back, true], [forward, false]]) el.disabled = busy || !ctx.canUndo(undo);
     },
   };
 }
@@ -44,13 +44,13 @@ export function undoButtons(ctx) {
 export function bindUndoSwipe(bar, ctx) {
   let x0 = 0, y0 = 0, tracking = false, lock = null, swiped = 0, pull = null, armed = false, dir = 0;
   const vib = (p) => { try { navigator.vibrate?.(p); } catch { /* not supported */ } };
-  const available = (undo) => !ctx.readOnly() && ctx.canUndo(undo);
+  const available = (undo) => ctx.canUndo(undo);
   const makePull = (undo) => {
     pull?.remove();
     const can = available(undo);
     pull = h("div", { class: `undo-pull ${undo ? "from-right" : "from-left"}${can ? "" : " none"}`, "aria-hidden": "true" },
       h("span", { class: "undo-pull-ico", text: undo ? "↩" : "↪" }),
-      h("span", { class: "undo-pull-label", text: can ? pullText(ctx, undo) : (ctx.readOnly() ? "View only" : undo ? "Nothing to undo" : "Nothing to redo") }),
+      h("span", { class: "undo-pull-label", text: can ? pullText(ctx, undo) : undo ? "Nothing to undo" : "Nothing to redo" }),
     );
     const r = bar.getBoundingClientRect();
     pull.style.bottom = `${Math.max(0, innerHeight - r.top) + 10}px`;

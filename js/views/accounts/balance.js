@@ -121,7 +121,7 @@ export function openBalanceResolution(ctx, account, balance) {
 
 function openRemainder(ctx, account, remaining) {
   const others = (ctx.budget().accounts || []).some((a) => a.id !== account.id && !a.archived);
-  openSheet({
+  const sheet = openSheet({
     title: "Balance not fully covered",
     body: (host) => {
       host.append(h("p", { class: "lede" },
@@ -132,7 +132,7 @@ function openRemainder(ctx, account, remaining) {
       ));
       host.append(h("p", { class: "hint", text: "What you already pulled has been moved. Cancel leaves the rest on the account." }));
       if (others) host.append(btn("Transfer the rest", { block: true, onClick: () => {
-        host.closest(".scrim")?.querySelector(".icon-btn")?.click();
+        sheet.close();
         openTransfer(ctx, account.id, (bal) => {
           if (Math.abs(bal) < 0.005) {
             ctx.updateBudget((b) => archiveAccount(b, account.id, false));
@@ -141,7 +141,7 @@ function openRemainder(ctx, account, remaining) {
           else toast(`${account.name} is still overdrawn by ${fmt(Math.abs(bal))}.`);
         }, { amount: remaining });
       }}));
-      host.append(btn("Cancel archive", { kind: "quiet", block: true, onClick: () => host.closest(".scrim")?.querySelector(".icon-btn")?.click() }));
+      host.append(btn("Cancel archive", { kind: "quiet", block: true, onClick: () => sheet.close() }));
     },
   });
 }
@@ -149,11 +149,11 @@ function openRemainder(ctx, account, remaining) {
 export function openOverdrawn(ctx, account, balance) {
   const need = Math.abs(balance);
   const others = (ctx.budget().accounts || []).filter((a) => a.id !== account.id && !a.archived);
-  openSheet({
+  const sheet = openSheet({
     title: `${account.name} is overdrawn`,
     body: (host) => {
       host.append(h("p", { class: "lede", text: `${account.name} is overdrawn by ${fmt(need)}. Add money until the balance is zero, then archive it.` }));
-      host.append(h("p", { class: "hint", text: "Categories can’t cover an overdraft. Transfer money in from another account, or record the deposit in Activity." }));
+      host.append(h("p", { class: "hint", text: "Categories can’t cover an overdraft. Transfer money in from another account, or record the deposit in Transactions." }));
       if (others.length) {
         let fromId = others[0].id;
         const sel = h("select", { class: "input" });
@@ -161,7 +161,7 @@ export function openOverdrawn(ctx, account, balance) {
         sel.addEventListener("change", () => { fromId = sel.value; });
         host.append(field("From", sel));
         host.append(btn("Transfer in", { block: true, onClick: () => {
-          host.closest(".scrim")?.querySelector(".icon-btn")?.click();
+          sheet.close();
           openTransfer(ctx, fromId, (bal) => {
             if (Math.abs(bal) < 0.005) {
               ctx.updateBudget((b) => archiveAccount(b, account.id, false));
@@ -171,7 +171,7 @@ export function openOverdrawn(ctx, account, balance) {
           }, { amount: need, toId: account.id, watchId: account.id });
         }}));
       }
-      host.append(btn("Cancel", { kind: "quiet", block: true, onClick: () => host.closest(".scrim")?.querySelector(".icon-btn")?.click() }));
+      host.append(btn("Cancel", { kind: "quiet", block: true, onClick: () => sheet.close() }));
     },
   });
 }

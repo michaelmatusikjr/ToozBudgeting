@@ -120,7 +120,8 @@ export function importRows(ctx, budget, st) {
   for (const parsed of st.parsedTxs) {
     const named = toTitleCase((parsed.payee || "").trim());
     if (parsed.skip || !named) { skipped++; continue; }
-    const chosen = parsed.categoryId || "";
+    const here = !parsed.categoryId || parsed.categoryId === RTA || isPayFrom(parsed.categoryId) || b.categories.some((c) => c.id === parsed.categoryId);
+    const chosen = here ? parsed.categoryId || "" : ""; // deleted on another phone since
     const isRta = chosen === RTA;
     const sugCat = payeeSuggestedCategory(b, named) || "";
     const confirmed = !chosen || isRta || chosen !== sugCat;
@@ -154,7 +155,8 @@ export function importRows(ctx, budget, st) {
 // ---------- the sheet ----------
 export function openImport(ctx) {
   if (ctx.readOnly()) { toast("View only — importing is turned off"); return; }
-  const budget = ctx.budget();
+  // Read at each step: the bank or another phone can change the budget while this sheet is open.
+  const live = () => ctx.budget();
   const st = {
     step: "select",
     rows: [],
@@ -192,13 +194,13 @@ export function openImport(ctx) {
 
       const goToMap = () => {
         if (st.rows.length < 2 || !st.accountId) return;
-        Object.assign(st, mappingFor(budget, st.accountId, st.rows), { step: "map" });
+        Object.assign(st, mappingFor(live(), st.accountId, st.rows), { step: "map" });
         paint();
       };
 
       const goToReview = () => {
         if (!mappingReady(st)) return;
-        const parsed = reviewRows(budget, st);
+        const parsed = reviewRows(live(), st);
         st.parsedTxs = parsed;
         if (parsed.rejected) toast(`${parsed.rejected} row${parsed.rejected === 1 ? " was" : "s were"} left out: the date or amount couldn't be read`);
         st.step = "review";
@@ -207,7 +209,7 @@ export function openImport(ctx) {
 
       const finishImport = async () => {
         if (!await sureOfDates(datesOf(st))) return;
-        const done = importRows(ctx, budget, st);
+        const done = importRows(ctx, live(), st);
         sheet.close();
         toast(done);
       };
@@ -233,7 +235,7 @@ export function openImport(ctx) {
           label: "Import into",
           value: st.accountId,
           placeholder: "Select an account or card...",
-          options: [{ value: "", label: "Select an account or card..." }, ...accountSelectOptions(budget).filter((o) => o.value)],
+          options: [{ value: "", label: "Select an account or card..." }, ...accountSelectOptions(live()).filter((o) => o.value)],
           onChange: (v) => { st.accountId = v; paint(); },
         }));
         kids.push(btnRow(
@@ -282,6 +284,7 @@ export function openImport(ctx) {
 
       const paintReview = () => {
         setTitle("Review Import");
+        const budget = live();
         const toImport = st.parsedTxs.filter((p) => !p.skip);
         const dupCount = st.parsedTxs.filter((p) => p.duplicate).length;
         const kids = [];

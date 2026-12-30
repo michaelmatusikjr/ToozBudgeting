@@ -142,11 +142,11 @@ export function closeAllModals() {
   while (stack.length) dismiss(stack[stack.length - 1]);
 }
 
-export function openSheet({ title, body, onClose, closeLabel, blocking = false, noClose = false, cls = "", noKeyboard }) {
+export function openSheet({ title, body, onClose, closeLabel, blocking = false, noClose = false, cls = "", noKeyboard, asksIn }) {
   document.body.classList.add("modal-open");
   // An editing sheet (closeLabel "Discard") gets one way out: its own Cancel, or ✕ when it has none.
-  // Leaving after something was typed asks "Discard changes?" first.
-  const editing = closeLabel === "Discard";
+  // Leaving after something was typed asks "Discard changes?" first. `asksIn`: only what is typed in that part counts.
+  const editing = closeLabel === "Discard" || !!asksIn;
   let dirty = false;
   let leaving = false;
   const leave = (go) => {
@@ -161,8 +161,8 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   if (cls) scrim.classList.add(`${cls}-scrim`);
   const sheet = h("div", { class: `sheet${cls ? ` ${cls}` : ""}`, role: "dialog", "aria-modal": "true" });
   const closeBtn = blocking || noClose ? null : h("button", {
-    class: "sheet-close", type: "button", "data-pill": editing ? "Cancel" : "Back",
-    "aria-label": editing ? "Close" : (closeLabel || "Close"),
+    class: "sheet-close", type: "button", "data-pill": editing && !asksIn ? "Cancel" : "Back",
+    "aria-label": closeLabel === "Discard" ? "Close" : (closeLabel || "Close"),
     onclick: () => leave(() => dismiss(scrim)),
   }, art("close"));
   const head = h("div", { class: "sheet-head" },
@@ -173,12 +173,13 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   if (typeof body === "function") body(content);
   else if (body) content.append(body);
   if (editing) {
-    content.addEventListener("input", () => { dirty = true; });
-    content.addEventListener("change", () => { dirty = true; });
+    const typed = (e) => { if (!asksIn || e.target.closest?.(asksIn)) dirty = true; };
+    content.addEventListener("input", typed);
+    content.addEventListener("change", typed);
     // Delegated, because sheets that repaint replace their Cancel button.
     const isCancel = (b) => b && /^cancel$/i.test(b.textContent.trim());
-    if ([...content.querySelectorAll("button")].some(isCancel)) {
-      closeBtn?.remove();
+    if (asksIn || [...content.querySelectorAll("button")].some(isCancel)) {
+      if (!asksIn) closeBtn?.remove();
       let pass = false;
       content.addEventListener("click", (e) => {
         const b = e.target.closest?.("button");
@@ -196,7 +197,7 @@ export function openSheet({ title, body, onClose, closeLabel, blocking = false, 
   // noKeyboard: on touch, the sheet itself takes focus so no text field raises the keyboard.
   if (noKeyboard && isTouchUi()) { sheet.tabIndex = -1; sheet.focus({ preventScroll: true }); }
   else (closeBtn?.isConnected ? closeBtn : sheet.querySelector("button, input, textarea"))?.focus?.();
-  return { content, close: () => dismiss(scrim), blocking: !!blocking };
+  return { content, close: () => dismiss(scrim), leave: (then) => leave(() => { dismiss(scrim); then(); }), blocking: !!blocking };
 }
 
 export function btnRow(cancel, save) {

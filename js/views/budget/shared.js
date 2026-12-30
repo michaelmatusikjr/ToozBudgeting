@@ -59,6 +59,8 @@ export function totalGoalNeeded(cats, snap, month) {
   }, 0);
 }
 
+/** Said in place of Archive and Delete on a card's payment category. */
+export const CARD_KEEPS = "It stays as long as the card does. Archive the card and this goes with it.";
 export const ROLLOVER_OPTS = [
   { value: "rollover", title: "Keep it", desc: "Leftover money stays in this category next month" },
   { value: "return", title: "Send it back to Ready to Assign", desc: "Leftover money is ready to budget again next month" },

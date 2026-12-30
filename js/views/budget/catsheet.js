@@ -9,7 +9,7 @@ import { displayName } from "../../payees.js";
 import { friendlyDate } from "../../friendly.js";
 import { openTx, blankTxFilters } from "../transactions.js";
 import { openTxDetails } from "../txDetails.js";
-import { noteOf, userNote } from "./shared.js";
+import { fmtActivity, noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
 import { goalNeedOf } from "../../fundone.js";
 import { openFundGoal } from "./fund.js";
@@ -33,7 +33,7 @@ export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
   const ro = ctx.readOnly();
   let tab = startTab;
   const panes = {};
-  const sheet = openSheet({ title: cat.name, closeLabel: "Close", body: () => {} });
+  const sheet = openSheet({ title: cat.name, closeLabel: "Close", asksIn: ".cat-form", body: () => {} });
   // A tick later: a save closes its sheet just before the new budget is in place.
   const reopen = () => setTimeout(() => {
     const fresh = (ctx.budget()?.categories || []).find((c) => c.id === cat.id);
@@ -49,28 +49,27 @@ export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
     const box = h("div", { class: "cat-sum" },
       h("div", { class: "cat-sheet-k", text: `Available in ${monthLabel(month)}` }),
       h("div", { class: `cat-left${avail < -0.005 ? " neg" : ""}`, text: fmt(avail) }),
-      h("p", { class: "cat-sheet-line muted", text: `Assigned ${fmt(budgeted)} · Activity ${fmt(activity)}` }));
+      h("p", { class: "cat-sheet-line muted", text: `Assigned ${fmt(budgeted)} · Activity ${fmtActivity(activity)}` }));
     const goal = goalFor(cat, month);
     if (goal?.type) {
       const status = goalStatusLine(getGoalMetrics(cat, avail, budgeted, month), budgeted);
       box.append(h("p", { class: "cat-sheet-line", text: [describeGoal(goal), status].filter(Boolean).join(". ") }));
     }
     const need = ro ? 0 : goalNeedOf(cat, snap, month);
-    if (need > 0.005) box.append(btn(`Fund this goal (${fmt(need)})`, { kind: "primary", onClick: () => { sheet.close(); openFundGoal(ctx, cat); } }));
+    if (need > 0.005) box.append(btn(`Fund this goal (${fmt(need)})`, { kind: "primary", onClick: () => sheet.leave(() => openFundGoal(ctx, cat)) }));
     const monthNote = noteOf(budget, month, cat);
     const catNote = userNote(cat);
     if (monthNote) box.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "This month: " }), monthNote));
     if (catNote) box.append(h("p", { class: "cat-sheet-line" }, h("b", { text: "Note: " }), catNote));
-    if (!ro) box.append(h("button", { type: "button", class: "cat-note-link", text: monthNote ? "Edit this month's note" : "Add a note for this month", onclick: () => { sheet.close(); openNote(ctx, cat); } }));
+    if (!ro) box.append(h("button", { type: "button", class: "cat-note-link", text: monthNote ? "Edit this month's note" : "Add a note for this month", onclick: () => sheet.leave(() => openNote(ctx, cat)) }));
     return box;
   };
 
   // A tapped transaction is shown first, with Edit; over the Guide that's its card.
-  const view = (tx, from) => {
-    sheet.close();
+  const view = (tx, from) => sheet.leave(() => {
     if (ctx.nav === "guided") ctx.guideTo({ id: "tx", tx: tx.id }, from);
     else openTxDetails(ctx, tx, { onEdit: () => openTx(ctx, tx, { onClose: reopen }), onClose: reopen });
-  };
+  });
 
   const activityPane = () => {
     const budget = ctx.budget();
@@ -82,11 +81,10 @@ export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
         h("span", { class: "cat-tx-who" }, h("b", { text: displayName(budget, tx.originalPayee || tx.payee) || "No payee" }), h("small", { class: "muted", text: friendlyDate(tx.date) })),
         h("span", { class: `cat-tx-amt${amount > 0 ? " in" : ""}`, text: fmtSigned(amount) })));
     }
-    box.append(btn("All transactions in this category", { kind: "ghost", block: true, onClick: () => {
-      sheet.close();
+    box.append(btn("All transactions in this category", { kind: "ghost", block: true, onClick: () => sheet.leave(() => {
       if (ctx.nav === "guided") ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), categoryId: cat.id } });
       else ctx.go("transactions", { categoryId: cat.id }, { label: cat.name, nav: ctx.nav, reopen });
-    } }));
+    }) }));
     return box;
   };
 
@@ -106,7 +104,7 @@ export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
   };
 
   const settingsPane = () => {
-    const box = h("div");
+    const box = h("div", { class: "cat-form" });
     categoryForm(ctx, cat, box, () => sheet.close());
     return box;
   };

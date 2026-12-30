@@ -26,6 +26,7 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/flaw-fixes.md`: fixes from the Dec 28 flaw test (2.52.0 on).
 - `docs/flaw-review-2.md`: fixes from the second review, B1 to B33 (2.58.0).
 - `docs/flaw-review-3.md`: fixes from the third review, C1 to C17 (2.58.0).
+- `docs/flaw-review-4.md`: fixes from the fourth review, D1 to D17 (2.58.2).
 - `docs/sync-join.md`: how two devices' changes to the same record are joined (2.58.0).
 - `worker-bank/README.md`: Worker setup, API, migrations.
 

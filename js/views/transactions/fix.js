@@ -3,7 +3,7 @@ import { h, setText, btn, openSheet, toast, clear, secHead } from "../../ui.js";
 import { isCard, todayKey } from "../../util.js";
 import { displayName } from "../../payees.js";
 import { bulkAccount, bulkCategory, splitQuestion, liveDuplicatePairs, resolveDupe } from "./bulk.js";
-import { amountLabel, availableIn, categorySelect } from "./fields.js";
+import { amountLabel, availableIn, cantBePayments, categorySelect } from "./fields.js";
 import { byActivity } from "../../accountorder.js";
 export { openFixTransactions } from "./review.js";
 export { isSuggestedCategory } from "./reviewdraft.js";
@@ -78,7 +78,7 @@ export function openBulkCat(ctx) {
   const sheet = openSheet({
     title: "Set category",
     body: (host) => {
-      const sel = categorySelect(budget, "", true, availableIn(budget, todayKey().slice(0, 7)));
+      const sel = categorySelect(budget, "", true, availableIn(budget, todayKey().slice(0, 7)), cantBePayments(budget, [...ctx.ui.selected]));
       host.append(
         secHead("Category for all selected", { info: "Every selected transaction gets this one category. If one is split, you are asked first. Types update where needed (for example, expense to payment)." }),
         sel, btn("Apply", { block: true, onClick: () => {

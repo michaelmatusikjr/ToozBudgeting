@@ -1,6 +1,6 @@
 // Budget mutations: categories, notes, payees, groups.
 import { uid, toTitleCase, round2, deepClone, monthKey } from "../util.js";
-import { available } from "../calc.js";
+import { available, effectiveRollover, rolloverLimit } from "../calc.js";
 import { ensurePayee, prunePayees, originalsForCanonical, displayName, canonicalNames, isAccountPayee } from "../payees.js";
 import { touch } from "./assign.js";
 import { ARCHIVE_RE, dateStamp, uniqueName } from "./accounts.js";
@@ -19,6 +19,25 @@ export function addCategory(budget, { name, groupId, icon, rollover, rolloverMax
     ...(icon ? { icon } : {}),
   };
   return { budget: touch(budget, { categories: [...budget.categories, cat] }), cat };
+}
+
+/** What happens to leftover money from month `from` on. Earlier months keep their rule and their limit. */
+export function rolloverFrom(cat, from, next, goal) {
+  const was = effectiveRollover(cat, from), limit = rolloverLimit(cat, from);
+  const type = next.rollover || was;
+  const kept = { rollover: cat.rollover || "rollover", rolloverChanges: cat.rolloverChanges || [], rolloverMax: cat.rolloverMax || 0 };
+  const max = type === "max" ? Math.max(next.rolloverMax ?? limit, goal?.type === "savings" ? goal.target || 0 : 0) : 0;
+  if (goal?.type === "date" || (type === was && (type !== "max" || max === limit))) return kept;
+  // Every rule carries its own limit from here on ("" is from the start). `rolloverMax` is the newest, for versions before 2.58.2.
+  const rest = kept.rolloverChanges.filter((c) => c.month !== from).map((c) => (c.type === "max" && c.max === undefined ? { ...c, max: kept.rolloverMax } : c));
+  if (kept.rollover === "max" && !rest.some((c) => !c.month)) rest.unshift({ month: "", type: "max", max: kept.rolloverMax });
+  return { ...kept, rolloverChanges: [...rest, { month: from, type, ...(type === "max" ? { max } : {}) }], rolloverMax: type === "max" ? max : kept.rolloverMax };
+}
+
+/** A card's payment category stays as long as the card does: card purchases and payments go through it. */
+export function cardKeeps(budget, cat) {
+  const card = cat?.creditCardId && (budget.creditCards || []).find((c) => c.id === cat.creditCardId);
+  return card ? { archive: !card.archived, delete: true } : {};
 }
 
 /** What a category still holds this month and in every later one, by month. */
@@ -42,7 +61,7 @@ export const archiveFrees = (budget, catId) => round2(Object.values(heldAhead(bu
 
 export function archiveCategory(budget, catId) {
   const cat = budget.categories.find((c) => c.id === catId);
-  if (!cat) return budget;
+  if (!cat || (!cat.archived && cardKeeps(budget, cat).archive)) return budget;
   if (!cat.archived) {
     let groups = budget.categoryGroups;
     let uc = groups.find((g) => g.name === "Uncategorized");
@@ -68,7 +87,7 @@ export function archiveCategory(budget, catId) {
 
 export function deleteCategory(budget, catId) {
   const used = (budget.transactions || []).some((tx) => tx.categoryId === catId || tx.splits?.some((sp) => sp.categoryId === catId));
-  if (used) return budget;
+  if (used || cardKeeps(budget, budget.categories.find((c) => c.id === catId)).delete) return budget;
   const mb = deepClone(budget.monthlyBudgets || {});
   for (const mk of Object.keys(mb)) delete mb[mk][catId];
   return touch(budget, { categories: budget.categories.filter((c) => c.id !== catId), monthlyBudgets: mb });

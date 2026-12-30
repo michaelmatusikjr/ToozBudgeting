@@ -3,10 +3,10 @@ import { h, btn, confirmModal, openPad, textInput, toast } from "../ui.js";
 import { openIconPicker } from "../ui/iconpicker.js";
 import { link, primary, row, say, sub } from "./parts.js";
 import { fmt, monthLabel, toTitleCase } from "../util.js";
-import { addCategory, addGroup, deleteCategory, deleteGroup, renameGroup, setMonthNote } from "../mutate.js";
+import { addCategory, addGroup, cardKeeps, deleteCategory, deleteGroup, renameGroup, setMonthNote } from "../mutate.js";
 import { goalFor, goalHistoryLines } from "../goalhistory.js";
 import { describeGoal, goalChangeLines } from "../goalnotes.js";
-import { GOAL_TYPES, ROLLOVER_OPTS, noteOf, reorderHandle, sortKey } from "../views/budget/shared.js";
+import { CARD_KEEPS, GOAL_TYPES, ROLLOVER_OPTS, noteOf, reorderHandle, sortKey } from "../views/budget/shared.js";
 import { categorySettings, saveCategory } from "../views/budget/catsave.js";
 import { overBy, toggleArchive, withUndo } from "../views/budget/move.js";
 import { startCover } from "./cover.js";
@@ -88,6 +88,7 @@ export const CATEGORIES = {
     const to = (id) => () => ctx.guideTo({ id, cat: c.id });
     const used = (s.budget.transactions || []).some((t) => t.categoryId === c.id || t.splits?.some((x) => x.categoryId === c.id));
     const note = noteOf(s.budget, s.month, c);
+    const keeps = cardKeeps(s.budget, c);
     const rollover = ROLLOVER_OPTS.find((o) => o.value === now.rollover)?.title || "";
     return {
       bar: "back", tab: c.name,
@@ -104,10 +105,10 @@ export const CATEGORIES = {
         row("Note", "", to("cnote"), now.note),
         row(`Note for ${monthLabel(s.month)}`, "", to("cmonth"), note),
         primary("Done", () => ctx.guideBack()),
-        link([c.archived ? "Restore category" : "Archive category", () => {
+        keeps.archive && !c.archived ? say(CARD_KEEPS) : link([c.archived ? "Restore category" : "Archive category", () => {
           if (toggleArchive(ctx, c, () => ctx.guideTo({ id: "carchive", cat: c.id }))) ctx.guideBack();
         }]),
-        used ? say("It has transactions, so it can be archived but not deleted.") : link(["Delete category", async () => {
+        keeps.delete ? null : used ? say("It has transactions, so it can be archived but not deleted.") : link(["Delete category", async () => {
           if (!await confirmModal({ title: `Delete ${c.name}?`, body: "Its goal and notes go too. Money assigned to it goes back to Ready to Assign.", yes: "Delete", danger: true })) return;
           withUndo(ctx, `Deleted ${c.name}`, () => ctx.updateBudget((b) => deleteCategory(b, c.id)));
         }]),
@@ -199,7 +200,7 @@ export const CATEGORIES = {
     if (goal === "date") return { bar: "back", tab: "Leftover", kicker: c.name, title: "Leftover money", body: [say("With a by-month goal, leftover money rolls over up to the goal and the rest returns to Ready to Assign.")] };
     const floor = goal === "savings" ? now.goal.target || 0 : 0;
     const done = (patch) => { if (change(ctx, c.id, patch)) ctx.guideBack(); };
-    const limit = () => openPad({ title: floor ? `Most to keep, at least ${fmt(floor)}` : "Most to keep", value: Math.max(now.rolloverMax, floor), onCommit: (n) => done({ rollover: "max", rolloverMax: Math.max(Math.abs(n), floor) }) });
+    const limit = () => openPad({ title: floor ? `Most to keep, at least ${fmt(floor)}` : "Most to keep", value: Math.max(now.rolloverMax, floor), onCommit: (n) => { if (Math.abs(n) || floor) done({ rollover: "max", rolloverMax: Math.max(Math.abs(n), floor) }); } });
     return {
       bar: "back",
       tab: "Leftover",

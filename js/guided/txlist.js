@@ -6,7 +6,7 @@ import { friendlyDate } from "../friendly.js";
 import { signedAmount } from "../txInfo.js";
 import { stillWaiting } from "../bankmap.js";
 import { UNCONFIRMED_FILTER, blankTxFilters, filterSummary, filterTxRows, needsAttention, netOfRows, oneAccount } from "../views/transactions/filters.js";
-import { accountSelectOptions, availableIn, catOptionsForAccount, payeeNames, withAvailable } from "../views/transactions/fields.js";
+import { accountSelectOptions, cantBePayments, availableIn, catOptionsForAccount, payeeNames, withAvailable } from "../views/transactions/fields.js";
 import { selectionTools } from "../views/transactions/selbar.js";
 import { bulkAccount, bulkCategory, bulkCleared, bulkConfirm, bulkDelete, liveDuplicatePairs, splitQuestion } from "../views/transactions/bulk.js";
 import { who } from "./cards.js";
@@ -181,7 +181,7 @@ export const TXLIST = {
     const tools = selectionTools(budget, st.picked);
     const category = () => openPicker({
       title: "Category", noKeyboard: true,
-      options: [{ value: "none", label: "No category" }, ...withAvailable(catOptionsForAccount(budget, "", [{ value: RTA, label: "Ready to Assign" }]).filter((o) => o.value), availableIn(budget, todayKey().slice(0, 7)))],
+      options: [{ value: "none", label: "No category" }, ...withAvailable(catOptionsForAccount(budget, "", [{ value: RTA, label: "Ready to Assign" }], cantBePayments(budget, ids)).filter((o) => o.value), availableIn(budget, todayKey().slice(0, 7)))],
       onPick: (v) => {
         const to = v === "none" ? "" : v;
         if (splitQuestion(ctx.budget(), ids)) { ctx.guideTo({ id: "txsplit", list: st, to }); return; }

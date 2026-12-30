@@ -5,6 +5,21 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.58.2",
+    slides: [
+      { title: "Importing a bank file", body: "Purchases another phone or the bank adds while the import is open stay.", full: true },
+      { title: "Leftover money limits", body: "Changing what a category keeps at month end counts from that month on. Earlier months keep what they had." },
+      { title: "A card's payment category", body: "It stays as long as its card and goes when you archive the card. A purchase on a card can't be filed under it." },
+      { title: "Reconcile keeps your ticks", body: "Typing or correcting your bank's balance no longer changes what you ticked yourself." },
+      { title: "A new month", body: "Left open overnight, the app moves to the new month. The month in review shows once, and leaves card payments out of Spent.", full: true },
+      { title: "Asks before you lose something", body: "Category settings and month notes ask before closing on something you typed.", full: true },
+      { title: "Archiving an overdrawn account", body: "Cancel closes the sheet, and so does saving the transfer.", full: true },
+      { title: "Possible duplicates", body: "Keep both is remembered until the amount, date or account changes." },
+      { title: "For a Spender", body: "The Guide has I bought something and Money came in. Undo takes back their own purchase, and alerts are only ones they can act on." },
+      { title: "Setting up a budget", body: "A sync no longer starts it over, and a goal or limit asks for its amount." },
+    ],
+  },
+  {
     version: "2.58.1",
     slides: [{ title: "Archived categories and History Undo", body: "New purchases no longer go to a category you archived or deleted. History won't undo a move when its category is gone or the money has been used." }],
   },
@@ -58,10 +73,6 @@ const RELEASES = [
   {
     version: "2.54.4",
     slides: [{ title: "Move or assign money", body: "Move money is now called Move or assign money." }],
-  },
-  {
-    version: "2.54.3",
-    slides: [{ title: "Cover it starts empty", body: "Covering an overspent category starts at $0.00 with no source picked. It still shows how much each one is over." }],
   },
 ];
 

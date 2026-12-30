@@ -25,6 +25,21 @@ export function nextTicks(checked, prevIds, nextIds, startOn = () => true) {
   return new Set(nextIds.filter((id) => checked.has(id) || (!prev.has(id) && startOn(id))));
 }
 
+/**
+ * The ticks for a bank balance just typed. Rows the person ticked or unticked (`mine`: id to on or off) stay as they set
+ * them. The rest start over, less any that would explain a gap; `off` lists those.
+ */
+export function balanceTicks(rows, effect, computed, real, mine) {
+  const on = (t) => mine.get(t.id) ?? startsTicked(t);
+  const ticks = new Set(rows.filter(on).map((t) => t.id));
+  const less = (keep) => rows.reduce((n, t) => (keep(t) ? n : n - effect(t)), computed);
+  if (Math.abs(real - less(on)) < 0.005) return { ticks, off: [] };
+  const free = rows.filter((t) => !mine.has(t.id));
+  const off = findUnclearedSuggestion(free.map((t) => ({ ...t, amount: effect(t) })), real - less((t) => mine.get(t.id) ?? true)) || [];
+  off.forEach((id) => ticks.delete(id));
+  return { ticks, off };
+}
+
 /** Pending and uncleared transactions haven't posted, so they start unticked and stay out of the reconciled total. */
 export const startsTicked = (tx) => !!tx.cleared && !tx.bankPending;
 
@@ -61,6 +76,7 @@ export function openReconcile(ctx, a, card, computed, after) {
   let real = 0;
   let known = false;
   let suggestedIds = [];
+  const mine = new Map(); // set by hand
   let paint = () => {};
   // The sheet stays open while transactions are added, edited or deleted, so re-read the budget after each change.
   // Ticks the person set are kept; a transaction that wasn't in the list before starts ticked.
@@ -144,17 +160,10 @@ export function openReconcile(ctx, a, card, computed, after) {
         return { uncheckedSum, adjusted, diff, matches: known && Math.abs(diff) < 0.005 };
       };
       const applySuggestion = () => {
-        suggestedIds = [];
+        const next = balanceTicks(unlocked, effect, computed, real, mine);
+        suggestedIds = next.off;
         checked.clear();
-        unlocked.filter(startsTicked).forEach((t) => checked.add(t.id));
-        const gap = real - computed;
-        if (Math.abs(gap) >= 0.005) {
-          const suggestion = findUnclearedSuggestion(unlocked.map((t) => ({ ...t, amount: effect(t) })), gap);
-          if (suggestion?.length) {
-            suggestion.forEach((id) => checked.delete(id));
-            suggestedIds = suggestion;
-          }
-        }
+        next.ticks.forEach((id) => checked.add(id));
       };
       paint = () => {
         const { adjusted, diff, matches, uncheckedSum } = figures();
@@ -188,6 +197,7 @@ export function openReconcile(ctx, a, card, computed, after) {
           box.addEventListener("change", () => {
             if (box.checked) checked.add(tx.id);
             else checked.delete(tx.id);
+            mine.set(tx.id, box.checked);
             suggestedIds = [];
             paint();
           });
@@ -198,7 +208,7 @@ export function openReconcile(ctx, a, card, computed, after) {
               h("div", { class: "acc-rec-tx-payee", text: displayName(budget, tx.originalPayee || tx.payee) || (tx.type === "payment" ? "Card payment" : tx.type === "transfer" ? "Transfer" : "No payee") }),
               h("div", { class: "acc-rec-tx-date", text: tx.date }),
             ),
-            h("div", { class: amt < -0.005 ? "acc-rec-tx-amt in" : "acc-rec-tx-amt", text: fmt(amt) }),
+            h("div", { class: (card ? -amt : amt) > 0.005 ? "acc-rec-tx-amt in" : "acc-rec-tx-amt", text: fmt(amt) }),
           );
           makeSwipeable(row, swipeFor(tx));
           rowActions(row, rowActionOrder(swipeFor(tx)("right"), swipeFor(tx)("left")));

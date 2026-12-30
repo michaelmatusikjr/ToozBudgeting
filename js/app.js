@@ -10,7 +10,7 @@ import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, month
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
 import { h, art, clear, toast, closeAllModals, btn, hoverUi } from "./ui.js";
 import { keepOwnNames } from "./art.js";
-import { renderIdentity, renderWizard, renderLoading, renderPicker } from "./views/gate.js";
+import { renderIdentity, renderWizard, renderLoading, renderPicker, setupOpen } from "./views/gate.js";
 import { pickerStep, skipPicker, pickerKey } from "./pickbudget.js";
 import { renderBudget, openHistory } from "./views/budget.js";
 import { renderTransactions, openTx, applyTxNav } from "./views/transactions.js";
@@ -26,13 +26,15 @@ import { startThemeClock } from "./theme.js";
 import { migrateTheme } from "./thememigrate.js";
 import { describeStateChange } from "./changeLabel.js";
 import { monthAccessible, globalFree, assignedAhead } from "./calc.js";
-import { checkCommit, spenderOwns, myUserId } from "./spender.js";
+import { checkCommit, spenderBack, spenderOwns, myUserId } from "./spender.js";
 import { alertsFor, autoClose, askToMe, txKey } from "./asks.js";
 import { account, redeemSignInCode, onAccountChange, signOut, withCode, isViewOnlyBudget } from "./account.js";
 import { captureLinks, pendingLink, clearPendingLinks } from "./login.js";
 import { startAutoSync, syncSoon, syncNow, syncStatus, onSyncChange } from "./sync.js";
 import { setTimeZoneOverride } from "./time.js";
 import { flushPendingTxApprove, flushPendingOverrun, flushPendingBankSync, flushPendingAsk, alertCard, renderNotifPanel, renderShortcuts } from "./app/panels.js";
+import { rollMonth, watchMonth } from "./app/monthroll.js";
+import { accountUser, showRescue } from "./app/startup.js";
 import { trackHeight } from "./app/layout.js";
 import { bindBudgetSwitch } from "./app/budgetmenu.js";
 import { bindHideToggle } from "./hideamounts.js";
@@ -46,16 +48,6 @@ try { localStorage.removeItem("toozbudgeting:devtools"); } catch { /* storage bl
 const appRoot = document.getElementById("app");
 let root = appRoot;
 const undoStack = [], redoStack = [];
-/** A local profile for the signed-in Google account, so the rest of the app knows who's here. */
-function accountUser(acct) {
-  const u = acct?.me?.user;
-  if (!u) return null;
-  return {
-    userId: "acct:" + u.id, displayName: u.displayName || u.name || u.email, email: u.email || "", picture: u.picture || null,
-    isGuest: false, account: true, role: acct.me.role, passwordHash: "", createdAt: new Date().toISOString(),
-  };
-}
-
 let pendingRemote = false;
 export const ctx = {
   account: null,
@@ -68,6 +60,7 @@ export const ctx = {
   readOnly() { return isViewOnlyBudget(ctx.account, ctx.state?.activeBudgetId); },
   /** Read-only for this transaction: View only, or a Spender looking at one they didn't add. */
   txReadOnly(tx) { return ctx.readOnly() && !spenderOwns(ctx.account, ctx.state?.activeBudgetId, tx) && !askToMe(ctx.budget(), txKey(tx?.id), myUserId(ctx.account)); },
+  mayEdit(tx) { return !ctx.txReadOnly(tx); },
   clearHistory() { undoStack.length = 0; redoStack.length = 0; },
   async commit(next, { undo = true, op } = {}) {
     if (!next) return;
@@ -140,7 +133,7 @@ export const ctx = {
     if (!nextB) return;
     const budgets = ctx.state.budgets.map((x) => x.id === b.id ? nextB : x);
     const op = opts.op ? { id: opts.op.id, action: opts.op.action, label: opts.op.label || "" } : undefined;
-    ctx.commit({ ...ctx.state, budgets }, { op });
+    ctx.commit({ ...ctx.state, budgets }, { op, undo: opts.undo });
   },
   signIn(user, { create }) {
     const users = create ? [...(ctx.state.users || []).filter((u) => u.userId !== user.userId), user] : ctx.state.users;
@@ -188,27 +181,37 @@ export const ctx = {
   undoLabel(redo = false) { const st = redo ? redoStack : undoStack; return st[st.length - 1]?.label || ""; },
   undoMark() { return undoStack.at(-1); },
   canUndo(undo) { return (undo ? undoStack.length : redoStack.length) > 0; },
+  stepTo(state) {
+    const to = ctx.readOnly() ? spenderBack(ctx.state, state, myUserId(ctx.account)) : state;
+    if (!to) toast("Ask a budget owner to undo that.");
+    return to;
+  },
   undo(done, sure = false) {
-    if (!undoStack.length || ctx.readOnly()) return;
+    if (!undoStack.length) return;
     const prev = ctx.undoMark();
     if (prev.whole && !sure) { askWhole(prev.whole, () => ctx.undoMark() === prev && ctx.undo(done, true)); return; }
+    const to = ctx.stepTo(prev.state);
+    if (!to) return;
     undoStack.pop();
     redoStack.push({ ...prev, state: deepClone(ctx.state) });
     const was = ctx.budget();
-    ctx.state = prev.state;
+    ctx.state = to;
     noteChange(ctx, was, ctx.budget());
     if (prev.whole && ctx.nav === "guided") ctx.guideStart?.();
     done?.();
     saveState(ctx.state, { op: prev.op ? { id: prev.op.id, action: "undo", label: "", undo: true } : undefined }).then(() => { ctx.render(); syncSoon(ctx); });
   },
   redo() {
-    if (!redoStack.length || ctx.readOnly()) return;
-    const next = redoStack.pop();
+    const next = redoStack.at(-1);
+    const to = next && ctx.stepTo(next.state);
+    if (!to) return false;
+    redoStack.pop();
     undoStack.push({ ...next, state: deepClone(ctx.state) });
     const was = ctx.budget();
-    ctx.state = next.state;
+    ctx.state = to;
     noteChange(ctx, was, ctx.budget());
     saveState(ctx.state, { op: next.op }).then(() => { ctx.render(); syncSoon(ctx); });
+    return true;
   },
   setMonth(m) { ctx.month = m; closeAllModals(); if (location.hash.startsWith("#budget")) history.replaceState(null, "", `#budget/${m}`); ctx.render(); },
   go(nav, filter, back) {
@@ -228,8 +231,9 @@ export const ctx = {
   toast,
 };
 
-function applyHash() {
+function applyHash({ boot = false } = {}) {
   const tapped = location.hash.endsWith("~n"); // sw.js marks a tapped notification
+  if (tapped || !boot) rollMonth(ctx); // so a month asked for now isn't taken for the old one
   const parts = location.hash.replace(/^#|~n$/g, "").split("/").filter(Boolean);
   if (tapped && parts[0] === "banksync") bankTapped(ctx);
   if (tapped && guidedFromPush(ctx, parts)) return;
@@ -270,6 +274,7 @@ installUnlock();
 document.addEventListener("pointerdown", (e) => { lastTap = e.target instanceof Element ? e.target : null; }, true);
 async function paint() {
   try {
+    rollMonth(ctx);
     keepOwnNames(ctx.state);
     // Settings builds asynchronously; painting it in place would blank the page for a moment and jump the scroll to
     // the top. Repainting the same page builds off-screen, then swaps it in and keeps the scroll position.
@@ -301,18 +306,8 @@ async function paint() {
     appRoot.style.minHeight = "";
   } catch (err) {
     console.error(err);
-    showRescue(err);
+    showRescue(root, ctx);
   }
-}
-
-function showRescue(err) {
-  clear(root);
-  root.append(h("main", { class: "gate" },
-    h("h1", { text: "Couldn’t open" }),
-    h("p", { class: "lede", text: "This budget made the app quit. Reset removes it from this device only." }),
-    h("p", { class: "hint", text: "Something in the saved budget failed. Reset to start fresh on this device." }),
-    btn("Reset this device", { block: true, onClick: () => ctx.reset() }),
-  ));
 }
 
 let themeClock = null;
@@ -327,6 +322,7 @@ async function paintInner() {
   if (ctx.nav === "payees") { ctx.nav = "settings"; ctx.ui.settingsTab = "budgets"; queueMicrotask(() => openPayeesSheet(ctx)); }
   // Rebuilding an unchanged picker on every sync tick swallowed taps, so the cards on screen stay.
   const shownPick = ctx.state.pickBudget ? root.querySelector(".gate-pick")?.dataset.key : null;
+  if (setupOpen(root, ctx)) return;
   if (shownPick && ctx.account?.token && shownPick === pickerKey(ctx.state, ctx.account) && pickerStep(ctx.state, ctx.account, syncStatus(), true) === "pick") return;
   clear(root);
   const user = (ctx.state.users || []).find((u) => u.userId === ctx.state.activeUserId);
@@ -362,7 +358,7 @@ async function paintInner() {
   const side = h("nav", { class: "side", "aria-label": "Primary" });
   const main = h("div", { class: "main" });
   const budget = ctx.budget();
-  const notes = alertsFor(budget, ctx.month, myUserId(ctx.account));
+  const notes = alertsFor(budget, ctx.month, myUserId(ctx.account), ctx.readOnly() && ctx.mayEdit);
   const free = globalFree(budget, ctx.month);
   const ahead = assignedAhead(budget, ctx.month);
   const rtaColor = free < -0.005 ? "var(--rta-neg)" : Math.abs(free) < 0.005 ? "var(--on-navy-soft)" : "var(--good-on-navy)";
@@ -411,7 +407,7 @@ async function paintInner() {
     ["settings", "settings", "Settings"],
   ];
   if (ctx.ui.guided) items.unshift(["guided", "tip", "Guide"]);
-  const openCount = (budget.transactions || []).filter(needsApproval).length;
+  const openCount = (budget.transactions || []).filter((t) => needsApproval(t) && ctx.mayEdit(t)).length;
   const navBtn = (id, emoji, label) => {
     const current = ctx.nav === id || (id === "settings" && ctx.nav === "payees");
     const badge = (id === "transactions" && openCount > 0)
@@ -555,7 +551,8 @@ async function boot() {
   await initGuided(ctx);
   // With the Guide tab on, a plain launch (no link to somewhere) opens on it.
   if (ctx.ui.guided && !location.hash) ctx.nav = "guided";
-  applyHash();
+  applyHash({ boot: true });
+  watchMonth(renderWhenFree);
   subscribe(() => {});
   if (redirected) await ctx.accountSignedIn(redirected);
   else if (ctx.account?.token) {

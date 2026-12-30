@@ -30,6 +30,7 @@ export function normalizeBudget(b) {
     payees: (b.payees || []).map((p) => ({
       id: p.id || uid(), name: p.name,
       suggestedCategoryId: withoutDefaultCategory(p).suggestedCategoryId, canonicalName: p.canonicalName || p.name,
+      ...(p.added ? { added: true } : {}),
     })),
     mergeExcludeWords: b.mergeExcludeWords || ["TST*"],
     asks: b.asks || [],
@@ -41,6 +42,7 @@ export function normalizeBudget(b) {
     bankLinks: b.bankLinks || {},
     reminders: b.reminders || [],
     ...(b.firstSteps === true ? { firstSteps: true } : {}),
+    ...(b.monthCardSeen ? { monthCardSeen: b.monthCardSeen } : {}),
   };
   return budget;
 }

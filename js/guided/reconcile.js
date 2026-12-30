@@ -3,13 +3,13 @@ import { row, link, primary, say, sub, fact } from "./parts.js";
 import { h, openPad, toast } from "../ui.js";
 import { fmt, todayKey } from "../util.js";
 import { friendlyDate } from "../friendly.js";
-import { accountBalances, findUnclearedSuggestion, txBalanceEffect } from "../calc.js";
+import { accountBalances, txBalanceEffect } from "../calc.js";
 import { reconcileAccount, isLocked } from "../mutate.js";
 import { opReconcile } from "../op.js";
 import { displayName } from "../payees.js";
 import { openTx } from "../views/transactions/edit.js";
 import { fixRows } from "./closeacct.js";
-import { MINUS_CARD, gapAmount, nextTicks, startsTicked, uncategorized } from "../views/accounts/reconcile.js";
+import { MINUS_CARD, balanceTicks, gapAmount, nextTicks, startsTicked, uncategorized } from "../views/accounts/reconcile.js";
 
 const who = (b, t) => displayName(b, t.originalPayee || t.payee) || (t.type === "payment" ? "Card payment" : t.type === "transfer" ? "Transfer" : "No payee");
 
@@ -40,6 +40,7 @@ export const RECONCILE = {
     const ids = open.map((t) => t.id);
     d.ticks = nextTicks(d.ticks || new Set(), d.ids || [], ids, (id) => startsTicked(byId.get(id)));
     d.ids = ids;
+    d.mine ||= new Map(); // set by hand
     d.date ||= todayKey();
     const computed = accountBalances(budget)[a.id] || 0;
     // The bank's number comes from the person, never from here: until then nothing can be finished.
@@ -52,10 +53,7 @@ export const RECONCILE = {
     const enter = () => openPad({ title: card ? "Owed on your statement" : "Balance at your bank", value: real, allowNegative: true, onChange: () => { typed = true; }, onCommit: (n) => {
       if (!known && !n && !typed) { toast("Type 0 if the balance is zero"); return; }
       d.real = n;
-      // Untick what would explain the gap, as the full screen does.
-      d.ticks = new Set(open.filter(startsTicked).map((t) => t.id));
-      const gap = n - computed;
-      if (Math.abs(gap) >= 0.005) for (const id of findUnclearedSuggestion(open.map((t) => ({ ...t, amount: effect(t) })), gap) || []) d.ticks.delete(id);
+      d.ticks = balanceTicks(open, effect, computed, n, d.mine).ticks;
       ctx.render();
     } });
     const finish = (adjust) => {
@@ -87,7 +85,7 @@ export const RECONCILE = {
         sub(open.length ? "Untick what hasn't cleared" : "Nothing left to reconcile"),
         ...open.map((t) => {
           const on = d.ticks.has(t.id);
-          return h("button", { type: "button", class: `gd-row gd-tick${on ? " on" : ""}`, "aria-pressed": String(on), onclick: () => { if (on) d.ticks.delete(t.id); else d.ticks.add(t.id); ctx.render(); } },
+          return h("button", { type: "button", class: `gd-row gd-tick${on ? " on" : ""}`, "aria-pressed": String(on), onclick: () => { if (on) d.ticks.delete(t.id); else d.ticks.add(t.id); d.mine.set(t.id, !on); ctx.render(); } },
             h("i", { "aria-hidden": "true" }),
             h("span", { class: "gd-grow" }, who(budget, t), h("small", { text: friendlyDate(t.date) })),
             h("span", { class: "gd-amt", text: fmt(effect(t)) }));

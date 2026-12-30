@@ -1,7 +1,7 @@
 // Budget screen: Move money, Cover overspending and expired date goals.
 import { h, setText, btn, confirmDialog, openSheet, field, toast, amountInput } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
-import { budgetSnapshot, ccMismatches, overspentMonths } from "../../calc.js";
+import { available, budgetSnapshot, ccMismatches, overspentMonths } from "../../calc.js";
 import { goalFor } from "../../goalhistory.js";
 import { archiveCategory, archiveFrees, fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
 import { ARCHIVE_RE } from "../../mutate/accounts.js";
@@ -36,6 +36,10 @@ export function toggleArchive(ctx, cat, cover = (over) => confirmDialog({
   confirm: "Cover it",
   onConfirm: () => openCover(ctx, over.since, null, cat.id),
 })) {
+  if (!cat.archived && cat.creditCardId) {
+    const left = available(ctx.budget(), cat.id, monthKey());
+    if (left < -0.005) { toast(`${cat.name} is ${fmt(-left)} short. Move money into it first.`); return false; }
+  }
   const over = cat.archived ? null : overBy(ctx.budget(), cat.id);
   if (over) { cover(over); return false; }
   const freed = cat.archived ? 0 : archiveFrees(ctx.budget(), cat.id);

@@ -51,6 +51,19 @@ function spenderProblem(prev, next, me) {
   return "";
 }
 
+/** Undo and Redo for a Spender: `now` with their own transactions as they were in `was`, or null when none differ. */
+export function spenderBack(now, was, me) {
+  const b = now.budgets.find((x) => x.id === now.activeBudgetId), w = was.budgets.find((x) => x.id === now.activeBudgetId);
+  if (!me || !b || !w) return null;
+  const then = new Map(w.transactions.map((t) => [t.id, t])), here = new Set(b.transactions.map((t) => t.id));
+  const mine = (t) => t.addedBy === me;
+  const kept = b.transactions.filter((t) => !mine(t) || then.has(t.id))
+    .map((t) => (mine(t) && JSON.stringify(then.get(t.id)) !== JSON.stringify(t) ? then.get(t.id) : t));
+  const back = w.transactions.filter((t) => mine(t) && !here.has(t.id));
+  if (!back.length && kept.length === b.transactions.length && kept.every((t, i) => t === b.transactions[i])) return null;
+  return { ...now, budgets: now.budgets.map((x) => (x === b ? { ...b, transactions: [...kept, ...back] } : x)) };
+}
+
 const NOT_SPENDER = (name) => `As a Spender in ${name}, you can add transactions. Ask a budget owner to change anything else.`;
 
 // Returns { next } with new transactions stamped addedBy, or { refused }.

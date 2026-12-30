@@ -80,12 +80,41 @@ export function alertSummary(notes) {
   };
 }
 
+const EVERY = { time: "09:00", offsetDays: 0, recur: { type: "none" } };
+/** The alert for the transactions among `txs` that need an account or a category, in a list; empty when none do. */
+export function attentionAlert(budget, txs) {
+  const missingList = txs.filter((tx) => !tx.accountId || (tx.type === "expense" && !tx.categoryId && !tx.splits));
+  const unconfirmedList = txs.filter((tx) => tx.accountId && tx.type === "expense" && tx.categoryId && !tx.splits && tx.categoryConfirmed === false);
+  const attention = txs.filter(needsApproval).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || "")));
+  if (!attention.length) return [];
+  const missingPart = missingList.length > 0 ? `${missingList.length} missing a category` : "";
+  const unconfirmedPart = unconfirmedList.length > 0 ? `${unconfirmedList.length} with an unconfirmed category` : "";
+  const parts = [missingPart, unconfirmedPart].filter(Boolean).join(", ");
+  const n = attention.length;
+  const catName = (id) => (budget.categories || []).find((c) => c.id === id)?.name;
+  const items = attention.slice(0, 20).map((tx) => {
+    const suggested = tx.categoryId && tx.categoryConfirmed === false;
+    const status = suggested && catName(tx.categoryId) ? `Suggested: ${catName(tx.categoryId)}` : "No category";
+    const payee = displayName(budget, tx.originalPayee || tx.payee) || "—";
+    return { txId: tx.id, label: `${dateLabel(tx.date)} · ${payee} · ${fmt(Math.abs(Number(tx.amount) || 0))} · ${status}` };
+  });
+  if (attention.length > 20) items.push({ more: true, label: `+ ${attention.length - 20} more` });
+  return [{ ...EVERY, date: todayKey(),
+    id: "unconfirmed-transactions", kind: "unconfirmed", icon: "❓", tag: "Transactions",
+    title: `${n} transaction${n !== 1 ? "s" : ""} need${n === 1 ? "s" : ""} attention`,
+    body: `${parts}. Tap one to review it.`,
+    action: { label: "Review transactions", color: "primary" },
+    panelOnly: true,
+    items,
+  }];
+}
+
 /** Alerts for the Alerts sheet. Custom reminders, bills, and low Ready to Assign are not included. */
 export function collectReminders(budget, month) {
   if (!budget) return [];
   const today = todayKey();
   const rules = [];
-  const push = (r) => rules.push({ time: "09:00", offsetDays: 0, date: today, recur: { type: "none" }, ...r });
+  const push = (r) => rules.push({ ...EVERY, date: today, ...r });
 
   const merges = suggestedMergeGroups(budget);
   if (merges.length) {
@@ -100,32 +129,7 @@ export function collectReminders(budget, month) {
   }
 
 
-  const txs = budget.transactions || [];
-  const missingList = txs.filter((tx) => !tx.accountId || (tx.type === "expense" && !tx.categoryId && !tx.splits));
-  const unconfirmedList = txs.filter((tx) => tx.accountId && tx.type === "expense" && tx.categoryId && !tx.splits && tx.categoryConfirmed === false);
-  const attention = txs.filter(needsApproval).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || "")));
-  if (attention.length) {
-    const missingPart = missingList.length > 0 ? `${missingList.length} missing a category` : "";
-    const unconfirmedPart = unconfirmedList.length > 0 ? `${unconfirmedList.length} with an unconfirmed category` : "";
-    const parts = [missingPart, unconfirmedPart].filter(Boolean).join(", ");
-    const n = attention.length;
-    const catName = (id) => (budget.categories || []).find((c) => c.id === id)?.name;
-    const items = attention.slice(0, 20).map((tx) => {
-      const suggested = tx.categoryId && tx.categoryConfirmed === false;
-      const status = suggested && catName(tx.categoryId) ? `Suggested: ${catName(tx.categoryId)}` : "No category";
-      const payee = displayName(budget, tx.originalPayee || tx.payee) || "—";
-      return { txId: tx.id, label: `${dateLabel(tx.date)} · ${payee} · ${fmt(Math.abs(Number(tx.amount) || 0))} · ${status}` };
-    });
-    if (attention.length > 20) items.push({ more: true, label: `+ ${attention.length - 20} more` });
-    push({
-      id: "unconfirmed-transactions", kind: "unconfirmed", icon: "❓", tag: "Transactions",
-      title: `${n} transaction${n !== 1 ? "s" : ""} need${n === 1 ? "s" : ""} attention`,
-      body: `${parts}. Tap one to review it.`,
-      action: { label: "Review transactions", color: "primary" },
-      panelOnly: true,
-      items,
-    });
-  }
+  rules.push(...attentionAlert(budget, budget.transactions || []));
 
   const overs = overspentMonths(budget);
   if (overs.length) {

@@ -4,7 +4,7 @@ import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextM
 import { byActivity } from "../../accountorder.js";
 import { fmt, isCard, monthKey, ccPayCat } from "../../util.js";
 import { accountBalances, available, lastReconciledDate, daysSince } from "../../calc.js";
-import { renameAccount, archiveAccount, deleteAccount, hasHistory } from "../../mutate.js";
+import { renameAccount, archiveAccount, archiveFrees, deleteAccount, hasHistory } from "../../mutate.js";
 import { openBalanceResolution, openOverdrawn, openTransfer } from "./balance.js";
 import { openAccountPage } from "./page.js";
 import { openNewAccount, openReconcile } from "./reconcile.js";
@@ -229,15 +229,20 @@ export function requestArchive(ctx, account, card, skipReconcile) {
     }
   }
   const balance = accountBalances(ctx.budget())[a.id] || 0;
+  const archiveCard = () => {
+    const pay = ccPayCat(ctx.budget(), a.id);
+    const back = pay && !pay.archived && balance < 0.005 ? archiveFrees(ctx.budget(), pay.id) : 0;
+    withUndo(ctx, `Archived ${a.name}${back ? `. ${fmt(back)} came back.` : ""}`, () => ctx.updateBudget((b) => archiveAccount(b, a.id, true)));
+  };
   if (card) {
     if (balance <= 0.005) {
-      withUndo(ctx, `Archived ${a.name}`, () => ctx.updateBudget((b) => archiveAccount(b, a.id, true)));
+      archiveCard();
       return;
     }
     const pay = ccPayCat(ctx.budget(), a.id);
     const setAside = pay ? available(ctx.budget(), pay.id, monthKey()) : 0;
     if (setAside >= balance - 0.005) {
-      withUndo(ctx, `Archived ${a.name}`, () => ctx.updateBudget((b) => archiveAccount(b, a.id, true)));
+      archiveCard();
       return;
     }
     const short = balance - Math.max(0, setAside);

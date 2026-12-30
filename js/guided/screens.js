@@ -51,11 +51,11 @@ function info(ctx) {
   const groups = (budget.categoryGroups || []).filter((g) => cats.some((c) => c.groupId === g.id));
   const avail = (id) => round2(snap.available[id] || 0);
   const accounts = [...(budget.accounts || []), ...(budget.creditCards || [])].filter((a) => !a.archived);
-  return { budget, month, snap, cats, groups, avail, accounts, ro: !!ctx.readOnly() };
+  return { budget, month, snap, cats, groups, avail, accounts, ro: !!ctx.readOnly(), add: !ctx.txReadOnly(null) };
 }
 
 // From a store, a category goes straight to the amount.
-const buyHere = (ctx, s, name, c) => (s.ro ? catPick(s, c) : { ...catPick(s, c), to: null, run: () => startPurchase(ctx, { payee: name, categoryId: c.id }) });
+const buyHere = (ctx, s, name, c) => (!s.add ? catPick(s, c) : { ...catPick(s, c), to: null, run: () => startPurchase(ctx, { payee: name, categoryId: c.id }) });
 const catPick = (s, c) => ({ label: c.name, small: left(s.avail(c.id)), warn: short(s.avail(c.id)), to: { id: "cat", cat: c.id } });
 
 // ---------- Another month ----------
@@ -135,13 +135,13 @@ const storeCard = (ctx, s, name, step) => ({
   say: payeeCategories(s.budget, name).length ? null : "Nothing bought here yet, so no category to show.",
   picks: [
     ...payeeCategories(s.budget, name).map((id) => buyHere(ctx, s, name, s.cats.find((c) => c.id === id))),
-    !s.ro && { label: "Add a purchase here", wide: true, run: () => startPurchase(ctx, { payee: name }) },
+    s.add && { label: "Add a purchase here", wide: true, run: () => startPurchase(ctx, { payee: name }) },
   ],
   links: [{ label: "Edit payee", to: { id: "pedit", ref: step } }, { label: "Something else", to: { id: "home" } }],
 });
 
 const menu = (ctx, s, here) => {
-  const items = reviewItems(s.budget, undefined, myUserId(ctx.account));
+  const items = reviewItems(s.budget, undefined, myUserId(ctx.account), s.ro && ctx.mayEdit);
   const waiting = ctx.guideWaiting();
   return {
     tab: "Start",
@@ -149,8 +149,8 @@ const menu = (ctx, s, here) => {
     stores: here.near.map((name) => ({ label: name, to: { id: "store", name } })),
     picks: [
       waiting && { label: "Pick up where you left off", small: waiting.text, wide: true, run: waiting.run },
-      !s.ro && { label: "I bought something", run: () => buy(ctx) },
-      !s.ro && { label: "Money came in", to: { id: "moneyin" } },
+      s.add && { label: "I bought something", run: () => buy(ctx) },
+      s.add && { label: "Money came in", to: { id: "moneyin" } },
       { label: "Check the budget", small: "What's left", to: { id: "spend" } },
       items.length && { label: "Needs you", small: howMany(items), warn: items.some(isNow), to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },

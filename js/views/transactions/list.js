@@ -152,7 +152,7 @@ function renderTxResults(root, ctx, { budget, removeChip }) {
   const showReconciled = !!ctx.ui.showReconciled;
   const rows = filterTxRows(budget, { query: q, chips, filters: f, showReconciled });
   const selected = ctx.ui.selected;
-  const attentionAll = (budget.transactions || []).filter(needsAttention);
+  const attentionAll = (budget.transactions || []).filter((t) => needsAttention(t) && ctx.mayEdit(t));
   const clearAllFilters = () => {
     ctx.ui.txFilter = blankTxFilters();
     ctx.ui.txChips = [];

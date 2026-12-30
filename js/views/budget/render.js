@@ -2,7 +2,7 @@
 import { h, btn, openSheet, toast, isTouchUi, amountInput, bindContextMenu, btnRow, hoverUi, artLabel } from "../../ui.js";
 import { fmt, fmtSigned, monthLabel, monthKey, round2 } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, catReturned, inflowsOf } from "../../calc.js";
-import { setAssigned, planClawback, applyClawback } from "../../mutate.js";
+import { cardKeeps, setAssigned, planClawback, applyClawback } from "../../mutate.js";
 import { openTx } from "../transactions.js";
 import { opAssign, opFreeUp } from "../../op.js";
 import { goalBadgeInfo } from "../../goalbadge.js";
@@ -371,9 +371,9 @@ function categoryRow(ctx, cat, snap, month, today) {
   bindContextMenu(wrap, () => [
     { label: "↕ Edit categories", edit: true, onClick: () => startArrange(ctx) },
     { label: "⚙️ Category settings", edit: true, onClick: () => openCategory(ctx, cat) },
-    { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => toggleArchive(ctx, cat) },
+    cardKeeps(ctx.budget(), cat).archive && !cat.archived ? null : { label: cat.archived ? "↩ Restore Category" : "🗂 Archive Category", edit: true, onClick: () => toggleArchive(ctx, cat) },
     { label: "📝 Add note for this month", edit: true, onClick: () => openNote(ctx, cat) },
     { label: "📊 View activity", onClick: () => goMonthActivity(ctx, { categoryId: cat.id }) },
-  ], { readOnly: ro, title: cat.name, moreIn: nameCell });
+  ].filter(Boolean), { readOnly: ro, title: cat.name, moreIn: nameCell });
   return wrap;
 }

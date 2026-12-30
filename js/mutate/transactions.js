@@ -1,5 +1,5 @@
 // Budget mutations: transactions, card payment halves.
-import { uid, toTitleCase, todayKey, addDays, isCard, isBank, ccPayCat, isPayFrom, payFromId, isIncomingTransfer, round2, RTA } from "../util.js";
+import { uid, toTitleCase, todayKey, addDays, isCard, isBank, ccPayCat, isPayFrom, payFromId, isIncomingTransfer, round2, signedValue, RTA } from "../util.js";
 import { ensurePayee, prunePayees, findFuzzyDuplicates, runPaymentMatchScan, displayName, mostUsedCategory } from "../payees.js";
 import { touch } from "./assign.js";
 
@@ -241,7 +241,20 @@ export function replaceTransaction(budget, id, form) {
     budgetOut = keepBankFields(budgetOut, partner.id, partner);
     budgetOut = { ...budgetOut, transactions: budgetOut.transactions.map((t) => t.id === partner.id ? { ...t, cleared: !!partner.cleared } : t) };
   }
-  return { budget: budgetOut };
+  return { budget: { ...budgetOut, pendingDuplicates: answeredStay(budget, budgetOut, [old, partner, payPartner]) } };
+}
+
+/** "Keep both" holds until the amount, date or account changes: an edit asks again only about what those bring. */
+function answeredStay(before, after, was) {
+  const asked = new Set((before.pendingDuplicates || []).map((p) => `${p.newTxId} ${p.existingTxId}`));
+  const facts = (b, t) => t && [signedValue(b, t), t.date, t.accountId].join();
+  const kept = (after.pendingDuplicates || []).filter((p) => {
+    if (asked.has(`${p.newTxId} ${p.existingTxId}`)) return true;
+    const old = was.find((t) => t?.id === p.newTxId), other = before.transactions.find((t) => t.id === p.existingTxId);
+    if (!old || !other || facts(before, old) !== facts(after, after.transactions.find((t) => t.id === old.id))) return true;
+    return asked.has(`${p.existingTxId} ${p.newTxId}`) || !findFuzzyDuplicates(before, old, [other]).length;
+  });
+  return kept.length === (after.pendingDuplicates || []).length ? after.pendingDuplicates : kept;
 }
 
 // An edit rebuilds the transaction: restore its bank link so it stays pending until the bank clears it.
@@ -384,6 +397,7 @@ export function setTxCategory(budget, txId, categoryId) {
   // A transfer has no category, and one side of a matched card payment can't become something else on its own
   // (the other side would keep moving money). Edit or delete the payment instead. Callers see the budget unchanged.
   if (!categoryCanChange(tx)) return budget;
+  if ((isCard(budget, tx.accountId) || signedValue(budget, tx) > 0) && (budget.categories || []).some((c) => c.id === categoryId && c.creditCardId)) return budget;
   if (isCard(budget, tx.accountId) && isPayFrom(categoryId)) {
     return updateTransaction(budget, txId, {
       type: "payment", categoryId: null, categoryConfirmed: true,

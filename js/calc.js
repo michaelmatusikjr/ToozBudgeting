@@ -227,7 +227,7 @@ function rollFrom(cat, prevAvail, pk) {
   if (g?.type === "date") return Math.min(prevAvail, g.target || 0);
   const s = effectiveRollover(cat, pk);
   if (s === "return") return 0;
-  if (s === "max") return Math.min(prevAvail, cat?.rolloverMax || 0);
+  if (s === "max") return Math.min(prevAvail, rolloverLimit(cat, pk));
   return prevAvail;
 }
 
@@ -331,13 +331,9 @@ export function accountBalances(budget, throughMonth) {
   return map;
 }
 
-export function effectiveRollover(cat, mk) {
-  if (!cat) return "rollover";
-  const changes = cat.rolloverChanges || [];
-  if (!changes.length) return cat.rollover || "rollover";
-  const applicable = changes.filter((c) => c.month <= mk).sort((a, b) => b.month.localeCompare(a.month));
-  return applicable[0]?.type || cat.rollover || "rollover";
-}
+const rolloverRule = (cat, mk) => (cat?.rolloverChanges || []).reduce((pick, c) => (c.month <= mk && (!pick || c.month > pick.month) ? c : pick), null);
+export const effectiveRollover = (cat, mk) => rolloverRule(cat, mk)?.type || cat?.rollover || "rollover";
+export const rolloverLimit = (cat, mk) => rolloverRule(cat, mk)?.max ?? (cat?.rolloverMax || 0);
 
 const walkCache = new WeakMap();
 
@@ -402,7 +398,7 @@ export function catReturned(budget, cat, mk, mb, inf) {
   if (g?.type === "date") return Math.max(0, pv - Math.min(pv, g.target || 0));
   const s = effectiveRollover(cat, pk);
   if (s === "return") return pv;
-  if (s === "max") return Math.max(0, pv - (cat.rolloverMax || 0));
+  if (s === "max") return Math.max(0, pv - rolloverLimit(cat, pk));
   return 0;
 }
 

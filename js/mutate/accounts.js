@@ -2,6 +2,8 @@
 import { uid, toTitleCase, monthKey, todayKey, ccPayCat, round2, RTA } from "../util.js";
 import { touch } from "./assign.js";
 import { goalFor, withGoalFrom } from "../goalhistory.js";
+import { accountBalances, available } from "../calc.js";
+import { archiveCategory, rolloverFrom } from "./categories.js";
 
 export const ARCHIVE_RE = /^\(\d{8}\) /;
 export function dateStamp() {
@@ -24,11 +26,17 @@ export function archiveAccount(budget, id, card) {
   if (!item.archived) {
     const base = `(${dateStamp()}) ${item.name}`;
     const name = uniqueName(base, list.filter((a) => a.id !== id).map((a) => a.name));
-    return touch(budget, { [listKey]: list.map((a) => a.id === id ? { ...a, archived: true, name } : a) });
+    const next = touch(budget, { [listKey]: list.map((a) => a.id === id ? { ...a, archived: true, name } : a) });
+    const pay = card && ccPayCat(next, id);
+    // Its payment category goes too, unless it still holds what the card owes or is short itself.
+    const spare = pay && !pay.archived && (accountBalances(next)[id] || 0) < 0.005 && available(next, pay.id, monthKey()) > -0.005;
+    return spare ? archiveCategory(next, pay.id) : next;
   }
   const stripped = item.name.replace(ARCHIVE_RE, "");
   const name = uniqueName(stripped, list.filter((a) => a.id !== id).map((a) => a.name));
-  return touch(budget, { [listKey]: list.map((a) => a.id === id ? { ...a, archived: false, name } : a) });
+  const next = touch(budget, { [listKey]: list.map((a) => a.id === id ? { ...a, archived: false, name } : a) });
+  const pay = card && ccPayCat(next, id);
+  return pay?.archived ? archiveCategory(next, pay.id) : next;
 }
 
 export function renameAccount(budget, id, card, name) {
@@ -132,7 +140,7 @@ export function applyExpiredGoalResolutions(budget, resolutions) {
     const cat = (next.categories || []).find((c) => c.id === id);
     if (!cat) continue;
     const mk = monthKey();
-    if (res === "remove") next = setCategory(next, { ...withGoalFrom(cat, mk, null), rollover: "rollover" });
+    if (res === "remove") next = setCategory(next, { ...withGoalFrom(cat, mk, null), ...rolloverFrom(cat, mk, { rollover: "rollover" }) });
     else next = setCategory(next, withGoalFrom(cat, mk, { type: "date", target: Number(res.amount), targetDate: res.date }));
   }
   return next;

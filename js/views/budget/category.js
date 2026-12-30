@@ -3,9 +3,9 @@ import { toggleArchive, withUndo } from "./move.js";
 import { h, btn, openSheet, field, textInput, amountInput, btnRow } from "../../ui.js";
 import { iconField } from "../../ui/iconfield.js";
 import { fmt, monthLabel, monthKey, toTitleCase } from "../../util.js";
-import { addCategory, deleteCategory, setMonthNote } from "../../mutate.js";
+import { addCategory, cardKeeps, deleteCategory, setMonthNote } from "../../mutate.js";
 import { categorySettings, saveCategory } from "./catsave.js";
-import { GOAL_TYPES, ROLLOVER_OPTS, errLine, goalChangeLines, noteOf, optCard, userNote } from "./shared.js";
+import { CARD_KEEPS, GOAL_TYPES, ROLLOVER_OPTS, errLine, goalChangeLines, noteOf, optCard, userNote } from "./shared.js";
 import { describeGoal } from "../../goalnotes.js";
 import { goalFor, goalChangeMonth, goalHistoryLines } from "../../goalhistory.js";
 
@@ -33,7 +33,9 @@ export function categoryForm(ctx, cat, host, close) {
   const used = (budget.transactions || []).some((t) => t.categoryId === cat.id || t.splits?.some((s) => s.categoryId === cat.id));
   const tabs = cat.creditCardId ? [["note", "📝 Note"]] : [["goal", "🎯 Goal"], ["rollover", "🔄 Rollover"], ["note", "📝 Note"]];
   // What a goal still needs before it can be saved; one saved that way before doesn't hold up other changes.
+  const was = { rollover, rolloverMax };
   const missing = () => {
+    if (!past && rollover === "max" && !(rolloverMax > 0) && !["date", "savings"].includes(goalType) && (was.rollover !== "max" || was.rolloverMax > 0)) return "Enter the most to keep.";
     if (!goalType || (goalType === startGoal?.type && goalTarget === (startGoal.target || 0) && goalDate === (startGoal.targetDate || ""))) return "";
     if (goalType === "date") return goalTarget && goalDate ? "" : `${goalTarget ? "Pick a month" : goalDate ? "Enter a total" : "Enter a total and a month"} to save this goal.`;
     return goalTarget ? "" : "Enter an amount to save this goal.";
@@ -111,7 +113,7 @@ export function categoryForm(ctx, cat, host, close) {
             "Most to keep" + (effectiveMin > 0 ? " — minimum " + fmt(effectiveMin) : ""),
             amountInput({
               value: Math.max(rolloverMax, effectiveMin),
-              onCommit: (v) => { rolloverMax = Math.max(v, effectiveMin); },
+              onCommit: (v) => { rolloverMax = Math.max(v, effectiveMin); checkGoal(); },
               placeholder: "e.g., $200.00",
             }),
           ));
@@ -160,10 +162,11 @@ export function categoryForm(ctx, cat, host, close) {
     checkGoal();
     kids.push(actions);
     const foot = h("div", { class: "cat-foot" });
-    foot.append(h("div", { class: "set-sec-h", text: "Remove or reset" }));
-    foot.append(btn(cat.archived ? "↩ Restore category" : "🗂 Archive category", { kind: "ghost", block: true, onClick: () => { close(); toggleArchive(ctx, cat); } }));
-    if (!cat.archived) foot.append(h("div", { class: "form-muted center", text: "Hides it from the budget. Its history stays, and you can restore it." }));
-    if (deleteConfirm) {
+    const keeps = cardKeeps(ctx.budget(), cat);
+    if (!keeps.archive || cat.archived) foot.append(h("div", { class: "set-sec-h", text: "Remove or reset" }), btn(cat.archived ? "↩ Restore category" : "🗂 Archive category", { kind: "ghost", block: true, onClick: () => { close(); toggleArchive(ctx, cat); } }));
+    else foot.append(h("div", { class: "form-muted center", text: CARD_KEEPS }));
+    if (!cat.archived && !keeps.archive) foot.append(h("div", { class: "form-muted center", text: "Hides it from the budget. Its history stays, and you can restore it." }));
+    if (keeps.delete) { /* goes with its card */ } else if (deleteConfirm) {
       foot.append(h("div", { class: "danger-note", text: `Delete "${cat.name}"? You'll lose this category, its goal and its notes. Money assigned to it in any month goes back to Ready to Assign.` }));
       foot.append(h("div", { class: "row gap" },
         btn("Keep it", { kind: "ghost", onClick: () => { deleteConfirm = false; paint(); } }),
@@ -186,6 +189,7 @@ export function openNote(ctx, cat) {
   ta.value = existing;
   const sheet = openSheet({
     title: cat.name,
+    closeLabel: "Discard",
     body: (host) => {
       host.append(h("p", { class: "hint", text: `Note for ${monthLabel(month)}. Shown beside the category and on transactions in this month.` }));
       host.append(field("Month note", ta));

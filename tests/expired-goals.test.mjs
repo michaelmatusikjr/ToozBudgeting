@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../js/mutate.js";
+import { effectiveRollover } from "../js/calc.js";
+import { monthKey } from "../js/util.js";
 
 function budget(cats) {
   return { categories: cats, t: 1 };
@@ -40,7 +42,8 @@ test("applyExpiredGoalResolutions removes a goal and sets rollover to rollover",
   const a = next.categories.find((c) => c.id === "a");
   const b = next.categories.find((c) => c.id === "b");
   assert.equal(a.goal, null);
-  assert.equal(a.rollover, "rollover");
+  assert.equal(effectiveRollover(a, monthKey()), "rollover");
+  assert.equal(effectiveRollover(a, "2026-01"), "return", "earlier months keep their rule");
   assert.equal(b.goal.target, 50);
   assert.notEqual(next, start);
   assert.equal(start.categories[0].goal.target, 3000);

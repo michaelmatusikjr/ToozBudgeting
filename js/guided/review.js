@@ -26,8 +26,9 @@ import { howMany, orderItems, urgentFirst } from "./data.js";
 import { payeeLink } from "./parts.js";
 
 const SWIPE = 90; // px sideways that sends a card away
-export function reviewItems(budget, focus, me) {
-  const txs = (budget.transactions || []).filter(needsApproval)
+/** `mayEdit`, for a Spender: only what is asked of them, and their own transactions. */
+export function reviewItems(budget, focus, me, mayEdit) {
+  const txs = (budget.transactions || []).filter((t) => needsApproval(t) && (!mayEdit || mayEdit(t)))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))
     .map((tx) => ({ key: `tx:${tx.id}`, tx }));
   const short = overspent(budget, monthKey());
@@ -36,7 +37,8 @@ export function reviewItems(budget, focus, me) {
     .map((n) => ({ key: n.id, alert: n }));
   // What I asked of someone else stays until it's done.
   const mine = asksForMe(budget, me).map((a) => (isOverKey(a.key) ? OVER : a.key));
-  return orderItems(urgentFirst([...txs, ...over, ...alerts], mine), focus && isOverKey(focus) ? OVER : focus);
+  const rest = [...over, ...alerts].filter((i) => !mayEdit || mine.includes(i.key));
+  return orderItems(urgentFirst([...txs, ...rest], mine), focus && isOverKey(focus) ? OVER : focus);
 }
 
 function alertRun(ctx, n) {
@@ -172,7 +174,7 @@ function draggable(card, away) {
 }
 
 const reviewNow = (ctx, step) => {
-  const items = reviewItems(ctx.budget(), step.focus, myUserId(ctx.account));
+  const items = reviewItems(ctx.budget(), step.focus, myUserId(ctx.account), ctx.readOnly() && ctx.mayEdit);
   const only = isOverKey(step.focus) ? OVER : step.focus;
   return step.only ? items.filter((i) => i.key === only) : items;
 };

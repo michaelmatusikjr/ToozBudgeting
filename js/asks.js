@@ -1,5 +1,5 @@
 // Hand-offs. Pure.
-import { collectReminders, needsApproval, canWait } from "./notify.js";
+import { attentionAlert, collectReminders, needsApproval, canWait } from "./notify.js";
 import { available, overspentMonths } from "./calc.js";
 import { overspent } from "./guided/coverplan.js";
 import { displayName } from "./payees.js";
@@ -79,8 +79,9 @@ export function onlyCategoryChanged(a, b) {
 }
 
 /** The alert list with hand-offs in it: what was asked of me first; what I asked of someone else stops counting. */
-export function alertsFor(budget, month, me) {
-  const notes = collectReminders(budget, month);
+export function alertsFor(budget, month, me, mayEdit) {
+  // `mayEdit`, for a Spender: only what is asked of them, and their own transactions.
+  const notes = mayEdit ? attentionAlert(budget, (budget.transactions || []).filter(mayEdit)) : collectReminders(budget, month);
   if (!me || !budget?.asks?.length) return notes;
   const mine = asksForMe(budget, me);
   const theirs = new Set(mine.map((a) => a.key));

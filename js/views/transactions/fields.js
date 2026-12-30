@@ -31,7 +31,10 @@ export const FIXED_CATEGORY = "Transfers and matched card payments keep their ca
 
 const noteAttrs = (n) => (n == null ? {} : { "data-note": fmt(n), "data-note-class": n < -0.005 ? "neg" : "" });
 
-export function categorySelect(budget, accountId, includeRta, available = {}) {
+/** A card's payment category is only for money leaving a bank account: not for anything on a card, nor money in. */
+export const cantBePayments = (budget, ids) => (budget.transactions || []).some((t) => ids.includes(t.id) && (isCard(budget, t.accountId) || signedValue(budget, t) > 0));
+
+export function categorySelect(budget, accountId, includeRta, available = {}, noPayments = false) {
   const sel = h("select", { class: "input", "data-no-keyboard": true });
   sel.append(h("option", { value: "", text: "No category" }));
   if (includeRta) sel.append(h("option", { value: RTA, text: "Ready to Assign", ...noteAttrs(available[RTA]) }));
@@ -42,10 +45,10 @@ export function categorySelect(budget, accountId, includeRta, available = {}) {
   for (const g of budget.categoryGroups) {
     const og = h("optgroup", { label: g.name });
     for (const c of budget.categories.filter((c) => c.groupId === g.id && !c.archived)) {
-      if (card && c.creditCardId) continue;
+      if ((card || noPayments) && c.creditCardId) continue;
       og.append(h("option", { value: c.id, plain: c.name, ...noteAttrs(available[c.id]) }));
     }
-    sel.append(og);
+    if (og.childElementCount) sel.append(og);
   }
   return sel;
 }
@@ -69,7 +72,7 @@ export function accountSelectOptions(budget, includeId) {
   return opts;
 }
 
-export function catOptionsForAccount(budget, accountId, extraTop = []) {
+export function catOptionsForAccount(budget, accountId, extraTop = [], noPayments = false) {
   const opts = [{ value: "", label: "No category" }, ...extraTop];
   const card = (budget.creditCards || []).some((c) => c.id === accountId);
   if (card) {
@@ -78,7 +81,7 @@ export function catOptionsForAccount(budget, accountId, extraTop = []) {
     }
   }
   for (const g of budget.categoryGroups || []) {
-    for (const c of (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived && !(card && c.creditCardId))) {
+    for (const c of (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived && !((card || noPayments) && c.creditCardId))) {
       opts.push({ value: c.id, label: c.name, group: g.name });
     }
   }
