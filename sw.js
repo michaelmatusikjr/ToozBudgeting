@@ -49,6 +49,7 @@ const SHELL = [
   "./js/guided/settings.js",
   "./js/guided/purchase.js",
   "./js/guided/moneyin.js",
+  "./js/guided/moveextra.js",
   "./js/guided/cover.js",
   "./js/guided/movecard.js",
   "./js/guided/moveplan.js",

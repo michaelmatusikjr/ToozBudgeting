@@ -53,3 +53,4 @@
 .gd-move-find { width: 100%; margin: 6px 0; font-size: 16px; }
 .gd-lead .gd-move-row[hidden] { display: none; }
 .gd .gd-move-why { margin: 4px 0 0; text-align: center; color: var(--muted); font-size: .8rem; }
+.gd-part.to { --c: var(--ink); }

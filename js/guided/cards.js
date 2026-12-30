@@ -7,7 +7,7 @@ import { displayName } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { openTx } from "../views/transactions.js";
 import { editDraft, startTransfer } from "./purchase.js";
-import { startMoneyMove } from "./movecard.js";
+import { startMoveExtra } from "./moveextra.js";
 import { editTransfer } from "./split.js";
 import { currentPayee } from "./payee.js";
 import { sumSigned } from "../search/find.js";
@@ -81,7 +81,7 @@ export const CARDS = {
         fact(["Reconciled", rec ? friendlyDate(rec) : "Never"]),
         fact(["Not cleared yet", String(open)]),
         aside ? fact(["Set aside to pay it", fmt(aside.held)]) : null,
-        aside?.extra ? extraLine(aside.extra, !s.ro && (() => startMoneyMove(ctx, { main: aside.pay.id, dir: "to" }))) : null,
+        aside?.extra ? extraLine(aside.extra, !s.ro && (() => startMoveExtra(ctx, a.id))) : null,
         h("div", { class: "gd-actions" },
           s.ro ? null : edit("Reconcile", () => ctx.guideTo({ id: "rec", acc: a.id, d: {} })),
           s.ro ? null : card ? edit("Pay", () => startTransfer(ctx, payingAccount(s.budget, a.id), { to: a.id })) : edit("Transfer", () => startTransfer(ctx, a.id))),

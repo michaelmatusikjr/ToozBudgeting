@@ -16,6 +16,7 @@ import { openCategorySheet } from "../views/budget/catsheet.js";
 import { categoryForm, openNote } from "../views/budget/category.js";
 import { CATEGORIES, startCategory } from "./categories.js";
 import { COVER, startCover } from "./cover.js";
+import { MOVE_EXTRA } from "./moveextra.js";
 import { MOVECARD, startMoneyMove, stepper } from "./movecard.js";
 import { SPLITS } from "./split.js";
 import { PAYEES, currentPayee } from "./payee.js";
@@ -183,6 +184,7 @@ export const SCREENS = {
   ...PURCHASE,
   ...MONEY_IN,
   ...COVER,
+  ...MOVE_EXTRA,
   ...MOVECARD,
   ...SPLITS,
   ...PAYEES,

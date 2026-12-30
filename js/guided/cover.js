@@ -50,7 +50,7 @@ function save(ctx, d) {
 }
 
 /** A name, its amount (tap to type it) and a slider that takes the other list along. `moved` repaints after a new order. */
-function box({ name, own, other, k, paint, tooMuch, remove, moved, mid = [] }) {
+export function box({ name, own, other, k, paint, tooMuch, remove, moved, mid = [] }) {
   const slider = linkSlider({ name, own, other, k, paint });
   const val = h("button", { type: "button", class: "gd-pour-val", onclick: () => openAmountPad({ title: name, value: own[k].n, onCommit: (n) => {
     if (n > slider.most() + 0.001) toast(tooMuch(n, slider.most()));
@@ -68,7 +68,7 @@ function box({ name, own, other, k, paint, tooMuch, remove, moved, mid = [] }) {
   };
 }
 
-const part = (side, title, ...kids) => h("section", { class: `gd-part ${side}` }, h("h2", { class: "gd-part-h", text: title }), ...kids);
+export const part = (side, title, ...kids) => h("section", { class: `gd-part ${side}` }, h("h2", { class: "gd-part-h", text: title }), ...kids);
 
 export const COVER = {
   cover(ctx, s, p) {

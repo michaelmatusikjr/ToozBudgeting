@@ -1,10 +1,10 @@
 // Budget screen: Move money, Cover overspending and expired date goals.
 import { h, setText, btn, confirmDialog, openSheet, field, toast, amountInput } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
-import { available, budgetSnapshot, ccMismatches, overspentMonths } from "../../calc.js";
+import { available, budgetSnapshot, cardAside, ccMismatches, overspentMonths } from "../../calc.js";
 import { comingBills } from "../../bills.js";
 import { goalFor } from "../../goalhistory.js";
-import { archiveCategory, archiveFrees, fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
+import { archiveCategory, archiveFrees, fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions, transferMoney } from "../../mutate.js";
 import { ARCHIVE_RE } from "../../mutate/accounts.js";
 import { opCover } from "../../op.js";
 import { overspent } from "../../guided/coverplan.js";
@@ -89,6 +89,39 @@ export function openCardCover(ctx, cardId, month = monthKey()) {
     targetHead: "Card payment",
     targetInfo: "The amount is what the payment is short. It gets what the categories below give, up to that.",
     onApply: (moves, total) => coverWith(ctx, month, moves, total),
+  });
+}
+
+/** "Moved $75.00 from Visa to Groceries". */
+export function extraMoved(budget, from, moves) {
+  return `Moved ${fmt(moves.reduce((n, m) => n + m.amount, 0))} from ${catName(budget, from)} to ${moves.length === 1 ? catName(budget, moves[0].to) : `${moves.length} categories`}`;
+}
+
+/** Move what a card holds beyond what it owes, and no more. The card is the top list, where it goes the bottom one. */
+export function openMoveExtra(ctx, cardId) {
+  const month = monthKey();
+  const read = () => {
+    const budget = ctx.budget(), aside = cardAside(budget, cardId), snap = budgetSnapshot(budget, month);
+    if (!aside?.extra) return { targets: [], sources: [] };
+    const { pay, extra } = aside;
+    const cats = (budget.categoryGroups || []).flatMap((g) => (budget.categories || []).filter((c) => c.groupId === g.id && !c.archived && c.id !== pay.id));
+    return { targets: [{ id: pay.id, name: pay.name, need: extra }],
+      sources: [{ id: null, name: "Ready to Assign", amount: extra, right: fmt(snap.free) }, ...cats.map((c) => ({ id: c.id, name: c.name, amount: extra, right: fmt(snap.available[c.id] || 0) }))] };
+  };
+  if (!read().targets.length) { toast("This card has nothing extra now"); return; }
+  openCoverSheet({
+    title: "Move extra money",
+    read,
+    targetHead: "Extra on this card",
+    targetInfo: "The amount is what the card has beyond what you owe, so the card stays covered. To move more, use Move or assign money.",
+    sourceInfo: "Tick where it goes, then slide what each one gets. Amounts are what each has now.",
+    words: { up: "Gives", down: "Gets", done: "Move", rest: (n) => `${fmt(n)} extra left`, all: "Moves all of the extra", gone: "This card has nothing extra now", head: "Goes to", none: "" },
+    onApply: (moves) => {
+      const out = moves.map((m) => ({ from: m.to, to: m.from, amount: m.amount }));
+      const label = extraMoved(ctx.budget(), out[0].from, out);
+      ctx.updateBudget((b) => transferMoney(b, month, out.map((m) => ({ ...m, fromMonth: month, toMonth: month }))), { op: { action: "move", label } });
+      undoToast(ctx, label);
+    },
   });
 }
 
