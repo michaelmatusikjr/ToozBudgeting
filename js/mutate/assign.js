@@ -1,5 +1,5 @@
 // Budget mutations: assigning, moving money, goals funding, covering overspending and Auto-Assign.
-import { prevMonth, round2, deepClone, uid } from "../util.js";
+import { prevMonth, round2, deepClone, uid, RTA } from "../util.js";
 import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, inflowsOf } from "../calc.js";
 import { goalFor } from "../goalhistory.js";
 
@@ -39,7 +39,7 @@ export function moveMoney(budget, month, fromId, toId, amount) {
   mb[month] = row;
   return touch(budget, {
     monthlyBudgets: mb,
-    moneyMoveLog: logMove(budget, { type: "move", month, entries: [{ from: fromId, to: toId, amount: n }] }),
+    moneyMoveLog: logMove(budget, { type: "move", month, entries: [{ from: fromId, to: toId, amount: n, ...shortBefore(budget, toId, month) }] }),
   });
 }
 
@@ -99,7 +99,7 @@ export function applyFunding(budget, month, moves, fund = false) {
   const entries = use.map((m) => {
     if (m.from) add(m.fromMonth || month, m.from, -m.amount);
     add(month, m.to, m.amount);
-    return { from: m.from || "rta", to: m.to, amount: round2(m.amount), ...(m.fromMonth ? { fromMonth: m.fromMonth } : {}) };
+    return { from: m.from || "rta", to: m.to, amount: round2(m.amount), ...shortBefore(budget, m.to, month), ...(m.fromMonth ? { fromMonth: m.fromMonth } : {}) };
   });
   const type = entries.some((e) => e.fromMonth) ? "cover-future" : "move";
   return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove(budget, { type, month, entries, ...(fund ? { fund } : {}) }) });
@@ -199,8 +199,37 @@ export function applyClawback(budget, month, plan, catId, newVal) {
 }
 
 const UNDOABLE = new Set(["move", "cover", "cover-future", "assign"]);
-/** Can this History line be undone here? (Closing an account also wrote transactions, so it can't.) */
-export const canUndoMove = (entry) => !!entry && UNDOABLE.has(entry.type) && !entry.undone && !!(entry.entries || []).length;
+const catSide = (id) => !!id && id !== "rta" && id !== RTA;
+
+// Closing an account also wrote transactions, so it can't be undone here.
+export function canUndoMove(budget, entry) {
+  if (!entry || !UNDOABLE.has(entry.type) || entry.undone || !(entry.entries || []).length) return false;
+  const cats = budget.categories;
+  return !cats || entry.entries.every((r) => [r.from, r.to].every((id) => !catSide(id) || cats.some((c) => c.id === id && !c.archived)));
+}
+
+// Undoing may put back the overspending a move covered, and no more.
+const shortBefore = (budget, id, month) => {
+  const n = catSide(id) ? round2(-available(budget, id, month)) : 0;
+  return n > 0 ? { short: n } : {};
+};
+
+export function undoOverspends(budget, entryId) {
+  const next = undone(budget, entryId);
+  if (!next) return null;
+  const { entry, mb } = next;
+  if (entry.type !== "move" && entry.type !== "assign") return null;
+  for (const r of entry.entries) {
+    if (!catSide(r.to)) continue;
+    const from = r.toMonth || entry.month;
+    const months = [from, ...Object.keys(mb).filter((m) => m > from).sort()];
+    for (const month of months) {
+      const after = round2(available(budget, r.to, month, mb));
+      if (after < -(r.short || 0) - 0.005 && after < round2(available(budget, r.to, month)) - 0.005) return { id: r.to, month };
+    }
+  }
+  return null;
+}
 
 /** Put back every amount of one History line and log the undo as its own line. */
 /** A move whose two sides may sit in different months. moves: [{ from, fromMonth, to, toMonth, amount }]; null is Ready to Assign. */
@@ -216,17 +245,17 @@ export function transferMoney(budget, month, moves, type = "move") {
   const entries = use.map((m) => {
     add(m.fromMonth || month, m.from, -m.amount);
     add(m.toMonth || month, m.to, m.amount);
-    return { from: m.from || "rta", to: m.to || "rta", amount: round2(m.amount),
+    return { from: m.from || "rta", to: m.to || "rta", amount: round2(m.amount), ...shortBefore(budget, m.to, m.toMonth || month),
       ...(m.from && m.fromMonth !== month ? { fromMonth: m.fromMonth } : {}), ...(m.to && m.toMonth !== month ? { toMonth: m.toMonth } : {}) };
   });
   return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove(budget, { type, month, entries }) });
 }
 
-export function undoMove(budget, entryId) {
+function undone(budget, entryId) {
   const log = budget.moneyMoveLog || [];
   const idx = log.findIndex((e) => (e.id || e.ts) === entryId);
   const entry = log[idx];
-  if (!canUndoMove(entry)) return budget;
+  if (!canUndoMove(budget, entry)) return null;
   const mb = deepClone(budget.monthlyBudgets || {});
   const add = (mk, id, n) => {
     if (!id || id === "rta") return;
@@ -237,6 +266,13 @@ export function undoMove(budget, entryId) {
     add(r.fromMonth || entry.month, r.from, r.amount);
     add(r.toMonth || entry.month, r.to, -r.amount);
   }
+  return { log, idx, entry, mb };
+}
+
+export function undoMove(budget, entryId) {
+  const next = undone(budget, entryId);
+  if (!next || undoOverspends(budget, entryId)) return budget;
+  const { log, idx, entry, mb } = next;
   const marked = log.map((e, i) => (i === idx ? { ...e, undone: true } : e));
   const back = entry.entries.map((r) => ({ from: r.to, to: r.from, ...(r.fromMonth ? { toMonth: r.fromMonth } : {}), ...(r.toMonth ? { fromMonth: r.toMonth } : {}), amount: r.amount }));
   return touch(budget, { monthlyBudgets: mb, moneyMoveLog: logMove({ moneyMoveLog: marked }, { type: "undo", month: entry.month, undoOf: entryId, entries: back }) });

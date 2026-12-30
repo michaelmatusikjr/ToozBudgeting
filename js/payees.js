@@ -1,4 +1,4 @@
-import { normalizeMerge, uid, fixApostropheCaps, signedValue } from "./util.js";
+import { normalizeMerge, uid, fixApostropheCaps, signedValue, RTA } from "./util.js";
 
 export const wordsMatch = (a, b) => {
   if (!a || !b || a.length < 3 || b.length < 3) return false;
@@ -105,7 +105,7 @@ export function buildMergeGroups(canonicals, rejected = [], excludeWords = []) {
     const k = x.compact.slice(0, 3);
     let l = byStart.get(k); if (!l) byStart.set(k, (l = [])); l.push(x);
   }
-  // Shorter names first, so "Chipotle" anchors "Chipotle Mexican Grill" rather than the other way round.
+  // Shorter names first, so "Chipotle" anchors "Chipotle Mexican Grill".
   const order = [...items].sort((a, b) => a.words.length - b.words.length || a.compact.length - b.compact.length || a.idx - b.idx);
   const assigned = new Set();
   const groups = [];
@@ -126,7 +126,6 @@ export function buildMergeGroups(canonicals, rejected = [], excludeWords = []) {
   return groups.map((g) => [...g]);
 }
 
-/** A stored rejection may be one pair, or an older key that listed the whole group. */
 function pairKeys(rejected) {
   const set = new Set();
   for (const raw of rejected || []) {
@@ -237,12 +236,18 @@ export function originalsForCanonical(budget, canonical) {
   return [...(index.get(canonical) || [])];
 }
 
-export function payeeSuggestedCategory(budget, canonical) {
+function storedCategory(budget, canonical, ok = () => true) {
   if (!canonical) return "";
   for (const p of budget?.payees || []) {
-    if (shownName(p) === canonical && p.suggestedCategoryId) return p.suggestedCategoryId;
+    if (shownName(p) === canonical && p.suggestedCategoryId && ok(p.suggestedCategoryId)) return p.suggestedCategoryId;
   }
   return "";
+}
+
+// Never an archived or deleted category.
+export function payeeSuggestedCategory(budget, canonical) {
+  const cats = budget?.categories;
+  return storedCategory(budget, canonical, (id) => id === RTA || !cats || cats.some((c) => c.id === id && !c.archived));
 }
 
 /** The payee's suggestion now, so two waiting purchases agree. */
@@ -254,7 +259,7 @@ export function suggestionFor(budget, tx) {
 
 /** The category this payee's confirmed, unsplit expenses use most (ties go to the latest), so one odd purchase can't stick. */
 export function mostUsedCategory(budget, canonical, txs) {
-  const cats = new Set((budget.categories || []).filter((c) => !c.creditCardId).map((c) => c.id));
+  const cats = new Set((budget.categories || []).filter((c) => !c.creditCardId && !c.archived).map((c) => c.id));
   const counts = new Map();
   let best = "";
   for (const t of txs || []) {
@@ -268,7 +273,7 @@ export function mostUsedCategory(budget, canonical, txs) {
 }
 
 export function payeeCategoryState(budget, name) {
-  const catId = payeeSuggestedCategory(budget, name);
+  const catId = storedCategory(budget, name);
   return { mode: catId ? "suggested" : "none", catId };
 }
 
@@ -291,7 +296,7 @@ export function couldRepeat(budget, a, b) {
   return !x || !y || x === y || fromOutside(a) || fromOutside(b);
 }
 
-/** Saved pairs to ask about. Files from before 2.58.0 left no mark. */
+// Files from before 2.58.0 left no mark.
 export function duplicatePairs(budget) {
   const byId = new Map((budget.transactions || []).map((t) => [t.id, t]));
   return (budget.pendingDuplicates || []).filter((p) => {

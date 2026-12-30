@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.58.1",
+    slides: [{ title: "Archived categories and History Undo", body: "New purchases no longer go to a category you archived or deleted. History won't undo a move when its category is gone or the money has been used." }],
+  },
+  {
     version: "2.58.0",
     slides: [
       { title: "Transfers and card payments stay whole", body: "Deleting or changing one side changes the other too, and a payment you enter here joins the bank's own record of it. If the other side is reconciled, you're told to unlock it first." },
@@ -58,10 +62,6 @@ const RELEASES = [
   {
     version: "2.54.3",
     slides: [{ title: "Cover it starts empty", body: "Covering an overspent category starts at $0.00 with no source picked. It still shows how much each one is over." }],
-  },
-  {
-    version: "2.54.2",
-    slides: [{ title: "Cover it for a short card payment", body: "The button that said Go to budget is now Cover it. It opens the cover screen with nothing filled in, so you choose where the money comes from." }, { title: "Guide: Move money", body: "The switch says To or From again, and no category is picked for you." }],
   },
 ];
 

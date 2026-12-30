@@ -3,7 +3,7 @@ import { h, btn, openSheet, field, textInput, toast, btnRow } from "../../ui.js"
 import { formatTime } from "../../time.js";
 import { fmt, monthLabel, monthKey, round2 } from "../../util.js";
 import { budgetSnapshot } from "../../calc.js";
-import { renameGroup, deleteGroup, canUndoMove, undoMove } from "../../mutate.js";
+import { renameGroup, deleteGroup, canUndoMove, undoMove, undoOverspends } from "../../mutate.js";
 import { moveLabel, moveRows } from "../../movelog.js";
 import { collectReminders } from "../../notify.js";
 import { openMissingSide } from "../transactions.js";
@@ -64,7 +64,9 @@ export function openLog(ctx) {
         const ro = ctx.readOnly();
         for (const entry of log) {
           const at = formatTime(entry.ts, { year: undefined });
-          const undoBtn = !ro && canUndoMove(entry) ? btn("Undo", { kind: "ghost", onClick: () => {
+          const undoBtn = !ro && canUndoMove(budget, entry) ? btn("Undo", { kind: "ghost", onClick: () => {
+            const short = undoOverspends(ctx.budget(), entry.id || entry.ts);
+            if (short) { toast(`Can't undo: ${catName(ctx.budget(), short.id)} has already used that money in ${monthLabel(short.month)}.`); return; }
             ctx.updateBudget((b) => undoMove(b, entry.id || entry.ts), { op: { action: "move", label: `Undid: ${moveLabel(entry.type)}` } });
             toast("Move undone.");
             paint();

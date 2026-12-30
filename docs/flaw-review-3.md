@@ -24,3 +24,9 @@ A review of the held 2.58.0 found 17 flaws. Mick: "Fix all 17 first" (Dec 29). N
 
 ## Tests
 `tests/round3.test.mjs`, `tests/twophones.test.mjs`. Before release: long random chains of every action on made-up budgets, with bank records, files and two or three phones (one on 2.57.1), checking the money after each step.
+
+## Fourth review (2.58.1)
+Mick: "Fix all three" (Dec 30).
+- A payee's archived or deleted category is not filled into new purchases (`payeeSuggestedCategory`); the payee screens still show it.
+- History has no Undo on a line with an archived or deleted category (`canUndoMove`).
+- History refuses to undo a move whose money has been used (`undoOverspends`). Undoing a cover still works.

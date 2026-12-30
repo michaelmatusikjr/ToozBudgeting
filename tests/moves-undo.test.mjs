@@ -13,7 +13,7 @@ test("a money move can be undone once from History", () => {
   assert.deepEqual(back.monthlyBudgets["2027-01"], { a: 100, b: 0 });
   assert.equal(back.moneyMoveLog[0].undone, true);
   assert.equal(back.moneyMoveLog[1].type, "undo");
-  assert.equal(canUndoMove(back.moneyMoveLog[0]), false);
+  assert.equal(canUndoMove(back, back.moneyMoveLog[0]), false);
   assert.equal(undoMove(back, entry.id), back);
 });
 
