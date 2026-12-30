@@ -6,14 +6,14 @@ import { displayName, suggestionFor } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { isLocked, setTxCategory } from "../mutate.js";
 import { opCategorize } from "../op.js";
-import { needsApproval, collectReminders, canWait } from "../notify.js";
+import { needsApproval, canWait } from "../notify.js";
 import { OVER, askByMe, askToMe, asksForMe, isOverKey } from "../asks.js";
 import { myUserId } from "../spender.js";
 import { askLine, sendBack } from "../views/asks.js";
 import { withUndo } from "../views/budget/move.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { startCover } from "./cover.js";
-import { overspent } from "./coverplan.js";
+import { reviewItems } from "./reviewitems.js";
 import { startMoneyMove } from "./movecard.js";
 import { blankTxFilters } from "../views/transactions/filters.js";
 import { FIXED_CATEGORY, accountSelectOptions, amountLabel, availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
@@ -22,24 +22,10 @@ import { applyDraft } from "../views/transactions/reviewdraft.js";
 import { bulkAccount } from "../views/transactions/bulk.js";
 import { openPicker } from "../ui/picker.js";
 import { runAlertAction } from "../app/panels.js";
-import { howMany, orderItems, urgentFirst } from "./data.js";
+import { howMany } from "./data.js";
 import { payeeLink } from "./parts.js";
 
 const SWIPE = 90; // px sideways that sends a card away
-/** `mayEdit`, for a Spender: only what is asked of them, and their own transactions. */
-export function reviewItems(budget, focus, me, mayEdit) {
-  const txs = (budget.transactions || []).filter((t) => needsApproval(t) && (!mayEdit || mayEdit(t)))
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-    .map((tx) => ({ key: `tx:${tx.id}`, tx }));
-  const short = overspent(budget, monthKey());
-  const over = short.length ? [{ key: OVER, over: short }] : [];
-  const alerts = collectReminders(budget, monthKey()).filter((n) => n.kind !== "unconfirmed" && n.kind !== "overspend")
-    .map((n) => ({ key: n.id, alert: n }));
-  // What I asked of someone else stays until it's done.
-  const mine = asksForMe(budget, me).map((a) => (isOverKey(a.key) ? OVER : a.key));
-  const rest = [...over, ...alerts].filter((i) => !mayEdit || mine.includes(i.key));
-  return orderItems(urgentFirst([...txs, ...rest], mine), focus && isOverKey(focus) ? OVER : focus);
-}
 
 function alertRun(ctx, n) {
   const budget = ctx.budget();
@@ -48,7 +34,7 @@ function alertRun(ctx, n) {
   if (n.kind === "cc") {
     const cat = budget.categories.find((c) => c.creditCardId === n.id.slice(3));
     const m = ccMismatches(budget, monthKey()).find((x) => x.pay.id === cat?.id);
-    if (cat) return startMoneyMove(ctx, { main: cat.id, dir: "from", need: m?.need });
+    if (cat) return startMoneyMove(ctx, { main: cat.id, dir: "from", need: n.need ?? m?.need });
   }
   if (n.kind === "reconcile") {
     const id = n.id.split(":")[1];
@@ -132,12 +118,14 @@ function cardBody(ctx, item) {
     const since = (o) => (o.since === monthKey() ? "This month" : `Since ${monthLabel(o.since).replace(` ${monthKey().slice(0, 4)}`, "")}`);
     const [first] = item.over;
     const many = item.over.length > 1;
+    const waiting = (ctx.budget().transactions || []).filter(needsApproval).length;
     return [
       h("p", { class: "gd-kicker", text: "Overspent" }),
       h("h1", { text: many ? `${item.over.length} categories` : nameOf(first) }),
       h("p", { class: "gd-big warn", text: `${fmt(item.over.reduce((n, o) => n + o.need, 0))} over` }),
       many ? h("div", { class: "gd-overs" }, ...item.over.map((o) => h("div", {}, h("span", {}, h("b", { text: nameOf(o) }), h("small", { text: since(o) })), h("b", { text: fmt(o.need) }))))
         : h("p", { class: "gd-say", text: since(first) }),
+      waiting ? h("p", { class: "gd-say", text: waiting === 1 ? "One transaction isn't approved yet, so this may change." : `${waiting} transactions aren't approved yet, so this may change.` }) : null,
       ctx.readOnly() ? null : btn("Cover it", { block: true, onClick: () => startCover(ctx) }),
     ];
   }
@@ -181,13 +169,16 @@ const reviewNow = (ctx, step) => {
 /** A step opened for one item is over once that item is dealt with. */
 export const reviewOver = (ctx, step) => !!step.only && !reviewNow(ctx, step).length;
 
+// Overspending set aside comes back in the same review if it changes.
+const asideKey = (i) => (i.over ? `${OVER} ${i.over.map((o) => `${o.id} ${o.need}`)}` : i.key);
+
 /** The stack of cards over the "all reviewed" words on the page behind them. `step` remembers what was set aside. */
 export function reviewDeck(ctx, step, home) {
   const skipped = (step.skipped ||= new Set());
   const deck = h("div", { class: "gd-deck" });
   const paint = () => {
     const all = step.loading ? [] : reviewNow(ctx, step);
-    const items = all.filter((i) => !skipped.has(i.key));
+    const items = all.filter((i) => !skipped.has(asideKey(i)));
     const done = h("div", { class: `gd-done${items.length > 1 ? " under" : ""}` }, ...(step.loading
       ? [h("p", { text: step.wait || "Checking the bank…" })]
       : [h("p", { text: all.length ? `${all.length} saved for later.` : "You've reviewed all alerts." }), btn("Back to start", { onClick: home })]));
@@ -196,7 +187,7 @@ export function reviewDeck(ctx, step, home) {
     const item = items[0];
     const card = h("article", { class: "gd-card" }, ...cardParts(ctx, item, paint).filter(Boolean));
     const away = (dir) => {
-      skipped.add(item.key);
+      skipped.add(asideKey(item));
       card.style.transition = "transform .25s ease-in, opacity .25s";
       card.style.transform = `translateX(${dir * 120}%) rotate(${dir * 8}deg)`;
       card.style.opacity = "0";

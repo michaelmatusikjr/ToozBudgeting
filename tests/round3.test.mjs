@@ -187,7 +187,7 @@ test("C15: semicolons, tabs and headings in another language", () => {
   assert.deepEqual([m.dateCol, m.payeeCol, m.amountCol], ["Fecha", "Concepto", "Importe"]);
 });
 
-test("C17: what needs you now comes first, money alerts before the rest", () => {
+test("C17: what needs you now comes first, money alerts before the rest, and overspending last of all (2.61.0)", () => {
   const items = [{ key: "tx:1", tx: {} }, { key: "merge", alert: { kind: "merge" } }, { key: "cc:1", alert: { kind: "cc" } }, { key: "over", over: [] }, { key: "rec", alert: { kind: "reconcile" } }, { key: "gap", alert: { kind: "moneycheck" } }, { key: "asked", alert: { kind: "fuzzy" } }];
-  assert.deepEqual(urgentFirst(items, ["asked"]).map((i) => i.key), ["asked", "gap", "cc:1", "over", "tx:1", "merge", "rec"]);
+  assert.deepEqual(urgentFirst(items, ["asked"]).map((i) => i.key), ["asked", "gap", "tx:1", "cc:1", "merge", "rec", "over"]);
 });

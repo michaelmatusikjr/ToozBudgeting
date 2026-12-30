@@ -19,13 +19,20 @@ export function coverSplit(budget, id, amount, today) {
   return out;
 }
 
-/** Every overspent category, with what it takes to cover all its short months and the first of them. */
+/** Every overspent category, with what it takes to cover all its short months, the first of them, and the `parts` by month. */
 export function overspent(budget, today) {
   const ids = new Set(overspentMonths(budget, today).flatMap((o) => o.cats.map((c) => c.id)));
   return [...ids].map((id) => {
     const parts = coverSplit(budget, id, Infinity, today);
-    return { id, need: round2(parts.reduce((n, p) => n + p.n, 0)), since: parts[0]?.month };
+    return { id, need: round2(parts.reduce((n, p) => n + p.n, 0)), since: parts[0]?.month, parts };
   }).filter((o) => o.need > 0.005);
+}
+
+/** The budget as it will be once `over`, from `overspent`, is covered, wherever the money comes from. */
+export function covered(budget, over) {
+  const months = { ...budget.monthlyBudgets };
+  for (const { id, parts } of over) for (const { month, n } of parts) months[month] = { ...months[month], [id]: round2((months[month]?.[id] || 0) + n) };
+  return { ...budget, monthlyBudgets: months };
 }
 
 /** dests: [{ id, n }]; sources: [{ id, month, n }] (id null is Ready to Assign). Returns transferMoney moves. */

@@ -106,9 +106,9 @@ export function incomeAccountId(budget) {
 }
 
 export const isNow = (i) => !i.alert || !canWait(i.alert);
-const MONEY = ["moneycheck", "cc", "payment"];
+// Approving transactions changes overspending and short cards.
 export function urgentFirst(items, mine = []) {
-  const rank = (i) => (mine.includes(i.key) ? 0 : !isNow(i) ? 4 : i.alert?.kind === "moneycheck" ? 1 : i.over || MONEY.includes(i.alert?.kind) ? 2 : 3);
+  const rank = (i) => (i.over ? 6 : i.alert?.kind === "cc" ? 4 : mine.includes(i.key) ? 0 : !isNow(i) ? 5 : i.alert?.kind === "moneycheck" ? 1 : i.alert?.kind === "payment" ? 2 : 3);
   return [...items].sort((a, b) => rank(a) - rank(b));
 }
 /** "7 now, 4 later", said the same on Start and in the review. */
