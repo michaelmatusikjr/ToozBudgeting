@@ -1,6 +1,6 @@
 // Checks on the budget math: the money check, reconcile dates and cards short of money.
 import { monthKey, round2, todayKey } from "./util.js";
-import { accountBalances, available, cardUncredited, cardWaiting, countedCategory, creditOverspent, dataMonths, inflowsOf, readyToAssign, txBalanceEffect } from "./calc.js";
+import { accountBalances, available, cardRefundsWaiting, cardUncredited, cardWaiting, countedCategory, creditOverspent, dataMonths, inflowsOf, readyToAssign, txBalanceEffect } from "./calc.js";
 
 /**
  * Money check: every dollar in the bank (plus any credit on a card) must be in a category or in Ready to Assign.
@@ -110,12 +110,13 @@ export function ccMismatches(budget, month) {
 }
 
 
-/** What is set aside for a card, and what of it is extra. */
-export function cardAside(budget, cardId, owed = accountBalances(budget)[cardId] || 0) {
+/** Extra leaves out what a payment dated later or a waiting refund will use. */
+export function cardAside(budget, cardId) {
   const pay = (budget.categories || []).find((c) => c.creditCardId === cardId && !c.archived);
   if (!pay) return null;
-  const held = available(budget, pay.id, monthKey());
-  return { pay, held, extra: Math.max(0, round2(held - Math.max(0, owed))) };
+  const now = monthKey();
+  const spare = [now, ...dataMonths(budget).filter((k) => k > now)].map((k) => available(budget, pay.id, k) - Math.max(0, accountBalances(budget, k)[cardId] || 0));
+  return { pay, held: available(budget, pay.id, now), extra: Math.max(0, round2(Math.min(...spare) - cardRefundsWaiting(budget, cardId))) };
 }
 
 /** Transactions whose signed amounts sum to -target, newest first. */

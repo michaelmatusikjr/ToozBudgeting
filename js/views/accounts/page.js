@@ -26,7 +26,7 @@ export function openAccountPage(ctx, account, card) {
   const rows = (budget.transactions || []).filter((t) => t.accountId === account.id)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const reconciled = lastReconciledDate(budget, account.id);
-  const aside = card && cardAside(budget, account.id, balance);
+  const aside = card && cardAside(budget, account.id);
   const sheet = openSheet({
     title: account.name,
     closeLabel: "Close",

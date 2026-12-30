@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.60.1",
+    slides: [
+      { title: "Extra money on a card", body: "A payment dated next month, or a refund waiting for its category, no longer makes a card look like it has extra." },
+    ],
+  },
+  {
     version: "2.60.0",
     slides: [
       { title: "Extra money on a card", body: "When a card has more set aside than you owe, its page says how much, and Move it opens Move money from that card. Your account list shows the extra, too." },
@@ -73,10 +79,6 @@ const RELEASES = [
   {
     version: "2.56.1",
     slides: [{ title: "Guide: Full app and Settings stay put", body: "On Start, Full app and Settings are always at the bottom of the screen. The rest fits above them, and scrolls if it's longer." }],
-  },
-  {
-    version: "2.56.0",
-    slides: [{ title: "Guide: check any month", body: "Can I spend is now Check the budget, on a tab named Budget. Use the arrows to see what each category has in past and future months." }],
   },
 ];
 

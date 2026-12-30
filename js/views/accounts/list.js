@@ -113,7 +113,7 @@ function accountRow(ctx, a, balance, card, last) {
   } else {
     // What's owed is the red balance on the right; repeating it here wrapped the line.
     meta.append(h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }));
-    const extra = cardAside(budget, a.id, balance)?.extra;
+    const extra = cardAside(budget, a.id)?.extra;
     if (balance <= 0.005) meta.append(" · ", h("span", { class: "acc-paid", text: balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }));
     if (extra) meta.append(h("div", { text: `${fmt(extra)} extra set aside` }));
   }

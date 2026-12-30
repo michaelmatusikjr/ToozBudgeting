@@ -71,7 +71,7 @@ export const CARDS = {
     const n = Number(s.snap.balances[a.id] || 0);
     const mine = (s.budget.transactions || []).filter((t) => t.accountId === a.id);
     const rec = lastReconciledDate(s.budget, a.id);
-    const aside = card && cardAside(s.budget, a.id, n);
+    const aside = card && cardAside(s.budget, a.id);
     const open = mine.filter((t) => !t.cleared && !t.reconciled && t.subtype !== "starting_balance").length;
     return {
       tab: a.name,

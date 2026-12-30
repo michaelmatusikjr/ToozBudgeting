@@ -272,7 +272,7 @@ export const SCREENS = {
     picks: byActivity(s.budget, s.accounts).map((a) => {
       const n = Number(s.snap.balances[a.id] || 0);
       const card = (s.budget.creditCards || []).some((c) => c.id === a.id);
-      return { label: a.name, small: card ? owes(n) : fmt(n), extra: card && cardAside(s.budget, a.id, n)?.extra, warn: !card && short(n), to: { id: "account", acc: a.id } };
+      return { label: a.name, small: card ? owes(n) : fmt(n), extra: card && cardAside(s.budget, a.id)?.extra, warn: !card && short(n), to: { id: "account", acc: a.id } };
     }),
     links: [
       !s.ro && { label: "Add an account or card", run: () => ctx.guideTo({ id: "anew", d: { kind: "checking", name: "", balance: null } }) },
