@@ -65,6 +65,6 @@ test("a card payment short only from overspending has no card of its own; one sh
 test("covering the overspending really does fill the card payment", () => {
   const f = fixture();
   const over = overspent(f.b, M);
-  const moves = coverMoves(f.b, over.map((o) => ({ id: o.id, n: o.need })), [{ id: null, month: M, n: 50 }], M);
+  const moves = coverMoves(over.map((o) => ({ ...o, n: o.need })), [{ id: null, month: M, n: 50 }]);
   assert.deepEqual(ccMismatches(transferMoney(f.b, M, moves, "cover"), M), []);
 });

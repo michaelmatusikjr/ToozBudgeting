@@ -8,7 +8,7 @@ import { tickLine } from "./allocate.js";
 
 const SOURCE_INFO = "Ready to Assign and any category with money in it this month. Tick one, then slide what it gives. The categories above fill from the top by the same amount.";
 
-/** `read` gives { targets: [{ id, name, need }], sources: [{ id (null = Ready to Assign), name, amount }] } as the budget is now. Every amount starts at zero. */
+/** `read` gives { targets: [{ id, name, need, to (its category, when `id` isn't), note }], sources: [{ id (null = Ready to Assign), name, amount }] } as the budget is now. Every amount starts at zero. */
 export function openCoverSheet({ title, lead, read, pickTargets, targetHead, targetInfo, onApply }) {
   let now = read();
   const short = new Set(pickTargets || now.targets.map((t) => t.id));
@@ -43,6 +43,7 @@ export function openCoverSheet({ title, lead, read, pickTargets, targetHead, tar
 
       const list = (items, ticked, own, other, { amount, says, label, cls }) => h("div", { class: "fg-list" }, ...items.flatMap((x) => {
         const row = tickLine({ on: ticked.has(x.id), name: x.name, right: fmt(amount(x)), disabled: amount(x) < 0.005, onTick: (on) => { if (on) ticked.add(x.id); else ticked.delete(x.id); draw(); } });
+        if (x.note) row.sub.textContent = x.note;
         const k = own.findIndex((r) => r.id === x.id);
         if (k < 0) return [row.el];
         const val = h("strong");
@@ -70,7 +71,9 @@ export function openCoverSheet({ title, lead, read, pickTargets, targetHead, tar
       const fits = (rows, list, most) => rows.every((r) => r.n < 0.005 || r.n <= (most(list.find((x) => x.id === r.id)) || 0) + 0.005);
       if (!fits(up, now.targets, (t) => t?.need) || !fits(down, now.sources, (s) => s?.amount)) { toast("Something changed, so check the amounts."); draw(); return; }
       sheet.close();
-      onApply(planGoalFunding(up.map((r) => ({ id: r.id, need: r.n })), down.map((r) => ({ id: r.id, amount: r.n }))).moves, sum);
+      const to = new Map(now.targets.map((t) => [t.id, t.to || t.id]));
+      const { moves } = planGoalFunding(up.map((r) => ({ id: r.id, need: r.n })), down.map((r) => ({ id: r.id, amount: r.n })));
+      onApply(moves.map((m) => ({ ...m, key: m.to, to: to.get(m.to) })), sum);
     };
     draw();
   } });

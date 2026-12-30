@@ -3,7 +3,7 @@ import { h, openSheet, btn } from "../ui.js";
 import { comingBills, hiddenBills, setNotBill } from "../bills.js";
 import { fmt, monthLabel, todayKey } from "../util.js";
 import { opEditBill } from "../op.js";
-import { openMove, withUndo } from "./budget/move.js";
+import { openBillCover, withUndo } from "./budget/move.js";
 import { openTx } from "./transactions.js";
 
 const whole = (n) => fmt(Math.round(n)).replace(/\.00$/, "");
@@ -46,7 +46,7 @@ function billSheet(ctx, b, repaint) {
         h("p", { class: "hint", text: when(b) }),
         h("p", { text: guess(budget, b) }),
         b.state === "short" ? h("p", { class: "cmg-bad", text: `${catOf(budget, b)} has ${fmt(b.have)} in ${monthOf(b.month)}, so it's ${shortBy(b)}.` }) : null,
-        b.state === "short" && !ro ? btn(`Move ${fmt(b.short)} to ${catOf(budget, b)}`, { block: true, kind: "primary", onClick: () => { ctx.setMonth(b.month); openMove(ctx, null, b.categoryId, b.short); } }) : null,
+        b.state === "short" && !ro ? btn(`Move ${fmt(b.short)} to ${catOf(budget, b)}`, { block: true, kind: "primary", onClick: go(() => openBillCover(ctx, b, (x) => `${catOf(ctx.budget(), x)}, ${when(x)}`)) }) : null,
         h("div", { class: "cat-sheet-k", text: "Paid before" }),
         ...b.paid.map((t) => h("div", { class: "cmg-line" }, h("span", { text: dayOf(t.date) }), h("b", { text: fmt(t.amount) }))),
         ctx.txReadOnly(null) ? null : btn("I paid it", { block: true, kind: "ghost", onClick: go(() => openTx(ctx, null, { payee: b.payee, categoryId: b.last.splits?.length ? "" : b.categoryId, amount: b.varies ? undefined : b.amount })) }),

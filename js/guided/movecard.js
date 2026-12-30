@@ -9,9 +9,9 @@ import { catName, undoToast } from "../views/budget/move.js";
 import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, nextAuto } from "./moveplan.js";
 
 /** Without `main`, the category is asked first. dir "to" sends from main, "from" brings into it. */
-/** Always starts with nothing picked. `need` is what a short card payment or bill (`needFor`) is missing: only said on the card. */
-export function startMoneyMove(ctx, { main, dir, need, needFor, month } = {}) {
-  const d = { items: [], depth: ctx.guideDepth(), need, needFor };
+/** Always starts with nothing picked. */
+export function startMoneyMove(ctx, { main, dir, month } = {}) {
+  const d = { items: [], depth: ctx.guideDepth() };
   if (!main) { ctx.guideTo({ id: "move", d }); return; }
   choose(ctx, d, main, dir, month);
 }
@@ -232,8 +232,7 @@ export const MOVECARD = {
       const then = round2(now + (d.dir === "to" ? -total(d) : total(d)));
       big.textContent = fmt(then);
       big.classList.toggle("gd-move-bad", then < -0.005);
-      const lack = d.need && d.dir === "from" ? round2(d.need - total(d)) : 0;
-      before.textContent = `${total(d) ? `${fmt(now)} before this move` : "available"}${lack > 0.005 ? ` · ${fmt(lack)} more ${d.needFor ? `covers ${d.needFor}` : "pays the card"}` : ""}`;
+      before.textContent = total(d) ? `${fmt(now)} before this move` : "available";
     });
     const head = h("div", { class: "gd-move-head" }, h("h1", { text: catName(budget, d.main.id) }),
       h("div", { class: "gd-move-mid" },

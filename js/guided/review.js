@@ -33,8 +33,7 @@ function alertRun(ctx, n) {
   if (n.kind === "fuzzy") return ctx.guideTo({ id: "txdupes" });
   if (n.kind === "cc") {
     const cat = budget.categories.find((c) => c.creditCardId === n.id.slice(3));
-    const m = ccMismatches(budget, monthKey()).find((x) => x.pay.id === cat?.id);
-    if (cat) return startMoneyMove(ctx, { main: cat.id, dir: "from", need: n.need ?? m?.need });
+    if (cat) return startCover(ctx, { what: "card", first: cat.id, need: n.need });
   }
   if (n.kind === "reconcile") {
     const id = n.id.split(":")[1];

@@ -2,6 +2,7 @@
 import { h, setText, btn, confirmDialog, openSheet, field, toast, amountInput } from "../../ui.js";
 import { fmt, monthLabel, monthKey, nextMonth, round2 } from "../../util.js";
 import { available, budgetSnapshot, ccMismatches, overspentMonths } from "../../calc.js";
+import { comingBills } from "../../bills.js";
 import { goalFor } from "../../goalhistory.js";
 import { archiveCategory, archiveFrees, fundGoals, expiredDateGoals, validateNewDateGoal, applyExpiredGoalResolutions } from "../../mutate.js";
 import { ARCHIVE_RE } from "../../mutate/accounts.js";
@@ -86,6 +87,29 @@ export function openCardCover(ctx, cardId, month = monthKey()) {
     targetHead: "Card payment",
     targetInfo: "The amount is what the payment is short. It gets what the categories below give, up to that.",
     onApply: (moves, total) => coverWith(ctx, month, moves, total),
+  });
+}
+
+/** Cover coming bills that are short in the same month as `bill`; it starts as the only one ticked. */
+export function openBillCover(ctx, bill, noteOf) {
+  const read = () => {
+    const bills = comingBills(ctx.budget()).short.filter((b) => b.month === bill.month).sort((a, b) => (b.key === bill.key) - (a.key === bill.key));
+    const own = new Set(bills.map((b) => b.categoryId));
+    return { targets: bills.map((b) => ({ id: b.key, to: b.categoryId, name: b.payee, note: noteOf(b), need: b.short })),
+      sources: coverSources(ctx.budget(), budgetSnapshot(ctx.budget(), bill.month)).filter((s) => !own.has(s.id)) };
+  };
+  openCoverSheet({
+    title: `Cover a bill · ${monthLabel(bill.month)}`,
+    read,
+    pickTargets: [bill.key],
+    targetHead: "Bills that are short",
+    targetInfo: "Tick the bills to cover, then slide what the categories below give. Bills fill from the top. The money goes to each bill's category.",
+    onApply: (moves, total) => {
+      const names = [...new Set(moves.map((m) => m.key))].map((k) => comingBills(ctx.budget()).short.find((b) => b.key === k)?.payee);
+      const label = `Covered ${names.length === 1 ? names[0] : `${names.length} bills`} with ${fmt(total)}`;
+      ctx.updateBudget((b) => fundGoals(b, bill.month, moves), { op: { action: "move", label } });
+      undoToast(ctx, label);
+    },
   });
 }
 

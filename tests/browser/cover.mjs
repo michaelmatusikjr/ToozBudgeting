@@ -121,6 +121,67 @@ export async function coverSliders(browser, base, sample, errors, shots) {
     await app(async () => { const { ctx } = await import("./js/app.js"); await ctx.updateBudget((x) => ({ ...x, transactions: x.transactions.filter((t) => t.id !== "cov-late") })); });
   });
 
+  // Two bills due in three days, $40 and $25.50 short.
+  const bills = () => app(async ([skip, accountId]) => {
+    const { ctx } = await import("./js/app.js");
+    const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const now = new Date();
+    const soon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+    const ago = (n) => key(new Date(soon.getFullYear(), soon.getMonth() - n, Math.min(soon.getDate(), 28)));
+    await ctx.updateBudget((b) => {
+      const cats = b.categories.filter((c) => !skip.includes(c.name) && !c.archived).slice(0, 2);
+      const monthlyBudgets = structuredClone(b.monthlyBudgets);
+      const transactions = [...b.transactions, { id: "cov-pay", type: "income", categoryId: "__rta__", amount: 900, accountId, date: ago(5), payee: "Job", cleared: true, approved: true }];
+      cats.forEach((c, i) => {
+        const amount = [100, 75.5][i];
+        for (const n of [1, 2, 3, 4]) {
+          transactions.push({ id: `cov-${i}-${n}`, type: "expense", categoryId: c.id, amount, accountId, date: ago(n), payee: ["Smoke Power", "Smoke Web"][i], cleared: true, approved: true });
+          (monthlyBudgets[ago(n).slice(0, 7)] ||= {})[c.id] = amount;
+        }
+        (monthlyBudgets[key(soon).slice(0, 7)] ||= {})[c.id] = [60, 50][i];
+      });
+      return { ...b, monthlyBudgets, transactions, categories: b.categories.map((c) => (cats.includes(c) ? { ...c, rollover: "return" } : c)) };
+    });
+  }, [made.names, made.accountId]);
+  const shortBills = () => app(async () => (await import("./js/bills.js")).comingBills((await import("./js/app.js")).ctx.budget()).short.map((b) => [b.payee, b.short]));
+
+  await check("bills in the Guide", async () => {
+    await bills();
+    is((await shortBills()).sort(), [["Smoke Power", 40], ["Smoke Web", 25.5]], "short bills");
+    await app(async () => { const { ctx } = await import("./js/app.js"); ctx.guideStart(); ctx.guideTo({ id: "coming" }); });
+    await sleep(500);
+    await page.locator(".gd-short", { hasText: "Move $25.50" }).click();
+    await sleep(400);
+    await add("Ready to Assign");
+    is(await drag("Ready to Assign", 0.6, 2), await amounts(), "amounts");
+    is((await amounts())[0], 25.5, "the tapped bill fills first");
+    await quiet();
+    await picture("bills-guide");
+    await page.locator(".gd-foot button").click();
+    await sleep(600);
+    is((await shortBills()).map((b) => b[0]), ["Smoke Power"], "still short");
+    await app(async () => (await import("./js/app.js")).ctx.undo());
+    await sleep(400);
+  });
+
+  await check("bills in the full app", async () => {
+    await app(async () => { const { ctx } = await import("./js/app.js"); ctx.ui.guided = false; ctx.go("insights"); });
+    await sleep(700);
+    await page.locator("button.cmg-line", { hasText: "Smoke Power" }).click();
+    await sleep(400);
+    await page.locator(".sheet button", { hasText: "Move $40" }).click();
+    await sleep(500);
+    await page.locator(".fg-row").filter({ hasText: "Smoke Web" }).click();
+    await page.locator(".fg-row").filter({ hasText: "Ready to Assign" }).click();
+    is(await drag("Ready to Assign", 1, 2), [40, 25.5, 65.5], "both bills");
+    await quiet();
+    await picture("bills-full-app");
+    await page.locator(".fg-foot button", { hasText: "Cover" }).click();
+    await sleep(500);
+    is(await shortBills(), [], "short bills after covering");
+    await app(async () => (await import("./js/app.js")).ctx.undo());
+  });
+
   await check("full app", async () => {
     await app(async (mk) => { const { ctx } = await import("./js/app.js"); ctx.ui.guided = false; ctx.go("budget"); (await import("./js/views/budget/move.js")).openCover(ctx, mk); }, made.mk);
     await sleep(600);

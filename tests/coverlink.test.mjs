@@ -87,11 +87,11 @@ test("what the sliders say is what the budget gets, over two months and several 
       spend("s1", "rent", 10.37, "2026-11-05"), spend("s2", "rent", 30, "2026-12-05"), spend("s3", "gas", 62.5, "2026-12-06")],
     monthlyBudgets: { [today]: { fun: 25.25, pets: 200 } },
   };
-  const gets = overspent(budget, today).map((o) => ({ id: o.id, n: 0, max: o.need }));
+  const gets = overspent(budget, today).map((o) => ({ ...o, n: 0, max: o.need }));
   const gives = [{ id: "fun", month: today, n: 0, max: 25.25 }, { id: "pets", month: today, n: 0, max: 102.87 }];
   slideTo(gives, gets, 0, 25.25);
   slideTo(gives, gets, 1, 40);
-  const after = transferMoney(budget, today, coverMoves(budget, gets, gives, today), "cover");
+  const after = transferMoney(budget, today, coverMoves(gets, gives), "cover");
   for (const g of gets) assert.equal(coverSplit(after, g.id, Infinity, today).reduce((n, p) => Math.round((n + p.n) * 100) / 100, 0), Math.round((g.max - g.n) * 100) / 100);
   assert.equal(available(after, "fun", today), 0);
   assert.equal(available(after, "pets", today), 160);

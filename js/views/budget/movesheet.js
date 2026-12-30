@@ -19,8 +19,7 @@ export function moveAmounts(picks, needs, avail) {
   return out;
 }
 
-/** `want` is what `toId` starts with, instead of what its goal needs. */
-export function openMove(ctx, fromId, toId, want = null) {
+export function openMove(ctx, fromId, toId) {
   const budget = ctx.budget();
   const month = ctx.month;
   const snap = budgetSnapshot(budget, month);
@@ -29,11 +28,11 @@ export function openMove(ctx, fromId, toId, want = null) {
   // What a destination is short by: overspending, or what its goal still asks for this month.
   const needs = new Map(cats.map((c) => [c.id, round2(Math.max(-availOf(c.id), goalNeedOf(c, snap, month), 0))]));
   let from = fromId || "rta";
-  const picks = new Map(toId && toId !== from ? [[toId, want]] : []);
+  const picks = new Map(toId && toId !== from ? [[toId, null]] : []);
   let active = null; // the slider under the finger: refresh() must not move it
 
   const sheet = openSheet({
-    title: want ? `Move money in ${monthLabel(month).split(" ")[0]}` : "Move or assign money",
+    title: "Move or assign money",
     body: (host) => {
       const live = new Map(); // destination id -> { sub, slider, val }
       const left = h("span", { class: "mv-left" });

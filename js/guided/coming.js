@@ -4,7 +4,7 @@ import { comingBills, hiddenBills } from "../bills.js";
 import { fmt } from "../util.js";
 import { catOf, costs, dayOf, guess, markBill, shortBy, summary, totalOf, unsetWhy, when } from "../views/coming.js";
 import { newDraft } from "./purchase.js";
-import { startMoneyMove } from "./movecard.js";
+import { startCover } from "./cover.js";
 import { fact, sub } from "./parts.js";
 
 /** Start's tile, once there is a bill to know about. */
@@ -17,7 +17,7 @@ export function comingTile(budget) {
 }
 
 const head = (text) => h("h2", { class: "gd-day", text });
-const move = (ctx, b) => startMoneyMove(ctx, { main: b.categoryId, dir: "from", month: b.month, need: b.short, needFor: b.payee });
+const move = (ctx, b) => startCover(ctx, { what: "bills", first: b.key });
 const moveText = (budget, b) => `Move ${fmt(b.short).replace(/\.00$/, "")} to ${catOf(budget, b)}`;
 
 function paid(ctx, b) {
