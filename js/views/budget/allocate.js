@@ -1,4 +1,4 @@
-// One sheet for moving money into categories that are short (Fund goals, Cover overspending): tick, slide, apply.
+// The sheet for moving money into goals that are short: tick, slide, apply. Covering has its own (coversheet.js).
 // With `autoPick` it shows only where the money comes from, and the full source list is a second view.
 import { h, btn, openSheet, btnRow, secHead } from "../../ui.js";
 import { fmt, round2 } from "../../util.js";
@@ -16,13 +16,23 @@ export function allocationPlan(targets, sources, { pickT, pickS, cap = new Map()
   return planGoalFunding(ts, ss);
 }
 
+/** One category to tick, with its amount and a line under it (`sub`) for what it gets or gives. */
+export function tickLine({ on, name, right, disabled, handle, onTick }) {
+  const box = h("input", { type: "checkbox", checked: on, disabled: !!disabled });
+  box.addEventListener("change", () => onTick(box.checked));
+  const sub = h("small");
+  return { sub, el: h("label", { class: `fg-row${on ? " on" : ""}${disabled ? " off" : ""}` }, handle, box,
+    h("span", { class: "fg-name", text: name }),
+    h("span", { class: "fg-amt" }, h("span", { text: right }), sub)) };
+}
+
 /** targets: [{ id, name, need }] in fill order; sources: [{ id (null = Ready to Assign), name, amount }]. */
-export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", cancelLabel = "Cancel", onCancel, reorder = false, pickTargets, pickSources, keepStart, lead, empty, onApply, onReorder, autoPick }) {
+export function openAllocate({ title, targets, sources, targetHead, targetInfo, sourceInfo, applyLabel = "Move", cancelLabel = "Cancel", onCancel, reorder = false, pickTargets, keepStart, empty, onApply, onReorder, autoPick }) {
   const order = [...targets];
   const pickT = new Set(pickTargets || targets.map((t) => t.id));
   // Ready to Assign starts ticked; with nothing there, the first category that has money does, so the sheet does something.
   const first = sources.find((s) => s.amount > 0.005);
-  const pickS = new Set(pickSources ? pickSources.map(keyOf) : first ? [keyOf(first.id)] : []);
+  const pickS = new Set(first ? [keyOf(first.id)] : []);
   const cap = new Map();
   const keep = new Map(keepStart ? [...keepStart].map(([id, v]) => [keyOf(id), v]).filter(([, v]) => v > 0.005) : []);
   // Picks follow the ticked goals until the sources are changed by hand.
@@ -108,15 +118,11 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
         );
       };
 
-      const tickRow = (set, k, name, right, disabled, handle) => {
-        const on = set.has(k);
-        const box = h("input", { type: "checkbox", checked: on, disabled: !!disabled });
-        box.addEventListener("change", () => { if (box.checked) set.add(k); else set.delete(k); if (set === pickS) byHand = true; else follow(); paint(); });
-        const sub = h("small");
-        return { sub, el: h("label", { class: `fg-row${on ? " on" : ""}${disabled ? " off" : ""}` }, handle, box,
-          h("span", { class: "fg-name", text: name }),
-          h("span", { class: "fg-amt" }, h("span", { text: right }), sub)) };
-      };
+      const tickRow = (set, k, name, right, disabled, handle) => tickLine({ on: set.has(k), name, right, disabled, handle, onTick: (on) => {
+        if (on) set.add(k); else set.delete(k);
+        if (set === pickS) byHand = true; else follow();
+        paint();
+      } });
       const slider = ({ cls, max, min = 0, value, label, onMove }) => {
         const el = h("input", { type: "range", class: cls, min: String(min), max: String(max), step: "any", value: String(value), "aria-label": label });
         el.addEventListener("pointerdown", () => { active = el; });
@@ -197,7 +203,6 @@ export function openAllocate({ title, targets, sources, targetHead, targetInfo, 
         }
         const hasMoney = sources.some((s) => s.amount > 0.005);
         const goalPart = [
-          lead ? h("p", { class: "lede", text: lead }) : "",
           secHead(targetHead, { info: targetInfo }),
           reorder && order.length > 1 ? h("p", { class: "hint", text: "Fills from the top. Drag ⠿ to change the order." }) : "",
           tList,

@@ -7,7 +7,7 @@ import { archiveCategory, archiveFrees, fundGoals, expiredDateGoals, validateNew
 import { ARCHIVE_RE } from "../../mutate/accounts.js";
 import { opCover } from "../../op.js";
 import { overspent } from "../../guided/coverplan.js";
-import { openAllocate } from "./allocate.js";
+import { openCoverSheet } from "./coversheet.js";
 
 export { openMove } from "./movesheet.js";
 
@@ -53,41 +53,44 @@ export function catName(budget, id) {
   return budget.categories?.find((c) => c.id === id)?.name || "Unknown";
 }
 
-/** Cover overspending: the same tick-and-slide sheet as Fund goals. onlyCatId starts with just that category ticked. */
+/** Cover overspending. onlyCatId starts with just that category ticked. */
 export function openCover(ctx, month, note, onlyCatId) {
-  const budget = ctx.budget();
-  const snap = budgetSnapshot(budget, month);
-  const overs = (budget.categories || []).filter((c) => !c.archived && !c.creditCardId && (snap.available[c.id] || 0) < -0.005);
-  if (!overs.length) { toast("Nothing overspent this month"); return; }
-  const overIds = new Set(overs.map((c) => c.id));
-  openAllocate({
-    ...coverFrom(ctx, month, snap),
+  const read = () => {
+    const snap = budgetSnapshot(ctx.budget(), month);
+    const overs = (ctx.budget().categories || []).filter((c) => !c.archived && !c.creditCardId && (snap.available[c.id] || 0) < -0.005);
+    return { targets: overs.map((c) => ({ id: c.id, name: c.name, need: round2(Math.abs(snap.available[c.id])) })), sources: coverSources(ctx.budget(), snap) };
+  };
+  const { targets } = read();
+  if (!targets.length) { toast("Nothing overspent this month"); return; }
+  openCoverSheet({
     title: `Cover overspending · ${monthLabel(month)}`,
     lead: note || "",
-    targets: overs.map((c) => ({ id: c.id, name: c.name, need: round2(Math.abs(snap.available[c.id] || 0)) })),
-    pickTargets: onlyCatId && overIds.has(onlyCatId) ? [onlyCatId] : null,
+    read,
+    pickTargets: targets.some((t) => t.id === onlyCatId) ? [onlyCatId] : null,
     targetHead: "Overspent",
-    targetInfo: "Tick the categories to cover. Each gets what it is short, filling from the top, as far as the money you pick goes.",
+    targetInfo: "Tick the categories to cover, then slide what the ones below give. These fill from the top. Slide one here to change what it gets, and the ones below follow.",
+    onApply: (moves, total) => coverWith(ctx, month, moves, total),
   });
 }
 
 /** Cover a card payment that is short of what the card owes. */
 export function openCardCover(ctx, cardId, month = monthKey()) {
-  const budget = ctx.budget();
-  const m = ccMismatches(budget, month).find((x) => x.card.id === cardId);
-  if (!m) { toast("That card's payment has enough now"); return; }
-  openAllocate({
-    ...coverFrom(ctx, month, budgetSnapshot(budget, month)),
+  const read = () => {
+    const m = ccMismatches(ctx.budget(), month).find((x) => x.card.id === cardId);
+    return { targets: m ? [{ id: m.pay.id, name: m.pay.name, need: m.need }] : [], sources: coverSources(ctx.budget(), budgetSnapshot(ctx.budget(), month)) };
+  };
+  if (!read().targets.length) { toast("That card's payment has enough now"); return; }
+  openCoverSheet({
     title: `Cover card payment · ${monthLabel(month)}`,
-    targets: [{ id: m.pay.id, name: m.pay.name, need: m.need }],
+    read,
     targetHead: "Card payment",
-    targetInfo: "The amount is what the payment is short. It gets the money you pick below, up to that.",
+    targetInfo: "The amount is what the payment is short. It gets what the categories below give, up to that.",
+    onApply: (moves, total) => coverWith(ctx, month, moves, total),
   });
 }
 
-/** What both cover sheets share: where the money can come from (nothing picked, so they start at zero), and how it is saved. */
-function coverFrom(ctx, month, snap) {
-  const budget = ctx.budget();
+/** Where the money to cover something can come from in a month. */
+function coverSources(budget, snap) {
   const sources = [{ id: null, name: "Ready to Assign", amount: round2(Math.max(0, snap.free)) }];
   for (const g of budget.categoryGroups || []) {
     for (const c of budget.categories || []) {
@@ -96,26 +99,21 @@ function coverFrom(ctx, month, snap) {
       if (av > 0.005) sources.push({ id: c.id, name: c.name, amount: av });
     }
   }
-  const before = new Set(overspentMonths(budget, monthKey()).map((o) => o.month));
-  return {
-    sources,
-    pickSources: [],
-    sourceInfo: "Ready to Assign and any category with money in it this month. Money is taken from the top of the list down. Slide to choose how much stays in a category.",
-    empty: "Nothing has money to cover this yet. Add income or move money in later.",
-    applyLabel: "Cover",
-    onApply: (moves, total) => {
-      ctx.updateBudget((b) => fundGoals(b, month, moves, "cover"), { op: opCover(total) });
-      const b = ctx.budget();
-      const next = overspentMonths(b, monthKey()).find((o) => o.month > month);
-      if (next) {
-        const created = !before.has(next.month);
-        ctx.setMonth(next.month);
-        openCover(ctx, next.month, created ? `Covering ${monthLabel(month)} left ${monthLabel(next.month)} overspent too. You can cover it here.` : null);
-        return;
-      }
-      undoToast(ctx, `Covered ${fmt(total)}`);
-    },
-  };
+  return sources;
+}
+
+/** Saves a cover, then goes on to a later month that is overspent. */
+function coverWith(ctx, month, moves, total) {
+  const before = new Set(overspentMonths(ctx.budget(), monthKey()).map((o) => o.month));
+  ctx.updateBudget((b) => fundGoals(b, month, moves, "cover"), { op: opCover(total) });
+  const next = overspentMonths(ctx.budget(), monthKey()).find((o) => o.month > month);
+  if (next) {
+    const created = !before.has(next.month);
+    ctx.setMonth(next.month);
+    openCover(ctx, next.month, created ? `Covering ${monthLabel(month)} left ${monthLabel(next.month)} overspent too. You can cover it here.` : null);
+    return;
+  }
+  undoToast(ctx, `Covered ${fmt(total)}`);
 }
 
 export function maybeOpenExpiredGoals(ctx, ro) {

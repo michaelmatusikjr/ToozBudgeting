@@ -1,0 +1,78 @@
+// The full app's cover sheet: slide what a category gives, and the short ones fill by the same amount.
+import { h, openSheet, btnRow, secHead, toast } from "../../ui.js";
+import { linkSlider } from "../../ui/linkslider.js";
+import { settle, total } from "../../coverlink.js";
+import { fmt, round2 } from "../../util.js";
+import { planGoalFunding } from "../../mutate.js";
+import { tickLine } from "./allocate.js";
+
+const SOURCE_INFO = "Ready to Assign and any category with money in it this month. Tick one, then slide what it gives. The categories above fill from the top by the same amount.";
+
+/** `read` gives { targets: [{ id, name, need }], sources: [{ id (null = Ready to Assign), name, amount }] } as the budget is now. Every amount starts at zero. */
+export function openCoverSheet({ title, lead, read, pickTargets, targetHead, targetInfo, onApply }) {
+  let now = read();
+  const short = new Set(pickTargets || now.targets.map((t) => t.id));
+  const from = new Set();
+  const gets = new Map();
+  const gives = new Map();
+
+  const sheet = openSheet({ title, body: (host) => {
+    const foot = h("div", { class: "fg-foot" });
+
+    const draw = () => {
+      // Amounts stay by category; only ticked ones take part.
+      const rows = (list, ticked, kept, max) => list.filter((x) => ticked.has(x.id)).map((x) => ({ id: x.id, name: x.name, n: kept.get(x.id) || 0, max: max(x) }));
+      const up = rows(now.targets, short, gets, (t) => t.need);
+      const need = round2(up.reduce((n, r) => n + r.max, 0));
+      const down = rows(now.sources, from, gives, (s) => Math.min(s.amount, need));
+      settle(up, down);
+      const shown = [];
+
+      const paint = () => {
+        for (const [kept, list] of [[gets, up], [gives, down]]) { kept.clear(); for (const r of list) kept.set(r.id, r.n); }
+        shown.forEach((f) => f());
+        const sum = total(up);
+        const left = round2(need - sum);
+        foot.replaceChildren(
+          h("div", { class: "fg-sum" },
+            h("span", { text: !up.length ? "Tick at least one" : left > 0.005 ? `${fmt(left)} still short` : "Covers everything ticked" }),
+            h("strong", { text: fmt(sum) })),
+          btnRow({ label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
+            { label: sum ? `Cover ${fmt(sum)}` : "Cover", kind: "primary", disabled: !(sum > 0), onClick: () => apply(up, down, sum) }));
+      };
+
+      const list = (items, ticked, own, other, { amount, says, label, cls }) => h("div", { class: "fg-list" }, ...items.flatMap((x) => {
+        const row = tickLine({ on: ticked.has(x.id), name: x.name, right: fmt(amount(x)), disabled: amount(x) < 0.005, onTick: (on) => { if (on) ticked.add(x.id); else ticked.delete(x.id); draw(); } });
+        const k = own.findIndex((r) => r.id === x.id);
+        if (k < 0) return [row.el];
+        const val = h("strong");
+        const slider = linkSlider({ name: label(x), cls, own, other, k, paint });
+        shown.push(() => { slider.show(); val.textContent = fmt(own[k].n); });
+        return [row.el, h("div", { class: "fg-keep" }, h("span", { class: "fg-keep-t" }, `${says} `, val), slider.el)];
+      }));
+
+      const money = now.sources.some((s) => s.amount > 0.005);
+      const tops = list(now.targets, short, up, down, { amount: (t) => t.need, says: "Gets", cls: "fg-give", label: (t) => `Amount for ${t.name}` });
+      const bottoms = list(now.sources, from, down, up, { amount: (s) => s.amount, says: "Gives", cls: "fg-slider", label: (s) => `Amount from ${s.name}` });
+      host.replaceChildren(
+        lead ? h("p", { class: "lede", text: lead }) : "",
+        secHead(targetHead, { info: targetInfo }), tops,
+        secHead("Take money from", { info: SOURCE_INFO }),
+        money ? bottoms : h("p", { class: "hint", text: "Nothing has money to cover this yet. Add income or move money in later." }),
+        foot);
+      paint();
+    };
+
+    /** The budget may have changed under the sheet (a sync), so the limits are read again first. */
+    const apply = (up, down, sum) => {
+      now = read();
+      if (!now.targets.length) { sheet.close(); toast("Nothing left to cover"); return; }
+      const fits = (rows, list, most) => rows.every((r) => r.n < 0.005 || r.n <= (most(list.find((x) => x.id === r.id)) || 0) + 0.005);
+      if (!fits(up, now.targets, (t) => t?.need) || !fits(down, now.sources, (s) => s?.amount)) { toast("Something changed, so check the amounts."); draw(); return; }
+      sheet.close();
+      onApply(planGoalFunding(up.map((r) => ({ id: r.id, need: r.n })), down.map((r) => ({ id: r.id, amount: r.n }))).moves, sum);
+    };
+    draw();
+  } });
+  return sheet;
+}
