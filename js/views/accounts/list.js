@@ -4,10 +4,12 @@ import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextM
 import { byActivity } from "../../accountorder.js";
 import { fmt, isCard, monthKey, ccPayCat } from "../../util.js";
 import { accountBalances, available, lastReconciledDate, daysSince } from "../../calc.js";
-import { renameAccount, archiveAccount, deleteAccount } from "../../mutate.js";
+import { renameAccount, archiveAccount, deleteAccount, hasHistory } from "../../mutate.js";
 import { openBalanceResolution, openOverdrawn, openTransfer } from "./balance.js";
 import { openAccountPage } from "./page.js";
 import { openNewAccount, openReconcile } from "./reconcile.js";
+
+export const NO_DELETE = "It has history, so it can't be deleted.";
 
 export function renderAccounts(root, ctx) {
   const budget = ctx.budget();
@@ -89,8 +91,8 @@ function accountMenuItems(ctx, a, card) {
   if (!card) items.push({ label: "💸 Transfer money", edit: true, onClick: () => openTransfer(ctx, a.id) });
   items.push(
     { label: "✏️ Rename", edit: true, onClick: () => openRename(ctx, a, card) },
-    { label: "🗂 Archive", edit: true, onClick: () => requestAccountAction(ctx, a, card, "archive") },
-    { label: "🗑 Delete", danger: true, edit: true, onClick: () => requestAccountAction(ctx, a, card, "delete") },
+    { label: "🗂 Archive", edit: true, onClick: () => requestArchive(ctx, a, card) },
+    hasHistory(budget, a.id) ? { note: NO_DELETE, edit: true } : { label: "🗑 Delete", danger: true, edit: true, onClick: () => requestDelete(ctx, a, card) },
   );
   return items;
 }
@@ -128,7 +130,6 @@ function accountRow(ctx, a, balance, card, last) {
 }
 
 function archivedRow(ctx, item, last) {
-  const hasTx = ((ctx.budget().transactions || []).some((t) => t.accountId === item.id));
   const row = h("div", { class: `acc-row acc-row-archived${last ? " last" : ""}`, tabindex: "0" });
   const nameEl = h("div", { class: "acc-name", text: item.name });
   row.append(h("div", { class: "acc-main" },
@@ -136,8 +137,8 @@ function archivedRow(ctx, item, last) {
     h("div", { class: "acc-meta" }, h("span", { class: "acc-type", text: item.isCard ? "Credit Card" : (item.type || "Account") })),
   ));
   bindContextMenu(row, () => [
-    { label: "↩ Restore", edit: true, onClick: () => requestAccountAction(ctx, item, item.isCard, "archive") },
-    ...(!hasTx ? [{ label: "🗑 Delete", danger: true, edit: true, onClick: () => requestAccountAction(ctx, item, item.isCard, "delete") }] : []),
+    { label: "↩ Restore", edit: true, onClick: () => requestArchive(ctx, item, item.isCard) },
+    hasHistory(ctx.budget(), item.id) ? { note: NO_DELETE, edit: true } : { label: "🗑 Delete", danger: true, edit: true, onClick: () => requestDelete(ctx, item, item.isCard) },
   ], { readOnly: !!ctx.readOnly(), moreIn: nameEl });
   return row;
 }
@@ -175,10 +176,25 @@ function openRename(ctx, a, card) {
   });
 }
 
-export function requestAccountAction(ctx, account, card, action, skipReconcile) {
+/** Deletes an account that was never used. One with history can only be archived. */
+export function requestDelete(ctx, a, card) {
+  const budget = ctx.budget();
+  if (hasHistory(budget, a.id)) { toast(NO_DELETE); return; }
+  const start = card ? 0 : accountBalances(budget)[a.id] || 0;
+  confirmDialog({
+    title: `Delete ${a.name}?`,
+    message: `${Math.abs(start) > 0.005 ? `Its starting balance, ${fmt(start)}, comes out of Ready to Assign. ` : ""}You can undo this right after.`,
+    confirm: "Delete",
+    danger: true,
+    onConfirm: () => withUndo(ctx, `Deleted ${a.name}`, () => ctx.updateBudget((b) => deleteAccount(b, a.id, card))),
+  });
+}
+
+/** Archives an account, or restores an archived one. */
+export function requestArchive(ctx, account, card, skipReconcile) {
   const budget = ctx.budget();
   const a = [...(budget.accounts || []), ...(budget.creditCards || [])].find((x) => x.id === account.id) || account;
-  if (a.archived && action === "archive") {
+  if (a.archived) {
     ctx.updateBudget((b) => archiveAccount(b, a.id, card));
     toast("Restored");
     return;
@@ -186,17 +202,15 @@ export function requestAccountAction(ctx, account, card, action, skipReconcile) 
   const txs = (budget.transactions || []).filter((t) => t.accountId === a.id);
   const uncat = txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
   if (uncat.length) {
-    const verb = action === "delete" ? "delete" : "archive";
-    const actionLabel = action === "delete" ? "Delete" : "Archive";
     const count = uncat.length;
     const sheet = openSheet({
-      title: `Cannot ${actionLabel} "${a.name}"`,
+      title: `Cannot Archive "${a.name}"`,
       body: (host) => {
         const who = count !== 1 ? "are" : "is";
         host.append(
           h("p", { class: "acc-modal-lede" },
             h("strong", { text: `${count} transaction${count !== 1 ? "s" : ""}` }),
-            h("span", { text: ` on this account ${who} missing a category or have an unconfirmed category. All transactions must be categorized and confirmed before you can ${actionLabel.toLowerCase()} it.` }),
+            h("span", { text: ` on this account ${who} missing a category or have an unconfirmed category. All transactions must be categorized and confirmed before you can archive it.` }),
           ),
           btnRow(
             { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },
@@ -207,22 +221,10 @@ export function requestAccountAction(ctx, account, card, action, skipReconcile) 
     });
     return;
   }
-  if (!txs.length && action === "delete") {
-    confirmDialog({
-      title: `Delete ${a.name}?`,
-      message: "You can undo this right after.",
-      confirm: "Delete",
-      danger: true,
-      onConfirm: () => {
-        withUndo(ctx, `Deleted ${a.name}`, () => ctx.updateBudget((b) => deleteAccount(b, a.id, card)));
-      },
-    });
-    return;
-  }
-  if (action === "archive" && !skipReconcile) {
+  if (!skipReconcile) {
     const openTxs = txs.filter((t) => !t.reconciled);
     if (openTxs.length) {
-      openReconcile(ctx, a, card, accountBalances(budget)[a.id] || 0, () => requestAccountAction(ctx, a, card, action, true));
+      openReconcile(ctx, a, card, accountBalances(budget)[a.id] || 0, () => requestArchive(ctx, a, card, true));
       return;
     }
   }
@@ -239,10 +241,9 @@ export function requestAccountAction(ctx, account, card, action, skipReconcile) 
       return;
     }
     const short = balance - Math.max(0, setAside);
-    const actionLabel = action === "delete" ? "Delete" : "Archive";
     const setAsideAmt = Math.max(0, setAside);
     const sheet = openSheet({
-      title: `Cannot ${actionLabel} "${a.name}"`,
+      title: `Cannot Archive "${a.name}"`,
       body: (host) => {
         host.append(
           h("p", { class: "acc-modal-lede" },
@@ -258,7 +259,7 @@ export function requestAccountAction(ctx, account, card, action, skipReconcile) 
           h("p", { class: "acc-modal-lede" },
             h("span", { text: "Budget an additional " }),
             h("strong", { text: fmt(short) }),
-            h("span", { text: ` to the ${a.name} payment category, then pay off the card balance before attempting to ${actionLabel.toLowerCase()} it.` }),
+            h("span", { text: ` to the ${a.name} payment category, then pay off the card balance before attempting to archive it.` }),
           ),
           btn("OK", { block: true, onClick: () => sheet.close() }),
         );
@@ -267,12 +268,12 @@ export function requestAccountAction(ctx, account, card, action, skipReconcile) 
     return;
   }
   if (Math.abs(balance) < 0.005) {
-    withUndo(ctx, `${action === "delete" ? "Deleted" : "Archived"} ${a.name}`, () => ctx.updateBudget((b) => action === "delete" ? deleteAccount(b, a.id, false) : archiveAccount(b, a.id, false)));
+    withUndo(ctx, `Archived ${a.name}`, () => ctx.updateBudget((b) => archiveAccount(b, a.id, false)));
     return;
   }
   if (balance < -0.005) {
-    openOverdrawn(ctx, a, action, balance);
+    openOverdrawn(ctx, a, balance);
     return;
   }
-  openBalanceResolution(ctx, a, action, balance);
+  openBalanceResolution(ctx, a, balance);
 }

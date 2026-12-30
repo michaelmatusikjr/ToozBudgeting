@@ -87,7 +87,7 @@ export function fundGoals(budget, month, moves, type = "move") {
   });
 }
 
-// One History line for the whole move (`fund`: it fills goals); `fromMonth` marks money leaving a later month.
+// One History line for the whole move (`fund`: it fills goals).
 export function applyFunding(budget, month, moves, fund = false) {
   const use = (moves || []).filter((m) => m.amount > 0.005);
   if (!use.length) return budget;

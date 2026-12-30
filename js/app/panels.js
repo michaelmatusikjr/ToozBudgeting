@@ -1,5 +1,5 @@
 // App: alerts (the + button's list and the full sheet), their actions, and the keyboard shortcuts sheet.
-import { h, toast, btn } from "../ui.js";
+import { h, toast, btn, confirmModal } from "../ui.js";
 import { art } from "../art.js";
 import { openCardCover, openCover } from "../views/budget.js";
 import { openMissingSide, openDupes, openFixTransactions, openTxApproval } from "../views/transactions.js";
@@ -42,7 +42,9 @@ export function alertCard(ctx, notes, before, always = false) {
   const row = (cls, text, run) => h("button", { type: "button", class: cls, text: `${text} ›`, onclick: (e) => { e.stopPropagation(); before?.(); run(); } });
   const all = () => { ctx.ui.notifOpen = true; ctx.render(); };
   const urgent = (n) => {
-    const b = row("fix-row", "", () => runAlertAction(ctx, n));
+    // The money check is no use without its words: they come first, then the month.
+    const go = async () => { if (n.kind !== "moneycheck" || await confirmModal({ title: n.title, body: n.body, yes: n.action.label, no: "Close" })) runAlertAction(ctx, n); };
+    const b = row("fix-row", "", go);
     b.replaceChildren(h("span", { text: n.title }), h("span", { class: "fix-go", "aria-hidden": "true", text: "Fix" }));
     return b;
   };

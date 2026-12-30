@@ -3,9 +3,9 @@ import { row, primary, link } from "./parts.js";
 import { h, openPad, textInput, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { fmt } from "../util.js";
-import { addAccount, addCreditCard, renameAccount } from "../mutate.js";
+import { addAccount, addCreditCard, hasHistory, renameAccount } from "../mutate.js";
 import { NOT_SET_ASIDE } from "../views/accounts/reconcile.js";
-import { requestAccountAction } from "../views/accounts/list.js";
+import { NO_DELETE, requestArchive, requestDelete } from "../views/accounts/list.js";
 
 
 const KINDS = [["checking", "Checking"], ["savings", "Savings"], ["cash", "Cash"], ["card", "Credit card"]];
@@ -57,7 +57,7 @@ export const ACCOUNTS = {
     if (!a || s.ro) return null;
     const card = isCardId(s.budget, a.id);
     const mine = (s.budget.transactions || []).filter((t) => t.accountId === a.id);
-    const act = (action) => () => ctx.guideTo({ id: "aclose", acc: a.id, action });
+    const kept = hasHistory(s.budget, a.id);
     return {
       tab: "Edit",
       bar: "back",
@@ -67,8 +67,9 @@ export const ACCOUNTS = {
       body: [
         row("Name", "", () => ctx.guideTo({ id: "aname", acc: a.id })),
         row("Transactions", String(mine.length), () => (mine.length ? ctx.guideTo({ id: "found", go: { ids: mine.map((t) => t.id), label: a.name } }) : toast("No transactions yet."))),
-        row("Archive", "", act("archive")),
-        row("Delete", "", act("delete")),
+        row("Archive", "", () => ctx.guideTo({ id: "aclose", acc: a.id })),
+        kept ? h("p", { class: "gd-sub" }, NO_DELETE, h("br"), "Archive hides it. You can restore it any time.")
+          : row("Delete", "", () => requestDelete(ctx, a, card)),
         primary("Done", () => ctx.guideBack()),
       ],
     };
@@ -98,10 +99,9 @@ export const ACCOUNTS = {
       title: old.length ? "Archived" : "Nothing archived",
       body: old.flatMap((a) => {
         const card = isCardId(s.budget, a.id);
-        const used = (s.budget.transactions || []).some((t) => t.accountId === a.id);
         return [
-          row(a.name, s.ro ? "" : "Restore", () => { if (!s.ro) requestAccountAction(ctx, a, card, "archive"); }),
-          used || s.ro ? null : link([`Delete ${a.name}`, () => requestAccountAction(ctx, a, card, "delete")]),
+          row(a.name, s.ro ? "" : "Restore", () => { if (!s.ro) requestArchive(ctx, a, card); }),
+          hasHistory(s.budget, a.id) || s.ro ? null : link([`Delete ${a.name}`, () => requestDelete(ctx, a, card)]),
         ].filter(Boolean);
       }),
     };

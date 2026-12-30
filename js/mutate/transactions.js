@@ -67,7 +67,6 @@ function otherSide(budget, tx) {
   return undefined;
 }
 
-/** The reconciled half that would stay behind alone. */
 export function lockedOtherSide(budget, tx) {
   const other = tx?.type === "payment" && tx.placeholder ? null : otherSide(budget, tx);
   return other && isLocked(budget, other) ? other : null;

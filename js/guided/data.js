@@ -106,6 +106,11 @@ export function incomeAccountId(budget) {
 }
 
 export const isNow = (i) => !i.alert || !canWait(i.alert);
+const MONEY = ["moneycheck", "cc", "payment"];
+export function urgentFirst(items, mine = []) {
+  const rank = (i) => (mine.includes(i.key) ? 0 : !isNow(i) ? 4 : i.alert?.kind === "moneycheck" ? 1 : i.over || MONEY.includes(i.alert?.kind) ? 2 : 3);
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
 /** "7 now, 4 later", said the same on Start and in the review. */
 export function howMany(items) {
   const now = items.filter(isNow).length;

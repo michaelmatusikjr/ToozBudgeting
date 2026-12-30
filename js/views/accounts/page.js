@@ -15,7 +15,12 @@ export function openAccountPage(ctx, account, card) {
   const budget = ctx.budget();
   const ro = !!ctx.readOnly();
   const balance = accountBalances(budget)[account.id] || 0;
-  const reopen = () => openAccountPage(ctx, account, card);
+  // A tick later: a save closes its sheet just before the new budget is in place.
+  const reopen = () => setTimeout(() => {
+    const now = ctx.budget() || {};
+    const fresh = [...(now.accounts || []), ...(now.creditCards || [])].find((a) => a.id === account.id);
+    if (fresh) openAccountPage(ctx, fresh, card);
+  });
   const rows = (budget.transactions || []).filter((t) => t.accountId === account.id)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const reconciled = lastReconciledDate(budget, account.id);

@@ -26,8 +26,8 @@ export function zeroAccountByUnassign(budget, accountId, month, pulls) {
   });
 }
 
-/** Takes what is picked out of Ready to Assign and the categories, and the same amount off a bank account. */
-export function closeAccountBalance(budget, { accountId, action, selections, absBalance }) {
+/** Takes what is picked out of Ready to Assign and the categories, and the same amount off a bank account; at zero it is archived. */
+export function closeAccountBalance(budget, { accountId, selections, absBalance }) {
   const todayMk = monthKey();
   let mb = budget.monthlyBudgets || {};
   const entries = [];
@@ -54,25 +54,17 @@ export function closeAccountBalance(budget, { accountId, action, selections, abs
   const covered = Math.abs(absBalance) - selected < 0.005;
   const amountToRemove = round2(covered ? Math.abs(absBalance) : selected);
   if (!(amountToRemove > 0.004)) return { budget, covered: false, remaining: round2(Math.abs(absBalance)) };
-  const label = action === "delete" ? "Delete" : "Archive";
   const tx = {
-    id: uid(), date: `${todayMk}-01`, payee: `${label} Adjustment`, originalPayee: `${label} Adjustment`,
-    note: `Account ${label.toLowerCase()}d`, type: "adjustment", accountId, amount: round2(-amountToRemove), reconciled: true,
+    id: uid(), date: `${todayMk}-01`, payee: "Archive Adjustment", originalPayee: "Archive Adjustment",
+    note: "Account archived", type: "adjustment", accountId, amount: round2(-amountToRemove), reconciled: true,
   };
   let next = touch(budget, {
     monthlyBudgets: mb,
     transactions: [...(budget.transactions || []), tx],
     moneyMoveLog: entries.length ? logMove(budget, { type: "close", month: todayMk, entries }) : budget.moneyMoveLog,
   });
-  if (covered) next = finishAccountClose(next, accountId, action, false);
+  if (covered) next = archiveAccount(next, accountId, false);
   return { budget: next, covered, remaining: round2(Math.max(0, Math.abs(absBalance) - selected)) };
-}
-
-export function finishAccountClose(budget, accountId, action, card) {
-  if (action === "delete" && !card) {
-    return touch(budget, { accounts: (budget.accounts || []).filter((a) => a.id !== accountId) });
-  }
-  return archiveAccount(budget, accountId, !!card);
 }
 
 export function freshBudgetShell(name, ownerId) {

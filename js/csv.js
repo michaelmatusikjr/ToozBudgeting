@@ -1,7 +1,7 @@
 /** CSV parse, date/amount detection, and column guessing. */
 import { toTitleCase, signedValue } from "./util.js";
 
-export function parseCSV(text) {
+export function parseCSV(text, sep = ",") {
   const rows = [];
   let row = [];
   let field = "";
@@ -15,7 +15,7 @@ export function parseCSV(text) {
         else inQuotes = false;
       } else field += c;
     } else if (c === '"') inQuotes = true;
-    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === sep) { row.push(field); field = ""; }
     else if (c === "\n" || c === "\r") {
       if (c === "\r" && src[i + 1] === "\n") i++;
       row.push(field); field = "";

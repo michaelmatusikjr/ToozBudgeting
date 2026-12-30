@@ -3,11 +3,9 @@ import { monthKey, round2, todayKey } from "./util.js";
 import { accountBalances, available, cardUncredited, countedCategory, creditOverspent, dataMonths, inflowsOf, readyToAssign, txBalanceEffect } from "./calc.js";
 
 /**
- * Money check: every dollar in the bank (plus any credit sitting on a card) must be in a category or in
- * Ready to Assign. Holds to the cent on every month of the imported YNAB budgets once three known
- * differences are allowed for: this month's credit overspending (spent on a card, not yet budgeted, so it is
- * card debt rather than missing cash), spending with no category yet (Fix Transactions lists it), and the
- * frozen inflowAdjust carried from budgets that stored a monthly total.
+ * Money check: every dollar in the bank (plus any credit on a card) must be in a category or in Ready to Assign.
+ * Allowed for: this month's credit overspending (card debt, not missing cash), spending with no category yet and card
+ * payments whose bank side is missing (each has its own alert), and the frozen inflowAdjust of older budgets.
  */
 export function moneyGap(budget, mk, today = monthKey()) {
   const end = `${mk}-31`;
@@ -15,11 +13,12 @@ export function moneyGap(budget, mk, today = monthKey()) {
   const bal = {};
   for (const a of budget.accounts || []) bal[a.id] = Number(a.balance) || 0;
   for (const c of budget.creditCards || []) bal[c.id] = Number(c.balance) || 0;
-  let uncategorized = 0;
+  let uncategorized = 0, halfPaid = 0;
   for (const tx of budget.transactions || []) {
     if (!tx.date || tx.date > end) continue;
     if (bal[tx.accountId] !== undefined) bal[tx.accountId] += txBalanceEffect(tx, cards.has(tx.accountId));
     if (tx.type === "expense" && !countedCategory(tx) && !tx.splits?.length && !cards.has(tx.accountId)) uncategorized += Number(tx.amount) || 0;
+    if (tx.type === "payment" && tx.paymentLinkStatus === "broken" && cards.has(tx.accountId)) halfPaid += Math.abs(Number(tx.amount) || 0);
   }
   let have = 0;
   for (const a of budget.accounts || []) have += bal[a.id];
@@ -31,15 +30,12 @@ export function moneyGap(budget, mk, today = monthKey()) {
   const overspent = Object.values(creditOverspent(budget, mb)[mk] || {}).reduce((t, v) => t + v, 0);
   const adjust = Object.entries(budget.inflowAdjust || {}).reduce((t, [k, v]) => (k <= mk ? t + (Number(v) || 0) : t), 0);
   const waits = Object.entries(cardUncredited(budget)).reduce((t, [k, v]) => (k <= mk ? t + v : t), 0);
-  return round2(have - inCats - readyToAssign(budget, mk, mb, inf, today) - overspent + uncategorized - waits + adjust);
+  return round2(have - inCats - readyToAssign(budget, mk, mb, inf, today) - overspent + uncategorized - halfPaid - waits + adjust);
 }
 
 const moneyCheckCache = new WeakMap();
 
-/**
- * null when the books balance this month; otherwise { month, gap } naming the first month that is off.
- * Only the current month is checked on a normal render; the full walk back runs only when it is off.
- */
+/** null when the books balance this month; otherwise { month, gap } naming the first month that is off. */
 export function moneyCheck(budget, today = monthKey()) {
   if (!budget) return null;
   const hit = moneyCheckCache.get(budget);
@@ -112,7 +108,7 @@ export function ccMismatches(budget, month) {
 }
 
 
-/** Subset of transactions whose signed amounts sum to -target. Newest first. */
+/** Transactions whose signed amounts sum to -target, newest first. */
 export function findUnclearedSuggestion(txList, target) {
   const need = Math.round(-target * 100);
   if (need === 0 || !txList?.length) return null;

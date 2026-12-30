@@ -50,7 +50,7 @@ export function budgetHistoryData(budget, today = monthKey()) {
   const months = [];
   let mk = start;
   let guard = 0;
-  while (mk <= end && guard < 600) {
+  while (mk <= end && guard < 4000) {
     months.push(mk);
     mk = nextMonth(mk);
     guard++;

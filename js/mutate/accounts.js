@@ -75,14 +75,18 @@ export function addCreditCard(budget, { name, balance }) {
   });
 }
 
-export function deleteAccount(budget, id, card) {
-  const cat = card ? ccPayCat(budget, id) : null;
-  // Refused while anything else still points at it: its own transactions, a transfer's other side,
-  // or a bank-side payment or split line charged to its payment category.
-  const has = (budget.transactions || []).some((t) => (t.accountId === id && t.subtype !== "starting_balance")
+/** Anything but its own starting balance: a transaction, a transfer's other side, or a payment or split line charged to its payment category. */
+export function hasHistory(budget, id) {
+  const cat = ccPayCat(budget, id);
+  return (budget.transactions || []).some((t) => (t.accountId === id && t.subtype !== "starting_balance")
     || t.transferAccountId === id || t.paymentFromAccountId === id
     || (cat && (t.categoryId === cat.id || (t.splits || []).some((sp) => sp.categoryId === cat.id))));
-  if (has) return budget;
+}
+
+/** Only an account with no history: past months are built on the rest (Mick, Dec 29: "Archive only"). */
+export function deleteAccount(budget, id, card) {
+  if (hasHistory(budget, id)) return budget;
+  const cat = card ? ccPayCat(budget, id) : null;
   if (card) {
     // Money assigned to the card's payment category goes back to Ready to Assign.
     const mb = {};

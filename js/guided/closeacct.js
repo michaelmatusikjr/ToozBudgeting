@@ -1,10 +1,10 @@
-// Guide archive or delete for an account that still has something in the way.
+// Guide archive for an account that still has something in the way.
 import { row, link, primary, say, sub, fact } from "./parts.js";
 import { h, openPad, toast } from "../ui.js";
 import { fmt, monthKey, round2, ccPayCat } from "../util.js";
 import { accountBalances, available } from "../calc.js";
 import { closeAccountBalance } from "../mutate.js";
-import { requestAccountAction } from "../views/accounts/list.js";
+import { requestArchive } from "../views/accounts/list.js";
 import { MONEY_GONE, STILL_HAVE, accountSources, sourceLine } from "../views/accounts/balance.js";
 import { uncategorized } from "../views/accounts/reconcile.js";
 import { withUndo } from "../views/budget/move.js";
@@ -23,21 +23,19 @@ export const CLOSING = {
     if (!a || s.ro) return null;
     const budget = s.budget;
     const card = (budget.creditCards || []).some((c) => c.id === a.id);
-    const verb = p.action === "delete" ? "Delete" : "Archive";
     const mine = (budget.transactions || []).filter((t) => t.accountId === a.id);
     const balance = accountBalances(budget)[a.id] || 0;
-    const page = (title, body) => ({ tab: verb, tight: true, bar: "cancel", kicker: a.name, title, body: body.filter(Boolean) });
+    const page = (title, body) => ({ tab: "Archive", tight: true, bar: "cancel", kicker: a.name, title, body: body.filter(Boolean) });
     // The last step is the full screen's own, so the two can't drift.
-    const finish = () => requestAccountAction(ctx, a, card, p.action, true);
+    const finish = () => requestArchive(ctx, a, card, true);
 
     const missing = uncategorized(mine);
     if (missing.length) {
-      return page("Not yet", [say(`Every transaction needs a confirmed category before you can ${verb.toLowerCase()} this.`), ...fixRows(ctx, budget, missing)]);
+      return page("Not yet", [say(`Every transaction needs a confirmed category before you can archive this.`), ...fixRows(ctx, budget, missing)]);
     }
-    if (p.action === "archive" && mine.some((t) => !t.reconciled)) {
+    if (mine.some((t) => !t.reconciled)) {
       return page("Reconcile first", [say("Check it against the bank one last time."), primary("Reconcile", () => ctx.guideTo({ id: "rec", acc: a.id, d: {} }))]);
     }
-    if (!mine.length && p.action === "delete") return page("Delete it?", [say("It has no transactions. You can undo this right after."), primary("Delete", finish)]);
 
     if (card) {
       const pay = ccPayCat(budget, a.id);
@@ -49,15 +47,15 @@ export const CLOSING = {
           pay ? primary("Move money to it", () => startMoneyMove(ctx, { main: pay.id, dir: "from" })) : null,
         ]);
       }
-      return page(`${verb} it?`, [primary(verb, finish)]);
+      return page("Archive it?", [primary("Archive", finish)]);
     }
-    if (Math.abs(balance) < 0.005) return page(`${verb} it?`, [say("The balance is zero."), primary(verb, finish)]);
+    if (Math.abs(balance) < 0.005) return page("Archive it?", [say("The balance is zero."), primary("Archive", finish)]);
 
     const others = (budget.accounts || []).filter((x) => x.id !== a.id && !x.archived);
     if (balance < 0) {
       const need = -balance;
       return page("Overdrawn", [
-        say(`It's overdrawn by ${fmt(need)}. Add money until it's zero, then ${verb.toLowerCase()} it. Categories can't cover an overdraft.`),
+        say(`It's overdrawn by ${fmt(need)}. Add money until it's zero, then archive it. Categories can't cover an overdraft.`),
         others.length ? primary("Transfer money in", () => startTransfer(ctx, others[0].id, { to: a.id, amount: need }))
           : say("Record the deposit as a transaction first."),
       ]);
@@ -80,10 +78,10 @@ export const CLOSING = {
     };
     const move = () => {
       const selections = sources.filter((src) => p.picks[src.key] > 0.004).map((src) => ({ key: src.key, amount: Math.min(p.picks[src.key], src.max) }));
-      const res = closeAccountBalance(ctx.budget(), { accountId: a.id, action: p.action, selections, absBalance: balance });
+      const res = closeAccountBalance(ctx.budget(), { accountId: a.id, selections, absBalance: balance });
       p.picks = {};
       if (res.budget === ctx.budget()) { toast("Nothing was moved."); return; }
-      withUndo(ctx, res.covered ? `${verb}d ${a.name}` : `Took ${fmt(balance - res.remaining)} out`, () => ctx.updateBudget(() => res.budget));
+      withUndo(ctx, res.covered ? `Archived ${a.name}` : `Took ${fmt(balance - res.remaining)} out`, () => ctx.updateBudget(() => res.budget));
     };
     return page(`${fmt(balance)} left`, [
       others.length ? say(STILL_HAVE) : null,
@@ -101,7 +99,7 @@ export const CLOSING = {
         ];
       }),
       selected > 0.004 ? fact(["Still on the account", still < 0.005 ? "Nothing" : fmt(still)]) : null,
-      selected > 0.004 ? primary(still < 0.005 ? verb : "Take out what's ticked", move) : null,
+      selected > 0.004 ? primary(still < 0.005 ? "Archive" : "Take out what's ticked", move) : null,
     ]);
   },
 };

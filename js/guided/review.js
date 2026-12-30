@@ -22,7 +22,7 @@ import { applyDraft } from "../views/transactions/reviewdraft.js";
 import { bulkAccount } from "../views/transactions/bulk.js";
 import { openPicker } from "../ui/picker.js";
 import { runAlertAction } from "../app/panels.js";
-import { howMany, orderItems } from "./data.js";
+import { howMany, orderItems, urgentFirst } from "./data.js";
 import { payeeLink } from "./parts.js";
 
 const SWIPE = 90; // px sideways that sends a card away
@@ -34,11 +34,9 @@ export function reviewItems(budget, focus, me) {
   const over = short.length ? [{ key: OVER, over: short }] : [];
   const alerts = collectReminders(budget, monthKey()).filter((n) => n.kind !== "unconfirmed" && n.kind !== "overspend")
     .map((n) => ({ key: n.id, alert: n }));
-  // What someone asked of me comes first. What I asked of someone else stays until it's done.
-  const all = [...txs, ...over, ...alerts];
+  // What I asked of someone else stays until it's done.
   const mine = asksForMe(budget, me).map((a) => (isOverKey(a.key) ? OVER : a.key));
-  const asked = (i) => (mine.includes(i.key) ? 0 : 1);
-  return orderItems(all.sort((a, b) => asked(a) - asked(b)), focus && isOverKey(focus) ? OVER : focus);
+  return orderItems(urgentFirst([...txs, ...over, ...alerts], mine), focus && isOverKey(focus) ? OVER : focus);
 }
 
 function alertRun(ctx, n) {

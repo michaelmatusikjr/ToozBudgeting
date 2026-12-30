@@ -47,6 +47,9 @@
 .dock-pad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9999; background: var(--pad-bg, #8A93A6); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -2px 12px rgba(0,0,0,0.18); pointer-events: auto; }
 .dock-mirror { background: var(--surface); padding: 8px 16px 10px; border-bottom: 1px solid var(--line); }
 .dock-label { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+.dock-label { display: flex; justify-content: space-between; gap: 10px; }
+.dock-label span { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.dock-use { flex-shrink: 0; min-height: 40px; padding: 0 14px; border: none; border-radius: 8px; background: var(--navy); color: var(--on-navy); font: 700 15px inherit; font-family: inherit; cursor: pointer; }
 .dock-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .dock-sign { width: 40px; height: 40px; border-radius: 8px; border: 2px solid var(--navy); background: var(--good); color: var(--on-good); font-size: 22px; font-weight: 900; flex-shrink: 0; font-family: inherit; }
 .dock-sign.neg { background: var(--danger); }

@@ -4,6 +4,7 @@ import { h, btn, openPad, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { friendlyDate } from "../friendly.js";
 import { fmt, isIncomingTransfer, makePayFrom, todayKey, round2 } from "../util.js";
+import { accountBalances } from "../calc.js";
 import { displayName } from "../payees.js";
 import { isLocked } from "../mutate.js";
 import { overpaidText, accountSelectOptions, availableIn, splitCatOptions, withAvailable } from "../views/transactions/fields.js";
@@ -64,7 +65,7 @@ export function showProblem(ctx, problem) {
   at?.focus({ preventScroll: true });
 }
 
-const pad = (title, value, done) => openPad({ title, value, onCommit: (n) => done(round2(Math.abs(n))) });
+const pad = (title, value, done, more) => openPad({ title, value, onCommit: (n) => done(round2(Math.abs(n))), ...more });
 
 function pickCategory(ctx, s, d, value, onPick) {
   const free = availableIn(s.budget, (d.form.date || todayKey()).slice(0, 7));
@@ -173,13 +174,20 @@ export const SPLITS = {
       if (!d.to || !f.accountId) { toast(`Choose where the money ${d.to ? "came from" : "went"}.`); return; }
       saveDraft(ctx, s.budget, d, transferForm(s.budget, d));
     };
+    const onCard = !d.existing && (s.budget.creditCards || []).find((c) => c.id === d.to);
+    const owed = onCard ? Math.max(0, accountBalances(s.budget)[onCard.id] || 0) : 0;
+    const askAmount = (more) => pad("Amount", f.amount, (n) => { if (n > 0) { f.amount = n; ctx.render(); } }, { owed, ...more });
+    const paying = d.pays && onCard;
     return {
-      tab: d.pay ? "Payment" : "Transfer",
+      tab: paying ? "Pay" : d.pay ? "Payment" : "Transfer",
       tight: true,
       kicker: d.existing ? "Edit" : "Between accounts",
-      title: `${d.pay ? "Card payment" : "Transfer"} ${fmt(f.amount)}`,
-      retitle: () => pad("Amount", f.amount, (n) => { if (n > 0) { f.amount = n; ctx.render(); } }),
+      title: paying ? `Pay ${onCard.name}` : `${d.pay ? "Card payment" : "Transfer"} ${fmt(f.amount)}`,
+      retitle: paying ? null : () => askAmount(),
+      // ✕ before there is an amount leaves the whole entry.
+      opened: () => { if (paying && !f.amount) askAmount({ onDiscard: ctx.guideCancel }); },
       body: [
+        paying ? row("Amount", f.amount ? fmt(f.amount) : "Enter", () => askAmount()) : null,
         row("From", named(accounts, f.accountId), () => openPicker({ title: "From", options: accounts, value: f.accountId, onPick: (v) => { f.accountId = v; ctx.render(); } })),
         row("To", named(targets, d.to), () => openPicker({ title: "To", options: targets, value: d.to, onPick: (v) => { d.to = v; ctx.render(); } })),
         h("label", { class: "gd-row gd-date" }, h("span", { text: "Date" }), h("span", { class: "gd-amt", text: `${friendlyDate(f.date)}\u00a0›` }), date),

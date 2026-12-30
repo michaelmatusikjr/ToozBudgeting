@@ -135,12 +135,12 @@ test("B18: closing an account can use every category with money, and leaves Read
   const list = accountSources(b);
   assert.deepEqual(list.map((x) => [x.label, x.month, x.max]), [["Ready to Assign", null, 3250], ["Electric", null, 200], ["Gas", null, 1500], ["Electric", next, 50]]);
   const pick = (label, amount) => ({ key: list.find((x) => x.label === label).key, amount });
-  const r = closeAccountBalance(b, { accountId: "sav", action: "archive", selections: [pick("Gas", 1500), pick("Ready to Assign", 500)], absBalance: 2000 });
+  const r = closeAccountBalance(b, { accountId: "sav", selections: [pick("Gas", 1500), pick("Ready to Assign", 500)], absBalance: 2000 });
   assert.ok(r.covered);
   assert.equal(available(r.budget, "gas", mk), 0);
   assert.equal(globalFree(r.budget, mk), 2750);
   // More than a category holds is never taken.
-  const over = closeAccountBalance(b, { accountId: "sav", action: "archive", selections: [pick("Gas", 1900)], absBalance: 2000 });
+  const over = closeAccountBalance(b, { accountId: "sav", selections: [pick("Gas", 1900)], absBalance: 2000 });
   assert.equal(over.remaining, 500);
   assert.equal(globalFree(over.budget, mk), 3250);
 });

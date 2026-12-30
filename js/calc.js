@@ -31,9 +31,7 @@ export function inflowsOf(budget) {
     const mk = tx.date.slice(0, 7);
     const amt = Number(tx.amount) || 0;
     // On a card, Ready to Assign lines (cash back in, or an outflow sent there) only change the debt, as in YNAB:
-    // the payment category keeps what it holds. Only the part that moves a credit balance on the card counts,
-    // and fundingLines' overpaid handles that. Checked against YNAB: USAA PERKS cash back and the Shein lines on
-    // owing cards left Ready to Assign alone; a Target RedCard adjustment against a $64.11 credit took $64.11.
+    // the payment category keeps what it holds. Only what moves a credit on the card counts (fundingLines' overpaid).
     if (cards.has(tx.accountId)) continue;
     // From a card to the bank: borrowed, but yours to budget.
     if (tx.type === "transfer" && amt > 0 && cards.has(tx.transferAccountId)) add(mk, amt);
@@ -204,8 +202,7 @@ function fundingLines(budget) {
       const next = prev + txBalanceEffect({ type: tx.type, amount: ln.amount }, true);
       owed.set(tx.accountId, next);
       if (tx.type === "expense" && isSpendCat(ln.categoryId) && tx.subtype !== "starting_balance") continue;
-      // Anything else that makes or uses up a credit on the card moves Ready to Assign by that much. A line with no
-      // category yet isn't budgeted at all, so the money check allows for it.
+      // Anything else that makes or uses a credit moves Ready to Assign, except a line with no category yet.
       const credit = Math.max(0, -next) - Math.max(0, -prev);
       if (Math.abs(credit) < 0.005) continue;
       const waits = tx.type === "expense" && !ln.categoryId && tx.subtype !== "starting_balance";
@@ -345,10 +342,7 @@ export function effectiveRollover(cat, mk) {
 
 const walkCache = new WeakMap();
 
-/**
- * The months a walk forward has to stop at: those with data, those where a goal or rollover rule changes, and the
- * month after each (where money rolls over). Between them nothing changes, so one wrong old year costs a few stops.
- */
+/** The months a walk forward has to stop at: with data, with a rule change, and the one after each. Nothing changes in between. */
 function walkMonths(budget, mb, inf) {
   const own = (!mb || mb === budget.monthlyBudgets) && (!inf || inf === inflowsOf(budget));
   if (own && walkCache.has(budget)) return walkCache.get(budget);

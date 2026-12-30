@@ -1,8 +1,10 @@
 // Accounts: balance resolution, remainder, overdrawn and transfer sheets.
-import { h, btn, openSheet, field, textInput, toast, moneyButton, amountInput, btnRow, searchableSel, append } from "../../ui.js";
+import { h, btn, openSheet, setText, field, textInput, toast, moneyButton, amountInput, btnRow, searchableSel, append } from "../../ui.js";
 import { fmt, todayKey, monthKey, monthLabel, round2 } from "../../util.js";
 import { accountBalances, budgetSnapshot, globalFree, spentByMonthCat } from "../../calc.js";
-import { addTransaction, closeAccountBalance, finishAccountClose } from "../../mutate.js";
+import { addTransaction, archiveAccount, closeAccountBalance } from "../../mutate.js";
+import { sureOfDates } from "../../ui/askdate.js";
+import { overpaidText } from "../transactions/fields.js";
 import { byActivity } from "../../accountorder.js";
 import { sortKey } from "../budget/shared.js";
 
@@ -33,15 +35,14 @@ export function accountSources(budget) {
   return sources;
 }
 
-export function openBalanceResolution(ctx, account, action, balance) {
+export function openBalanceResolution(ctx, account, balance) {
   const absBalance = Math.abs(balance);
   const budget = ctx.budget();
   const sources = accountSources(budget);
   const picks = {};
   const others = (budget.accounts || []).filter((a) => a.id !== account.id && !a.archived);
-  const verb = action === "delete" ? "Delete" : "Archive";
   const sheet = openSheet({
-    title: `${verb} ${account.name}`,
+    title: `Archive ${account.name}`,
     body: (host) => {
       const paint = () => {
         const selected = Object.values(picks).reduce((s, n) => s + (Number(n) || 0), 0);
@@ -51,9 +52,9 @@ export function openBalanceResolution(ctx, account, action, balance) {
         const transfer = () => {
           sheet.close();
           openTransfer(ctx, account.id, (bal) => {
-            if (Math.abs(bal) < 0.005) ctx.updateBudget((b) => finishAccountClose(b, account.id, action, false));
-            else if (bal > 0.005) openBalanceResolution(ctx, account, action, bal);
-            else openOverdrawn(ctx, account, action, bal);
+            if (Math.abs(bal) < 0.005) ctx.updateBudget((b) => archiveAccount(b, account.id, false));
+            else if (bal > 0.005) openBalanceResolution(ctx, account, bal);
+            else openOverdrawn(ctx, account, bal);
           }, { amount: absBalance });
         };
         const fill = () => {
@@ -99,17 +100,17 @@ export function openBalanceResolution(ctx, account, action, balance) {
         ));
         const row = h("div", { class: "row gap wrap" });
         row.append(btn("Cancel", { kind: "quiet", onClick: () => sheet.close() }));
-        row.append(btn(covered ? verb : "Commit", { disabled: selected < 0.005, onClick: () => {
+        row.append(btn(covered ? "Archive" : "Commit", { disabled: selected < 0.005, onClick: () => {
           if (selected < 0.005) return;
           const list = Object.entries(picks).filter(([, n]) => n > 0.004).map(([key, amount]) => ({ key, amount }));
-          const res = closeAccountBalance(ctx.budget(), { accountId: account.id, action, selections: list, absBalance });
+          const res = closeAccountBalance(ctx.budget(), { accountId: account.id, selections: list, absBalance });
           ctx.updateBudget(() => res.budget);
           sheet.close();
           if (res.covered) {
 
             return;
           }
-          openRemainder(ctx, account, action, res.remaining);
+          openRemainder(ctx, account, res.remaining);
         }}));
         host.append(row);
       };
@@ -118,8 +119,7 @@ export function openBalanceResolution(ctx, account, action, balance) {
   });
 }
 
-function openRemainder(ctx, account, action, remaining) {
-  const verb = action === "delete" ? "delete" : "archive";
+function openRemainder(ctx, account, remaining) {
   const others = (ctx.budget().accounts || []).some((a) => a.id !== account.id && !a.archived);
   openSheet({
     title: "Balance not fully covered",
@@ -128,32 +128,31 @@ function openRemainder(ctx, account, action, remaining) {
         h("strong", { text: fmt(remaining) }),
         " still remains on ",
         h("strong", { text: account.name }),
-        `. Transfer this balance to another account to proceed with ${verb}.`,
+        ". Transfer this balance to another account to finish archiving it.",
       ));
       host.append(h("p", { class: "hint", text: "What you already pulled has been moved. Cancel leaves the rest on the account." }));
       if (others) host.append(btn("Transfer the rest", { block: true, onClick: () => {
         host.closest(".scrim")?.querySelector(".icon-btn")?.click();
         openTransfer(ctx, account.id, (bal) => {
           if (Math.abs(bal) < 0.005) {
-            ctx.updateBudget((b) => finishAccountClose(b, account.id, action, false));
+            ctx.updateBudget((b) => archiveAccount(b, account.id, false));
 
-          } else if (bal > 0.005) openBalanceResolution(ctx, account, action, bal);
+          } else if (bal > 0.005) openBalanceResolution(ctx, account, bal);
           else toast(`${account.name} is still overdrawn by ${fmt(Math.abs(bal))}.`);
         }, { amount: remaining });
       }}));
-      host.append(btn(`Cancel ${verb}`, { kind: "quiet", block: true, onClick: () => host.closest(".scrim")?.querySelector(".icon-btn")?.click() }));
+      host.append(btn("Cancel archive", { kind: "quiet", block: true, onClick: () => host.closest(".scrim")?.querySelector(".icon-btn")?.click() }));
     },
   });
 }
 
-export function openOverdrawn(ctx, account, action, balance) {
-  const verb = action === "delete" ? "delete" : "archive";
+export function openOverdrawn(ctx, account, balance) {
   const need = Math.abs(balance);
   const others = (ctx.budget().accounts || []).filter((a) => a.id !== account.id && !a.archived);
   openSheet({
     title: `${account.name} is overdrawn`,
     body: (host) => {
-      host.append(h("p", { class: "lede", text: `${account.name} is overdrawn by ${fmt(need)}. Add money until the balance is zero, then ${verb} it.` }));
+      host.append(h("p", { class: "lede", text: `${account.name} is overdrawn by ${fmt(need)}. Add money until the balance is zero, then archive it.` }));
       host.append(h("p", { class: "hint", text: "Categories can’t cover an overdraft. Transfer money in from another account, or record the deposit in Activity." }));
       if (others.length) {
         let fromId = others[0].id;
@@ -165,10 +164,10 @@ export function openOverdrawn(ctx, account, action, balance) {
           host.closest(".scrim")?.querySelector(".icon-btn")?.click();
           openTransfer(ctx, fromId, (bal) => {
             if (Math.abs(bal) < 0.005) {
-              ctx.updateBudget((b) => finishAccountClose(b, account.id, action, false));
+              ctx.updateBudget((b) => archiveAccount(b, account.id, false));
 
-            } else if (bal > 0.005) openBalanceResolution(ctx, account, action, bal);
-            else openOverdrawn(ctx, account, action, bal);
+            } else if (bal > 0.005) openBalanceResolution(ctx, account, bal);
+            else openOverdrawn(ctx, account, bal);
           }, { amount: need, toId: account.id, watchId: account.id });
         }}));
       }
@@ -186,24 +185,35 @@ export function openTransfer(ctx, fromId, onDone, preset) {
   let fromBal = Math.max(0, accountBalances(budget)[fromId] || 0);
   let to = opts.toId || (accounts.find((a) => !a.archived && a.id !== fromId)?.id || "");
   let amount = opts.amount != null ? round2(Math.abs(opts.amount)) : fromBal;
+  const nameOf = (id) => accounts.find((a) => a.id === id)?.name || "";
   let date = todayKey();
   let note = "";
   const sheet = openSheet({
-    title: "💸 Transfer money",
+    title: opts.pays ? `Pay ${nameOf(to)}` : "💸 Transfer money",
     closeLabel: "Discard",
     body: (host) => {
       const over = h("div", { class: "acc-form-err" });
-      const saveBtn = btn("Transfer", { kind: "purple", onClick: () => submit() });
+      const saveBtn = btn(opts.pays ? "Pay" : "Transfer", { kind: opts.pays ? "primary" : "purple", onClick: () => submit() });
+      const amountEl = amountInput({ label: "Amount", value: amount, placeholder: "$0.00", onChange: (v) => { amount = Math.abs(v); paintOver(); }, onCommit: (v) => { amount = Math.abs(v); paintOver(); } });
+      const owedEl = h("div", { class: "acc-owed" });
+      const paintOwed = () => {
+        const owed = round2(Math.max(0, accountBalances(budget)[to] || 0));
+        const use = () => { amount = owed; amountEl.querySelector("input").setAmount(owed); paintOver(); };
+        owedEl.replaceChildren(h("strong", { text: owed ? `You owe ${fmt(owed)}` : "You owe nothing" }), ...(owed ? [btn(`Use ${fmt(owed)}`, { kind: "small", onClick: use })] : []));
+      };
+      // A payment is money that moves whatever this app thinks Checking holds, so only a transfer stops at the balance.
       const paintOver = () => {
-        const overBalance = amount > fromBal + 0.005;
-        over.textContent = overBalance ? `Amount exceeds the available balance of ${fmt(fromBal)}.` : "";
+        const overBalance = !opts.pays && amount > fromBal + 0.005;
+        over.textContent = opts.pays ? overpaidText({ isTransfer: true, transferAccountId: to, accountId: fromId, amount }, budget)
+          : overBalance ? `Amount exceeds the available balance of ${fmt(fromBal)}.` : "";
         saveBtn.disabled = !to || !amount || to === fromId || overBalance;
       };
-      const submit = () => {
-        const cap = Math.max(0, accountBalances(ctx.budget())[fromId] || 0);
+      const submit = async () => {
+        const cap = opts.pays ? Infinity : Math.max(0, accountBalances(ctx.budget())[fromId] || 0);
         if (!to || to === fromId) { toast("Pick a different account"); return; }
         if (!(amount > 0)) { toast("Enter an amount"); return; }
         if (amount > cap + 0.005) { toast(`Amount exceeds the available balance of ${fmt(cap)}.`); return; }
+        if (!await sureOfDates([date])) return;
         const res = addTransaction(ctx.budget(), { type: "transfer", accountId: fromId, transferAccountId: to, amount, date, payee: "Transfer", note: note.trim() });
         if (res.error) { toast(res.error); return; }
         ctx.updateBudget(() => res.budget);
@@ -216,16 +226,17 @@ export function openTransfer(ctx, fromId, onDone, preset) {
         label: "To",
         value: to,
         placeholder: "Search accounts...",
-        options: [{ value: "", label: "Select account..." }, ...byActivity(budget, accounts).filter((a) => !a.archived && a.id !== fromId).map((a) => ({ value: a.id, label: a.name }))],
-        onChange: (v) => { to = v; paintOver(); },
+        options: [{ value: "", label: "Select account..." }, ...byActivity(budget, opts.pays ? budget.creditCards || [] : accounts).filter((a) => !a.archived && a.id !== fromId).map((a) => ({ value: a.id, label: a.name }))],
+        onChange: (v) => { to = v; if (opts.pays) { setText(host.closest(".sheet").querySelector(".sheet-title"), `Pay ${nameOf(to) || "a card"}`); paintOwed(); } paintOver(); },
       });
       const dateEl = h("input", { class: "input", type: "date", value: date });
       dateEl.addEventListener("change", () => { date = dateEl.value; });
       const noteEl = textInput({ placeholder: "e.g. Emergency fund deposit", value: note });
       noteEl.addEventListener("input", () => { note = noteEl.value; });
       paintOver();
+      paintOwed();
       append(host,
-        h("p", { class: "acc-transfer-lede", text: opts.pays ? "Pays the card from your checking, savings, or cash account." : "Moves money between your checking, savings, or cash accounts. No effect on your budget." }),
+        opts.pays ? null : h("p", { class: "acc-transfer-lede", text: "Moves money between your checking, savings, or cash accounts. No effect on your budget." }),
         opts.pays ? searchableSel({
           label: "From",
           value: fromId,
@@ -237,7 +248,8 @@ export function openTransfer(ctx, fromId, onDone, preset) {
           h("span", { class: "acc-from-bal", text: `Balance: ${fmt(fromBal)}` }),
         )),
         toSel,
-        amountInput({ label: "Amount", value: amount, placeholder: "0.00", onChange: (v) => { amount = Math.abs(v); paintOver(); }, onCommit: (v) => { amount = Math.abs(v); paintOver(); } }),
+        opts.pays ? owedEl : null,
+        amountEl,
         over,
         field("Date", dateEl),
         field("Note (optional)", noteEl),

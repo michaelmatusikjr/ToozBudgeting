@@ -72,14 +72,15 @@ export function deleteDraft(ctx, d) {
   ctx.guideCancel();
 }
 
-/** From an account's card: the same amount question, then the transfer card. */
+/** From an account's card: the same amount question, then the transfer card. Paying a card opens that one, with what is owed on the keypad. */
 export function startTransfer(ctx, accountId, { to, amount } = {}) {
   const d = newDraft(ctx.budget());
   Object.assign(d.form, { accountId, categoryId: "" });
   d.transfer = true;
   d.to = to;
   if (amount) d.form.amount = amount;
-  ctx.guideTo({ id: amount ? "xfer" : "buyamt", d });
+  d.pays = !amount && (ctx.budget().creditCards || []).some((c) => c.id === to);
+  ctx.guideTo({ id: amount || d.pays ? "xfer" : "buyamt", d });
 }
 
 /** From "I bought something": the amount first. */

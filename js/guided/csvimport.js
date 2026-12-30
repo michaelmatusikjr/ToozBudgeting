@@ -2,9 +2,10 @@
 import { h, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { RTA, todayKey } from "../util.js";
-import { parseCSV } from "../csv.js";
+import { columnLabel, readBankFile } from "../csvtable.js";
+import { sureOfDates } from "../ui/askdate.js";
 import { friendlyDate } from "../friendly.js";
-import { mappingFor, mappingReady, repeatText, reviewRows, rowAmount, importRows } from "../views/transactions/import.js";
+import { datesOf, mappingFor, mappingReady, repeatText, reviewRows, rowAmount, importRows } from "../views/transactions/import.js";
 import { availableIn, catOptionsForAccount, withAvailable } from "../views/transactions/fields.js";
 import { row, link, primary, say, sub } from "./parts.js";
 
@@ -30,9 +31,9 @@ export const CSV = {
     const file = h("input", { class: "visually-hidden", type: "file", accept: ".csv,text/csv", tabindex: "-1", "aria-hidden": "true" });
     file.addEventListener("change", async () => {
       const f = file.files?.[0]; if (!f) return;
-      const rows = parseCSV(await f.text());
+      const { rows, named } = readBankFile(await f.text());
       if (rows.length < 2) { toast("That file has no rows to import."); return; }
-      Object.assign(d, { rows, headers: rows[0], fileName: f.name }, mappingFor(s.budget, d.accountId, rows[0]), { parsed: null });
+      Object.assign(d, { rows, named, headers: rows[0], fileName: f.name }, mappingFor(s.budget, d.accountId, rows), { parsed: null });
       ctx.guideTo({ id: "csvcols", d });
     });
     return card("File", "Choose the bank file", [
@@ -45,10 +46,10 @@ export const CSV = {
 
   csvcols(ctx, s, p) {
     const { d } = p;
-    const cols = d.headers.filter(Boolean).map((c) => ({ value: c, label: c }));
+    const cols = d.headers.filter(Boolean).map((c) => ({ value: c, label: columnLabel(d.rows, c) }));
     const col = (label, key) => pickRow(ctx, d, label, key, cols);
     return card("Columns", "Are these the right columns?", [
-      d.mappingSource === "template" ? say("Filled in from last time for this account.") : null,
+      d.mappingSource === "template" ? say("Filled in from last time for this account.") : d.named ? null : say("This file has no column names, so these are filled in by what's in each column."),
       col("Date", "dateCol"),
       col("Payee", "payeeCol"),
       pickRow(ctx, d, "Amounts are in", "amountMode", MODES),
@@ -76,8 +77,10 @@ export const CSV = {
       say(`${dups ? `${dups === 1 ? "1 looks like one" : `${dups} look like ones`} you already have. ` : ""}Tap a row to change its category or skip it.`),
       ...d.parsed.map((t, i) => row(t.payee || "No payee", rowAmount(t), () => ctx.guideTo({ id: "csvrow", d, i }),
         `${friendlyDate(t.date)} · ${t.skip ? "Skipped" : catName(t.categoryId)}${repeatText(t) ? ` · ${repeatText(t)}` : ""}`)),
-      going ? primary(`Import ${going}`, () => {
-        toast(importRows(ctx, ctx.budget(), { ...d, parsedTxs: d.parsed }));
+      going ? primary(`Import ${going}`, async () => {
+        const st = { ...d, parsedTxs: d.parsed };
+        if (!await sureOfDates(datesOf(st))) return;
+        toast(importRows(ctx, ctx.budget(), st));
         ctx.guideStart();
       }) : null,
     ], { tight: false });

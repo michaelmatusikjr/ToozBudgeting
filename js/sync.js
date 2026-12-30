@@ -156,8 +156,7 @@ async function syncInner(ctx) {
       }
       return more;
     };
-    // Others' changes first, so an edit here is joined with theirs instead of replacing it. Once more when someone
-    // wrote in between or a joined record has to go up.
+    // Others' changes first, so an edit here is joined with theirs. Again when someone wrote in between.
     await pullAll();
     for (let round = 0; role && round < 4 && await pushAll(); round++) await pullAll();
     // Includes records still waiting after an earlier refusal, so the count doesn't drop to 0 while they wait.

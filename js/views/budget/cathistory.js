@@ -15,7 +15,7 @@ export function categoryHistoryData(budget, catIds, today = monthKey()) {
   const rows = [];
   let mk = start;
   let guard = 0;
-  while (mk <= end && guard < 600) {
+  while (mk <= end && guard < 4000) {
     let assigned = 0, sp = 0, avail = 0;
     for (const id of ids) {
       assigned += Number(mb[mk]?.[id] || 0);

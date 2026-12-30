@@ -6,18 +6,26 @@ import { byActivity } from "../../accountorder.js";
 import { looksLikeCardPayment } from "../../bankmap.js";
 import { displayName, payeeSuggestedCategory } from "../../payees.js";
 import { addTransaction } from "../../mutate.js";
-import { parseCSV, guessColumnMapping, prepareImportRows } from "../../csv.js";
+import { guessColumnMapping, prepareImportRows } from "../../csv.js";
+import { columnLabel, guessByContent, readBankFile } from "../../csvtable.js";
+import { sureOfDates } from "../../ui/askdate.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, withAvailable } from "./fields.js";
 
 // ---------- shared with the Guide's import cards ----------
-/** The columns to use: the account's remembered ones if the file still has them, else a guess. */
-export function mappingFor(budget, accountId, headers) {
+/** The columns to use: the account's remembered ones if the file still has them, else a guess by their names, then by what is in them. */
+export function mappingFor(budget, accountId, rows) {
+  const headers = rows[0];
   const remembered = budget.csvMappings?.[accountId];
   const needed = remembered
     ? [remembered.dateCol, remembered.payeeCol, ...(remembered.amountMode === "split" ? [remembered.debitCol, remembered.creditCol] : [remembered.amountCol])]
     : [];
   const templateValid = remembered && needed.every((col) => col && headers.includes(col));
-  const mapping = templateValid ? remembered : guessColumnMapping(headers);
+  let mapping = templateValid ? remembered : guessColumnMapping(headers);
+  if (!mappingReady(mapping)) {
+    const seen = guessByContent(rows);
+    const byName = mapping.amountMode === "split" ? mapping.debitCol && mapping.creditCol : mapping.amountCol;
+    mapping = { ...seen, ...(byName ? mapping : {}), dateCol: mapping.dateCol || seen.dateCol, payeeCol: mapping.payeeCol || seen.payeeCol };
+  }
   return {
     dateCol: mapping.dateCol || "",
     payeeCol: mapping.payeeCol || "",
@@ -47,9 +55,18 @@ export function payingAccount(budget, cardId, p) {
   return waiting?.accountId || (last && source(last)) || byActivity(budget, open)[0]?.id || "";
 }
 
+const TRANSFER_WORDS = /\b(transfer|trnsfr|xfer|tfr|trf|wire|zelle)\b/i;
+/** A file's words for money between the person's own accounts: a payment, a transfer, or another account's name. */
+function movesMoney(budget, accountId, payee) {
+  if (looksLikeCardPayment({ name: payee }) || TRANSFER_WORDS.test(payee)) return true;
+  const said = ` ${payee.toLowerCase()} `;
+  return [...(budget.accounts || []), ...(budget.creditCards || [])].some((a) => a.id !== accountId && a.name.length > 3 && said.includes(` ${a.name.toLowerCase()} `));
+}
+
 /**
  * The rows to review, each with a suggested category. `rejected` counts unreadable ones.
- * On a card, money in is a payment or a return, never income. `maybe` is a saved entry the row might repeat.
+ * On a card, money in is a payment or a return, never income. `maybe` is a saved entry the row might repeat;
+ * a payment or transfer that matches one already here starts skipped, a purchase that only looks alike doesn't.
  */
 export function reviewRows(budget, st) {
   const card = isCard(budget, st.accountId);
@@ -66,7 +83,9 @@ export function reviewRows(budget, st) {
     p.categoryId = from ? makePayFrom(from) : card || p.amount > 0 ? usual : RTA;
     if (card && p.amount < 0 && p.categoryId === RTA) p.categoryId = "";
     if (p.duplicate) continue;
-    const entered = paid && near(p, 5, (t) => t.type === "payment" || t.type === "transfer");
+    // One this account's own file or bank has already confirmed is a different payment unless the days nearly agree.
+    const moved = (t) => (t.type === "payment" || t.type === "transfer") && (dateDiffDays(t.date, p.date) <= 2 || !(t.bankId || t.fromFile) || !t.cleared);
+    const entered = (paid || movesMoney(budget, st.accountId, p.payee)) && near(p, 5, moved);
     if (entered) p.duplicate = p.skip = true;
     const like = entered || near(p, 2, () => true);
     if (!like) continue;
@@ -75,6 +94,9 @@ export function reviewRows(budget, st) {
   }
   return parsed;
 }
+
+/** The dates about to be imported, for the "Is 2006 right?" question. */
+export const datesOf = (st) => st.parsedTxs.filter((p) => !p.skip).map((p) => p.date);
 
 /** What the check screen says about a row that may already be here. */
 export const repeatText = (p) => (p.duplicate ? `Already here${p.maybe ? `: ${p.maybe}` : ""}` : p.maybe ? `Might repeat ${p.maybe}` : "");
@@ -154,7 +176,7 @@ export function openImport(ctx) {
 
       const colSelect = (label, key) => {
         const sel = h("select", { class: "input" }, h("option", { value: "", text: "Select..." }));
-        for (const hd of st.headers) sel.append(h("option", { value: hd, plain: hd }));
+        for (const hd of st.headers) if (hd) sel.append(h("option", { value: hd, plain: columnLabel(st.rows, hd) }));
         sel.value = st[key] || "";
         sel.addEventListener("change", () => { st[key] = sel.value; });
         return field(label, sel);
@@ -162,7 +184,7 @@ export function openImport(ctx) {
 
       const goToMap = () => {
         if (st.rows.length < 2 || !st.accountId) return;
-        Object.assign(st, mappingFor(budget, st.accountId, st.headers), { step: "map" });
+        Object.assign(st, mappingFor(budget, st.accountId, st.rows), { step: "map" });
         paint();
       };
 
@@ -175,7 +197,8 @@ export function openImport(ctx) {
         paint();
       };
 
-      const finishImport = () => {
+      const finishImport = async () => {
+        if (!await sureOfDates(datesOf(st))) return;
         const done = importRows(ctx, budget, st);
         sheet.close();
         toast(done);
@@ -186,9 +209,8 @@ export function openImport(ctx) {
         const file = h("input", { class: "visually-hidden", type: "file", accept: ".csv,text/csv", tabindex: "-1", "aria-hidden": "true" });
         file.addEventListener("change", async () => {
           const f = file.files?.[0]; if (!f) return;
-          const rows = parseCSV(await f.text());
-          st.rows = rows;
-          st.headers = rows[0] || [];
+          const { rows, named } = readBankFile(await f.text());
+          Object.assign(st, { rows, named, headers: rows[0] || [] });
           st.fileName = f.name;
           paint();
         });
@@ -217,7 +239,7 @@ export function openImport(ctx) {
         setTitle("Map Columns");
         const kids = [];
         if (st.mappingSource === "template") kids.push(h("div", { class: "tx-import-info", text: "✓ Pre-filled using the mapping you used last time for this account. Adjust if needed." }));
-        if (st.mappingSource === "guess") kids.push(h("div", { class: "tx-import-info", text: "✓ Pre-filled based on your file's column names. Double-check these look right." }));
+        if (st.mappingSource === "guess") kids.push(h("div", { class: "tx-import-info", text: st.named ? "✓ Pre-filled based on your file's column names. Double-check these look right." : "✓ This file has no column names, so these are filled in by what's in each column. Double-check these look right." }));
         if (st.rows[1]) {
           const preview = st.rows[1].slice(0, 4).join(" · ") + (st.rows[1].length > 4 ? "…" : "");
           kids.push(h("p", { class: "tx-import-preview", text: `Preview of row 1: ${preview}` }));

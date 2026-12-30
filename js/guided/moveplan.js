@@ -19,7 +19,7 @@ export function moveMonths(budget, today = monthKey()) {
 export function viewMonths(budget, today = monthKey()) {
   const out = moveMonths(budget, today).filter((m) => m >= today);
   const start = budgetStart(budget) || today;
-  for (let m = prevMonth(today), i = 0; i < 240 && m >= start; i++, m = prevMonth(m)) out.unshift(m);
+  for (let m = prevMonth(today), i = 0; i < 4000 && m >= start; i++, m = prevMonth(m)) out.unshift(m);
   return out;
 }
 

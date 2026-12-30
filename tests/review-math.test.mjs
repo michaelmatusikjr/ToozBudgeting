@@ -175,14 +175,14 @@ test("an older device that rewrites the budget header can't drop the ledger-inco
   assert.equal(S.changedRecords(next, recs).filter((r) => r.kind === "inflow").length, 0);
 });
 
-test("closing and deleting an account takes its balance out of Ready to Assign", () => {
+test("closing an account takes its balance out of Ready to Assign and archives it", () => {
   let b = base();
   b = M.addAccount(b, { name: "Old Savings", balance: 300 });
   const sav = b.accounts.find((a) => a.name === "Old Savings").id;
   const before = C.readyToAssign(b, U_MONTH());
-  const r = M.closeAccountBalance(b, { accountId: sav, action: "delete", selections: [{ key: "rta", amount: 300 }], absBalance: 300 });
+  const r = M.closeAccountBalance(b, { accountId: sav, selections: [{ key: "rta", amount: 300 }], absBalance: 300 });
   assert.ok(r.covered);
-  assert.ok(!r.budget.accounts.some((a) => a.id === sav));
+  assert.ok(r.budget.accounts.find((a) => a.id === sav).archived);
   assert.equal(C.readyToAssign(r.budget, U_MONTH()), before - 300);
 });
 function U_MONTH() { return new Date().toISOString().slice(0, 7); }

@@ -34,7 +34,11 @@ export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
   let tab = startTab;
   const panes = {};
   const sheet = openSheet({ title: cat.name, closeLabel: "Close", body: () => {} });
-  const reopen = () => openCategorySheet(ctx, cat, fns, tab);
+  // A tick later: a save closes its sheet just before the new budget is in place.
+  const reopen = () => setTimeout(() => {
+    const fresh = (ctx.budget()?.categories || []).find((c) => c.id === cat.id);
+    if (fresh) openCategorySheet(ctx, fresh, fns, tab);
+  });
 
   const summary = () => {
     const budget = ctx.budget();
