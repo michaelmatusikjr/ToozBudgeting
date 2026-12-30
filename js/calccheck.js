@@ -1,6 +1,6 @@
 // Checks on the budget math: the money check, reconcile dates and cards short of money.
 import { monthKey, round2, todayKey } from "./util.js";
-import { accountBalances, available, cardUncredited, countedCategory, creditOverspent, dataMonths, inflowsOf, readyToAssign, txBalanceEffect } from "./calc.js";
+import { accountBalances, available, cardUncredited, cardWaiting, countedCategory, creditOverspent, dataMonths, inflowsOf, readyToAssign, txBalanceEffect } from "./calc.js";
 
 /**
  * Money check: every dollar in the bank (plus any credit on a card) must be in a category or in Ready to Assign.
@@ -102,7 +102,9 @@ export function ccMismatches(budget, month) {
     if (!pay) continue;
     const owed = bal[cc.id] || 0;
     const setAside = available(budget, pay.id, month);
-    if (owed > 0.005 && setAside < owed - 0.005) out.push({ card: cc, pay, owed, setAside, short: owed - Math.max(0, setAside) });
+    const waiting = cardWaiting(budget, cc.id, month);
+    const held = round2(setAside + waiting);
+    if (owed > 0.005 && held < owed - 0.005) out.push({ card: cc, pay, owed, setAside, waiting, short: round2(owed - Math.max(0, held)), need: round2(owed - held) });
   }
   return out;
 }

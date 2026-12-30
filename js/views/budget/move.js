@@ -79,7 +79,7 @@ export function openCardCover(ctx, cardId, month = monthKey()) {
   openAllocate({
     ...coverFrom(ctx, month, budgetSnapshot(budget, month)),
     title: `Cover card payment · ${monthLabel(month)}`,
-    targets: [{ id: m.pay.id, name: m.pay.name, need: round2(m.owed - m.setAside) }],
+    targets: [{ id: m.pay.id, name: m.pay.name, need: m.need }],
     targetHead: "Card payment",
     targetInfo: "The amount is what the payment is short. It gets the money you pick below, up to that.",
   });

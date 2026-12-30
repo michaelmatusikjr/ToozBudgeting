@@ -1,7 +1,7 @@
 // Move money: the source stays on top, an arrow points down to the categories that get it (tick, slide, apply).
 import { h, setText, openSheet, btnRow, secHead, toast, openAmountPad } from "../../ui.js";
 import { fmt, monthLabel, round2 } from "../../util.js";
-import { budgetSnapshot, accountBalances } from "../../calc.js";
+import { budgetSnapshot, accountBalances, cardWaiting } from "../../calc.js";
 import { fundGoals, moveMoney } from "../../mutate.js";
 import { goalNeedOf } from "../../fundone.js";
 import { opMove } from "../../op.js";
@@ -77,7 +77,7 @@ export function openMove(ctx, fromId, toId, want = null) {
           L.val.textContent = fmt(got);
         }
         const card = (budget.creditCards || []).find((c) => c.id === cats.find((x) => x.id === from)?.creditCardId);
-        const short = card ? round2(Math.max(0, Number(accountBalances(budget)[card.id]) || 0) - rest) : 0;
+        const short = card ? round2(Math.max(0, (Number(accountBalances(budget)[card.id]) || 0) - cardWaiting(budget, card.id)) - rest) : 0;
         setText(cardShort, sum > 0.005 && short > 0.005 ? `${card.name} will be ${fmt(short)} short for its payment.` : "");
         foot.replaceChildren(
           h("div", { class: "fg-sum" },

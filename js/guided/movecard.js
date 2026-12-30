@@ -1,7 +1,7 @@
 // Guide Move money.
 import { h, btn, toast, openAmountPad, confirmModal, bindLongPress } from "../ui.js";
 import { fmt, monthKey, monthLabel, plain, round2, nextMonth } from "../util.js";
-import { accountBalances, available, budgetSnapshot } from "../calc.js";
+import { accountBalances, available, budgetSnapshot, cardWaiting } from "../calc.js";
 import { transferMoney } from "../mutate.js";
 import { goalNeedOf } from "../fundone.js";
 import { sortKey } from "../views/budget/shared.js";
@@ -282,7 +282,7 @@ export const MOVECARD = {
       updates.push(() => {
         const from = source();
         const c = card(from.id);
-        const lack = c ? round2(Math.max(0, Number(accountBalances(budget)[c.id]) || 0) - (availIn(budget, from.id, from.month) - from.n)) : 0;
+        const lack = c ? round2(Math.max(0, (Number(accountBalances(budget)[c.id]) || 0) - cardWaiting(budget, c.id)) - (availIn(budget, from.id, from.month) - from.n)) : 0;
         warn.textContent = from.n > 0 && lack > 0.005 && (d.dir === "from" || !k) ? `${c.name} will be ${fmt(lack)} short for its payment.` : "";
       });
       return h("div", { class: "gd-move-box" },

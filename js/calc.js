@@ -169,6 +169,7 @@ function fundingLines(budget) {
   // That money is still the household's, so it goes back to Ready to Assign.
   const overpaid = {};
   const uncredited = {};
+  const waiting = {};
   const entry = (mk, catId) => {
     const m = (months[mk] ||= new Map());
     let e = m.get(catId);
@@ -201,10 +202,14 @@ function fundingLines(budget) {
       const next = prev + txBalanceEffect({ type: tx.type, amount: ln.amount }, true);
       owed.set(tx.accountId, next);
       if (tx.type === "expense" && isSpendCat(ln.categoryId) && tx.subtype !== "starting_balance") continue;
+      const waits = tx.type === "expense" && !ln.categoryId && tx.subtype !== "starting_balance";
+      if (waits && ln.amount > 0 && !tx.splits?.length) {
+        const w = (waiting[tx.accountId] ||= {});
+        w[mk] = (w[mk] || 0) + (prev > 0 ? ln.amount : Math.max(0, ln.amount + prev));
+      }
       // Anything else that makes or uses a credit moves Ready to Assign, except a line with no category yet.
       const credit = Math.max(0, -next) - Math.max(0, -prev);
       if (Math.abs(credit) < 0.005) continue;
-      const waits = tx.type === "expense" && !ln.categoryId && tx.subtype !== "starting_balance";
       const into = waits ? uncredited : overpaid;
       into[mk] = (into[mk] || 0) + credit;
     } else if (tx.type === "expense" && isSpendCat(ln.categoryId)) {
@@ -215,7 +220,7 @@ function fundingLines(budget) {
   const spendCats = [...new Set(Object.values(months).flatMap((m) => [...m.keys()]))];
   const first = lines.length ? lines[0].date.slice(0, 7) : null;
   const last = lines.length ? lines[lines.length - 1].date.slice(0, 7) : null;
-  const out = { months, spendCats, payCatOf, first, last, overpaid, uncredited };
+  const out = { months, spendCats, payCatOf, first, last, overpaid, uncredited, waiting };
   linesCache.set(budget, out);
   return out;
 }
@@ -250,6 +255,10 @@ export function cardOverpaid(budget) {
 
 /** Card credit made or used by lines with no category yet, by month. */
 export const cardUncredited = (budget) => fundingLines(budget).uncredited;
+
+/** Card debt still waiting for a category. Picking one sets it aside. */
+export const cardWaiting = (budget, cardId, through = "9999") => round2(Object.entries(fundingLines(budget).waiting[cardId] || {})
+  .reduce((t, [mk, v]) => (mk > through ? t : t + v), 0));
 
 /** A negative balance minus the part that was credit overspending in month pk. */
 function forgiveCredit(prevAvail, unf, pk, catId) {
