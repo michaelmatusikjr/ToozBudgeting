@@ -119,6 +119,8 @@ export function cardAside(budget, cardId) {
   return { pay, held: available(budget, pay.id, now), extra: Math.max(0, round2(Math.min(...spare) - cardRefundsWaiting(budget, cardId))) };
 }
 
+export const cardsWithExtra = (budget) => (budget.creditCards || []).filter((c) => !c.archived && cardAside(budget, c.id)?.extra).length;
+
 /** Transactions whose signed amounts sum to -target, newest first. */
 export function findUnclearedSuggestion(txList, target) {
   const need = Math.round(-target * 100);

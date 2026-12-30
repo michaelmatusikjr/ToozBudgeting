@@ -3,7 +3,7 @@ import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
 import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, signedValue, todayKey } from "../util.js";
 import { byActivity } from "../accountorder.js";
-import { budgetSnapshot, cardAside, spentByMonthCat } from "../calc.js";
+import { budgetSnapshot, cardAside, cardsWithExtra, spentByMonthCat } from "../calc.js";
 import { monthsFor, viewMonths } from "./moveplan.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
@@ -147,6 +147,7 @@ const storeCard = (ctx, s, name, step) => ({
 const menu = (ctx, s, here) => {
   const items = reviewItems(s.budget, undefined, myUserId(ctx.account), s.ro && ctx.mayEdit);
   const waiting = ctx.guideWaiting();
+  const extra = cardsWithExtra(s.budget);
   return {
     tab: "Start",
     ...bufferLead(ctx, s),
@@ -158,7 +159,7 @@ const menu = (ctx, s, here) => {
       { label: "Check the budget", small: "What's left", to: { id: "spend" } },
       items.length && { label: "Needs you", small: howMany(items), warn: items.some(isNow), to: { id: "review" } },
       { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
-      { label: "My accounts", to: { id: "accounts" } },
+      { label: "My accounts", small: extra && `${extra} ${extra === 1 ? "card has" : "cards have"} extra`, to: { id: "accounts" } },
       { label: "Recent activity", to: { id: "recent" } },
       comingTile(s.budget),
     ],

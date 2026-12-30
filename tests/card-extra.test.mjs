@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardAside } from "../js/calc.js";
+import { available, cardAside, cardsWithExtra, readyToAssign } from "../js/calc.js";
+import { transferMoney } from "../js/mutate.js";
 import { monthKey, nextMonth, RTA } from "../js/util.js";
 
 const M = monthKey();
@@ -57,4 +58,21 @@ test("a refund waiting for its category isn't extra until it goes to Ready to As
   assert.equal(extra(budget({ aside: 400, card: [start, { ...refund, categoryId: "f", categoryConfirmed: false }] })), 0);
   assert.equal(extra(budget({ aside: 400, card: [start, { ...refund, categoryId: "f" }] })), 0);
   assert.equal(extra(budget({ aside: 400, card: [start, { ...refund, categoryId: RTA }] })), 25);
+});
+
+test("Start counts the cards that have extra, not archived ones", () => {
+  const b = budget({ aside: 475, card: [start] });
+  assert.equal(cardsWithExtra(b), 1);
+  assert.equal(cardsWithExtra(budget({ aside: 400, card: [start] })), 0);
+  assert.equal(cardsWithExtra({ ...b, creditCards: [{ ...b.creditCards[0], archived: true }] }), 0);
+  const two = { ...b, creditCards: [...b.creditCards, { id: "w", name: "Amex", balance: 0 }], categories: [...b.categories, { id: "q", creditCardId: "w", rollover: "rollover" }], monthlyBudgets: { [M]: { ...b.monthlyBudgets[M], q: 5 } } };
+  assert.equal(cardsWithExtra(two), 2);
+});
+
+test("Move it's moves take the extra to Ready to Assign and a category, and leave the card covered", () => {
+  const b = budget({ aside: 475, card: [start] });
+  const free = readyToAssign(b, M);
+  const after = transferMoney(b, M, [{ from: "p", fromMonth: M, to: null, toMonth: M, amount: 45 }, { from: "p", fromMonth: M, to: "f", toMonth: M, amount: 30 }]);
+  assert.deepEqual([cardAside(after, "v").held, extra(after), available(after, "f", M)], [400, 0, 530]);
+  assert.equal(Math.round((readyToAssign(after, M) - free) * 100), 4500);
 });

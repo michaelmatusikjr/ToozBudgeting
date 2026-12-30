@@ -5,6 +5,13 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.65.0",
+    slides: [
+      { title: "Move it stops at the extra", body: "On a card with extra money, Move it now works like Cover it: slide what the card gives, and the categories you add get the same amount. It never takes what the card needs. To move more, use Move or assign money." },
+      { title: "My accounts says when a card has extra", body: "Start in the Guide shows how many cards have extra money set aside." },
+    ],
+  },
+  {
     version: "2.64.0",
     slides: [
       { title: "Walmart purchase history", body: "In the Guide, tap a Walmart purchase's name on its review card or its details to open your Walmart orders, as with Amazon." },
@@ -60,15 +67,6 @@ const RELEASES = [
     version: "2.59.1",
     slides: [
       { title: "A card payment that isn't really short", body: "A card purchase waiting for its category no longer makes the card's payment show as short. It still shows under what needs a category." },
-    ],
-  },
-  {
-    version: "2.59.0",
-    slides: [
-      { title: "Coming up", body: "See the bills due in the next 14 days, from what you usually pay, and whether each one's category has the money. In the Guide it's on Start; in the full app it's at the top of Insights." },
-      { title: "Move what's missing, or mark it paid", body: "Tap a bill for what you paid before. If it's short, you can move money to it. Not a bill hides a wrong guess." },
-      { title: "Your whole year", body: "Every month's money in and out, and what each category cost over the year. In the Guide: Plan my money, Past months, Your whole year. In the full app: Insights." },
-      { title: "Save the year as a spreadsheet", body: "The button is under the category list in Insights.", full: true },
     ],
   },
 ];
