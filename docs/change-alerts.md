@@ -8,3 +8,7 @@ A budget owner is told what other people changed, and Activity marks what they h
 - **What counts:** entries by another person. Bank syncs don't.
 - **Cost:** counts are read only for budgets with the switch on (D1 daily limits).
 - **Code:** `worker-bank/src/seen.js`, `js/othersbubble.js`, `js/seen.js`, `js/others.js`; `GET`/`POST /activity/seen`.
+
+## A transaction's change history (2.69.0, Dec 30)
+
+A "Change history" button on the Guide's transaction card, View details and the edit sheet opens `js/views/txHistory.js`: newest first, who did it, each field before → after. It reads the activity log (`GET /budgets/:id/activity?target=`), so only household Owners and the budget's Owner see the button, and nothing before the shared log is listed. No server change.

@@ -100,6 +100,8 @@
 .txd-ev-change { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
 .txd-ev-when { font-size: 12px; }
 .txd-btns { display: grid; gap: 8px; margin-top: 8px; }
+.txd-acts { display: flex; gap: 8px; }
+.txd-acts .btn { flex: 1; }
 
 /* Native checkboxes and radios take the theme's accent instead of the browser's blue. */
 input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--accent); }

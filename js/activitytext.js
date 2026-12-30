@@ -1,4 +1,4 @@
-// What an activity entry says.
+// Activity entry text.
 import { fmt } from "./util.js";
 import { namer } from "./txInfo.js";
 import { friendlyDate } from "./friendly.js";
@@ -112,4 +112,19 @@ export function describeEvent(ev, budget = {}, { focus = [] } = {}) {
     : kept ? parts[0]
       : `${lead.text}${others && !focus.length ? ` · and ${others} more ${others === 1 ? "change" : "changes"}` : ""}`;
   return { text, hidden: false, changes: shown, incomplete };
+}
+
+const HEAD = { added: "added it", changed: "changed it", deleted: "deleted it" };
+
+/** { head, lines }: the headline after the person's name, and one line per field. ids: the transaction and its transfer partner. */
+export function historyText(ev, budget, ids) {
+  const d = describeEvent(ev, budget, { focus: ids });
+  const c = d.changes.find((x) => ids.includes(String(x.id)));
+  if (!c) return { head: "", lines: [d.text] };
+  const kind = c.before && c.after ? "changed" : c.after ? "added" : "deleted";
+  const lines = kind === "changed"
+    ? c.rows.filter((r) => r.kind !== "same").map((r) => `${r.label}: ${r.before || "none"} → ${r.after || "none"}`)
+    : c.rows.filter((r) => (r.after || r.before) && (r.after || r.before) !== "No" && r.label !== "Category approved").map((r) => `${r.label}: ${r.after || r.before}`);
+  const dated = lines.map((l) => l.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => friendlyDate(day)));
+  return dated.length ? { head: HEAD[kind], lines: dated } : { head: "", lines: [d.text] };
 }
