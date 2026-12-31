@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { freshBudgetShell, addAccount, addCreditCard, addTransaction, normalizeBudget } from "../js/mutate.js";
-import { staleReconcile, lastReconciledDate, daysSince } from "../js/calc.js";
+import { staleReconcile, lastReconciledDate, daysSince, reconcileAge } from "../js/calc.js";
 
 function fixture() {
   let b = normalizeBudget(freshBudgetShell("Test", "u1"));
@@ -87,4 +87,13 @@ test("a reconciled transaction 31 days ago still counts, so a later account date
   };
   assert.equal(lastReconciledDate(budget, chk), "2026-11-10");
   assert.equal(staleReconcile(budget, "2026-11-27").some((s) => s.id === chk), false);
+});
+
+test("reconcileAge sorts an account into today, past week or over a week", () => {
+  const at = (reconciledDate) => reconcileAge({ accounts: [{ id: "a", reconciledDate }] }, "a", "2026-12-31");
+  assert.equal(at("2026-12-31"), "today");
+  assert.equal(at("2026-12-30"), "week");
+  assert.equal(at("2026-12-24"), "week");
+  assert.equal(at("2026-12-23"), "old");
+  assert.equal(at(undefined), "old");
 });
