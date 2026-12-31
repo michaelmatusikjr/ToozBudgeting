@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.80.6",
+    slides: [{ title: "Back to your accounts", body: "Dismissing the reconcile badge now takes you to the list of all your accounts." }],
+  },
+  {
     version: "2.80.5",
     slides: [{ title: "Bank files with Debit and Credit", body: "A bank file that marks each row Debit or Credit in words now imports purchases as spending and deposits as money in." }],
   },
@@ -44,12 +48,6 @@ const RELEASES = [
     version: "2.78.0",
     slides: [
       { title: "A grand opening for each look", body: "Start now opens with its own show in every look. Picking a look takes you to Start and plays it. Tap anywhere to skip." },
-    ],
-  },
-  {
-    version: "2.77.2",
-    slides: [
-      { title: "Card stack labels", body: "Card stack now labels Look and Plan on Start, with evener spacing." },
     ],
   },
 ];

@@ -128,6 +128,8 @@ export function renderGuided(root, ctx) {
   ctx.guideFocus = (sel) => stage.ownerDocument.querySelector(sel)?.focus();
   /** Drops the whole draft; nothing is saved before Save. */
   ctx.guideCancel = () => { const { d } = stack.at(-1); if (d) { ctx.guideDone(d); ctx.guideCut(stack.findIndex((s) => s.d === d)); } };
+  /** To the account list, unless an archive is waiting on this reconcile. */
+  ctx.guideReconciled = () => { if (stack.some((s) => s.id === "aclose")) return; stack = [{ id: "home" }, { id: "accounts" }]; show("back"); };
   /** Saved or given up: nothing left to pick up. */
   ctx.guideDone = (d) => dropEntry(ctx, d);
   ctx.guideWaiting = () => {

@@ -1055,7 +1055,7 @@ await tp.close();
     await gp.screenshot({ path: join(shots, "31e-reconcile-reveal.png") });
     await gp.locator(".reveal").click();
     if (await gp.locator(".reveal").count()) throw new Error("the reconcile reveal stayed after a tap");
-    await gd.getByRole("button", { name: "Reconcile", exact: true }).waitFor({ timeout: 3000 });
+    await gd.getByRole("heading", { name: "Which account?" }).waitFor({ timeout: 3000 });
     console.log("31-guide-reconcile: finished");
     // Trends as dates.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());

@@ -62,7 +62,9 @@ export const RECONCILE = {
       const before = ctx.state;
       ctx.updateBudget((b) => reconcileAccount(b, a.id, d.date, adjust, [...d.ticks]), { op: opReconcile(ctx.budget(), a.id) });
       ctx.guideCancel();
-      if (ctx.state !== before) celebrate({ name: a.name, balance: real, date: d.date });
+      if (ctx.state === before) return;
+      ctx.guideReconciled();
+      celebrate({ name: a.name, balance: real, date: d.date });
     };
     const date = h("input", { type: "date", value: d.date, max: todayKey(), "aria-label": "Date" });
     date.addEventListener("change", () => { d.date = date.value || d.date; ctx.render(); });

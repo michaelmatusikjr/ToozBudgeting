@@ -147,6 +147,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         const before = ctx.state;
         ctx.updateBudget((b) => reconcileAccount(b, a.id, date, adj, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
         sheet.close();
+        ctx.go("accounts");
         after?.();
         if (ctx.state !== before) celebrate({ name: a.name, balance: real, date });
       };
