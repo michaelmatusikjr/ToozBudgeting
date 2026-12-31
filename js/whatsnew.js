@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.76.1",
+    slides: [
+      { title: "A bit more room", body: "Atelier and Card stack now separate Look from Plan on Start." },
+    ],
+  },
+  {
     version: "2.76.0",
     slides: [
       { title: "One button for stores", body: "The pin between Full app and Settings lights up where you have saved stores. Tap it to see them or to add one." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.72.2",
     slides: [
       { title: "A better fit for the Start page", body: "Tighter tiles and rows in every Guide look, so words don't break oddly and the page sits above the bottom buttons." },
-    ],
-  },
-  {
-    version: "2.72.1",
-    slides: [
-      { title: "History button", body: "Change history is now just History. Side-by-side buttons are the same size, and outlined ones show their outline in every look." },
     ],
   },
 ];
