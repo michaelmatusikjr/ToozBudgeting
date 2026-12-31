@@ -23,7 +23,8 @@ The app is live from `main` (GitHub Pages), the Worker `toozbudgeting-bank` is l
 - `docs/asks.md`: handing a fix-now item to a household member (Ask someone), permissions and notifications (1.79.0).
 - `docs/guided.md`: the Guide tab test (cards, store welcome) and how to remove it (1.77.0).
 - `docs/guide-activity.md`: the Guide's grouped Activity list (2.67.0).
-- `docs/reveal.md`: the badge reveal after a reconcile (2.74.0).
+- `docs/guide-layouts.md`: Start's layout per look (2.74.0).
+- `docs/reveal.md`: the badge reveal after a reconcile (2.75.0).
 - `docs/guided-money.md`: Guide Move money and goal Auto-assign.
 - `docs/flaw-fixes.md`: fixes from the Dec 28 flaw test (2.52.0 on).
 - `docs/flaw-review-2.md`: fixes from the second review, B1 to B33 (2.58.0).

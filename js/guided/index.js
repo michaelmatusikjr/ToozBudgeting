@@ -1,4 +1,4 @@
-// The Guide tab (test).
+// Guide tab (test).
 // Cards over the same budget; see docs/guided.md.
 import { h, btn, clear } from "../ui.js";
 import { fmt, monthKey } from "../util.js";
@@ -12,6 +12,7 @@ import { undoButtons } from "../app/undoswipe.js";
 import { payeesNear } from "./data.js";
 import { arrive, leave } from "./motion.js";
 import { currentLook, loadLook, paintChrome } from "./looks.js";
+import { groupOf, layoutOf } from "./layouts.js";
 import { pushTarget } from "./push.js";
 import { dropEntry, keepEntry, waitingEntry } from "./entries.js";
 import { cardFor } from "./cards.js";
@@ -78,9 +79,10 @@ export function renderGuided(root, ctx) {
   const tabs = h("nav", { class: "gd-tabs", "aria-label": "Cards you've opened" });
   const foot = h("nav", { class: "gd-pills", "aria-label": "Quick access" });
   const look = currentLook().id;
+  const layout = layoutOf(look);
   const undo = undoButtons(ctx);
   paintChrome(true);
-  const page = h("div", { class: "gd", "data-look": look },
+  const page = h("div", { class: "gd", "data-look": look, "data-layout": layout || null },
     h("header", { class: "gd-top" },
       h("button", { type: "button", class: "gd-home", text: "ToozBudget", "aria-label": "Start over", onclick: () => { stack = [{ id: "home" }]; show("back"); } }),
       h("div", { class: "gd-tools" }, ...undo.els,
@@ -145,13 +147,14 @@ export function renderGuided(root, ctx) {
     el.innerHTML = `<svg viewBox="0 0 24 24">${paths}</svg>`;
     return el;
   };
-  const pickButton = (p) => h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}${p.opens ? " opens" : ""}`, onclick: act(p) },
+  const pickButton = (p) => h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}${p.opens ? " opens" : ""}`, "data-tile": p.tile || null, onclick: act(p) },
     p.icon ? icon(p.icon) : null, h("span", {}, p.mark, p.label), p.small ? h("small", { class: `${p.warn ? "warn" : ""}${/^[−-]?\$\d/.test(p.small) ? " amt" : ""}`}, p.small, p.extra ? h("span", { class: "gd-pick-2", text: `${fmt(p.extra)} extra` }) : null) : null);
   /** Picks with no group share one grid; "hero" is the big pair and any other group a headed list. */
-  const pickGroups = (picks) => [...new Set(picks.map((p) => p.group || ""))].flatMap((g) => [
-    g && g !== "hero" ? h("p", { class: "gd-grp", text: g }) : null,
-    h("div", { class: `gd-picks${g === "hero" ? " gd-hero" : g ? " gd-list" : ""}` }, ...picks.filter((p) => (p.group || "") === g).map(pickButton)),
-  ]);
+  const pickGroups = (picks) => [...new Set(picks.map((p) => groupOf(layout, p)))].flatMap((g) => {
+    const mine = picks.filter((p) => groupOf(layout, p) === g);
+    const kind = g === "hero" ? " gd-hero" : g ? ` gd-list${g === "all" ? " gd-flat" : ""}` : "";
+    return [g && g !== "hero" && g !== "all" ? h("p", { class: "gd-grp", text: g }) : null, h("div", { class: `gd-picks${kind}` }, ...mine.map(pickButton))];
+  });
 
   const shortcuts = (list, name) => h("div", { class: "gd-shorts", role: "group", "aria-label": name }, ...list.map((p) => h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) })));
 

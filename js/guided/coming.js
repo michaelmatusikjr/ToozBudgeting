@@ -1,4 +1,4 @@
-// Guide Coming up.
+// Guide Coming up bills.
 import { h } from "../ui.js";
 import { comingBills, hiddenBills } from "../bills.js";
 import { fmt } from "../util.js";

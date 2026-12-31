@@ -1,4 +1,4 @@
-// Move it: what a card holds beyond what it owes goes to other categories, on a card like Cover's.
+// Move it: money a card holds beyond what it owes.
 import { h, btn, toast } from "../ui.js";
 import { settle, total } from "../coverlink.js";
 import { fmt, monthKey, round2 } from "../util.js";

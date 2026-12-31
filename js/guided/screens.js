@@ -156,7 +156,7 @@ const ICONS = {
   recent: ["#6b6b73", '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l4 2"/>'],
   coming: ["#9c6e0b", '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M9 3v5M15 3v5"/>'],
 };
-const tile = (group, icon, pick) => pick && { ...pick, group, icon: ICONS[icon] };
+const tile = (group, icon, pick) => pick && { ...pick, group, tile: icon, icon: ICONS[icon] };
 
 const menu = (ctx, s, here) => {
   const items = reviewItems(s.budget, undefined, myUserId(ctx.account), s.ro && ctx.mayEdit);
