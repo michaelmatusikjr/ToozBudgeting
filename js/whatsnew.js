@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.73.1",
+    slides: [
+      { title: "Tidier reconcile marks", body: "Each Guide look now places and styles the reconcile marks its own way, and the accounts list gives them their own column." },
+    ],
+  },
+  {
     version: "2.73.0",
     slides: [
       { title: "See what needs reconciling", body: "Each account now has a mark: a filled check for reconciled today, an outlined check for the past week, and an amber ! for over a week or never." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.70.0",
     slides: [
       { title: "Every look moves a little", body: "Each Guide look now has a subtle animated background. The Private bank line now crosses the whole screen on wide displays." },
-    ],
-  },
-  {
-    version: "2.69.0",
-    slides: [
-      { title: "Change history for a transaction", body: "A Change history button on a transaction shows who added and changed it, what changed, and when. Household and budget owners see it." },
     ],
   },
 ];
