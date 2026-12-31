@@ -21,7 +21,9 @@ export async function openings(browser, base, sample, errors, shots) {
       for (const [i, wait] of [500, 700, 900].entries()) { await page.waitForTimeout(wait); await page.screenshot({ path: `${shots}/opening-${look}-${i}.png` }); }
       if (!(await running())) throw new Error("no opening played");
       // A slow runner can start late, so wait for the end rather than a fixed time.
-      await page.waitForFunction(() => !document.querySelector(".gd-open, .gd-pick[style]") && !document.getAnimations().some((a) => a.id === "opening"), null, { timeout: 15000 });
+      await page.waitForFunction(() => !document.querySelector(".gd-open, .gd-pick[style]") && !document.getAnimations().some((a) => a.id === "opening"), null, { timeout: 15000 }).catch(async () => {
+        throw new Error("never ended: " + JSON.stringify(await page.evaluate(() => ({ extra: document.querySelectorAll(".gd-open").length, styles: [...document.querySelectorAll(".gd-pick[style]")].map((e) => e.getAttribute("style")), anims: document.getAnimations().filter((a) => a.id === "opening").map((a) => `${a.playState} ${a.currentTime}`), look: document.querySelector(".gd").dataset.look, hidden: document.visibilityState }))));
+      });
       await page.screenshot({ path: `${shots}/opening-${look}-end.png` });
       const end = await left();
       if (await running() || end.extra || end.styled) throw new Error(`it left ${JSON.stringify(end)} behind`);
