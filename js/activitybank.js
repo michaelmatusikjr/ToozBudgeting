@@ -1,4 +1,4 @@
-// Bank sync rows to show.
+// Bank rows.
 import { parse } from "./activitydiff.js";
 
 export function bankRowsOf(ev) {

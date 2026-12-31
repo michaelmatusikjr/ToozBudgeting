@@ -1,4 +1,4 @@
-// Words for a money-move log line.
+// Money-move log.
 import { monthLabelShort, round2 } from "./util.js";
 
 const LABELS = {

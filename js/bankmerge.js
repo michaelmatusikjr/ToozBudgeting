@@ -1,4 +1,4 @@
-// Bank merges: both sides of a bank charge that merged into an entry typed in by hand, and the wrong-account check.
+// Bank merges.
 import { round2, dateDiffDays, todayKey } from "./util.js";
 import { updateTransaction, deleteTransactions, isLocked, touch } from "./mutate.js";
 

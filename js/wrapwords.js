@@ -1,4 +1,4 @@
-// Hyphenates words too long for a line.
+// Word hyphens.
 const SHY = "\u00AD", ZWSP = "\u200B";
 
 /** Break points for one over-long word: after / _ and -, and a soft hyphen inside long runs of letters (never in numbers). */

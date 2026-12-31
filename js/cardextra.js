@@ -1,4 +1,4 @@
-// Why a card holds more than it owes, and the fix when an entry is wrong. Pure.
+// Extra money on a card.
 import { fmt, monthKey, round2, RTA } from "./util.js";
 import { accountBalances, available, cardAside, countedCategory, dataMonths, txBalanceEffect } from "./calc.js";
 import { duplicatePairs } from "./payees.js";

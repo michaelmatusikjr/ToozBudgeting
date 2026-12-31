@@ -1,4 +1,4 @@
-// Which Available amounts changed.
+// Changed amounts.
 import { available, globalFree, inflowsOf } from "./calc.js";
 import { fmt, round2 } from "./util.js";
 

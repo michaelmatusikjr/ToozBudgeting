@@ -1,4 +1,4 @@
-// Spender limits on local changes, so a change the server would refuse never shows here.
+// Spender limits.
 import { askToMe, txKey, onlyCategoryChanged } from "./asks.js";
 
 const roleOf = (account, budgetId) => {
