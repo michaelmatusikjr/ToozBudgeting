@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.80.2",
+    slides: [{ title: "Short bills, long lines and store locations", body: "A short bill in an overspent category now asks for enough to clear that too. Long lines on a Guide button wrap. A Spender sees rename and remove only on store locations they added." }],
+  },
+  {
     version: "2.80.1",
     slides: [{ title: "Guide: assign another month", body: "After an auto-assign, if money is left in Ready to Assign, the month list opens again so you can pick another month." }],
   },
@@ -52,12 +56,6 @@ const RELEASES = [
     version: "2.76.0",
     slides: [
       { title: "One button for stores", body: "The pin between Full app and Settings lights up where you have saved stores. Tap it to see them or to add one." },
-    ],
-  },
-  {
-    version: "2.75.2",
-    slides: [
-      { title: "Shorter Start tiles", body: "Plan my money is now Plan, and Coming up shows an estimated total with ≈." },
     ],
   },
 ];

@@ -146,7 +146,8 @@ export function comingBills(budget, today = todayKey()) {
   const cats = new Map((budget.categories || []).map((c) => [c.id, c]));
   const months = {};
   const now = monthKey(new Date(`${today}T12:00:00`));
-  const left = (mk) => (months[mk] ||= { ...budgetSnapshot(budget, mk, now).available });
+  const start = {}, counted = {};
+  const left = (mk) => (months[mk] ||= { ...(start[mk] ||= budgetSnapshot(budget, mk, now).available) });
   const due = all.filter((b) => b.due <= end);
   for (const b of due) left(b.due < today ? now : b.due.slice(0, 7));
   const bills = due.map((b) => {
@@ -160,10 +161,17 @@ export function comingBills(budget, today = todayKey()) {
       if (lack > 0.005 && (!worst || lack > worst.lack)) worst = { id, lack, have };
       for (const mk of Object.keys(months)) if (mk === month || (mk > month && cats.get(id).rollover !== "return")) months[mk][id] = round2((months[mk][id] || 0) - n);
     }
+    // Money moved in fills earlier overspending first, so the first short bill asks for that too.
+    let over = 0;
+    if (worst) {
+      over = Math.max(0, round2(-(start[month][worst.id] || 0)));
+      worst.lack = round2(worst.lack + Math.max(0, over - (counted[worst.id] || 0)));
+    }
     const known = lines.some((l) => cats.has(l.id));
     const state = !known ? "unset" : !worst ? "ok" : month > now && !monthHasAssigned(budget, month) ? "unset" : "short";
     const categoryId = worst?.id || lines[0]?.id;
-    return { ...b, month, state, known, short: state === "short" ? worst.lack : 0, have: worst?.have || 0, categoryId };
+    if (state === "short") counted[categoryId] = Math.max(counted[categoryId] || 0, over);
+    return { ...b, month, state, known, short: state === "short" ? worst.lack : 0, have: worst?.have || 0, over: state === "short" ? over : 0, categoryId };
   });
   const coming = { any: all.length > 0, bills, total: round2(bills.reduce((s, b) => s + b.amount, 0)), short: bills.filter((b) => b.state === "short"), ok: bills.filter((b) => b.state === "ok"), unset: bills.filter((b) => b.state === "unset") };
   soon.set(budget, { today, coming });

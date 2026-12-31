@@ -16,3 +16,6 @@ Mick picked two ideas from the fourth review, from mockups: bills "Checked again
 - Guide: Plan, Past months, Your whole year (`js/guided/year.js`). Full app: Insights (`js/views/yearcard.js`), with tappable months and a spreadsheet of the year.
 
 `tests/browser/coming.mjs` opens both in the browser check.
+
+
+2026-12-31, 2.80.2: a short bill's amount includes what its category is already over (`over` in `js/bills.js`), counted once per category. A Spender's new store locations carry `by`, and only those offer rename and remove to them (`spotLocked` in `js/spender.js`); spots saved before this have no `by`, so a Spender can't edit them.

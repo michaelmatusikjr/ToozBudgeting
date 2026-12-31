@@ -6,7 +6,7 @@ import { displayName, originalsForCanonical, payeeCategoryState, payeeDirectory,
 import { removePayee, setCanonical, unmergeOriginal } from "../mutate.js";
 import { forgetPlaces, loadPlaces, removeSpot, renameSpot, spotsByPayee } from "../places.js";
 import { setPayeeMode, payeeCategoryOptions, payeeStatus, MODE_HELP } from "../views/payees/status.js";
-import { spenderOwns } from "../spender.js";
+import { spenderOwns, spotLocked } from "../spender.js";
 import { plain } from "../util.js";
 import { withUndo } from "../views/budget/move.js";
 
@@ -131,15 +131,16 @@ export const PAYEES = {
     input.setAttribute("aria-label", "Location name");
     const save = () => { renameSpot(ctx, s.budget.id, spot, input.value); toast("Saved"); ctx.guideBack(); };
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+    const locked = spotLocked(ctx.account, s.budget.id, spot);
+    // The coordinates leave the phone only when this is tapped.
+    const maps = h("a", { class: "gd-row", target: "_blank", rel: "noopener noreferrer", href: `https://maps.apple.com/?ll=${spot.lat},${spot.lng}&q=${encodeURIComponent(spot.label)}` }, h("span", { text: "Open in Maps" }), h("span", { class: "gd-amt", text: "›" }));
     return {
       tab: spot.label,
       bar: "cancel",
       tight: true,
       kicker: `${name} · saved for this budget`,
       title: spot.label,
-      body: [input, primary("Save name", save),
-        // The coordinates leave the phone only when this is tapped.
-        h("a", { class: "gd-row", target: "_blank", rel: "noopener noreferrer", href: `https://maps.apple.com/?ll=${spot.lat},${spot.lng}&q=${encodeURIComponent(spot.label)}` }, h("span", { text: "Open in Maps" }), h("span", { class: "gd-amt", text: "›" })),
+      body: locked ? [maps] : [input, primary("Save name", save), maps,
         link(["Remove location", async () => {
           if (!await confirmModal({ title: `Remove ${spot.label}?`, body: `${name} won't be suggested there any more.`, yes: "Remove", danger: true })) return;
           removeSpot(ctx, s.budget.id, spot);

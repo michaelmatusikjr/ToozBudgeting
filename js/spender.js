@@ -16,6 +16,19 @@ export function spenderOwns(account, budgetId, tx) {
   return !!me && tx.addedBy === me;
 }
 
+/** A store location a Spender didn't add: the server refuses their changes to it. */
+export const spotLocked = (account, budgetId, spot) => roleOf(account, budgetId) === "spender" && spot.by !== myUserId(account);
+
+function stampSpots(prev = {}, next = {}, me) {
+  let out = next;
+  for (const [payee, spots] of Object.entries(next)) {
+    const had = prev[payee] || [];
+    const marked = spots.map((s) => (s[3] || had.some((h) => h[0] === s[0] && h[1] === s[1]) ? s : [s[0], s[1], s[2] || "", me]));
+    if (marked.some((s, i) => s !== spots[i])) out = { ...out, [payee]: marked };
+  }
+  return out;
+}
+
 const SPENDER_KEYS = new Set(["transactions", "payees", "places", "pendingDuplicates", "asks", "t"]);
 
 function stampNew(prevTxs, nextTxs, me) {
@@ -91,6 +104,10 @@ export function checkCommit(account, prevState, nextState) {
       // Existing payees and the duplicate check (budget header) are owner-only on the server.
       const payees = keepPayees(p.payees, b.payees);
       if (payees !== b.payees || b.pendingDuplicates !== p.pendingDuplicates) put(i, { ...b, payees, pendingDuplicates: p.pendingDuplicates });
+      if (b.places && b.places !== p.places) {
+        const places = stampSpots(p.places, b.places, me);
+        if (places !== b.places) put(i, { ...budgets[i], places });
+      }
     }
     const cur = budgets[i];
     const txs = stampNew(p?.transactions, cur.transactions, me);

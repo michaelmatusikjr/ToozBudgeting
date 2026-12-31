@@ -13,6 +13,8 @@ export const monthOf = (mk) => monthLabel(mk).split(" ")[0];
 export const costs = (b) => (b.about ? `about ${whole(b.amount)}` : fmt(b.amount));
 export const catOf = (budget, b) => (budget.categories || []).find((c) => c.id === b.categoryId)?.name || "";
 export const shortBy = (b) => `${fmt(b.short).replace(/\.00$/, "")} short`;
+/** What the bill's category holds, or how far over it already is. */
+export const holds = (b) => (b.over ? `is ${fmt(b.over).replace(/\.00$/, "")} over` : `has ${fmt(b.have).replace(/\.00$/, "")}`);
 export const when = (b) => [b.late ? `Usually ${dayOf(b.due)}, not seen yet` : b.due === todayKey() ? "Today" : dayOf(b.due), EVERY[b.every]].filter(Boolean).join(" · ");
 /** Why a bill isn't held against its category. */
 export const unsetWhy = (b) => (b.known ? `${monthOf(b.month)} isn't assigned yet` : "No category");
@@ -45,7 +47,7 @@ function billSheet(ctx, b, repaint) {
       host.append(...[
         h("p", { class: "hint", text: when(b) }),
         h("p", { text: guess(budget, b) }),
-        b.state === "short" ? h("p", { class: "cmg-bad", text: `${catOf(budget, b)} has ${fmt(b.have)} in ${monthOf(b.month)}, so it's ${shortBy(b)}.` }) : null,
+        b.state === "short" ? h("p", { class: "cmg-bad", text: `${catOf(budget, b)} ${holds(b)} in ${monthOf(b.month)}, so it's ${shortBy(b)}.` }) : null,
         b.state === "short" && !ro ? btn(`Move ${fmt(b.short)} to ${catOf(budget, b)}`, { block: true, kind: "primary", onClick: go(() => openBillCover(ctx, b, (x) => `${catOf(ctx.budget(), x)}, ${when(x)}`)) }) : null,
         h("div", { class: "cat-sheet-k", text: "Paid before" }),
         ...b.paid.map((t) => h("div", { class: "cmg-line" }, h("span", { text: dayOf(t.date) }), h("b", { text: fmt(t.amount) }))),

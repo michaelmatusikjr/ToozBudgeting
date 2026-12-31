@@ -1,6 +1,7 @@
 // Places: which payee is at which spot.
 // Spots sync with the budget; the current location is never sent.
 import { displayName } from "./payees.js";
+import { spotLocked } from "./spender.js";
 
 export const NEAR_METERS = 100;
 const MAX_ACCURACY = 150; // a vaguer fix could be a different store
@@ -66,15 +67,15 @@ export function placeCounts(budget, places) {
 }
 
 export function spotsByPayee(budget, places) {
-  const by = new Map();
+  const out = new Map();
   for (const [key, spots] of Object.entries(places || {})) {
     const payee = displayName(budget, key);
-    for (const [lat, lng, name = ""] of spots) {
-      if (!by.has(payee)) by.set(payee, []);
-      by.get(payee).push({ key, payee, lat, lng, name, label: name || `Location ${by.get(payee).length + 1}` });
+    for (const [lat, lng, name = "", by] of spots) {
+      if (!out.has(payee)) out.set(payee, []);
+      out.get(payee).push({ key, payee, lat, lng, name, ...(by ? { by } : {}), label: name || `Location ${out.get(payee).length + 1}` });
     }
   }
-  return [...by].sort(([a], [b]) => a.localeCompare(b));
+  return [...out].sort(([a], [b]) => a.localeCompare(b));
 }
 
 export function newSpot(budget, was, next, payee) {
@@ -99,29 +100,32 @@ export function placesAt(budget, places, spot) {
   return found;
 }
 
-export function sharePlace(budget, places, spot, other, name) {
+export function sharePlace(budget, places, spot, other, name, locked = () => false) {
   const to = name ? [other.lat, other.lng, name] : [other.lat, other.lng];
-  return changeSpot(other.name ? places : changeSpot(places, other, to), spot, to);
+  return changeSpot(other.name || locked(other) ? places : changeSpot(places, other, to), spot, to);
 }
 
 export const sharedWith = (budget, places, spot) => [...new Set(allSpots(budget, places).filter((s) => linked(s, spot) && s.payee !== spot.payee).map((s) => s.payee))];
 
 export function changeSpot(places, spot, to) {
-  const list = (places[spot.key] || []).flatMap((s) => (s[0] === spot.lat && s[1] === spot.lng ? (to ? [to] : []) : [s]));
+  const list = (places[spot.key] || []).flatMap((s) => (s[0] === spot.lat && s[1] === spot.lng ? (to ? [s[3] ? [to[0], to[1], to[2] || "", s[3]] : to] : []) : [s]));
   const next = { ...places, [spot.key]: list };
   if (!list.length) delete next[spot.key];
   return next;
 }
 
-export function renamedPlaces(budget, places, spot, name) {
+export function renamedPlaces(budget, places, spot, name, locked = () => false) {
   const clean = String(name || "").trim().slice(0, 40);
   const to = clean ? [spot.lat, spot.lng, clean] : [spot.lat, spot.lng];
-  return allSpots(budget, places).filter((s) => linked(s, spot)).reduce((next, s) => changeSpot(next, s, to), changeSpot(places, spot, to));
+  return allSpots(budget, places).filter((s) => linked(s, spot) && !locked(s)).reduce((next, s) => changeSpot(next, s, to), changeSpot(places, spot, to));
 }
 
 const budgetOf = (ctx, id) => ctx.state.budgets.find((b) => b.id === id);
 
-export const renameSpot = (ctx, budgetId, spot, name) => { const b = budgetOf(ctx, budgetId); return savePlaces(ctx, budgetId, renamedPlaces(b, loadPlaces(b), spot, name)); };
+export const renameSpot = (ctx, budgetId, spot, name) => {
+  const b = budgetOf(ctx, budgetId);
+  return savePlaces(ctx, budgetId, renamedPlaces(b, loadPlaces(b), spot, name, (s) => spotLocked(ctx.account, budgetId, s)));
+};
 
 export const removeSpot = (ctx, budgetId, spot) => savePlaces(ctx, budgetId, changeSpot(loadPlaces(budgetOf(ctx, budgetId)), spot, null));
 

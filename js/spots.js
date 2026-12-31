@@ -1,5 +1,6 @@
 // Saved spots UI.
 import { btn, confirmModal, field, h, openSheet, textInput, toast } from "./ui.js";
+import { spotLocked } from "./spender.js";
 import { loadPlaces, placesAt, removeSpot, renameSpot, savePlaces, sharePlace, sharedWith, spotsByPayee } from "./places.js";
 
 /** The phone's own maps app. The coordinates leave the phone only when this is tapped. */
@@ -26,7 +27,7 @@ export function askSpotName(ctx, budgetId, spot) {
   const here = placesAt(current(), loadPlaces(current()), spot);
   const separate = () => nameSheet(spot, (name) => renameSpot(ctx, budgetId, spot, name));
   if (!here.length) { separate(); return; }
-  const share = (other, name) => savePlaces(ctx, budgetId, sharePlace(current(), loadPlaces(current()), spot, other, name));
+  const share = (other, name) => savePlaces(ctx, budgetId, sharePlace(current(), loadPlaces(current()), spot, other, name, (s) => spotLocked(ctx.account, budgetId, s)));
   const same = (at) => {
     sheet.close();
     if (at.spot.name) { share(at.spot, at.spot.name); toast(`Saved as ${at.spot.name}`); return; }
@@ -49,12 +50,14 @@ export function openSpot(ctx, spot, onDone) {
   const budget = ctx.budget();
   const input = textInput({ value: spot.name, placeholder: spot.label });
   const others = sharedWith(budget, loadPlaces(budget), spot);
+  const locked = spotLocked(ctx.account, budget.id, spot);
   const sheet = openSheet({
     title: spot.label,
     closeLabel: "Done",
     onClose: onDone,
     body: (host) => host.append(
       h("p", { class: "lede", text: `${spot.payee}. Everyone on this budget has it.${others.length ? ` Also used by ${others.join(", ")}; a new name changes it for all.` : ""}` }),
+      ...(locked ? [mapLink(spot)] : [
       field("Location name", input),
       btn("Save name", { block: true, onClick: () => { renameSpot(ctx, budget.id, spot, input.value); toast("Saved"); sheet.close(); } }),
       mapLink(spot),
@@ -63,6 +66,7 @@ export function openSpot(ctx, spot, onDone) {
         removeSpot(ctx, budget.id, spot);
         sheet.close();
       } }),
+      ]),
     ),
   });
 }

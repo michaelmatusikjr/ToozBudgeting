@@ -102,3 +102,12 @@ test("a split bill checks every line, and a bill due this month also lowers what
   const c = comingBills(budget(roll, { "2026-09": { fun: 50 }, "2026-10": { fun: 100 }, "2026-11": { fun: 100 }, "2026-12": { fun: 100 }, "2027-01": { house: 1 } }), TODAY);
   assert.deepEqual(c.bills.map((x) => [x.payee, x.state]), [["Late Co", "ok"], ["New Co", "short"]]);
 });
+
+test("a bill in a category already overspent asks for enough to clear that too", () => {
+  const tx = [...monthly("Flix", [15, 15, 15], "02", "tv", 12), pay("Other", 40, "2026-10-09", "tv")];
+  const jan = (mb) => comingBills(budget(tx, mb), TODAY).bills.find((b) => b.payee === "Flix");
+  const b = jan({ "2027-01": { house: 1 } });
+  assert.ok(b.over > 0);
+  assert.equal(b.short, 15 + b.over);
+  assert.equal(jan({ [b.month]: { house: 1, tv: b.short } }).state, "ok");
+});

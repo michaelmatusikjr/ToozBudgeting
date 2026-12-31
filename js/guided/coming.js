@@ -2,7 +2,7 @@
 import { h } from "../ui.js";
 import { comingBills, hiddenBills } from "../bills.js";
 import { fmt } from "../util.js";
-import { catOf, costs, dayOf, guess, markBill, shortBy, summary, totalOf, unsetWhy, when } from "../views/coming.js";
+import { catOf, costs, dayOf, guess, holds, markBill, shortBy, summary, totalOf, unsetWhy, when } from "../views/coming.js";
 import { newDraft } from "./purchase.js";
 import { startCover } from "./cover.js";
 import { fact, sub } from "./parts.js";
@@ -43,7 +43,7 @@ export const COMING = {
       body: c.bills.length ? [
         c.short.length ? head("Needs money") : null,
         ...c.short.flatMap((b) => [
-          row(ctx, b, `${catOf(s.budget, b)} has ${fmt(b.have).replace(/\.00$/, "")}`),
+          row(ctx, b, `${catOf(s.budget, b)} ${holds(b)}`),
           s.ro ? null : h("div", { class: "gd-mores cmg-move" }, h("button", { type: "button", class: "gd-short", text: moveText(s.budget, b), onclick: () => move(ctx, b) })),
         ]),
         c.unset.length ? head("Not checked yet") : null,
@@ -66,7 +66,7 @@ export const COMING = {
       title: b.payee,
       body: [
         h("p", { class: "gd-say", text: guess(s.budget, b) }),
-        b.state === "short" ? h("p", { class: "gd-say warn", text: `${catOf(s.budget, b)} has ${fmt(b.have)}, so it's ${shortBy(b)}.` }) : null,
+        b.state === "short" ? h("p", { class: "gd-say warn", text: `${catOf(s.budget, b)} ${holds(b)}, so it's ${shortBy(b)}.` }) : null,
         b.state === "short" && !s.ro ? h("div", { class: "gd-mores" }, h("button", { type: "button", class: "gd-short", text: moveText(s.budget, b), onclick: () => move(ctx, b) })) : null,
         sub("Paid before"),
         ...b.paid.map((t) => fact([dayOf(t.date), fmt(t.amount)])),
