@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.71.1",
+    slides: [
+      { title: "Calmer screen changes", body: "The big background entrance now plays only when the app first opens. Moving between screens keeps the gentle motion." },
+    ],
+  },
+  {
     version: "2.71.0",
     slides: [
       { title: "A bigger entrance for each look", body: "Every time you move to a screen, the Guide look's background makes a bigger move, then settles. The settled motion is easier to see too." },
@@ -58,12 +64,6 @@ const RELEASES = [
     version: "2.64.0",
     slides: [
       { title: "Walmart purchase history", body: "In the Guide, tap a Walmart purchase's name on its review card or its details to open your Walmart orders, as with Amazon." },
-    ],
-  },
-  {
-    version: "2.63.1",
-    slides: [
-      { title: "Cover it: two containers", body: "In the Guide, what is short sits in a red container, and the categories paying for it in their own, in your look's color." },
     ],
   },
 ];

@@ -35,12 +35,14 @@ const ARRIVE = {
   },
 };
 
-// The reflow restarts it.
+// Once per launch: later screens keep only the steady drift.
+let entered = false;
 function enterBackground(root) {
-  if (!root) return;
-  root.classList.remove("bg-in");
-  void root.offsetWidth;
+  if (entered || !root) return;
+  entered = true;
   root.classList.add("bg-in");
+  // Removed so a change of look doesn't play the next one's entrance.
+  setTimeout(() => root.classList.remove("bg-in"), 2500);
 }
 
 /** how: "open", "back" or "rise". */
