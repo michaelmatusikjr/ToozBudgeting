@@ -2,6 +2,7 @@
 import { prevMonth, round2, deepClone, uid, RTA } from "../util.js";
 import { available, readyToAssign, getGoalMetrics, globalFree, furthestMonth, inflowsOf } from "../calc.js";
 import { goalFor } from "../goalhistory.js";
+import { moverField } from "../movelog.js";
 
 export const stamp = () => new Date().toISOString();
 
@@ -10,7 +11,7 @@ export function touch(budget, patch) {
 }
 
 export function logMove(budget, entry) {
-  const log = [...(budget.moneyMoveLog || []), { ...entry, id: uid(), ts: stamp() }];
+  const log = [...(budget.moneyMoveLog || []), { ...entry, ...moverField(), id: uid(), ts: stamp() }];
   return log.slice(-200);
 }
 

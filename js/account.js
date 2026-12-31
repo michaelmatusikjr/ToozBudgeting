@@ -2,6 +2,7 @@
  * Household account: Sign in with Google, the session token, and the household API.
  * The server is the toozbudgeting-bank Worker. The session token lives in IndexedDB on this device only.
  */
+import { setMover } from "./movelog.js";
 import { deviceGet, deviceSet } from "./store.js";
 
 export const SERVER_DEFAULT = "https://toozbudgeting-bank.michael-matusik-jr.workers.dev";
@@ -24,7 +25,11 @@ export async function serverUrl() {
 }
 
 /** { token, me, at } or null. me = { user, household, role, householdRole, access, accessRev } */
-export async function account() { return (await deviceGet("account")) || null; }
+export async function account() {
+  const a = (await deviceGet("account")) || null;
+  setMover(a);
+  return a;
+}
 export async function isSignedIn() { return !!(await account())?.token; }
 
 async function saveAccount(next) {

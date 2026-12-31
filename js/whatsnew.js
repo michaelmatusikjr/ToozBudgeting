@@ -5,9 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.76.1",
+    version: "2.77.1",
     slides: [
       { title: "A bit more room", body: "Atelier and Card stack now separate Look from Plan on Start." },
+    ],
+  },
+  {
+    version: "2.77.0",
+    slides: [
+      { title: "Money moves in a category", body: "A category's Activity now shows Money in and Money out beside its transactions, each with a running balance. Tap a move to see who made it and where it went." },
     ],
   },
   {
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.72.3",
     slides: [
       { title: "History shows the category", body: "Picking a suggested category now reads as No category to that category, in Activity and History. Approval status is no longer shown." },
-    ],
-  },
-  {
-    version: "2.72.2",
-    slides: [
-      { title: "A better fit for the Start page", body: "Tighter tiles and rows in every Guide look, so words don't break oddly and the page sits above the bottom buttons." },
     ],
   },
 ];
