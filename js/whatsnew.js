@@ -5,9 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.73.1",
+    version: "2.74.1",
     slides: [
       { title: "Tidier reconcile marks", body: "Each Guide look now places and styles the reconcile marks its own way, and the accounts list gives them their own column." },
+      ],
+    },
+    {
+    version: "2.74.0",
+    slides: [
+      { title: "A layout for each look", body: "Start is now a ledger page in Atelier, a statement in Private bank, a mosaic in Liquid glass and a wallet pocket in Card stack. Instrument is unchanged." },
     ],
   },
   {
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.71.0",
     slides: [
       { title: "A bigger entrance for each look", body: "Every time you move to a screen, the Guide look's background makes a bigger move, then settles. The settled motion is easier to see too." },
-    ],
-  },
-  {
-    version: "2.70.0",
-    slides: [
-      { title: "Every look moves a little", body: "Each Guide look now has a subtle animated background. The Private bank line now crosses the whole screen on wide displays." },
     ],
   },
 ];

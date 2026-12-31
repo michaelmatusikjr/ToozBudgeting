@@ -1,4 +1,4 @@
-// Guide money in: income or a return, then the purchase questions.
+// Guide money in.
 import { openPicker } from "../ui/picker.js";
 import { fmt, todayKey, isCard, RTA } from "../util.js";
 import { displayName } from "../payees.js";

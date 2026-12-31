@@ -1,4 +1,4 @@
-// Guide archive for an account that still has something in the way.
+// Guide archive of a blocked account.
 import { row, link, primary, say, sub, fact } from "./parts.js";
 import { h, openPad, toast } from "../ui.js";
 import { fmt, monthKey, round2, ccPayCat } from "../util.js";
