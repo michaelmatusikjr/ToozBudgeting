@@ -19,12 +19,12 @@ import { askable } from "./asks.js";
 import { listActivity, activityCsv, listDeletedBudgets } from "./activity.js";
 import { getSeen, markSeen } from "./seen.js";
 import { pushPrefs } from "./pushprefs.js";
-import { pushKey, pushStatus, pushSubscribe, pushUnsubscribe, pushTest } from "./notify.js";
+import { PUSH_CRON, pushKey, pushStatus, pushSubscribe, pushUnsubscribe, pushTest } from "./notify.js";
 import { sweepQuiet } from "./pushquiet.js";
 import { authConfig, health } from "./routes/config.js";
 import { exchange, linkEvent, linkStatus, linkToken, listItems, pendingLink, removeItem, repaired } from "./routes/link.js";
 import { ack, inbox, syncNow } from "./routes/inbox.js";
-import { runScheduled, webhook } from "./routes/sync.js";
+import { runScheduled, sendWaitingPushes, webhook } from "./routes/sync.js";
 
 // Old apps still call these; answer clearly instead of "Not found".
 const GONE_PASSWORD = /^\/(auth\/password(\/salt)?|auth\/join|me\/login|household\/members\/[^/]+\/reset-link)$/;
@@ -113,6 +113,7 @@ const handle = makeHandler();
 export default {
   fetch: (req, env, ctx) => handle(req, env, ctx),
   scheduled: (event, env, ctx) => {
+    if (event.cron === PUSH_CRON) { ctx.waitUntil(sendWaitingPushes(env)); return; }
     ctx.waitUntil(runScheduled(env, plaidClient(env)));
     ctx.waitUntil(sweepQuiet(env).catch((e) => console.log("quiet_error", String(e?.message || e).slice(0, 200))));
   },

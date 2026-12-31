@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import nodeCrypto from "node:crypto";
 import { setup, tx, grantAccess, OWNER } from "./helpers.mjs";
 import { syncItem } from "../src/index.js";
+import { plaidAccountIndex } from "../src/routes/config.js";
 import { plaidClient } from "../src/plaid.js";
 import { b64urlEncode } from "../src/b64.js";
-import { syncChanges, syncMessage, isPushServiceUrl } from "../src/notify.js";
+import { flushSyncPushes, syncChanges, syncMessage, isPushServiceUrl } from "../src/notify.js";
 
 /** A VAPID key pair (raw public point, private scalar), base64url. */
 function vapidKeys() {
@@ -77,11 +78,17 @@ async function household() {
   await Promise.all(t.waits.splice(0));
   const itemId = ex.data.item.itemId;
   t.DB.raw.prepare("UPDATE items SET cursor = 'c0'").run();
-  const sync = async (added, cursor, modified = []) => {
+  const flush = (wait) => flushSyncPushes(t.env, { accountIndex: plaidAccountIndex, wait });
+  const hold = async (added, cursor, modified = []) => {
     t.plaid.state.syncPages = [{ cursor, res: { added, modified, removed: [], next_cursor: cursor + "x", has_more: false } }];
     return syncItem(t.env, plaidClient(t.env, t.plaid.fetchImpl), itemId);
   };
-  return { t, owner, devs, svc, itemId, sync };
+  // A sync, then the wait passing.
+  const sync = async (...args) => {
+    const r = await hold(...args);
+    return { ...r, notified: (await flush(0)).sent };
+  };
+  return { t, owner, devs, svc, itemId, sync, hold, flush };
 }
 
 test("push key: public, null until the server has VAPID keys", async () => {
@@ -115,7 +122,7 @@ test("subscribe validates the endpoint and keys; status and unsubscribe are per 
   assert.ok(!isPushServiceUrl("http://web.push.apple.com/x"));
 });
 
-test("one notification per sync with the new and updated counts; it opens that sync's details", async () => {
+test("one notification with the new and updated counts; it opens that sync's details", async () => {
   const { t, owner, devs, svc, sync } = await household();
   await t.call("POST", "/push/subscribe", { subscription: devs[0].sub }, owner.auth);
   const r = await sync([
@@ -133,6 +140,21 @@ test("one notification per sync with the new and updated counts; it opens that s
   assert.equal(p.title, "Bank sync");
   assert.equal(p.body, "3 new transactions added · 2 updated");
   assert.match(p.url, /#banksync\//);
+});
+
+test("syncs close together wait, then go out as one notification", async () => {
+  const { t, owner, devs, svc, hold, flush } = await household();
+  await t.call("POST", "/push/subscribe", { subscription: devs[0].sub }, owner.auth);
+  assert.equal((await hold([tx("a1", 5, { date: today() })], "c0", [tx("m1", 3, { date: today() })])).queued, true);
+  await hold([tx("a2", 5, { date: today() }), tx("a3", 6, { date: today() })], "c0x");
+  assert.equal((await flush()).sent, 0, "still inside the wait");
+  assert.equal(svc.sent.length, 0);
+  // The oldest has now waited long enough; the newer one goes with it.
+  const first = t.DB.raw.prepare("SELECT k, v FROM meta WHERE k >= 'pushwait:' AND k < 'pushwait;'").all()[0];
+  t.DB.raw.prepare("UPDATE meta SET v = ? WHERE k = ?").run(JSON.stringify({ ...JSON.parse(first.v), at: 0 }), first.k);
+  assert.equal((await flush()).sent, 1);
+  assert.equal(svc.sent[0].payload.body, "3 new transactions added · 1 updated");
+  assert.equal((await flush(0)).sent, 0, "nothing is sent twice");
 });
 
 test("a first sync (account history) sends nothing; nothing is sent without subscribers or VAPID keys", async () => {

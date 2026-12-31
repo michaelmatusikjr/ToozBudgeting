@@ -9,7 +9,8 @@ import { openSuggestions } from "../views/payees.js";
 import { openOverrun } from "../views/budget/overrun.js";
 import { openWrongAccount } from "../views/transactions/wrongacct.js";
 import { ctx } from "../app.js";
-import { openBankSync, bankRowsOf } from "../views/banksyncdetail.js";
+import { openBankSync } from "../views/banksyncdetail.js";
+import { latestBankSync } from "../activitybank.js";
 import { listActivity } from "../account.js";
 import { bankOnOpen } from "../banksync.js";
 import { alertSummary, canWait } from "../notify.js";
@@ -69,7 +70,7 @@ export function flushPendingBankSync() {
       if (id && ctx.state.budgets.some((b) => b.id === id) && ctx.state.activeBudgetId !== id) ctx.commit({ ...ctx.state, activeBudgetId: id }, { undo: false });
       await bankOnOpen(ctx, { force: true }); // the details exist once this device has applied the sync
       const budgetId = ctx.budget().id;
-      const ev = ((await listActivity(budgetId)).events || []).find((e) => bankRowsOf(e));
+      const ev = latestBankSync((await listActivity(budgetId)).events);
       if (!ev) { toast("That bank sync’s details aren’t available."); return; }
       openBankSync(ctx, { ...ev, budgetId });
     } catch { toast("Couldn’t load that bank sync. Try again in a moment."); }
