@@ -12,3 +12,5 @@ A budget owner is told what other people changed, and Activity marks what they h
 ## A transaction's change history (2.69.0, Dec 30)
 
 A "Change history" button on the Guide's transaction card, View details and the edit sheet opens `js/views/txHistory.js`: newest first, who did it, each field before → after. It reads the activity log (`GET /budgets/:id/activity?target=`), so only household Owners and the budget's Owner see the button, and nothing before the shared log is listed. No server change.
+
+2.70.1: the button and sheet are called "History". Guide `.btn.ghost` has an outline in its own text color (the look's `--line` disappeared on dark cards), and `.gd-actions` buttons are equal size.

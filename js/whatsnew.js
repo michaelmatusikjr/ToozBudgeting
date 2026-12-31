@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.70.1",
+    slides: [
+      { title: "History button", body: "Change history is now just History. Side-by-side buttons are the same size, and outlined ones show their outline in every look." },
+    ],
+  },
+  {
     version: "2.70.0",
     slides: [
       { title: "Every look moves a little", body: "Each Guide look now has a subtle animated background. The Private bank line now crosses the whole screen on wide displays." },
@@ -58,12 +64,6 @@ const RELEASES = [
     version: "2.63.1",
     slides: [
       { title: "Cover it: two containers", body: "In the Guide, what is short sits in a red container, and the categories paying for it in their own, in your look's color." },
-    ],
-  },
-  {
-    version: "2.63.0",
-    slides: [
-      { title: "Cover it: change the order", body: "Drag the dots beside a category to move it up or down, on either side. Its list fills from the top again with the same total. This phone keeps your order for overspent categories." },
     ],
   },
 ];

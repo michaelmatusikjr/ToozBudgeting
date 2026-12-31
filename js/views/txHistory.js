@@ -60,7 +60,7 @@ const canSeeHistory = (ctx, budgetId) => !!ctx.account?.token && canManageBudget
 function openTxHistory(ctx, tx) {
   const budget = ctx.budget();
   const sheet = openSheet({
-    title: "Change history",
+    title: "History",
     body: (host) => {
       const list = h("div");
       append(host, list, h("div", { class: "txd-btns" }, btn("Close", { kind: "ghost", onClick: () => sheet.close() })));
@@ -72,5 +72,5 @@ function openTxHistory(ctx, tx) {
 /** null for a starting balance, or someone who can't read the budget's activity. */
 export function historyButton(ctx, tx, opts = {}) {
   if (tx?.subtype === "starting_balance" || !canSeeHistory(ctx, ctx.budget().id)) return null;
-  return btn("Change history", { kind: "ghost", ...opts, onClick: () => openTxHistory(ctx, tx) });
+  return btn("History", { kind: "ghost", ...opts, onClick: () => openTxHistory(ctx, tx) });
 }
