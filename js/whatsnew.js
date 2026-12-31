@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.72.2",
+    slides: [
+      { title: "A better fit for the Start page", body: "Tighter tiles and rows in every Guide look, so words don't break oddly and the page sits above the bottom buttons." },
+    ],
+  },
+  {
     version: "2.72.1",
     slides: [
       { title: "History button", body: "Change history is now just History. Side-by-side buttons are the same size, and outlined ones show their outline in every look." },
@@ -57,12 +63,6 @@ const RELEASES = [
     version: "2.67.0",
     slides: [
       { title: "Activity is grouped", body: "In the Guide, changes made together by one person now sit in one box, with each amount on its own line. Tap a line to see the details in place." },
-    ],
-  },
-  {
-    version: "2.66.0",
-    slides: [
-      { title: "Why a card has extra money", body: "An alert now says why a card has more set aside than it owes, like cash back or money it didn't need, with the fix under it. It stays quiet while anything on the card still needs a category." },
     ],
   },
 ];
