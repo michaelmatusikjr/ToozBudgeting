@@ -3,9 +3,10 @@ import { withUndo } from "../budget/move.js";
 import { h, btn, openSheet, field, textInput, toast, confirmDialog, bindContextMenu, btnRow } from "../../ui.js";
 import { byActivity } from "../../accountorder.js";
 import { fmt, isCard, monthKey, ccPayCat } from "../../util.js";
-import { accountBalances, available, cardAside, lastReconciledDate, daysSince } from "../../calc.js";
+import { accountBalances, available, cardAside, reconcileAge } from "../../calc.js";
 import { renameAccount, archiveAccount, archiveFrees, deleteAccount, hasHistory } from "../../mutate.js";
 import { openBalanceResolution, openOverdrawn, openTransfer } from "./balance.js";
+import { recKey, recMark } from "./extra.js";
 import { openAccountPage } from "./page.js";
 import { openNewAccount, openReconcile } from "./reconcile.js";
 
@@ -24,6 +25,7 @@ export function renderAccounts(root, ctx) {
   const totalCash = cash.reduce((s, a) => s + (bal[a.id] || 0), 0);
 
   const view = h("div", { class: "acc-view" });
+  if (cash.length || cards.length) view.append(recKey());
   if (cash.length) {
     view.append(h("div", { class: "acc-total" },
       h("div", { class: "acc-total-label", text: "Total cash balance" }),
@@ -99,22 +101,14 @@ function accountMenuItems(ctx, a, card) {
 
 function accountRow(ctx, a, balance, card, last) {
   const budget = ctx.budget();
-  const recDate = lastReconciledDate(budget, a.id);
-  const recDays = recDate ? daysSince(recDate) : null;
-  const recLabel = recDate ? (recDays <= 0 ? "✅ Reconciled today" : `✅ Reconciled ${recDays} day${recDays === 1 ? "" : "s"} ago`) : "Never reconciled";
   const row = h("div", { class: `acc-row${last ? " last" : ""}`, tabindex: "0" });
   const meta = h("div", { class: "acc-meta" });
   if (!card) {
-    meta.append(
-      h("span", { class: "acc-type", text: a.type || "Account" }),
-      h("span", { text: " · " }),
-      h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }),
-    );
+    meta.append(h("span", { class: "acc-type", text: a.type || "Account" }));
   } else {
     // What's owed is the red balance on the right; repeating it here wrapped the line.
-    meta.append(h("span", { class: recDate ? "acc-rec ok" : "acc-rec", text: recLabel }));
     const extra = cardAside(budget, a.id)?.extra;
-    if (balance <= 0.005) meta.append(" · ", h("span", { class: "acc-paid", text: balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }));
+    if (balance <= 0.005) meta.append(h("span", { class: "acc-paid", text: balance < -0.005 ? `${fmt(-balance)} credit` : "Paid off" }));
     if (extra) meta.append(h("div", { text: `${fmt(extra)} extra set aside` }));
   }
   const amt = h("button", {
@@ -123,7 +117,7 @@ function accountRow(ctx, a, balance, card, last) {
     text: card ? (balance > 0.005 ? fmt(-balance) : balance < -0.005 ? fmt(-balance) : "$0.00") : fmt(balance),
     onclick: (e) => { e.stopPropagation(); openAccountPage(ctx, a, card); },
   });
-  const nameEl = h("div", { class: "acc-name", text: a.name });
+  const nameEl = h("div", { class: "acc-name" }, recMark(reconcileAge(budget, a.id)), a.name);
   row.append(h("div", { class: "acc-main" }, nameEl, meta), amt);
   bindContextMenu(row, () => accountMenuItems(ctx, a, card), { readOnly: !!ctx.readOnly(), moreIn: nameEl });
   row.addEventListener("click", () => openAccountPage(ctx, a, card));

@@ -148,7 +148,7 @@ export function renderGuided(root, ctx) {
     return el;
   };
   const pickButton = (p) => h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}${p.opens ? " opens" : ""}`, "data-tile": p.tile || null, onclick: act(p) },
-    p.icon ? icon(p.icon) : null, h("span", { text: p.label }), p.small ? h("small", { class: `${p.warn ? "warn" : ""}${/^[−-]?\$\d/.test(p.small) ? " amt" : ""}`}, p.small, p.extra ? h("span", { class: "gd-pick-2", text: `${fmt(p.extra)} extra` }) : null) : null);
+    p.icon ? icon(p.icon) : null, h("span", {}, p.mark, p.label), p.small ? h("small", { class: `${p.warn ? "warn" : ""}${/^[−-]?\$\d/.test(p.small) ? " amt" : ""}`}, p.small, p.extra ? h("span", { class: "gd-pick-2", text: `${fmt(p.extra)} extra` }) : null) : null);
   /** Picks with no group share one grid; "hero" is the big pair and any other group a headed list. */
   const pickGroups = (picks) => [...new Set(picks.map((p) => groupOf(layout, p)))].flatMap((g) => {
     const mine = picks.filter((p) => groupOf(layout, p) === g);

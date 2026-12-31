@@ -72,6 +72,13 @@ export function daysSince(dateStr, today = todayKey()) {
   return Math.round((a - b) / 86400000);
 }
 
+export function reconcileAge(budget, accId, today = todayKey()) {
+  const when = lastReconciledDate(budget, accId);
+  if (!when) return "old";
+  const days = daysSince(when, today);
+  return days <= 0 ? "today" : days <= 7 ? "week" : "old";
+}
+
 export function staleReconcile(budget, today = todayKey()) {
   const cutoff = (() => {
     const [y, m, d] = today.split("-").map(Number);

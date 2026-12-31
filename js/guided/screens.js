@@ -3,7 +3,7 @@ import { btn, field, h, openSheet, textInput, toast } from "../ui.js";
 import { addPayee } from "../mutate.js";
 import { fmt, fmtSigned, monthKey, monthLabel, round2, signedValue, todayKey } from "../util.js";
 import { byActivity } from "../accountorder.js";
-import { budgetSnapshot, cardAside, cardsWithExtra, spentByMonthCat } from "../calc.js";
+import { budgetSnapshot, cardAside, cardsWithExtra, spentByMonthCat, reconcileAge } from "../calc.js";
 import { monthsFor, viewMonths } from "./moveplan.js";
 import { goalNeedOf } from "../fundone.js";
 import { displayName } from "../payees.js";
@@ -24,6 +24,7 @@ import { PAYEE_LIST } from "./payeelist.js";
 import { UPKEEP } from "./upkeep.js";
 import { CLOSING } from "./closeacct.js";
 import { ACCOUNTS, archivedAccounts } from "./account.js";
+import { recKey, recMark } from "../views/accounts/extra.js";
 import { RECONCILE } from "./reconcile.js";
 import { atBank, pendingBox, ringKey, stateMark } from "./parts.js";
 import { reviewDeck, reviewOver } from "./review.js";
@@ -289,8 +290,9 @@ export const SCREENS = {
     picks: byActivity(s.budget, s.accounts).map((a) => {
       const n = Number(s.snap.balances[a.id] || 0);
       const card = (s.budget.creditCards || []).some((c) => c.id === a.id);
-      return { label: a.name, small: card ? owes(n) : fmt(n), extra: card && cardAside(s.budget, a.id)?.extra, warn: !card && short(n), to: { id: "account", acc: a.id } };
+      return { label: a.name, mark: recMark(reconcileAge(s.budget, a.id)), small: card ? owes(n) : fmt(n), extra: card && cardAside(s.budget, a.id)?.extra, warn: !card && short(n), to: { id: "account", acc: a.id } };
     }),
+    foot: s.accounts.length ? recKey() : null,
     links: [
       !s.ro && { label: "Add an account or card", run: () => ctx.guideTo({ id: "anew", d: { kind: "checking", name: "", balance: null } }) },
       archivedAccounts(s.budget).length && { label: `Archived (${archivedAccounts(s.budget).length})`, to: { id: "aold" } },
