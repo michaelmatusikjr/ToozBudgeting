@@ -242,6 +242,11 @@ button.pill::after, .tx-chip button::after, .tx-chip-clear::after, .pay-chip-x::
 .cat-tx-who { display: flex; flex-direction: column; min-width: 0; }
 .cat-tx-amt { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .cat-tx-amt.in { color: var(--good); }
+.cat-tx-nums { display: flex; flex-direction: column; align-items: flex-end; }
+.cat-tx-bal { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cat-move { padding: 4px 2px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.cat-move p { margin: 4px 0; }
+.cat-start { cursor: default; border-bottom: 0; }
 .cat-sheet-k { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .cat-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .cat-fig { background: var(--input-bg); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }

@@ -9,10 +9,40 @@ import { displayName } from "../../payees.js";
 import { friendlyDate } from "../../friendly.js";
 import { openTx, blankTxFilters } from "../transactions.js";
 import { openTxDetails } from "../txDetails.js";
+import { catMoves, catActivity, moveLabel, moveRows, moveEntryOf } from "../../movelog.js";
+import { formatTime } from "../../time.js";
+import { account, listActivity } from "../../account.js";
 import { fmtActivity, noteOf, userNote } from "./shared.js";
 import { categoryHistoryPanel } from "./cathistory.js";
 import { goalNeedOf } from "../../fundone.js";
 import { openFundGoal } from "./fund.js";
+
+const DAY = 864e5;
+
+// Older lines don't carry a name; the shared activity log may, and only an owner can read it.
+async function loggedBy(budget, entry) {
+  try {
+    const at = Date.parse(entry.ts);
+    if (!at || !(await account())?.token) return "";
+    const page = await listActivity(budget.id, { target: budget.id, from: at - 60000, to: at + DAY, limit: 100 });
+    return (page.events || []).find((ev) => moveEntryOf(ev.after)?.id === entry.id)?.person || "";
+  } catch { return ""; }
+}
+
+function moveDetails(budget, cat, month, { entry, amount }, host) {
+  const out = amount < 0;
+  const rows = moveRows(budget, { ...entry, month, entries: (entry.entries || []).filter((r) => (out ? r.from : r.to) === cat.id && (r[out ? "fromMonth" : "toMonth"] || entry.month) === month)
+    .map((r) => ({ ...r, fromMonth: r.fromMonth || entry.month, toMonth: r.toMonth || entry.month })) });
+  const who = h("span", { text: entry.by?.name || "Looking it up…" });
+  const fact = (k, v) => h("p", {}, h("span", { class: "muted", text: `${k} ` }), v);
+  host.append(
+    ...rows.map((r) => fact(out ? "To" : "From", `${out ? r.to : r.from} · ${fmt(r.amount)}`)),
+    fact("Moved by", who),
+    fact("When", entry.ts ? formatTime(entry.ts, { year: undefined }) : "Not recorded"),
+    fact("Kind", `${moveLabel(entry.type)}${entry.undone ? " (undone later)" : ""} in ${monthLabel(month)}`),
+  );
+  if (!entry.by?.name) loggedBy(budget, entry).then((name) => { who.textContent = name || "Not recorded"; });
+}
 
 /** This month's transactions in the category, newest first, each with the part that counts here. */
 export function monthRows(budget, catId, month) {
@@ -73,13 +103,33 @@ export function openCategorySheet(ctx, cat, fns, startTab = "activity") {
 
   const activityPane = () => {
     const budget = ctx.budget();
-    const rows = monthRows(budget, cat.id, month);
+    const snap = budgetSnapshot(budget, month);
+    // A card's payment category also moves with card spending, so a running balance there would be wrong.
+    const running = !cat.creditCardId;
+    const { lines, start } = catActivity(monthRows(budget, cat.id, month), catMoves(budget, cat.id, month), Number(snap.available[cat.id] || 0));
     const box = h("div");
-    if (!rows.length) box.append(h("p", { class: "cat-sheet-line muted", text: `Nothing in ${monthLabel(month)} yet.` }));
-    for (const { tx, amount } of rows) {
-      box.append(h("button", { type: "button", class: "cat-tx", onclick: (e) => view(tx, e.currentTarget.getBoundingClientRect()) },
-        h("span", { class: "cat-tx-who" }, h("b", { text: displayName(budget, tx.originalPayee || tx.payee) || "No payee" }), h("small", { class: "muted", text: friendlyDate(tx.date) })),
-        h("span", { class: `cat-tx-amt${amount > 0 ? " in" : ""}`, text: fmtSigned(amount) })));
+    if (!lines.length) box.append(h("p", { class: "cat-sheet-line muted", text: `Nothing in ${monthLabel(month)} yet.` }));
+    const row = (title, date, amount, balance, onclick) => h("button", { type: "button", class: "cat-tx", onclick },
+      h("span", { class: "cat-tx-who" }, h("b", { text: title }), h("small", { class: "muted", text: date })),
+      h("span", { class: "cat-tx-nums" },
+        h("span", { class: `cat-tx-amt${amount > 0 ? " in" : ""}`, text: fmtSigned(amount) }),
+        running ? h("small", { class: "cat-tx-bal muted", text: `Balance ${fmt(balance)}` }) : null));
+    for (const l of lines) {
+      if (l.tx) {
+        box.append(row(displayName(budget, l.tx.originalPayee || l.tx.payee) || "No payee", friendlyDate(l.tx.date), l.amount, l.balance, (e) => view(l.tx, e.currentTarget.getBoundingClientRect())));
+        continue;
+      }
+      const more = h("div", { class: "cat-move", hidden: true });
+      const line = row(l.amount > 0 ? "Money in" : "Money out", l.date ? friendlyDate(l.date) : "", l.amount, l.balance, () => {
+        more.hidden = !more.hidden;
+        line.setAttribute("aria-expanded", String(!more.hidden));
+        if (!more.hidden && !more.childElementCount) moveDetails(budget, cat, month, l, more);
+      });
+      line.setAttribute("aria-expanded", "false");
+      box.append(line, more);
+    }
+    if (running && lines.length && Math.abs(start) > 0.004) {
+      box.append(h("div", { class: "cat-tx cat-start" }, h("span", { class: "muted", text: "Starting balance" }), h("span", { class: "cat-tx-amt", text: fmt(start) })));
     }
     box.append(btn("All transactions in this category", { kind: "ghost", block: true, onClick: () => sheet.leave(() => {
       if (ctx.nav === "guided") ctx.guideTo({ id: "txlist", f: { ...blankTxFilters(), categoryId: cat.id } });
