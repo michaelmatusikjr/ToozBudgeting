@@ -3,7 +3,7 @@ const LAYOUTS = { atelier: "ledger", bank: "statement", glass: "mosaic", stack: 
 export const layoutOf = (look) => LAYOUTS[look] || "";
 
 // These take Look and Plan as one set of tiles, without headings.
-const FLAT = new Set(["mosaic", "pocket"]);
+const FLAT = new Set(["mosaic"]);
 
 /** Which block of Start a tile sits in under `layout`. */
 export function groupOf(layout, pick) {

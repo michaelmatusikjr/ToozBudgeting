@@ -43,3 +43,5 @@
 .gd-scene.bare > .gd-stores { margin-top: 20px; row-gap: 22px; }
 .gd-scene.bare > .gd-shorts { margin-top: auto; padding-top: 18px; }
 .gd-nostores { margin: 28px 20px 0; text-align: center; font-weight: 600; color: var(--muted); }
+/* A scrolling bar would cut the pin's glow off flat. */
+.gd-pills:has(.gd-pin) { overflow: visible; }

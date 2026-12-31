@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.77.2",
+    slides: [
+      { title: "Card stack labels", body: "Card stack now labels Look and Plan on Start, with evener spacing." },
+    ],
+  },
+  {
     version: "2.77.1",
     slides: [
       { title: "A bit more room", body: "Atelier and Card stack now separate Look from Plan on Start." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.72.4",
     slides: [
       { title: "One bank sync notice", body: "Banks that sync close together now share one notification with the combined totals. It arrives a few minutes after the sync, and tapping it shows what every bank changed." },
-    ],
-  },
-  {
-    version: "2.72.3",
-    slides: [
-      { title: "History shows the category", body: "Picking a suggested category now reads as No category to that category, in Activity and History. Approval status is no longer shown." },
     ],
   },
 ];

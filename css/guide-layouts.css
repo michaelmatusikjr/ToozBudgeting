@@ -44,10 +44,12 @@
 /* Pocket */
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start { display: flex; flex-direction: column; }
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start > * { flex: none; }
-.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-flat { display: block; margin: 0; }
+.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list { display: block; margin: 0; }
+.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-grp { margin: 0 14px 8px; }
+.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list + .gd-grp { margin-top: 20px; }
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list > .gd-pick { flex-direction: row; margin: 0; padding: 0 14px; border-radius: 16px; box-shadow: 0 -5px 12px #0009, inset 0 1px 0 #ffffff44; font-size: 1rem; min-height: 62px; margin-top: -10px; padding-bottom: 8px; }
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list > .gd-pick:first-child { margin-top: 0; }
-.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start > .gd-hero { order: 1; margin: -14px 0 0; padding: 14px 10px 10px; border-radius: 24px; background: #2a2a30; border-top: 1px dashed #ffffff66; box-shadow: 0 -10px 18px #000c; position: relative; }
+.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start > .gd-hero { order: 1; z-index: 1; margin: -14px 0 0; padding: 14px 10px 10px; border-radius: 24px; background: #2a2a30; border-top: 1px dashed #ffffff66; box-shadow: 0 -10px 18px #000c; position: relative; }
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-hero > .gd-pick { min-height: 82px; }
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start > .gd-shorts { order: 2; }
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list > .gd-pick[data-tile="review"] { background: linear-gradient(120deg, #d9621c, #c92f55); color: #fff; }
@@ -61,4 +63,5 @@
 .gd[data-look="atelier"][data-layout="ledger"] .gd-scene.start > .gd-hero { margin-bottom: 6px; }
 .gd[data-look="atelier"][data-layout="ledger"] .gd-scene.start .gd-grp { margin-top: 10px; border: 1px solid #b89a5a; border-bottom: 0; border-radius: 6px 6px 0 0; box-shadow: none; }
 .gd[data-look="atelier"][data-layout="ledger"] .gd-scene.start .gd-picks.gd-list { border: 1px solid #b89a5a; border-top: 0; border-radius: 0 0 6px 6px; }
-.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list > .gd-pick[data-tile="plan"] { margin-top: 10px; }
+/* The last pass tucks into the pocket, so its words sit above the edge. */
+.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list:last-of-type > .gd-pick:last-child { min-height: 72px; padding-bottom: 20px; }
