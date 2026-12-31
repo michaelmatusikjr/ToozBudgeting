@@ -41,6 +41,7 @@ export function normalizeBudget(b) {
     csvMappings: b.csvMappings || {},
     bankLinks: b.bankLinks || {},
     reminders: b.reminders || [],
+    ...(b.places && Object.keys(b.places).length ? { places: b.places } : {}),
     ...(b.firstSteps === true ? { firstSteps: true } : {}),
     ...(b.monthCardSeen ? { monthCardSeen: b.monthCardSeen } : {}),
   };

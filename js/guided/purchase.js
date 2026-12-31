@@ -171,7 +171,7 @@ export const PURCHASE = {
       opened: () => {
         suggest();
         if (!near.length || !isTouchUi()) input.focus();
-        if (!income && !near.length && Object.keys(loadPlaces(s.budget.id)).length) here.locate().then(() => { if (input.isConnected && !input.value && here.near.length) ctx.render(); });
+        if (!income && !near.length && Object.keys(loadPlaces(s.budget)).length) here.locate().then(() => { if (input.isConnected && !input.value && here.near.length) ctx.render(); });
       },
     };
   },

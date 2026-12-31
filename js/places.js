@@ -1,13 +1,11 @@
 // Places: which payee is at which spot.
-// Spots stay on this device: never synced or sent.
+// Spots sync with the budget; the current location is never sent.
 import { displayName } from "./payees.js";
 
 export const NEAR_METERS = 100;
 const MAX_ACCURACY = 150; // a vaguer fix could be a different store
 const KEEP = 10;
-const KEY = "tooz.places.";
-
-function meters(a, b) {
+export function meters(a, b) {
   const rad = Math.PI / 180;
   const x = (b[1] - a[1]) * rad * Math.cos(((a[0] + b[0]) / 2) * rad);
   const y = (b[0] - a[0]) * rad;
@@ -34,12 +32,28 @@ export function learnPlace(places, payee, pos) {
 
 const savedNames = (budget, places, payee) => Object.keys(places).filter((n) => displayName(budget, n) === payee);
 
-export function loadPlaces(budgetId) {
-  try { return JSON.parse(localStorage.getItem(KEY + budgetId)) || {}; } catch { return {}; }
+export const loadPlaces = (budget) => budget?.places || {};
+
+/** No spots means no `places`, which marks an older backup. */
+export function withPlaces(budget, places) {
+  const rest = { ...budget };
+  delete rest.places;
+  return Object.keys(places || {}).length ? { ...rest, places } : rest;
 }
 
-export function savePlaces(budgetId, places) {
-  try { localStorage.setItem(KEY + budgetId, JSON.stringify(places)); } catch { /* storage full or blocked: nothing learned */ }
+/** Undo, Redo and an older backup must not drop spots. */
+export function keepPlaces(from, to, onlyMissing = false) {
+  if (!to?.budgets) return to;
+  const budgets = to.budgets.map((b) => {
+    const cur = from?.budgets?.find((x) => x.id === b.id);
+    return !cur || cur.places === b.places || (onlyMissing && b.places) ? b : withPlaces(b, cur.places);
+  });
+  return budgets.every((b, i) => b === to.budgets[i]) ? to : { ...to, budgets };
+}
+
+export function savePlaces(ctx, budgetId, places) {
+  if (!ctx.state.budgets.some((b) => b.id === budgetId && b.places !== places)) return Promise.resolve();
+  return ctx.commit({ ...ctx.state, budgets: ctx.state.budgets.map((b) => (b.id === budgetId ? withPlaces(b, places) : b)) }, { undo: false });
 }
 
 export function placeCounts(budget, places) {
@@ -105,14 +119,16 @@ export function renamedPlaces(budget, places, spot, name) {
   return allSpots(budget, places).filter((s) => linked(s, spot)).reduce((next, s) => changeSpot(next, s, to), changeSpot(places, spot, to));
 }
 
-export const renameSpot = (budget, spot, name) => savePlaces(budget.id, renamedPlaces(budget, loadPlaces(budget.id), spot, name));
+const budgetOf = (ctx, id) => ctx.state.budgets.find((b) => b.id === id);
 
-export const removeSpot = (budget, spot) => savePlaces(budget.id, changeSpot(loadPlaces(budget.id), spot, null));
+export const renameSpot = (ctx, budgetId, spot, name) => { const b = budgetOf(ctx, budgetId); return savePlaces(ctx, budgetId, renamedPlaces(b, loadPlaces(b), spot, name)); };
+
+export const removeSpot = (ctx, budgetId, spot) => savePlaces(ctx, budgetId, changeSpot(loadPlaces(budgetOf(ctx, budgetId)), spot, null));
 
 export function forgetPlaces(budget, payee) {
-  const places = loadPlaces(budget.id);
+  const places = { ...loadPlaces(budget) };
   for (const n of savedNames(budget, places, payee)) delete places[n];
-  savePlaces(budget.id, places);
+  return withPlaces(budget, places);
 }
 
 /** null when unknown or off. */

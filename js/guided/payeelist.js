@@ -16,7 +16,7 @@ export const PAYEE_LIST = {
   plist(ctx, s, p) {
     const counts = payeeCounts(s.budget);
     const added = new Set((s.budget.payees || []).filter((x) => x.added).map((x) => displayName(s.budget, x.name)));
-    const spots = placeCounts(s.budget, loadPlaces(s.budget.id));
+    const spots = placeCounts(s.budget, loadPlaces(s.budget));
     const filter = p.filter || "all";
     const names = payeeDirectory(s.budget).filter((n) => counts.get(n) || added.has(n))
       .filter((n) => filter === "all" || (filter === "location" ? spots.has(n) : payeeStatus(s.budget, n).mode === filter))

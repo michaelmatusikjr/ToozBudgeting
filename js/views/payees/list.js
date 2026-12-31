@@ -27,7 +27,7 @@ export function openPayeesSheet(ctx) {
     const names = payeeDirectory(budget).filter((n) => !q || plain(n).includes(q)).sort((a, b) => a.localeCompare(b));
     const counts = Object.fromEntries(payeeCounts(budget));
     const added = new Set((budget.payees || []).filter((p) => p.added).map((p) => displayName(budget, p.name)));
-    const spots = placeCounts(budget, loadPlaces(budget.id));
+    const spots = placeCounts(budget, loadPlaces(budget));
     const shown = names.filter((n) => counts[n] || added.has(n));
     for (const n of [...selected]) if (!shown.includes(n)) selected.delete(n);
     const groups = buildMergeGroups(shown, budget.rejectedMerges || [], budget.mergeExcludeWords || ["TST*"]);

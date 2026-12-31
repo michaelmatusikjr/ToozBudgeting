@@ -16,7 +16,7 @@ const HOUSEHOLD_ACTIONS = {
 
 export const SYNC_KINDS = new Set([
   "budget", "account", "creditCard", "categoryGroup", "category", "transaction", "payee",
-  "assignment", "assignmentCell", "inflow", "ledgerIncome", "note", "reminder", "ask",
+  "assignment", "assignmentCell", "inflow", "ledgerIncome", "note", "reminder", "ask", "place",
 ]);
 
 /** Fields on a budget header that only household Owners may change. The server keeps the stored value otherwise. */
@@ -106,6 +106,8 @@ export function canWriteRecord(sessionOrMember, rec, stored = null, asked = null
     const me = meOf(sessionOrMember);
     if (rec.kind === "transaction") return !stored || (!!me && stored.created_by === me) || (!!asked?.has(rec.id) && onlyCategory(rec, stored));
     if (rec.kind === "payee") return !stored;
+    // A store location: add one, or change one they added.
+    if (rec.kind === "place") return !stored || !!stored.deleted || (!!me && stored.created_by === me);
     return false;
   }
   if (role !== "owner") return false;

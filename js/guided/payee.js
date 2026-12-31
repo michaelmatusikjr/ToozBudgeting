@@ -12,7 +12,7 @@ import { withUndo } from "../views/budget/move.js";
 
 const mine = (budget, name) => (budget.transactions || []).filter((t) => t.subtype !== "starting_balance" && displayName(budget, t.originalPayee || t.payee) === name);
 const known = (budget, name) => mine(budget, name).length > 0 || payeeDirectory(budget).includes(name);
-const spotsOf = (budget, name) => spotsByPayee(budget, loadPlaces(budget.id)).find(([p]) => p === name)?.[1] || [];
+const spotsOf = (budget, name) => spotsByPayee(budget, loadPlaces(budget)).find(([p]) => p === name)?.[1] || [];
 const times = (n) => `${n} transaction${n === 1 ? "" : "s"}`;
 
 /** The payee card's step is shared by these cards, so a rename (or its Undo) follows through. */
@@ -56,8 +56,7 @@ export const PAYEES = {
         primary("Done", () => ctx.guideBack()),
         !count && !s.ro && !spenderOwns(ctx.account, s.budget.id) ? link(["Remove payee", async () => {
           if (!await confirmModal({ title: `Remove ${name}?`, body: "No transactions use it.", yes: "Remove", danger: true })) return;
-          forgetPlaces(ctx.budget(), name);
-          withUndo(ctx, `Removed ${name}`, () => ctx.updateBudget((b) => removePayee(b, name), { op: { action: "payee-deleted", label: `Deleted the payee ${name}` } }));
+                    withUndo(ctx, `Removed ${name}`, () => ctx.updateBudget((b) => removePayee(forgetPlaces(b, name), name), { op: { action: "payee-deleted", label: `Deleted the payee ${name}` } }));
         }]) : null,
       ].filter(Boolean),
     };
@@ -130,20 +129,20 @@ export const PAYEES = {
     if (!spot) return null;
     const input = textInput({ value: spot.name, placeholder: spot.label });
     input.setAttribute("aria-label", "Location name");
-    const save = () => { renameSpot(s.budget, spot, input.value); toast("Saved"); ctx.guideBack(); };
+    const save = () => { renameSpot(ctx, s.budget.id, spot, input.value); toast("Saved"); ctx.guideBack(); };
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
     return {
       tab: spot.label,
       bar: "cancel",
       tight: true,
-      kicker: `${name} · saved on this device only`,
+      kicker: `${name} · saved for this budget`,
       title: spot.label,
       body: [input, primary("Save name", save),
         // The coordinates leave the phone only when this is tapped.
         h("a", { class: "gd-row", target: "_blank", rel: "noopener noreferrer", href: `https://maps.apple.com/?ll=${spot.lat},${spot.lng}&q=${encodeURIComponent(spot.label)}` }, h("span", { text: "Open in Maps" }), h("span", { class: "gd-amt", text: "›" })),
         link(["Remove location", async () => {
           if (!await confirmModal({ title: `Remove ${spot.label}?`, body: `${name} won't be suggested there any more.`, yes: "Remove", danger: true })) return;
-          removeSpot(s.budget, spot);
+          removeSpot(ctx, s.budget.id, spot);
           ctx.guideBack();
         }])],
     };

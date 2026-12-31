@@ -16,7 +16,7 @@ export function spenderOwns(account, budgetId, tx) {
   return !!me && tx.addedBy === me;
 }
 
-const SPENDER_KEYS = new Set(["transactions", "payees", "pendingDuplicates", "asks", "t"]);
+const SPENDER_KEYS = new Set(["transactions", "payees", "places", "pendingDuplicates", "asks", "t"]);
 
 function stampNew(prevTxs, nextTxs, me) {
   const had = new Set((prevTxs || []).map((t) => t.id));

@@ -7,6 +7,7 @@
  * Two people editing different things never collide. The same record changed on both: syncjoin.js keeps both changes
  * where it can (moved money, names, notes, bank links); otherwise the later one wins.
  */
+import { adoptPlaces, syncStart } from "./placesmigrate.js";
 import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js";
 import { pendingRecords, pendingCount, markPushed, markRefused, refusedCount, applyRemote, tidyHalves, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js";
 
@@ -108,7 +109,7 @@ async function syncInner(ctx) {
     if (!a.linked) { await firstLink(ctx, a); a = await account(); }
     const role = a.me?.role;
     let pushed = 0, pulled = 0, changed = 0, refused = 0;
-    let cursor = a.cursor || 0;
+    let cursor = await syncStart(a.cursor || 0);
     let accessRev = a.accessRev;
     const pullAll = async () => {
       for (let page = 0; page < 100; page++) {
@@ -164,6 +165,7 @@ async function syncInner(ctx) {
     if (role !== a.me?.role || accessRev !== a.accessRev) await refreshMe().catch(() => {});
     await patchAccount({ cursor, accessRev, lastSyncAt: Date.now(), syncError: null });
     if (changed) ctx.applyRemoteState?.(await reloadState());
+    if (role) await adoptPlaces(ctx);
     status.lastSyncAt = Date.now();
     return { pushed, pulled, changed };
   } catch (e) {

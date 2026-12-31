@@ -93,19 +93,19 @@ const buy = (ctx, opts) => startPurchase(ctx, opts);
 async function saveSpot(ctx, here, budget, name, add) {
   const pos = await here.locate(true);
   if (!pos) { toast("Couldn't get your location. Check that it's allowed for this app."); return false; }
-  const was = loadPlaces(budget.id);
+  const was = loadPlaces(ctx.budget());
   const next = learnPlace(was, name, pos);
   if (next === was && !payeesNear(budget, was, pos).includes(name)) { toast("Your location is too rough right now. Try again outside."); return false; }
-  savePlaces(budget.id, next);
+  savePlaces(ctx, budget.id, next);
   const added = newSpot(budget, was, next, name);
   if (!added) toast(`${name} already has this location`);
   here.refresh(pos);
-  if (add && add !== budget) ctx.updateBudget(() => add, { op: { action: "payee-added", label: `Added the payee ${name}` } });
+  if (add && add !== budget) ctx.updateBudget((b) => ({ ...add, places: b.places }), { op: { action: "payee-added", label: `Added the payee ${name}` } });
   return { added };
 }
 
 /** After whatever sheet asked for the spot has closed. */
-const nameIt = (ctx, saved) => saved?.added && askSpotName(ctx.budget(), saved.added);
+const nameIt = (ctx, saved) => saved?.added && askSpotName(ctx, ctx.budget().id, saved.added);
 
 function newStore(ctx, here) {
   const input = textInput({ placeholder: "Store name" });
@@ -187,7 +187,7 @@ const menu = (ctx, s, here) => {
 // The stores saved where the phone is, behind Start's pin.
 function storesHere(ctx, s, here) {
   const near = here.near;
-  const looking = !near.length && here.stale && Object.keys(loadPlaces(s.budget.id)).length > 0;
+  const looking = !near.length && here.stale && Object.keys(loadPlaces(s.budget)).length > 0;
   return {
     tab: "Stores",
     bare: true,
@@ -232,7 +232,7 @@ export const SCREENS = {
     return {
       tab: "Save spot",
       title: "Which store is this?",
-      say: "The spot is saved on this device only. Next time you're here, the store shows on Start.",
+      say: "Everyone on this budget gets this spot. Next time you're here, the store shows on Start.",
       picks: [
         !s.ro && { label: "A new store", small: "Type its name", wide: true, run: () => newStore(ctx, here) },
         ...recentPayees(s.budget).map((name) => ({ label: name, run: async () => nameIt(ctx, await saveSpot(ctx, here, s.budget, name)) })),

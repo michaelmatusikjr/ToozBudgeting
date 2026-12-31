@@ -8,6 +8,7 @@
 import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js";
 import { emptyApp, normalizeBudget } from "./mutate.js";
 import { SYNC_KINDS, cellId } from "./syncmerge.js";
+import { placeRecords, placesFrom } from "./placerecords.js";
 import { JOINED, joinRemote, loneHalves, movedAmounts, settled, stackEdit } from "./syncjoin.js";
 
 const DB_NAME = "toozbudgeting";
@@ -155,6 +156,7 @@ export function explode(state, prevMap = memoryRecords) {
     }
     for (const a of b.asks || []) put(rec("ask", "ask:" + a.id, b.id, a, prevMap.get("ask:" + a.id)));
     for (const r of b.reminders || []) put(rec("reminder", "rem:" + r.id, b.id, r, prevMap.get("rem:" + r.id)));
+    for (const p of placeRecords(b)) put(rec("place", p.id, b.id, p.body, prevMap.get(p.id)));
   }
   return out;
 }
@@ -189,6 +191,7 @@ export function assemble(records) {
     if (li) { b.incomeFromLedger = true; b.inflowAdjust = { ...(li.body.adjust || {}) }; }
     else { delete b.incomeFromLedger; delete b.inflowAdjust; }
     for (const x of kids.filter((k) => k.kind === "note")) b.categoryNotes[x.body.month] = x.body.notes || {};
+    b.places = placesFrom(kids.filter((x) => x.kind === "place"));
     return normalizeBudget(b);
   });
   const state = {

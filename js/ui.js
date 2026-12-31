@@ -1,4 +1,4 @@
-/** DOM helpers, toasts, sheets, and the amount pad. User text always goes through textContent. */
+/** DOM, sheets, amount pad. User text always goes through textContent. */
 import { fmt } from "./util.js";
 import { art, artLabel, insideArt, stripEmoji } from "./art.js";
 import { popIn, growFromTap } from "./ui/motion.js";

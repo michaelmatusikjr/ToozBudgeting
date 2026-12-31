@@ -123,7 +123,7 @@ async function budgetsTab(ctx, pane, budget, signedIn) {
     for (const row of deleted) pane.append(deletedCard(row));
   }
   if (budget) pane.append(setSec(`Payees in ${budget.name}`, payeeSettingsCard(ctx)));
-  if (budget) pane.append(setSec("Locations on this device", h("div", { class: "set-card" }, btn("Saved locations", { kind: "ghost", block: true, onClick: () => openSavedLocations(ctx) }))));
+  if (budget) pane.append(setSec("Store locations", h("div", { class: "set-card" }, btn("Saved locations", { kind: "ghost", block: true, onClick: () => openSavedLocations(ctx) }))));
   if (signedIn) pane.append(setSec("Activity", h("div", { class: "set-card" }, btn("📜 Open activity history", { kind: "ghost", block: true, onClick: () => openActivity(ctx, {}) }))));
   if (budget && !ctx.readOnly()) pane.append(setSec("Import transactions", btn("📥 Import a bank CSV file", { kind: "ghost", block: true, onClick: () => openImport(ctx) })));
   pane.append(secHead("Backup and restore", { info: [

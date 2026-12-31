@@ -21,11 +21,12 @@ function nameSheet(spot, save) {
 const who = ({ spot, payees }) => spot.name || `${payees.join(", ")} (no name yet)`;
 
 /** Shown after a spot is saved. Skipping keeps it separate, with a numbered name. */
-export function askSpotName(budget, spot) {
-  const here = placesAt(budget, loadPlaces(budget.id), spot);
-  const separate = () => nameSheet(spot, (name) => renameSpot(budget, spot, name));
+export function askSpotName(ctx, budgetId, spot) {
+  const current = () => ctx.state.budgets.find((b) => b.id === budgetId);
+  const here = placesAt(current(), loadPlaces(current()), spot);
+  const separate = () => nameSheet(spot, (name) => renameSpot(ctx, budgetId, spot, name));
   if (!here.length) { separate(); return; }
-  const share = (other, name) => savePlaces(budget.id, sharePlace(budget, loadPlaces(budget.id), spot, other, name));
+  const share = (other, name) => savePlaces(ctx, budgetId, sharePlace(current(), loadPlaces(current()), spot, other, name));
   const same = (at) => {
     sheet.close();
     if (at.spot.name) { share(at.spot, at.spot.name); toast(`Saved as ${at.spot.name}`); return; }
@@ -44,21 +45,22 @@ export function askSpotName(budget, spot) {
   });
 }
 
-export function openSpot(budget, spot, onDone) {
+export function openSpot(ctx, spot, onDone) {
+  const budget = ctx.budget();
   const input = textInput({ value: spot.name, placeholder: spot.label });
-  const others = sharedWith(budget, loadPlaces(budget.id), spot);
+  const others = sharedWith(budget, loadPlaces(budget), spot);
   const sheet = openSheet({
     title: spot.label,
     closeLabel: "Done",
     onClose: onDone,
     body: (host) => host.append(
-      h("p", { class: "lede", text: `${spot.payee}. Saved on this device only.${others.length ? ` Also used by ${others.join(", ")}; a new name changes it for all.` : ""}` }),
+      h("p", { class: "lede", text: `${spot.payee}. Everyone on this budget has it.${others.length ? ` Also used by ${others.join(", ")}; a new name changes it for all.` : ""}` }),
       field("Location name", input),
-      btn("Save name", { block: true, onClick: () => { renameSpot(budget, spot, input.value); toast("Saved"); sheet.close(); } }),
+      btn("Save name", { block: true, onClick: () => { renameSpot(ctx, budget.id, spot, input.value); toast("Saved"); sheet.close(); } }),
       mapLink(spot),
       btn("Remove location", { block: true, kind: "danger", onClick: async () => {
         if (!await confirmModal({ title: `Remove ${spot.label}?`, body: `${spot.payee} won't be suggested there any more.`, yes: "Remove", danger: true })) return;
-        removeSpot(budget, spot);
+        removeSpot(ctx, budget.id, spot);
         sheet.close();
       } }),
     ),
@@ -74,14 +76,14 @@ export function openSavedLocations(ctx) {
   const open = new Set();
   const paint = () => {
     const budget = ctx.budget();
-    const groups = spotsByPayee(budget, loadPlaces(budget.id));
+    const groups = spotsByPayee(budget, loadPlaces(budget));
     sheet.content.replaceChildren(...(groups.length ? groups.map(([payee, spots]) => {
       const box = h("details", { open: groups.length === 1 || open.has(payee) },
         h("summary", { class: "pay-sheet-link" }, h("span", { class: "pay-sheet-link-l", text: payee }), h("span", { class: "pay-sheet-link-v", text: String(spots.length) })),
-        h("div", { class: "pay-sheet-links" }, ...spots.map((s) => spotRow(s, () => openSpot(budget, s, paint)))));
+        h("div", { class: "pay-sheet-links" }, ...spots.map((s) => spotRow(s, () => openSpot(ctx, s, paint)))));
       box.addEventListener("toggle", () => { if (box.open) open.add(payee); else open.delete(payee); });
       return box;
-    }) : [h("p", { class: "lede", text: "No saved locations on this device yet." })]));
+    }) : [h("p", { class: "lede", text: "No saved locations in this budget yet." })]));
   };
   sheet = openSheet({ title: "Saved locations", closeLabel: "Done", body: () => {} });
   paint();

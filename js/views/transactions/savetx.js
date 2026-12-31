@@ -40,12 +40,12 @@ export async function saveTx(ctx, { budget, existing, form, spot, onSaved }) {
   if (spot && !payload.transferAccountId && newPayee && form.date === todayKey() && !ctx.readOnly()) {
     spot.then((pos) => {
       if (!pos) { toast("Couldn't get your location, so it wasn't saved."); return; }
-      const was = loadPlaces(cur.id);
+      const was = loadPlaces(ctx.state.budgets.find((b) => b.id === cur.id));
       const next = learnPlace(was, newPayee, pos);
-      savePlaces(cur.id, next);
+      savePlaces(ctx, cur.id, next);
       const added = newSpot(cur, was, next, newPayee);
       // Once the entry screen is out of the way.
-      if (added) setTimeout(() => askSpotName(cur, added), 350);
+      if (added) setTimeout(() => askSpotName(ctx, cur.id, added), 350);
       else if (pos.accuracy <= 150 && was[newPayee]) setTimeout(() => toast(`This spot is already saved for ${newPayee}.`), 350);
       else toast("Your location is too rough right now, so it wasn't saved.");
     });

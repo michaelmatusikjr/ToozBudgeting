@@ -108,7 +108,7 @@ export function renderGuided(root, ctx) {
   };
 
   const here = {
-    get near() { return pos && Date.now() - posAt < FRESH_MS ? payeesNear(budget, loadPlaces(budget.id), pos) : []; },
+    get near() { return pos && Date.now() - posAt < FRESH_MS ? payeesNear(budget, loadPlaces(budget), pos) : []; },
     get stale() { return Date.now() - posAt >= FRESH_MS; },
     async locate(fresh) {
       if (!fresh && Date.now() - posAt < FRESH_MS) return pos;
@@ -237,7 +237,7 @@ export function renderGuided(root, ctx) {
   show(fresh ? "rise" : null);
 
   // Only ask where we are once a spot has been saved, so the permission prompt never comes out of nowhere.
-  if (Object.keys(loadPlaces(budget.id)).length && Date.now() - posAt >= FRESH_MS) {
+  if (Object.keys(loadPlaces(budget)).length && Date.now() - posAt >= FRESH_MS) {
     here.locate(true).then(() => { if (page.isConnected && stack.length === 1 && here.near.length && !document.querySelector(".scrim, .srch")) show(null); });
   }
 }

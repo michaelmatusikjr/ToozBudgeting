@@ -1,4 +1,4 @@
-// App bootstrap: routing, rendering, undo/redo, shortcuts and start-up.
+// Routing, rendering, undo and start-up.
 import { watchLongWords } from "./wrapwords.js";
 import { addButton } from "./app/addbutton.js";
 import { noteChange } from "./changepill.js";
@@ -7,6 +7,8 @@ import { askWhole, bindUndoSwipe, WHOLE } from "./app/undoswipe.js";
 import { backButton } from "./app/backnav.js";
 import { installUnlock } from "./app/unlock.js";
 import { APP_VERSION, monthKey, prevMonth, nextMonth, deepClone, uid, fmt, monthLabel, monthLabelShort } from "./util.js";
+import { keepPlaces } from "./places.js";
+import { adoptPlaces } from "./placesmigrate.js";
 import { loadState, saveState, subscribe, importData, deviceGet, deviceSet } from "./store.js";
 import { h, art, clear, toast, closeAllModals, btn, hoverUi } from "./ui.js";
 import { keepOwnNames } from "./art.js";
@@ -82,7 +84,6 @@ export const ctx = {
     }
     ctx.state = next;
     const bank = op?.action === "bank-import";
-    // Money arriving from the bank is not announced; approving it is.
     if (ctx.state?.setupComplete && undo && !bank) {
       const mark = ctx.undoMark();
       noteChange(ctx, was, ctx.budget(), { undo: () => { if (ctx.undoMark() === mark) ctx.undo(); } });
@@ -91,12 +92,12 @@ export const ctx = {
     ctx.render();
     scheduleLocal(ctx.budget(), ctx.month); syncSoon(ctx);
   },
-  /** Household changes clear the history: Undo can't roll back someone else's edit. */
+  /** Undo can't roll back someone else's edit. */
   applyRemoteState(state) {
     const was = ctx.budget();
     const next = { ...state };
     if (!next.activeUserId && ctx.state?.activeUserId) next.activeUserId = ctx.state.activeUserId;
-    // Which budget is open is this device's own; a reload read before a tap on the picker must not undo the tap.
+    // The open budget is this device's choice; a reload mustn't undo a picker tap.
     if (ctx.state) {
       next.pickBudget = !!ctx.state.pickBudget;
       if (next.budgets.some((b) => b.id === ctx.state.activeBudgetId)) next.activeBudgetId = ctx.state.activeBudgetId;
@@ -169,7 +170,7 @@ export const ctx = {
     const next = state?.budgets ? state : importData(state);
     if (!next.activeUserId && ctx.state.activeUserId) next.activeUserId = ctx.state.activeUserId;
     if (!next.users?.length) next.users = ctx.state.users;
-    ctx.replaceAll(next, "restore");
+    ctx.replaceAll(keepPlaces(ctx.state, next, true), "restore");
   },
   async reset() {
     // Signed in: sign out first, so erasing this device never erases the household's budget.
@@ -186,7 +187,7 @@ export const ctx = {
   stepTo(state) {
     const to = ctx.readOnly() ? spenderBack(ctx.state, state, myUserId(ctx.account)) : state;
     if (!to) toast("Ask a budget owner to undo that.");
-    return to;
+    return keepPlaces(ctx.state, to);
   },
   undo(done, sure = false) {
     if (!undoStack.length) return;
@@ -227,7 +228,6 @@ export const ctx = {
     if (location.hash !== hash) history.replaceState(null, "", hash);
     ctx.render();
   },
-  /** Repaint the theme from the saved settings. */
   refreshTheme() { return themeClock?.refresh(); },
   render() { return paint(); },
   toast,
@@ -567,7 +567,7 @@ async function boot() {
       await saveState(ctx.state);
     }
     startAutoSync(ctx);
-  }
+  } else await adoptPlaces(ctx);
   // Updates switch over by themselves, but never mid-edit or mid-sync (js/pwa.js).
   setBusyCheck(() => {
     if (document.querySelector(".scrim, .srch, .dock-host, iframe[id^='plaid']")) return true;

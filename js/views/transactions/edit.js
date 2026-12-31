@@ -488,7 +488,7 @@ export function openTx(ctx, existing, opts = {}) {
         if (!pos || !host.isConnected) return;
         // Never over something typed, or while someone is in the field.
         if (document.activeElement?.closest(".tx-payee-wrap")) return;
-        const name = form.payee || form.isTransfer ? "" : nearbyPayee(budget, loadPlaces(budget.id), pos);
+        const name = form.payee || form.isTransfer ? "" : nearbyPayee(budget, loadPlaces(ctx.budget()), pos);
         if (name) { form.payee = nearby = name; applyPayeeCategory(name); }
         // Repainting under the open keypad would leave it typing into a removed field.
         if (document.querySelector(".dock-pad")) late = true; else paint();

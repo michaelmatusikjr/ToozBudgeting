@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.79.0",
+    slides: [
+      { title: "Store locations are shared", body: "A saved store location now shows for everyone on the budget, on all their devices. Ones saved earlier are shared too. Where you are right now stays on your device." },
+    ],
+  },
+  {
     version: "2.78.1",
     slides: [
       { title: "Start fits more phones", body: "Liquid glass tiles are rebalanced so nothing spills out, and every look tightens up on shorter screens." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.75.0",
     slides: [
       { title: "Reconciled, with a badge", body: "Finishing a reconcile now plays a full-screen badge reveal in your look's style. It settles into a quiet glint until you tap." },
-    ],
-  },
-  {
-    version: "2.74.0",
-    slides: [
-      { title: "A layout for each look", body: "Start is now a ledger page in Atelier, a statement in Private bank, a mosaic in Liquid glass and a wallet pocket in Card stack. Instrument is unchanged." },
     ],
   },
 ];

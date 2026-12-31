@@ -121,8 +121,8 @@ function named(kind, verb, prev, next) {
   return `${PAST[verb]} the ${noun} ${name}`;
 }
 
-// A month marker has nothing in it: its amounts are their own records.
-const BOOKKEEPING = new Set(["assignment"]);
+// Empty month markers, and store coordinates.
+const BOOKKEEPING = new Set(["assignment", "place"]);
 
 /** A budget header rewritten with nothing a person could see: the move log trimmed or marked, bank account names refreshed. */
 function quietBudget(prev, next) {
