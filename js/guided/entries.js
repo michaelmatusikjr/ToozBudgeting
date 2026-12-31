@@ -1,4 +1,4 @@
-// Unfinished Guide entries, on this phone only.
+// Unfinished Guide entries, on this phone.
 import { deepClone, fmt, isPayFrom, payFromId, RTA } from "../util.js";
 import { defaultAccountId } from "../views/transactions/fields.js";
 

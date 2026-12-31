@@ -1,4 +1,4 @@
-// Guide whole year, by category.
+// Guide year.
 import { h } from "../ui.js";
 import { monthSpan, yearView, yearsOf } from "../year.js";
 import { yearFigures, whole } from "../views/yearcard.js";
