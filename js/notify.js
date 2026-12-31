@@ -84,13 +84,8 @@ export function alertSummary(notes) {
 const EVERY = { time: "09:00", offsetDays: 0, recur: { type: "none" } };
 /** The alert for the transactions among `txs` that need an account or a category, in a list; empty when none do. */
 export function attentionAlert(budget, txs) {
-  const missingList = txs.filter((tx) => !tx.accountId || (tx.type === "expense" && !tx.categoryId && !tx.splits));
-  const unconfirmedList = txs.filter((tx) => tx.accountId && tx.type === "expense" && tx.categoryId && !tx.splits && tx.categoryConfirmed === false);
   const attention = txs.filter(needsApproval).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || "")));
   if (!attention.length) return [];
-  const missingPart = missingList.length > 0 ? `${missingList.length} missing a category` : "";
-  const unconfirmedPart = unconfirmedList.length > 0 ? `${unconfirmedList.length} with an unconfirmed category` : "";
-  const parts = [missingPart, unconfirmedPart].filter(Boolean).join(", ");
   const n = attention.length;
   const catName = (id) => (budget.categories || []).find((c) => c.id === id)?.name;
   const items = attention.slice(0, 20).map((tx) => {
@@ -103,7 +98,7 @@ export function attentionAlert(budget, txs) {
   return [{ ...EVERY, date: todayKey(),
     id: "unconfirmed-transactions", kind: "unconfirmed", icon: "❓", tag: "Transactions",
     title: `${n} transaction${n !== 1 ? "s" : ""} need${n === 1 ? "s" : ""} attention`,
-    body: `${parts}. Tap one to review it.`,
+    body: "Tap one to pick its category.",
     action: { label: "Review transactions", color: "primary" },
     panelOnly: true,
     items,

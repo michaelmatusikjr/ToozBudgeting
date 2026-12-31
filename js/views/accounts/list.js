@@ -212,7 +212,7 @@ export function requestArchive(ctx, account, card, skipReconcile) {
         host.append(
           h("p", { class: "acc-modal-lede" },
             h("strong", { text: `${count} transaction${count !== 1 ? "s" : ""}` }),
-            h("span", { text: ` on this account ${who} missing a category or have an unconfirmed category. All transactions must be categorized and confirmed before you can archive it.` }),
+            h("span", { text: ` on this account ${who} missing a category. All transactions must be categorized before you can archive it.` }),
           ),
           btnRow(
             { label: "Cancel", kind: "ghost", onClick: () => sheet.close() },

@@ -25,7 +25,7 @@ export function opCategorize(budget, tx, categoryId) {
 export function opApprove(budget, tx) {
   const payee = (tx?.payee || tx?.originalPayee || "").trim();
   const cat = catName(budget, tx?.categoryId);
-  return { action: "approve", label: payee ? `Approved ${payee} → ${cat}` : `Approved ${cat}` };
+  return { action: "approve", label: payee ? `Categorized ${payee} → ${cat}` : `Categorized → ${cat}` };
 }
 
 export function opAssign(budget, catId, amount) {

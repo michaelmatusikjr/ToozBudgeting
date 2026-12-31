@@ -10,7 +10,7 @@ export const ACTIVITY_KEEP_DAYS = 30;
 
 const OP_ACTION = {
   categorize: "categorized", categorized: "categorized",
-  approve: "approved", approved: "approved",
+  approve: "categorized", approved: "categorized",
   assign: "assigned", assigned: "assigned",
   move: "money-moved", "money-moved": "money-moved",
   cover: "overspending-covered", "overspending-covered": "overspending-covered",
@@ -177,8 +177,15 @@ function describeRecord(rec, prevRow) {
         after: { categoryId: nextBody?.categoryId ?? null },
       });
     }
-    if (prevBody?.categoryConfirmed === false && nextBody?.categoryConfirmed === true) {
-      pieces.push({ ...base, action: "approved", wording: "Approved a category", before: { categoryConfirmed: false }, after: { categoryConfirmed: true } });
+    // Picking the suggested category is a move from no category to that one.
+    if (!pieces.length && prevBody?.categoryConfirmed === false && nextBody?.categoryConfirmed === true) {
+      pieces.push({
+        ...base, action: "categorized",
+        wording: `Categorized${nextBody?.payee ? " " + nextBody.payee : ""}`,
+        categoryId: nextBody?.categoryId || null,
+        before: { categoryId: null, categoryConfirmed: false },
+        after: { categoryId: nextBody?.categoryId ?? null, categoryConfirmed: true },
+      });
     }
     if (!!prevBody?.reconciled !== !!nextBody?.reconciled) {
       const on = !!nextBody?.reconciled;
@@ -331,7 +338,7 @@ export function buildEvents({ session, landed, previousById }) {
     if (!pieces.length) continue;
     const wanted = op?.action ? OP_ACTION[op.action] : null;
     // Categorizing or approving is about the purchase, even when payee records were saved with it.
-    const purchase = /^(categorized|approved)$/.test(wanted) && pieces.find((p) => p.targetKind === "transaction" && p.action === wanted);
+    const purchase = wanted === "categorized" && pieces.find((p) => p.targetKind === "transaction" && p.action === wanted);
     const primary = purchase || combineMoves(detailFirst(pieces));
     const src = sourceOf(recs[0], op, primary.budgetId);
     let finalAction = primary.action;
@@ -531,7 +538,9 @@ export async function listActivity(env, url, session, budgetId, { asCsv = false 
 
   const where = ["household_id = ?", "budget_id = ?"];
   const args = [session.householdId, scope.id];
-  if (action) { where.push("action = ?"); args.push(action); }
+  // Entries saved before approvals were recorded as categorizing.
+  if (action === "categorized") where.push("action IN ('categorized', 'approved')");
+  else if (action) { where.push("action = ?"); args.push(action); }
   if (user === "bank") where.push("source = 'bank'");
   else if (user) { where.push("user_id = ? AND source != 'bank'"); args.push(user); }
   if (category) { where.push("category_id = ?"); args.push(category); }

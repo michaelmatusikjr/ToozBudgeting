@@ -129,7 +129,7 @@ function cardBody(ctx, item) {
       h("p", { class: "gd-big warn", text: `${fmt(item.over.reduce((n, o) => n + o.need, 0))} over` }),
       many ? h("div", { class: "gd-overs" }, ...item.over.map((o) => h("div", {}, h("span", {}, h("b", { text: nameOf(o) }), h("small", { text: since(o) })), h("b", { text: fmt(o.need) }))))
         : h("p", { class: "gd-say", text: since(first) }),
-      waiting ? h("p", { class: "gd-say", text: waiting === 1 ? "One transaction isn't approved yet, so this may change." : `${waiting} transactions aren't approved yet, so this may change.` }) : null,
+      waiting ? h("p", { class: "gd-say", text: waiting === 1 ? "One transaction still needs a category, so this may change." : `${waiting} transactions still need a category, so this may change.` }) : null,
       ctx.readOnly() ? null : btn("Cover it", { block: true, onClick: () => startCover(ctx) }),
     ];
   }

@@ -4,7 +4,7 @@ import { describeEvent } from "./activitytext.js";
 const ACTION_EMOJI = {
   "bank-import": "🏦",
   categorized: "🏷",
-  approved: "✓",
+  approved: "🏷",
   assigned: "💰",
   "money-moved": "↔️",
   "overspending-covered": "🛟",

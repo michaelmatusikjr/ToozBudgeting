@@ -47,7 +47,9 @@ test("transaction added, edited, deleted, categorized, approved, reconciled, unr
 
   await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { id: "1", payee: "Whole Foods", amount: 134, accountId: "chk", type: "expense", categoryId: "groceries", categoryConfirmed: false }, 30)] }, owner.auth);
   await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { id: "1", payee: "Whole Foods", amount: 134, accountId: "chk", type: "expense", categoryId: "groceries", categoryConfirmed: true }, 40)] }, owner.auth);
-  assert.equal(rows(t).at(-1).action, "approved");
+  assert.equal(rows(t).at(-1).action, "categorized");
+  assert.equal(JSON.parse(rows(t).at(-1).before).categoryId, null);
+  assert.equal(JSON.parse(rows(t).at(-1).after).categoryId, "groceries");
 
   await t.call("POST", "/sync/push", { records: [rec("tx:1", "transaction", { id: "1", payee: "Whole Foods", amount: 134, accountId: "chk", type: "expense", categoryId: "groceries", categoryConfirmed: true, reconciled: true }, 50)] }, owner.auth);
   assert.equal(rows(t).at(-1).action, "reconciled");

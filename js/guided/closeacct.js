@@ -31,7 +31,7 @@ export const CLOSING = {
 
     const missing = uncategorized(mine);
     if (missing.length) {
-      return page("Not yet", [say(`Every transaction needs a confirmed category before you can archive this.`), ...fixRows(ctx, budget, missing)]);
+      return page("Not yet", [say(`Every transaction needs a category before you can archive this.`), ...fixRows(ctx, budget, missing)]);
     }
     if (mine.some((t) => !t.reconciled)) {
       return page("Reconcile first", [say("Check it against the bank one last time."), primary("Reconcile", () => ctx.guideTo({ id: "rec", acc: a.id, d: {} }))]);

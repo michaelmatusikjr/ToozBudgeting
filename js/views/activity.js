@@ -17,7 +17,6 @@ import { viewActivity } from "../seen.js";
 export const ACTIONS = [
   ["", "All actions"],
   ["categorized", "Categorized"],
-  ["approved", "Approved"],
   ["assigned", "Assigned"],
   ["money-moved", "Moved money"],
   ["overspending-covered", "Covered overspending"],

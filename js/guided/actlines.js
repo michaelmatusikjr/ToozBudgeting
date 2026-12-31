@@ -1,7 +1,7 @@
 // Guide Activity lines. Pure.
 import { fmt, monthLabelShort } from "../util.js";
 import { describeEvent } from "../activitytext.js";
-import { parse } from "../activitydiff.js";
+import { parse, asSeen } from "../activitydiff.js";
 import { moveEntryOf } from "../movelog.js";
 import { bankRowsOf, bankShown } from "../activitybank.js";
 import { displayName } from "../payees.js";
@@ -70,7 +70,7 @@ const value = (r) => {
 
 function txLine(budget, ev, info) {
   const strip = (o) => { if (!o) return o; const { _also, ...rest } = o; return rest; };
-  const before = strip(parse(ev.before)), after = strip(parse(ev.after));
+  const before = asSeen(strip(parse(ev.before))), after = asSeen(strip(parse(ev.after)));
   const now = (budget.transactions || []).find((t) => String(t.id) === String(ev.targetId));
   const t = { ...now, ...(before || {}), ...(after || {}) };
   if (ev.targetKind !== "transaction" || t.amount == null) return null;

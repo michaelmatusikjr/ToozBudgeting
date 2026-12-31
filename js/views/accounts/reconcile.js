@@ -43,7 +43,7 @@ export function balanceTicks(rows, effect, computed, real, mine) {
 /** Pending and uncleared transactions haven't posted, so they start unticked and stay out of the reconciled total. */
 export const startsTicked = (tx) => !!tx.cleared && !tx.bankPending;
 
-/** Transactions on this account that block reconciling: no category, or a category not yet confirmed. */
+/** Transactions on this account that block reconciling: no category, or only a suggested one. */
 export const uncategorized = (txs) => txs.filter((t) => t.type === "expense" && t.subtype !== "starting_balance" && !t.splits && (!t.categoryId || t.categoryConfirmed === false));
 
 export function openReconcile(ctx, a, card, computed, after) {
@@ -60,7 +60,7 @@ export function openReconcile(ctx, a, card, computed, after) {
         host.append(
           h("p", { class: "acc-modal-lede" },
             h("strong", { text: `${count} transaction${count !== 1 ? "s" : ""}` }),
-            h("span", { text: ` on this account ${who} missing a category or ${have} an unconfirmed category. All transactions must be categorized and confirmed before reconciling.` }),
+            h("span", { text: ` on this account ${who} missing a category. All transactions must be categorized before reconciling.` }),
           ),
           btn("OK, I'll fix them first", { block: true, onClick: () => { sheet.close(); ctx.go("transactions", { accountId: a.id, attention: true }); } }),
         );
@@ -150,7 +150,7 @@ export function openReconcile(ctx, a, card, computed, after) {
       }});
       const blocked = () => {
         const n = uncategorized((ctx.budget().transactions || []).filter((t) => t.accountId === a.id)).length;
-        if (n) toast(`${n} transaction${n !== 1 ? "s need" : " needs"} a confirmed category before reconciling`);
+        if (n) toast(`${n} transaction${n !== 1 ? "s need" : " needs"} a category before reconciling`);
         return n > 0;
       };
       const figures = () => {

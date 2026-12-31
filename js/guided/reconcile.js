@@ -29,7 +29,7 @@ export const RECONCILE = {
         bar: "cancel",
         kicker: a.name,
         title: "Not yet",
-        say: "These need a confirmed category before reconciling.",
+        say: "These need a category before reconciling.",
         body: fixRows(ctx, budget, missing),
       };
     }

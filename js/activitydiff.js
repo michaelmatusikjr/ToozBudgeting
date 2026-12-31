@@ -26,7 +26,7 @@ const TX = [
   ["payee", "Payee"], ["date", "Date"], ["amount", "Amount", money], ["type", "Type", (v) => TYPES[v] || words(v)],
   ["categoryId", "Category", cat], ["splits", "Split between", splits], ["accountId", "Account", acct],
   ["transferAccountId", "Transfer account", acct], ["paymentFromAccountId", "Paid from", acct], ["note", "Memo"],
-  ["cleared", "Cleared", yes, false], ["reconciled", "Reconciled", yes, false], ["categoryConfirmed", "Category approved", yes],
+  ["cleared", "Cleared", yes, false], ["reconciled", "Reconciled", yes, false],
   ["originalPayee", "Original payee"], ["bankName", "Bank’s name"], ["bankId", "Linked to a bank charge", yes],
   ["bankPending", "Bank status", (v) => (v ? "Pending" : "Posted")], ["merged", "Merged with the bank’s charge", yes],
   ["paymentLinkStatus", "Card payment match", (v) => (v === "linked" ? "Matched" : "Waiting for the other side")],
@@ -64,6 +64,13 @@ export function showValue(budget, key, v, kind = "transaction") {
   if (v == null || v === "") return "";
   const field = (BY_KIND[kind] || TX).find(([k]) => k === key);
   return field?.[2] ? field[2](v, namer(budget || {}), budget || {}) : String(v);
+}
+
+/** A body as people see it: a suggested category nobody has picked is no category, and the flag behind that is never shown. */
+export function asSeen(body) {
+  if (!body || !("categoryConfirmed" in body)) return body;
+  const { categoryConfirmed, ...rest } = body;
+  return categoryConfirmed === false && !rest.splits?.length ? { ...rest, categoryId: null } : rest;
 }
 
 /** True when only the place in the list changed (order or group). */

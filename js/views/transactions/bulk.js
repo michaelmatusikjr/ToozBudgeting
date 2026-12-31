@@ -53,7 +53,7 @@ export function deleteBlocked(ctx, tx) {
 
 export function bulkConfirm(ctx, ids) {
   ctx.updateBudget((b) => confirmCategories(b, ids), { op: opApprove(ctx.budget(), picked(ctx.budget(), ids)) });
-  toast("Categories confirmed");
+  toast("Categories set");
 }
 
 /** Reconciled rows stay cleared. */

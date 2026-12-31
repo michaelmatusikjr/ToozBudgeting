@@ -2,7 +2,7 @@
 import { fmt } from "./util.js";
 import { namer } from "./txInfo.js";
 import { friendlyDate } from "./friendly.js";
-import { parse, positionOnly, detailRows } from "./activitydiff.js";
+import { parse, positionOnly, detailRows, asSeen } from "./activitydiff.js";
 import { moveEntryOf, moveRows, moveLabel } from "./movelog.js";
 import { bankRowsOf, bankShown } from "./activitybank.js";
 
@@ -42,6 +42,9 @@ const phrase = (r) => `${r.label[0].toLowerCase()}${r.label.slice(1)} ${short(r.
 
 /** One saved change as { text, rows, visible }. */
 function one(budget, { kind, id, before, after, categoryId }) {
+  // Older approvals saved only the flag: the category then comes from the entry itself, when it has one.
+  if (before?.categoryConfirmed === false && after?.categoryConfirmed === true && !before.categoryId && !after.categoryId && categoryId) after = { ...after, categoryId };
+  before = asSeen(before); after = asSeen(after);
   const rows = detailRows(budget, before, after, kind);
   const what = thing(budget, kind, id, before, after, categoryId);
   if (before && after) {
@@ -84,7 +87,7 @@ function bankText(ev) {
  * focus: transaction ids, to lead with the change to one of them (View details).
  */
 export function describeEvent(ev, budget = {}, { focus = [] } = {}) {
-  const label = String(ev.label || ev.action || "Made a change");
+  const label = String(ev.label || ev.action || "Made a change").replace(/\bApproved a category\b/g, "Set a category").replace(/(^|; )Approved /g, "$1Categorized ");
   if (ev.source === "bank") return { ...bankText(ev), changes: [], incomplete: false };
   let before = parse(ev.before), after = parse(ev.after);
   const also = (after || before)?._also || [];
@@ -101,6 +104,8 @@ export function describeEvent(ev, budget = {}, { focus = [] } = {}) {
   const all = [{ kind, id: ev.targetId, before, after, categoryId: ev.categoryId }, ...also.map((p) => ({ kind: p.kind, id: p.id, before: p.before, after: p.after }))]
     .map((p) => ({ ...p, ...one(budget, p) }));
   const shown = all.filter((c) => c.visible);
+  const unsaved = !shown.length && all.length === 1 && before?.categoryConfirmed === false && after?.categoryConfirmed === true;
+  if (unsaved) return { text: "Set a category (which one wasn’t saved)", hidden: false, changes: [], incomplete: false };
   const lead = shown.find((c) => focus.includes(String(c.id))) || shown[0];
   // Entries saved before 2.9.1 kept one item's detail even when several changed.
   const incomplete = !also.length && parts.length > 1;
@@ -124,7 +129,7 @@ export function historyText(ev, budget, ids) {
   const kind = c.before && c.after ? "changed" : c.after ? "added" : "deleted";
   const lines = kind === "changed"
     ? c.rows.filter((r) => r.kind !== "same").map((r) => `${r.label}: ${r.before || "none"} → ${r.after || "none"}`)
-    : c.rows.filter((r) => (r.after || r.before) && (r.after || r.before) !== "No" && r.label !== "Category approved").map((r) => `${r.label}: ${r.after || r.before}`);
+    : c.rows.filter((r) => (r.after || r.before) && (r.after || r.before) !== "No").map((r) => `${r.label}: ${r.after || r.before}`);
   const dated = lines.map((l) => l.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => friendlyDate(day)));
   return dated.length ? { head: HEAD[kind], lines: dated } : { head: "", lines: [d.text] };
 }

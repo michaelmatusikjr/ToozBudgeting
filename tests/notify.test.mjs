@@ -130,8 +130,7 @@ test("the unconfirmed-transactions alert matches JSX count, copy, and item order
   assert.equal(alert.icon, "❓");
   assert.equal(alert.panelOnly, true);
   assert.equal(alert.title, "3 transactions need attention");
-  assert.match(alert.body, /^1 missing a category, 2 with an unconfirmed category/);
-  assert.match(alert.body, /Tap one to review/);
+  assert.equal(alert.body, "Tap one to pick its category.");
   assert.equal(alert.action.label, "Review transactions");
   assert.equal(alert.items.length, 3);
   assert.deepEqual(alert.items.map((i) => i.txId), ["t-miss", "t-sug", "t-old"]);

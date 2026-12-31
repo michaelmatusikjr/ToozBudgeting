@@ -54,3 +54,13 @@ test("a category choice saved with payee records still reads as the category cho
   assert.equal(out.text, label);
   assert.equal(out.hidden, false);
 });
+
+test("picking a suggested category reads as no category to that one, old entries too", () => {
+  const tx = { id: "t", payee: "Kroger", amount: -5, date: "2026-12-03", type: "expense", categoryId: "n" };
+  const out = describeEvent(ev("transaction", { ...tx, categoryConfirmed: false }, { ...tx, categoryConfirmed: true }, { label: "Approved Kroger → Nails" }), budget);
+  assert.match(out.text, /category none → Nails$/);
+  assert.doesNotMatch(JSON.stringify(out), /pprov/);
+  const flags = [{ categoryConfirmed: false }, { categoryConfirmed: true }];
+  assert.match(say("transaction", ...flags, { categoryId: "n" }), /category none → Nails$/);
+  assert.equal(say("transaction", ...flags), "Set a category (which one wasn’t saved)");
+});

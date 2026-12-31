@@ -2,7 +2,6 @@
 import { fmt, fmtSigned, RTA, isIncomingTransfer, signedValue } from "./util.js";
 import { displayName } from "./payees.js";
 import { isLocked } from "./mutate.js";
-import { needsApproval } from "./notify.js";
 import { friendlyDate } from "./friendly.js";
 
 export const TYPE_LABEL = { expense: "Spending", income: "Income", transfer: "Transfer", payment: "Card payment", adjustment: "Balance adjustment" };
@@ -61,12 +60,13 @@ export function detailRows(budget, tx) {
     tx.splits.forEach((s, i) => rows.push([`Split ${i + 1}`, [n.category(s.categoryId) || "No category", fmt(Math.abs(Number(s.amount) || 0)), s.note || s.memo || ""].filter(Boolean).join(" · ")]));
   } else if (!sb && tx.type !== "transfer") {
     const c = n.category(tx.type === "income" ? RTA : tx.categoryId);
-    rows.push(["Category", c ? `${c}${tx.categoryConfirmed === false ? " (suggested, not confirmed)" : ""}` : "No category"]);
+    const suggested = !!c && tx.categoryConfirmed === false;
+    rows.push(["Category", c && !suggested ? c : "No category"]);
+    if (suggested) rows.push(["Suggested category", c]);
   }
   if (String(tx.note || "").trim()) rows.push(["Note", String(tx.note).trim()]);
   const locked = isLocked(budget, tx);
   rows.push(["Status", locked ? "Reconciled" : tx.cleared ? "Cleared" : "Uncleared"]);
-  if (needsApproval(tx)) rows.push(["Approval", "Needs approval"]);
   if (tx.type === "payment" && tx.paymentLinkStatus) rows.push(["Matched", tx.paymentLinkStatus === "linked" ? "Matched with the other side" : "Waiting for the other side"]);
   if (tx.bankId) {
     rows.push(["Source", "Bank sync"]);
