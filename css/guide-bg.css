@@ -31,7 +31,7 @@
 .gd[data-look="stack"]::before { background: radial-gradient(30% 22% at 30% 28%, #4763d9c0, #0000 70%), radial-gradient(28% 20% at 72% 76%, #c92f55aa, #0000 70%); animation: bg-light 8s ease-in-out infinite alternate; }
 .gd[data-look="stack"]::after { background: radial-gradient(26% 20% at 72% 32%, #8545ddaa, #0000 70%), radial-gradient(30% 22% at 28% 72%, #178a67aa, #0000 70%); animation: bg-light 14s ease-in-out -9s infinite alternate-reverse; }
 
-/* Arriving on a screen: a big move that settles into the drift above. It uses translate, scale and opacity, which add to the drift's transform. */
+/* First open: a big move that settles into the drift above. It uses translate, scale and opacity, which add to the drift's transform. */
 .gd.bg-in[data-look="atelier"]::before { animation: bg-light 11s ease-in-out infinite alternate, bg-in-sweep 2.2s cubic-bezier(.15,.7,.2,1); }
 .gd.bg-in[data-look="atelier"]::after { animation: bg-motes 13s linear infinite, bg-in-fall 2s cubic-bezier(.15,.7,.2,1); }
 .gd[data-look="bank"]::before { content: ""; top: -20%; left: 0; width: 70%; height: 140%; background: linear-gradient(90deg, #0000, #ffe7ad66, #0000); opacity: 0; pointer-events: none; }
