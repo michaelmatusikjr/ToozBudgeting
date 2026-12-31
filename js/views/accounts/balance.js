@@ -1,4 +1,4 @@
-// Accounts: balance resolution, remainder, overdrawn and transfer sheets.
+// Balance resolution.
 import { h, btn, openSheet, setText, field, textInput, toast, moneyButton, amountInput, btnRow, searchableSel, append } from "../../ui.js";
 import { fmt, todayKey, monthKey, monthLabel, round2 } from "../../util.js";
 import { accountBalances, budgetSnapshot, globalFree, spentByMonthCat } from "../../calc.js";

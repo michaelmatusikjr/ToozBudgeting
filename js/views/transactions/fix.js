@@ -1,4 +1,4 @@
-// Transactions: duplicates, bulk category and account.
+// Duplicates, bulk fixes.
 import { h, setText, btn, openSheet, toast, clear, secHead } from "../../ui.js";
 import { isCard, todayKey } from "../../util.js";
 import { displayName } from "../../payees.js";

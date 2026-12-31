@@ -125,6 +125,9 @@ export function collectReminders(budget, month) {
   }
 
 
+  const held = budget.conflicts?.length;
+  if (held) push({ id: "conflict", kind: "conflict", icon: "🔀", tag: "Budget", title: held === 1 ? "Two changes disagree" : `${held} changes disagree`, body: "A budget owner picks which one to keep.", action: { label: "Decide", color: "primary" } });
+
   rules.push(...attentionAlert(budget, budget.transactions || []));
 
   const overs = overspentMonths(budget);

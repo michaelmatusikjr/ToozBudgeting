@@ -1,4 +1,4 @@
-// The one header line under the Budget month: money assigned ahead, or that every goal is funded.
+// Header line under the month.
 import { h, art } from "../../ui.js";
 import { fmt, monthKey } from "../../util.js";
 import { budgetSnapshot } from "../../calc.js";

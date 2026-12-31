@@ -1,4 +1,4 @@
-// The full app's linked sheet: sliding one list moves the other by the same amount.
+// Linked cover sheet.
 import { h, openSheet, btnRow, secHead, toast } from "../../ui.js";
 import { linkSlider } from "../../ui/linkslider.js";
 import { dragHandle } from "../../ui/draghandle.js";

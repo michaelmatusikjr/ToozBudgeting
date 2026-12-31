@@ -140,6 +140,8 @@ export function joinRemote(local, r, device) {
   return { ...local, body, t: Math.max(Date.now(), r.t + 1, local.t + 1), dev: stamp(device, taken.seen, local.own), seen: taken.seen, dirty: 1 };
 }
 
+export const typedStamp = (r) => readStamp(r.dev)?.moved !== true;
+
 const RTA_IDS = new Set([null, undefined, "", "rta", "__rta__"]);
 /** What logged moves between two versions did, by "month category". Filling goals and covering from Ready to Assign count once on two phones. */
 export function movedAmounts(before, after) {

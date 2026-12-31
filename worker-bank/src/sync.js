@@ -210,7 +210,7 @@ export async function push(env, req, session) {
       if (wrote && s.kind === "ask") landed.push(s);
     }
   }
-  const changes = landed.filter((r) => r.kind !== "ask");
+  const changes = landed.filter((r) => r.kind !== "ask" && r.kind !== "conflict");
   if (changes.length) await insertActivity(env, session, changes, previousById);
   await notifyAsks(env, session, landed, previousById);
   const current = [];

@@ -1,4 +1,4 @@
-// Saves a transaction, for the sheet and the Guide.
+// Saving a transaction.
 import { withUndo } from "../budget/move.js";
 import { toast, confirmModal } from "../../ui.js";
 import { sureOfDates } from "../../ui/askdate.js";

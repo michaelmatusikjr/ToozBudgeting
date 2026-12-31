@@ -14,7 +14,20 @@ version of each record and doesn't look inside.
   version from an older app.
 - **Joining:** when the server's version doesn't include some of this device's edits, they are added again: moves are
   added to the amount, a typed amount wins over an older one, and changed fields are put onto the other version. If both
-  changed the same field, the later change stays.
+  changed the same field, the later change stays (since 2.81.0 only where the next section doesn't hold it).
 - **Counted once:** filling goals and covering overspending from Ready to Assign, when two devices do it at once.
 - **Older apps (2.57.1 and before):** they keep syncing. Until a device updates, its own saves can still replace the
   other one's, as before.
+
+## Changes that contradict (2.81.0, server 2.15.0)
+
+`js/conflicts.js`; card in `js/conflictcard.js`, wording in `js/conflicttext.js`. Mick: hold it for a budget owner, who
+picks one; the other is undone.
+
+- **Same detail or typed amount, or a purchase deleted and edited:** the one that synced first stays; the other waits in
+  a `conflict` record (`clashOf`). The bank's own pending swap is never held, nor are transfers and card payments.
+- **Deleted while used:** after a pull, an owner's device brings the category, group, account or card back and files
+  the deletion as the waiting choice (`findStrays`). **Archived while used** is the same for purchases dated on or
+  after the archive.
+- A purchase is never erased by choosing a deletion: it loses its category, or the account is archived instead.
+- Devices not yet updated ignore `conflict` records and still overwrite.

@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.81.0",
+    slides: [{ title: "You decide when changes disagree", body: "If two devices change the same thing in ways that contradict, a budget owner now picks which one stays, and sees what happens to the money first." }],
+  },
+  {
     version: "2.80.6",
     slides: [{ title: "Back to your accounts", body: "Dismissing the reconcile badge now takes you to the list of all your accounts." }],
   },
@@ -42,12 +46,6 @@ const RELEASES = [
     version: "2.78.1",
     slides: [
       { title: "Start fits more phones", body: "Liquid glass tiles are rebalanced so nothing spills out, and every look tightens up on shorter screens." },
-    ],
-  },
-  {
-    version: "2.78.0",
-    slides: [
-      { title: "A grand opening for each look", body: "Start now opens with its own show in every look. Picking a look takes you to Start and plays it. Tap anywhere to skip." },
     ],
   },
 ];

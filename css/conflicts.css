@@ -1,0 +1,7 @@
+/* The changes-disagree card. */
+.conf-count { margin: 0; opacity: 0.65; font-size: 0.85rem; }
+.conf-what { margin: 4px 0 12px; }
+.conf-opt { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; margin: 0 0 10px; padding: 12px 14px; border: 2px solid rgba(128, 128, 128, 0.3); border-radius: 14px; background: transparent; color: inherit; font: inherit; overflow-wrap: anywhere; }
+.conf-opt.on { border-color: currentColor; background: rgba(128, 128, 128, 0.1); }
+.conf-who, .conf-does { font-size: 0.85rem; opacity: 0.75; }
+.conf-what ~ .btn { width: 100%; margin-top: 8px; }

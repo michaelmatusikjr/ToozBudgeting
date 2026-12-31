@@ -34,6 +34,7 @@ export function normalizeBudget(b) {
     })),
     mergeExcludeWords: b.mergeExcludeWords || ["TST*"],
     asks: b.asks || [],
+    conflicts: b.conflicts || [],
     pendingDuplicates: b.pendingDuplicates || [],
     rejectedMerges: b.rejectedMerges || [],
     moneyMoveLog: b.moneyMoveLog || [],

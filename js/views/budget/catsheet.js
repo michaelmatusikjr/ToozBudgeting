@@ -1,4 +1,4 @@
-// The sheet a tap on a category name opens: what's left up top, then Activity, History and Settings tabs.
+// Category sheet.
 import { h, btn, openSheet } from "../../ui.js";
 import { fmt, fmtSigned, monthLabel, round2 } from "../../util.js";
 import { budgetSnapshot, getGoalMetrics, trailingAvg } from "../../calc.js";

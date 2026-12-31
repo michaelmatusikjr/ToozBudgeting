@@ -1,4 +1,4 @@
-// Transactions: the add/edit transaction sheet.
+// Add/edit sheet.
 import { withUndo } from "../budget/move.js";
 import { h, art, btn, openSheet, field, textInput, toast, confirmDialog, confirmModal, searchableSel, amountInput, append, clear, setText, isTouchUi } from "../../ui.js";
 import { askLine } from "../asks.js";

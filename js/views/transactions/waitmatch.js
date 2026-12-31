@@ -1,4 +1,4 @@
-// Transactions: card payments missing their other side.
+// Card payments missing a side.
 import { h, openSheet, btnRow } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { stillWaiting } from "../../bankmap.js";

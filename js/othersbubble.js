@@ -3,6 +3,7 @@ import { h } from "./ui.js";
 import { subscribe } from "./store.js";
 import { listActivity, getSeen, postSeen } from "./account.js";
 import { describeEvent } from "./activitytext.js";
+import { startConflicts } from "./conflictcard.js";
 import { swipeAway } from "./ui/swipeaway.js";
 import { guardBubble } from "./ui/bubble.js";
 import { popIn } from "./ui/motion.js";
@@ -19,7 +20,8 @@ let running = false, again = false, timer = null, lastBudget = "";
 
 export function startOthers(context) {
   ctx = context;
-  ctx.checkOthers = soon;
+  const conflicts = startConflicts(ctx);
+  ctx.checkOthers = () => { soon(); conflicts(); };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") soon(); });
   subscribe(() => { if ((ctx.budget()?.id || "") !== lastBudget) soon(); });
   soon();

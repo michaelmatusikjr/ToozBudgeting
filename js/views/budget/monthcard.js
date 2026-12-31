@@ -1,4 +1,4 @@
-// A pop-up shown once in the first days of a month: last month's assigned, spent and top categories.
+// Early-month pop-up.
 import { h, openSheet } from "../../ui.js";
 import { fmt, monthKey, prevMonth, monthLabel } from "../../util.js";
 import { budgetSnapshot } from "../../calc.js";

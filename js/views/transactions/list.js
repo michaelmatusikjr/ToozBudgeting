@@ -1,4 +1,4 @@
-// Transactions screen: the list, its rows, swipes and delete confirm.
+// The list and rows.
 import { withUndo } from "../budget/move.js";
 import { h, btn, confirmDialog, keepFocus, iconBtn, bindLongPress, clear, hoverUi } from "../../ui.js";
 import { fmt, RTA, signedValue, uid } from "../../util.js";

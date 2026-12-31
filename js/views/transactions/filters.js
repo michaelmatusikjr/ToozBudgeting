@@ -1,4 +1,4 @@
-// Transactions: filters, navigation from other pages and search suggestions.
+// Filters and navigation.
 import { fmt, toTitleCase, uid, monthLabel, plain, round2, signedValue } from "../../util.js";
 import { displayName } from "../../payees.js";
 import { rangeLabel, inWholeRange } from "../../amountrange.js";

@@ -1,4 +1,4 @@
-// Settings › Appearance: colors and how the Budget shows Available.
+// Settings › Appearance.
 import { h, btn, openSheet, field } from "../../ui.js";
 import { deviceGet, deviceSet } from "../../store.js";
 import { THEMES, ensureContrast, deriveCustom, resolveTheme, customFrom, withFade } from "../../theme.js";

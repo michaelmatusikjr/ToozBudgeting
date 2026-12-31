@@ -1,4 +1,4 @@
-// The sheet for moving money into goals that are short: tick, slide, apply. Covering has its own (coversheet.js).
+// Fund goals sheet.
 // With `autoPick` it shows only where the money comes from, and the full source list is a second view.
 import { h, btn, openSheet, btnRow, secHead } from "../../ui.js";
 import { fmt, round2 } from "../../util.js";

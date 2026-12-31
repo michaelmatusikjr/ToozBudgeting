@@ -1,4 +1,4 @@
-// A category with no money this month: faded row, and tapping its name offers to fund it first.
+// A category with no money.
 import { confirmModal } from "../../ui.js";
 import { budgetSnapshot } from "../../calc.js";
 import { goalNeedOf } from "../../fundone.js";

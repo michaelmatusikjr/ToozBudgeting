@@ -1,4 +1,4 @@
-// Edit transaction: merge similar payee names.
+// Merge similar payee names.
 import { h } from "../../ui.js";
 import { displayName, payeeDirectory } from "../../payees.js";
 import { openDisplayName, openSuggestions, currentSuggestionGroups } from "../payees/sheets.js";

@@ -1,4 +1,5 @@
 // App: alerts (the + button's list and the full sheet), their actions, and the keyboard shortcuts sheet.
+import { openConflicts } from "../conflictcard.js";
 import { h, toast, btn, confirmModal } from "../ui.js";
 import { art } from "../art.js";
 import { openCardCover, openCover } from "../views/budget.js";
@@ -103,6 +104,7 @@ export function runAlertAction(ctx, n) {
     openAnswer(ctx, n.askKey);
     return;
   }
+  if (n.kind === "conflict") { openConflicts(ctx); return; }
   if (n.kind === "unconfirmed") {
     openFixTransactions(ctx);
     return;

@@ -9,7 +9,7 @@
  */
 import { adoptPlaces, syncStart } from "./placesmigrate.js";
 import { account, api, patchAccount, refreshMe, onAccountChange } from "./account.js";
-import { pendingRecords, pendingCount, markPushed, markRefused, refusedCount, applyRemote, tidyHalves, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js";
+import { pendingRecords, pendingCount, markPushed, markRefused, refusedCount, applyRemote, tidyHalves, holdStrays, reloadState, markAllDirty, clearSharedRecords, purgeBudgetsNotInAccess, exportData, deviceSet, deviceGet } from "./store.js";
 
 const PUSH_BYTES = 350 * 1024;
 const PUSH_MAX = 800;
@@ -111,7 +111,10 @@ async function syncInner(ctx) {
     let pushed = 0, pulled = 0, changed = 0, refused = 0;
     let cursor = await syncStart(a.cursor || 0);
     let accessRev = a.accessRev;
+    const mayFix = (bid) => !!bid && (a.me?.householdRole === "owner" || a.me?.access?.[bid] === "owner");
+    const who = a.me?.user?.displayName || a.me?.user?.name || "";
     const pullAll = async () => {
+      const arrived = new Set(), first = cursor === 0;
       for (let page = 0; page < 100; page++) {
         const res = await api("GET", `/sync/pull?since=${cursor}`);
         if (res.accessRev !== accessRev && cursor > 0) {
@@ -124,12 +127,14 @@ async function syncInner(ctx) {
           continue;
         }
         accessRev = res.accessRev;
-        changed += await applyRemote(res.records || []);
+        changed += await applyRemote(res.records || [], new Set(), who);
+        if (!first) for (const r of res.records || []) arrived.add(r.id);
         pulled += (res.records || []).length;
         cursor = res.seq;
         if (!res.more) break;
       }
       changed += await tidyHalves();
+      changed += await holdStrays(mayFix, arrived);
     };
     const pushAll = async () => {
       const pend = await pendingRecords();
@@ -148,7 +153,7 @@ async function syncInner(ctx) {
         refused += [...no].filter((id) => !back.has(id)).length;
         await markPushed(part.filter((r) => !no.has(r.id) && !back.has(r.id)));
         await markRefused(part.filter((r) => no.has(r.id) && !back.has(r.id)));
-        changed += await applyRemote(current, no);
+        changed += await applyRemote(current, no, who);
         pushed += res.applied || 0;
         // Nobody else wrote since our last pull: skip pulling our own records back.
         if (res.from === cursor) cursor = res.seq; else more = true;

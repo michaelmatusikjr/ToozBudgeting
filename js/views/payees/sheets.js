@@ -1,4 +1,4 @@
-// Payees: the sheets for renaming, combining and merge suggestions.
+// Payee sheets.
 import { h, setText, btn, openSheet, field, textInput, btnRow, isTouchUi } from "../../ui.js";
 import { displayName, originalsForCanonical, buildMergeGroups, getSharedWordsDefault, payeeDirectory, isAccountPayee } from "../../payees.js";
 import { setCanonical, unmergeOriginal, rejectMerge } from "../../mutate.js";

@@ -1,4 +1,4 @@
-// Transactions: edit sheet pickers and helpers.
+// Edit sheet pickers.
 import { h, toast } from "../../ui.js";
 import { fmt, isCard, isPayFrom, ccPayCat, makePayFrom, signedValue, addDays, round2, todayKey, RTA } from "../../util.js";
 import { displayName, isAccountPayee } from "../../payees.js";

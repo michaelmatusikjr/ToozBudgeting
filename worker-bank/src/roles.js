@@ -16,7 +16,7 @@ const HOUSEHOLD_ACTIONS = {
 
 export const SYNC_KINDS = new Set([
   "budget", "account", "creditCard", "categoryGroup", "category", "transaction", "payee",
-  "assignment", "assignmentCell", "inflow", "ledgerIncome", "note", "reminder", "ask", "place",
+  "assignment", "assignmentCell", "inflow", "ledgerIncome", "note", "reminder", "ask", "place", "conflict",
 ]);
 
 /** Fields on a budget header that only household Owners may change. The server keeps the stored value otherwise. */
@@ -104,6 +104,8 @@ export function canWriteRecord(sessionOrMember, rec, stored = null, asked = null
   if (rec.kind === "ask") return !!role && canWriteAsk(sessionOrMember, role, rec, stored);
   if (role === "spender") {
     const me = meOf(sessionOrMember);
+    // A spender's change that waits for an owner: they may file it, not settle it.
+    if (rec.kind === "conflict") return !stored;
     if (rec.kind === "transaction") return !stored || (!!me && stored.created_by === me) || (!!asked?.has(rec.id) && onlyCategory(rec, stored));
     if (rec.kind === "payee") return !stored;
     // A store location: add one, or change one they added.

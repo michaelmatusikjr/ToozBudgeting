@@ -9,7 +9,8 @@ import { SCHEMA_VERSION, deepClone, randomDeviceId, uid } from "./util.js";
 import { emptyApp, normalizeBudget } from "./mutate.js";
 import { SYNC_KINDS, cellId } from "./syncmerge.js";
 import { placeRecords, placesFrom } from "./placerecords.js";
-import { JOINED, joinRemote, loneHalves, movedAmounts, settled, stackEdit } from "./syncjoin.js";
+import { clashOf, conflictRecordId, findStrays } from "./conflicts.js";
+import { JOINED, joinRemote, loneHalves, movedAmounts, same, settled, stackEdit } from "./syncjoin.js";
 
 const DB_NAME = "toozbudgeting";
 const DB_VER = 1;
@@ -155,6 +156,7 @@ export function explode(state, prevMap = memoryRecords) {
       put(rec("note", id, b.id, { month: mk, notes }, prevMap.get(id)));
     }
     for (const a of b.asks || []) put(rec("ask", "ask:" + a.id, b.id, a, prevMap.get("ask:" + a.id)));
+    for (const c of b.conflicts || []) put(rec("conflict", conflictRecordId(c.id), b.id, c, prevMap.get(conflictRecordId(c.id))));
     for (const r of b.reminders || []) put(rec("reminder", "rem:" + r.id, b.id, r, prevMap.get("rem:" + r.id)));
     for (const p of placeRecords(b)) put(rec("place", p.id, b.id, p.body, prevMap.get(p.id)));
   }
@@ -178,6 +180,7 @@ export function assemble(records) {
       payees: kids.filter((x) => x.kind === "payee").map((x) => x.body),
       reminders: kids.filter((x) => x.kind === "reminder").map((x) => x.body),
       asks: kids.filter((x) => x.kind === "ask").map((x) => x.body),
+      conflicts: kids.filter((x) => x.kind === "conflict").map((x) => x.body),
       monthlyBudgets: {}, inflows: {}, categoryNotes: {},
     };
     for (const x of kids.filter((k) => k.kind === "assignment")) b.monthlyBudgets[x.body.month] = { ...(x.body.amounts || {}) };
@@ -258,6 +261,12 @@ async function writeChanges(changed, before, moved) {
       for (const r of changed) {
         const { _json, ...stored } = r;
         if (SYNC_KINDS.has(r.kind)) stored.dirty = 1;
+        // The purchase as the server last had it, to tell whose change is whose.
+        if (r.kind === "transaction") {
+          const g = recs.get(r.id);
+          g.onsuccess = () => { const old = g.result; recs.put({ ...stored, base: !old || old.deleted ? undefined : old.dirty ? old.base : old.body }); };
+          continue;
+        }
         if (r.deleted || !JOINED.has(r.kind)) { recs.put(stored); continue; }
         const g = recs.get(r.id);
         g.onsuccess = () => recs.put(stackEdit(stored, g.result, before.get(r.id), moved(r), deviceId));
@@ -291,12 +300,16 @@ async function clearChangeLog() {
   } catch { /* ignore */ }
 }
 
+// A stored purchase without the mark reads as not cleared (normalizeBudget).
+const asRead = (r) => ({ ...(r.kind === "transaction" ? { cleared: false } : {}), ...JSON.parse(r._json) });
+
 /** Records that differ between two exploded maps (including tombstones for removals). */
 export function changedRecords(nextMap, prevMap) {
   const changed = [];
   for (const [id, r] of nextMap) {
     const prev = prevMap.get(id);
-    if (!prev || prev._json !== r._json || prev.deleted) changed.push(r);
+    // Key order alone (a synced copy, reread) is no edit: re-sending it would undo another device's change.
+    if (!prev || prev.deleted || (prev._json !== r._json && !same(asRead(prev), r.body))) changed.push(r);
   }
   for (const [id, prev] of prevMap) {
     if (prev.deleted) continue;
@@ -568,7 +581,7 @@ let halves = []; // transactions a sync changed, for tidyHalves
  * Apply records from the server (see joinRemote). `denied` are ids the server refused to take from this device: its
  * copy replaces them. Returns how many records changed.
  */
-export async function applyRemote(remote, denied = new Set()) {
+export async function applyRemote(remote, denied = new Set(), by = "") {
   if (!remote.length) return 0;
   const db = await openDb();
   let changed = 0;
@@ -582,9 +595,17 @@ export async function applyRemote(remote, denied = new Set()) {
         const local = g.result;
         let body = raw.body;
         if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
-        const r = { id: raw.id, kind: raw.kind, budgetId: raw.budgetId ?? null, t: raw.t, dev: raw.dev, sv: SCHEMA_VERSION, deleted: !!raw.deleted, body: raw.deleted ? (local?.body ?? null) : body, dirty: 0 };
+        const r = { id: raw.id, kind: raw.kind, budgetId: raw.budgetId ?? null, t: raw.t, dev: raw.dev, sv: SCHEMA_VERSION, deleted: !!raw.deleted, body: raw.deleted ? (local?.body ?? body) : body, dirty: 0 };
         if (local && !local.dirty && local.t === r.t && local.dev === r.dev && !!local.deleted === r.deleted && !denied.has(r.id)) return;
-        const next = denied.has(r.id) ? r : joinRemote(local, r, deviceId);
+        const held = !denied.has(r.id) && clashOf(local, r, deviceId);
+        // Money put where this device just deleted the cell: keep it, and findStrays brings the category back.
+        const spared = local?.deleted && local.dirty && r.kind === "assignmentCell" && !r.deleted && Number(r.body?.amount);
+        const next = denied.has(r.id) || held || spared ? { ...r, seen: undefined } : joinRemote(local, r, deviceId);
+        if (held) {
+          const id = conflictRecordId(r.id), target = (r.body || local.body).id || r.id;
+          s.put({ id, kind: "conflict", budgetId: r.budgetId, t: Date.now(), dev: deviceId, sv: SCHEMA_VERSION, deleted: false, dirty: 1,
+            body: { id: r.id, type: "edit", kind: r.kind, target, mine: held.mine, fields: held.fields, gone: held.gone, by } });
+        }
         if (r.kind === "transaction") halves.push({ id: r.id, was: local?.body, wasDeleted: !!local?.deleted, deleted: next ? !!next.deleted : false, kept: !next && r.deleted });
         if (!next) return;
         s.put(next);
@@ -595,6 +616,29 @@ export async function applyRemote(remote, denied = new Set()) {
     tx.onerror = () => reject(tx.error);
   });
   return changed;
+}
+
+/** After a pull: whatever was deleted or archived while the other person used it comes back, to be decided. */
+export async function holdStrays(mayFix, pulled) {
+  const records = await readAllRecords();
+  const found = findStrays(records, mayFix, pulled);
+  if (!found.length) return 0;
+  const db = await openDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("records", "readwrite");
+    const s = tx.objectStore("records");
+    for (const { record, body, how } of found) {
+      const { _json, own: _own, seen: _seen, op: _op, ...r } = record;
+      const t = Math.max(Date.now(), r.t + 1);
+      s.put({ ...r, body, deleted: false, t, dev: deviceId, dirty: 1 });
+      if (how === "with") continue;
+      s.put({ id: conflictRecordId(r.id), kind: "conflict", budgetId: r.budgetId, t, dev: deviceId, sv: SCHEMA_VERSION, deleted: false, dirty: 1,
+        body: { id: r.id, type: how, kind: r.kind, target: body.id, name: body.name } });
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  return found.length;
 }
 
 /** After a pull: a transfer deleted on one device and edited on another goes on both sides. Returns how many changed. */

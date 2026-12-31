@@ -1,4 +1,4 @@
-// Transaction list helpers: a header per day.
+// A header per day.
 import { h } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { friendlyDate } from "../../friendly.js";

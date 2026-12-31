@@ -1,4 +1,4 @@
-// The Edit categories screen: drag categories and groups into order, add either one; Cancel puts the order back.
+// Edit categories by dragging.
 import { h, btn } from "../../ui.js";
 import { orderSnapshot, restoreOrder } from "../../mutate.js";
 import { openAddGroup, reorderHandle, sortKey } from "./shared.js";
