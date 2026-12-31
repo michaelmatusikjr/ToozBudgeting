@@ -1,4 +1,4 @@
-// Guide restore, erase and resets.
+// Guide restore and resets.
 import { row, link, primary, say, sub } from "./parts.js";
 import { h, textInput, toast, confirmDialog } from "../ui.js";
 import { importData } from "../store.js";

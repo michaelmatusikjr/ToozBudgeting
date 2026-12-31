@@ -1,4 +1,4 @@
-// The Guide tab (test).
+// Guide tab (test).
 // Cards over the same budget; see docs/guided.md.
 import { h, btn, clear } from "../ui.js";
 import { fmt, monthKey } from "../util.js";

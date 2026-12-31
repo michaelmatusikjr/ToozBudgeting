@@ -1,4 +1,5 @@
 // Accounts: reconcile and adding a new account.
+import { celebrate } from "../../ui/reveal.js";
 import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear, confirmDialog, hoverUi, isTouchUi } from "../../ui.js";
 import { fmt, todayKey } from "../../util.js";
 import { friendlyDate } from "../../friendly.js";
@@ -135,19 +136,20 @@ export function openReconcile(ctx, a, card, computed, after) {
         const { matches } = figures();
         if (!matches) { toast("Uncheck transactions that haven’t cleared, or add an adjustment"); return; }
         if (blocked()) return;
-        ctx.updateBudget((b) => reconcileAccount(b, a.id, date, 0, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
-        sheet.close();
-        toast(`✓ Reconciled through ${friendlyDate(date)}`);
-        after?.();
+        done(0);
       }});
       const adjust = btn("Add adjustment & reconcile", { kind: "purple", onClick: () => {
         const { diff, matches } = figures();
         if (matches || blocked()) return;
-        ctx.updateBudget((b) => reconcileAccount(b, a.id, date, diff, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
-        sheet.close();
-        toast(`✓ Reconciled through ${friendlyDate(date)}`);
-        after?.();
+        done(diff);
       }});
+      const done = (adj) => {
+        const before = ctx.state;
+        ctx.updateBudget((b) => reconcileAccount(b, a.id, date, adj, [...checked]), { op: opReconcile(ctx.budget(), a.id) });
+        sheet.close();
+        after?.();
+        if (ctx.state !== before) celebrate({ name: a.name, balance: real, date });
+      };
       const blocked = () => {
         const n = uncategorized((ctx.budget().transactions || []).filter((t) => t.accountId === a.id)).length;
         if (n) toast(`${n} transaction${n !== 1 ? "s need" : " needs"} a category before reconciling`);

@@ -1049,6 +1049,11 @@ await tp.close();
     await keys("99");
     await gp.screenshot({ path: join(shots, "31d-reconcile.png") });
     await gd.getByRole("button", { name: /and finish$|^Finish$/ }).click({ timeout: 3000 });
+    await gp.locator(".reveal").waitFor({ timeout: 3000 });
+    await gp.waitForTimeout(3200);
+    await gp.screenshot({ path: join(shots, "31e-reconcile-reveal.png") });
+    await gp.locator(".reveal").click();
+    if (await gp.locator(".reveal").count()) throw new Error("the reconcile reveal stayed after a tap");
     await gd.getByRole("button", { name: "Reconcile", exact: true }).waitFor({ timeout: 3000 });
     console.log("31-guide-reconcile: finished");
     // Trends as dates.

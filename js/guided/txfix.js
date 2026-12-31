@@ -1,4 +1,4 @@
-// Guide duplicates and card matching.
+// Guide duplicates, card matching.
 import { h, btn } from "../ui.js";
 import { fmt } from "../util.js";
 import { friendlyDate } from "../friendly.js";
