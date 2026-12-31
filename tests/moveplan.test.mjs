@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { autoRows, nextAuto, held, monthsFor, moveChoices, moveList, RTA } from "../js/guided/moveplan.js";
+import { autoMonths, autoRows, nextAuto, held, monthsFor, moveChoices, moveList, RTA } from "../js/guided/moveplan.js";
 import { transferMoney, undoMove } from "../js/mutate.js";
 
 const cat = (id, goal) => ({ id, name: id, groupId: "g", rollover: "rollover", ...(goal ? { goal } : {}) });
@@ -19,7 +19,7 @@ const today = "2026-12";
 
 test("moving to: overspent oldest month first, then underfunded, then the rest, each once", () => {
   const g = moveChoices(budget, "to", ["fun"], today);
-  assert.deepEqual(g.map((x) => x.rows.map((r) => `${r.id}@${r.month}`)), [["over@2026-11"], ["rent@2026-12"], [`${RTA}@2026-12`, "save@2026-12"]]);
+  assert.deepEqual(g.map((x) => x.rows.map((r) => `${r.id}@${r.month}`)), [["over@2026-11"], ["rent@2026-12"], ["save@2026-12"], [`${RTA}@2026-12`]]);
 });
 
 test("taking from: Ready to Assign, this month, then later months", () => {
@@ -64,4 +64,8 @@ test("auto-assign fills this month's goals while the money lasts, then finds the
   assert.deepEqual(next.rows.map((r) => r.id), ["rent"]);
   // After a saved month, that month isn't offered again even if a goal there was left short.
   assert.equal(nextAuto(budget, [], 800, by, today, today).month, "2027-01");
+});
+
+test("the month menu runs one month past the last with money assigned, with what goals still need", () => {
+  assert.deepEqual(autoMonths(budget, today), [{ month: "2026-12", need: 500 }, { month: "2027-01", need: 500 }, { month: "2027-02", need: 500 }]);
 });

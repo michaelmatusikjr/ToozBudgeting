@@ -42,7 +42,6 @@
 .gd .gd-cover-top p, .gd .gd-move-box ~ p, .gd .gd-part > p { margin: 6px 0 0; }
 .gd-lead .gd-move-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; }
 .gd-move-row > small { grid-column: 1 / -1; color: var(--muted); }
-.gd-move-row:has(.art) > small { padding-left: 1.9em; }
 .gd .gd-move-bad { color: var(--danger); }
 .gd-move-switch i span::after { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20V5M5 11l7-7 7 7' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20V5M5 11l7-7 7 7' fill='none' stroke='black' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat; }
 .gd-move-switch.to i span::after { transform: rotate(180deg); }
@@ -52,5 +51,4 @@
 .gd-move-pick.on::before { background: var(--accent); box-shadow: inset 0 0 0 3px var(--accent-ink); }
 .gd-move-find { width: 100%; margin: 6px 0; font-size: 16px; }
 .gd-lead .gd-move-row[hidden] { display: none; }
-.gd .gd-move-why { margin: 4px 0 0; text-align: center; color: var(--muted); font-size: .8rem; }
 .gd-part.to { --c: var(--ink); }

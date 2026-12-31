@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.80.0",
+    slides: [{ title: "Guide: pick the month to auto-assign", body: "Auto-assign goals now lists the months with what each still needs. Move or assign money also groups savings goals after the underfunded ones." }],
+  },
+  {
     version: "2.79.0",
     slides: [
       { title: "Store locations are shared", body: "A saved store location now shows for everyone on the budget, on all their devices. Ones saved earlier are shared too. Where you are right now stays on your device." },
@@ -56,12 +60,6 @@ const RELEASES = [
     version: "2.75.1",
     slides: [
       { title: "Tidier reconcile marks", body: "Each Guide look now places and styles the reconcile marks its own way, and the accounts list gives them their own column." },
-    ],
-  },
-  {
-    version: "2.75.0",
-    slides: [
-      { title: "Reconciled, with a badge", body: "Finishing a reconcile now plays a full-screen badge reveal in your look's style. It settles into a quiet glint until you tap." },
     ],
   },
 ];

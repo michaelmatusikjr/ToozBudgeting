@@ -77,6 +77,7 @@ export function moveChoices(budget, dir, skip, today = monthKey()) {
   if (dir === "to") {
     group("Overspent, oldest first", overspentMonths(budget, today).flatMap((o) => o.cats.map((c) => row(c.id, o.month, { bad: true }))));
     group("Underfunded this month", cats.filter((c) => goalNeedOf(c, snap, today) > 0.005).map((c) => row(c.id, today, { need: goalNeedOf(c, snap, today) })));
+    group("Savings goals", cats.filter((c) => goalFor(c, today)?.type === "savings").map((c) => row(c.id)));
     group("Everything else", [row(RTA), ...cats.map((c) => row(c.id))]);
     return groups;
   }
@@ -119,9 +120,24 @@ export function autoRows(budget, month, money, items, by, today = monthKey()) {
     });
 }
 
+export const withRows = (budget, items, today = monthKey()) => transferMoney(budget, today, moveList("to", { id: RTA, month: today }, items));
+
+/** Through the last month with money assigned, plus one. */
+export function autoMonths(budget, today = monthKey()) {
+  const mb = budget.monthlyBudgets || {};
+  const last = Object.keys(mb).filter((m) => m > today && Object.values(mb[m]).some((v) => Number(v) > 0.005)).sort().at(-1) || today;
+  const cats = (budget.categories || []).filter((c) => !c.archived);
+  const out = [];
+  for (let month = today; month <= nextMonth(last); month = nextMonth(month)) {
+    const snap = budgetSnapshot(budget, month, today);
+    out.push({ month, need: round2(cats.reduce((n, c) => n + goalNeedOf(c, snap, month), 0)) });
+  }
+  return out;
+}
+
 /** The first month from now with a goal still to fill, counting the card's rows. */
 export function nextAuto(budget, items, money, by, today = monthKey(), after = "") {
-  const preview = transferMoney(budget, today, moveList("to", { id: RTA, month: today }, items));
+  const preview = withRows(budget, items, today);
   for (const month of moveMonths(preview, today).filter((m) => m >= today && m > after)) {
     const rows = autoRows(preview, month, money, items, by, today);
     if (rows.some((r) => r.want > 0)) return { month, rows };

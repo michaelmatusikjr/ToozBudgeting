@@ -1,12 +1,12 @@
 // Guide Move money.
 import { h, btn, toast, openAmountPad, confirmModal, bindLongPress } from "../ui.js";
-import { fmt, monthKey, monthLabel, plain, round2, nextMonth } from "../util.js";
+import { fmt, monthKey, monthLabel, plain, round2 } from "../util.js";
 import { accountBalances, available, budgetSnapshot, cardWaiting } from "../calc.js";
 import { transferMoney } from "../mutate.js";
 import { goalNeedOf } from "../fundone.js";
 import { sortKey } from "../views/budget/shared.js";
 import { catName, undoToast } from "../views/budget/move.js";
-import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, nextAuto } from "./moveplan.js";
+import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, nextAuto, autoMonths, autoRows, withRows } from "./moveplan.js";
 
 /** Without `main`, the category is asked first. dir "to" sends from main, "from" brings into it. */
 /** Always starts with nothing picked. */
@@ -105,30 +105,21 @@ function offerNext(ctx, month) {
   confirmModal({ title: `Auto-assign ${short(found.month)} too?`, body: `${fmt(money)} is still in Ready to Assign.`, yes: "Yes", no: "No", onYes: () => {
     const d = { items: [], depth: ctx.guideDepth() };
     choose(ctx, d, RTA, "to");
-    autoAssign(ctx, d, month);
+    if (autoAssign(ctx, d, found.month)) ctx.render();
   } });
 }
 
-/** Fills one month's goals from Ready to Assign: the first still open, or the first after `after`. */
-function autoAssign(ctx, d, after) {
-  const money = round2(held(ctx.budget(), RTA, monthKey()) - total(d));
-  if (!(money > 0.005)) { toast("Nothing left in Ready to Assign"); return; }
-  const found = nextOpen(ctx, d.items, money, after);
-  if (!found) { toast("No goals left to fill in an open month"); return; }
-  d.autoMonth = found.month;
-  d.items.push(...found.rows);
-  ctx.render();
-}
+const freeFor = (ctx, d) => round2(held(ctx.budget(), RTA, monthKey()) - total(d));
 
-/** The Auto-assign button names the month it will fill, and says why any month is passed over. */
-function autoButton(ctx, d) {
-  const money = round2(held(ctx.budget(), RTA, monthKey()) - total(d));
-  const found = money > 0.005 ? nextOpen(ctx, d.items, money) : null;
-  const passed = [];
-  for (let m = monthKey(); found && m < found.month; m = nextMonth(m)) passed.push(short(m));
-  const why = !passed.length ? "" : passed.length === 1 ? `${passed[0]} is fully funded` : passed.length === 2 ? `${passed.join(" and ")} are fully funded` : `${passed[0]} through ${passed.at(-1)} are fully funded`;
-  return [h("button", { type: "button", class: "gd-short gd-move-add", text: found ? `Auto-assign ${short(found.month)} goals` : "Auto-assign goals", onclick: () => autoAssign(ctx, d) }),
-    why ? h("p", { class: "gd-move-why", text: why }) : null];
+/** Adds one month's unmet goals to the card; false when there is nothing to add or nothing to give. */
+function autoAssign(ctx, d, month) {
+  const money = freeFor(ctx, d);
+  if (!(money > 0.005)) { toast("Nothing left in Ready to Assign"); return false; }
+  const rows = autoRows(withRows(ctx.budget(), d.items), month, money, d.items, autoBy(ctx));
+  if (!rows.length) { toast(`${short(month)} is fully funded`); return false; }
+  d.autoMonth = month;
+  d.items.push(...rows);
+  return true;
 }
 
 /** Drag, or arrow keys, to change which goal is filled first. */
@@ -208,6 +199,19 @@ export const MOVECARD = {
         ...searchable(d, groups.flatMap((g) => [h("p", { class: "gd-sub", text: g.title }), ...g.rows.map(row)])),
       ].filter(Boolean),
       foot: go,
+    };
+  },
+
+  // Which month to fill: each with what its goals still need, counting what the card already holds.
+  automonth(ctx, s, p) {
+    const d = p.d;
+    if (d.done || s.ro) return null;
+    return {
+      tab: "Month",
+      title: "Auto-assign which month?",
+      say: "What each month's goals still need.",
+      body: autoMonths(withRows(s.budget, d.items)).map((m) => h("button", { type: "button", class: "gd-row", onclick: () => { if (autoAssign(ctx, d, m.month)) ctx.guideBack(); } },
+        h("span", { text: monthLabel(m.month) }), h("span", { class: "gd-amt", text: `${m.need > 0.005 ? fmt(m.need) : "Fully funded"}\u00a0›` }))),
     };
   },
 
@@ -303,7 +307,7 @@ export const MOVECARD = {
       tab: d.dir === "to" ? "Move from" : "Move to",
       tight: true,
       body: [head, sw, h("div", { class: "gd-move-rows" }, ...rows),
-        ...(fromRta && first < 0 ? autoButton(ctx, d) : []),
+        fromRta && first < 0 ? h("button", { type: "button", class: "gd-short gd-move-add", text: "Auto-assign goals", onclick: () => ctx.guideTo({ id: "automonth", d }) }) : null,
         h("button", { type: "button", class: "gd-short gd-move-add", text: "+ Add a category", onclick: () => { d.multi = null; d.q = ""; ctx.guideTo({ id: "movepick", d }); } })].filter(Boolean),
       foot: go,
     };
