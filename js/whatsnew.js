@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.73.0",
+    slides: [
+      { title: "Reconciled, with a badge", body: "Finishing a reconcile now plays a full-screen badge reveal in your look's style. It settles into a quiet glint until you tap." },
+    ],
+  },
+  {
     version: "2.72.4",
     slides: [
       { title: "One bank sync notice", body: "Banks that sync close together now share one notification with the combined totals. It arrives a few minutes after the sync, and tapping it shows what every bank changed." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.69.0",
     slides: [
       { title: "Change history for a transaction", body: "A Change history button on a transaction shows who added and changed it, what changed, and when. Household and budget owners see it." },
-    ],
-  },
-  {
-    version: "2.68.1",
-    slides: [
-      { title: "Switches look like switches", body: "Settings that turn something on or off now have a switch and a short description. Ones that open something have a ›. “This phone” now says “This device”." },
     ],
   },
 ];
