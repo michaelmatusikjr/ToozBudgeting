@@ -11,6 +11,12 @@ const RELEASES = [
     ],
   },
   {
+    version: "2.77.2",
+    slides: [
+      { title: "Card stack labels", body: "Card stack now labels Look and Plan on Start, with evener spacing." },
+    ],
+  },
+  {
     version: "2.77.1",
     slides: [
       { title: "A bit more room", body: "Atelier and Card stack now separate Look from Plan on Start." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.73.0",
     slides: [
       { title: "See what needs reconciling", body: "Each account now has a mark: a filled check for reconciled today, an outlined check for the past week, and an amber ! for over a week or never." },
-    ],
-  },
-  {
-    version: "2.72.4",
-    slides: [
-      { title: "One bank sync notice", body: "Banks that sync close together now share one notification with the combined totals. It arrives a few minutes after the sync, and tapping it shows what every bank changed." },
     ],
   },
 ];

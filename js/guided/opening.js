@@ -111,7 +111,7 @@ const SPRING = "cubic-bezier(.3,1.35,.5,1)";
 const GOLD = { atelier: "#a8863d", bank: "#c6a45c" };
 
 /** Cards fly in, stack, fan out, then drop into the pocket. */
-function stack({ box, animate, style, fade, lead, top, hero, rows, pocket, shorts }) {
+function stack({ box, animate, style, fade, lead, top, hero, rows, heads, pocket, shorts }) {
   const cards = [...rows, ...hero];
   const cx = innerWidth / 2, cy = innerHeight * 0.48, n = cards.length;
   // Measured before anything moves.
@@ -137,6 +137,7 @@ function stack({ box, animate, style, fade, lead, top, hero, rows, pocket, short
   const gone = { backgroundColor: "transparent", borderTopColor: "transparent", boxShadow: "none" };
   animate(pocket, [gone, { offset: 0.99 }], { delay: 1500, duration: 800 });
   fade(lead, 2300, 500);
+  heads.forEach((el) => fade(el, 2500, 500, "none"));
   fade(top, 2300, 500, "translateY(-10px)");
   shorts.forEach((el, i) => fade(el, 2500 + i * 70));
   return 3200;

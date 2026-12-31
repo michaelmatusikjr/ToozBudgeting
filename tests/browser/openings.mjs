@@ -20,7 +20,8 @@ export async function openings(browser, base, sample, errors, shots) {
       await page.waitForSelector(".gd-scene.start");
       for (const [i, wait] of [500, 700, 900].entries()) { await page.waitForTimeout(wait); await page.screenshot({ path: `${shots}/opening-${look}-${i}.png` }); }
       if (!(await running())) throw new Error("no opening played");
-      await page.waitForTimeout(4000);
+      // A slow runner can start late, so wait for the end rather than a fixed time.
+      await page.waitForFunction(() => !document.querySelector(".gd-open, .gd-pick[style]") && !document.getAnimations().some((a) => a.id === "opening"), null, { timeout: 15000 });
       await page.screenshot({ path: `${shots}/opening-${look}-end.png` });
       const end = await left();
       if (await running() || end.extra || end.styled) throw new Error(`it left ${JSON.stringify(end)} behind`);
