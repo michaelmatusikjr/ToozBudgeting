@@ -6,7 +6,7 @@ import { byActivity } from "../../accountorder.js";
 import { looksLikeCardPayment } from "../../bankmap.js";
 import { displayName, payeeSuggestedCategory } from "../../payees.js";
 import { addTransaction } from "../../mutate.js";
-import { guessColumnMapping, prepareImportRows } from "../../csv.js";
+import { guessColumnMapping, prepareImportRows, directionColumn } from "../../csv.js";
 import { columnLabel, guessByContent, readBankFile } from "../../csvtable.js";
 import { sureOfDates } from "../../ui/askdate.js";
 import { accountSelectOptions, availableIn, catOptionsForAccount, withAvailable } from "./fields.js";
@@ -263,13 +263,14 @@ export function openImport(ctx) {
         kids.push(field("Amount format", modeBox));
         if (st.amountMode === "single") {
           kids.push(colSelect("Amount Column", "amountCol"));
+          const words = directionColumn(st.rows, st.headers, st);
           const signs = h("div", { class: "tx-import-signs" });
           for (const [val, label] of [["neg-expense", "Negative numbers are expenses"], ["pos-expense", "Positive numbers are expenses"]]) {
             const input = h("input", { type: "radio", name: "signconv", checked: st.signConvention === val || null });
             input.addEventListener("change", () => { st.signConvention = val; paint(); });
             signs.append(h("label", { class: "tx-import-sign" }, input, h("span", { text: label })));
           }
-          kids.push(field("Sign convention", signs));
+          kids.push(words ? h("div", { class: "tx-import-info", text: `Money in or out is read from the ${columnLabel(st.rows, words)} column.` }) : field("Sign convention", signs));
         } else {
           kids.push(colSelect("Debit Column (expenses)", "debitCol"));
           kids.push(colSelect("Credit Column (income)", "creditCol"));

@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.80.5",
+    slides: [{ title: "Bank files with Debit and Credit", body: "A bank file that marks each row Debit or Credit in words now imports purchases as spending and deposits as money in." }],
+  },
+  {
     version: "2.80.4",
     slides: [{ title: "Card paid more than set aside", body: "When a card owes nothing, the alert now says it was paid more than was set aside, instead of calling its payment short." }],
   },
@@ -46,12 +50,6 @@ const RELEASES = [
     version: "2.77.2",
     slides: [
       { title: "Card stack labels", body: "Card stack now labels Look and Plan on Start, with evener spacing." },
-    ],
-  },
-  {
-    version: "2.77.1",
-    slides: [
-      { title: "A bit more room", body: "Atelier and Card stack now separate Look from Plan on Start." },
     ],
   },
 ];

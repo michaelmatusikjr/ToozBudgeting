@@ -2,6 +2,7 @@
 import { h, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { RTA, todayKey } from "../util.js";
+import { directionColumn } from "../csv.js";
 import { columnLabel, readBankFile } from "../csvtable.js";
 import { sureOfDates } from "../ui/askdate.js";
 import { friendlyDate } from "../friendly.js";
@@ -48,6 +49,7 @@ export const CSV = {
     const { d } = p;
     const cols = d.headers.filter(Boolean).map((c) => ({ value: c, label: columnLabel(d.rows, c) }));
     const col = (label, key) => pickRow(ctx, d, label, key, cols);
+    const words = directionColumn(d.rows, d.headers, d);
     return card("Columns", "Are these the right columns?", [
       d.mappingSource === "template" ? say("Filled in from last time for this account.") : d.named ? null : say("This file has no column names, so these are filled in by what's in each column."),
       col("Date", "dateCol"),
@@ -55,7 +57,7 @@ export const CSV = {
       pickRow(ctx, d, "Amounts are in", "amountMode", MODES),
       ...(d.amountMode === "split"
         ? [col("Debit (spending)", "debitCol"), col("Credit (income)", "creditCol")]
-        : [col("Amount", "amountCol"), pickRow(ctx, d, "Spending shows as", "signConvention", SIGNS)]),
+        : [col("Amount", "amountCol"), words ? say(`Money in or out is read from the ${columnLabel(d.rows, words)} column.`) : pickRow(ctx, d, "Spending shows as", "signConvention", SIGNS)]),
       primary("Next", () => {
         if (!mappingReady(d)) { toast("Choose every column first."); return; }
         d.parsed = reviewRows(s.budget, d);

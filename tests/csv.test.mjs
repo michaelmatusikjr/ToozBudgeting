@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseCSVDate, parseCSVAmount, applyMapping } from "../js/csv.js";
-import { prepareImportRows } from "../js/csv.js";
+import { prepareImportRows, guessColumnMapping, directionColumn, parseCSV } from "../js/csv.js";
 
 test("CSV dates: real dates only; day-first only when the first number can't be a month", () => {
   assert.equal(parseCSVDate("2026-02-03"), "2026-02-03");
@@ -48,4 +48,20 @@ test("a day-first file is read day-first throughout; decimal commas and '$ -' am
   assert.equal(parseCSVAmount("$ -12.00"), -12);
   assert.equal(parseCSVAmount("1,234"), 1234);
   assert.equal(parseCSVDate("12-31-99"), "1999-12-31");
+});
+
+test("Debit and Credit written in words decide money in or out", () => {
+  for (const head of ["Transaction Type", "Credit Debit Indicator"]) {
+    const rows = parseCSV(`Date,Description,Amount,${head}\n12/30/2026,KROGER,42.10,Debit\n12/29/2026,PAYROLL,1500.00,credit\n`);
+    const m = guessColumnMapping(rows[0]);
+    assert.equal(m.amountMode, "single");
+    assert.deepEqual(prepareImportRows(rows, rows[0], m, [], "a").map((r) => r.amount), [42.1, -1500]);
+  }
+});
+
+test("signed amounts keep their signs beside a Debit/Credit column", () => {
+  const rows = parseCSV("Details,Date,Description,Amount\nDEBIT,12/30/2026,KROGER,-42.10\nCREDIT,12/29/2026,PAYROLL,1500.00\n");
+  const m = guessColumnMapping(rows[0]);
+  assert.equal(directionColumn(rows, rows[0], m), "");
+  assert.deepEqual(prepareImportRows(rows, rows[0], m, [], "a").map((r) => r.amount), [42.1, -1500]);
 });

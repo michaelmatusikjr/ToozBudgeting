@@ -34,7 +34,7 @@ function ymd(y, m, d) {
   return `${Y}-${String(M).padStart(2, "0")}-${String(D).padStart(2, "0")}`;
 }
 
-/** A two-digit year: up to 10 years ahead is this century, the rest the last one. */
+// Up to 10 years ahead is this century.
 function fullYear(y) {
   if (String(y).length !== 2) return y;
   const n = Number(y);
@@ -112,7 +112,7 @@ export function guessColumnMapping(headers) {
   const debitCol = find("debit", "withdrawal", "withdrawals");
   const creditCol = find("credit", "deposit", "deposits");
   const amountCol = find("amount", "amt");
-  if (debitCol && creditCol) return { dateCol, payeeCol, amountMode: "split", debitCol, creditCol, amountCol: "", signConvention: "neg-expense" };
+  if (debitCol && creditCol && debitCol !== creditCol) return { dateCol, payeeCol, amountMode: "split", debitCol, creditCol, amountCol: "", signConvention: "neg-expense" };
   return { dateCol, payeeCol, amountMode: "single", amountCol, signConvention: "neg-expense", debitCol: "", creditCol: "" };
 }
 
@@ -124,6 +124,17 @@ export function csvDayFirst(rows, headers, dateCol) {
     const m = String(r[i] || "").trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
     return !!m && Number(m[1]) > 12 && Number(m[2]) <= 12;
   });
+}
+
+const DIRECTION = /^(debit|credit|dr|cr)\.?$/i;
+
+// Words decide only when no amount has a minus: signs already say it, and the words may mean something else.
+export function directionColumn(rows, headers, mapping) {
+  if (mapping.amountMode === "split") return "";
+  const at = headers.indexOf(mapping.amountCol);
+  const entries = (rows || []).slice(1).filter((r) => parseCSVDate(r[headers.indexOf(mapping.dateCol)]) || parseCSVDate(r[headers.indexOf(mapping.dateCol)], { dayFirst: true }));
+  if (at < 0 || !entries.length || entries.some((r) => parseCSVAmount(r[at]) < 0)) return "";
+  return headers.find((name, i) => name && i !== at && entries.every((r) => DIRECTION.test(String(r[i] || "").trim()))) || "";
 }
 
 export function applyMapping(row, headers, mapping, opts = {}) {
@@ -138,7 +149,9 @@ export function applyMapping(row, headers, mapping, opts = {}) {
     amount = Number.isNaN(debit) || Number.isNaN(credit) ? NaN : debit > 0 ? debit : -credit;
   } else {
     const raw = parseCSVAmount(cell(mapping.amountCol));
-    amount = mapping.signConvention === "pos-expense" ? raw : -raw;
+    const word = opts.direction ? String(cell(opts.direction)).trim() : "";
+    if (word) amount = /^d/i.test(word) ? Math.abs(raw) : -Math.abs(raw);
+    else amount = mapping.signConvention === "pos-expense" ? raw : -raw;
   }
   return { date, payee, amount };
 }
@@ -150,8 +163,9 @@ export function prepareImportRows(rows, headers, mapping, existingTxs, accountId
   // Rows whose date or amount can't be read are counted and reported, never imported as a guess.
   parsed.rejected = 0;
   const dayFirst = csvDayFirst((rows || []).slice(1), headers, mapping.dateCol);
+  const direction = directionColumn(rows, headers, mapping);
   for (const row of (rows || []).slice(1)) {
-    const mapped = applyMapping(row, headers, mapping, { dayFirst });
+    const mapped = applyMapping(row, headers, mapping, { dayFirst, direction });
     if (!mapped.date || Number.isNaN(mapped.amount)) { parsed.rejected++; continue; }
     const payee = (mapped.payee || "").trim();
     const amount = Number(mapped.amount) || 0;

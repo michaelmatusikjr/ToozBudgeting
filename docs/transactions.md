@@ -21,3 +21,6 @@
 
 ## Categories in history (2.72.3, Dec 30)
 Approval is a helper flag (`categoryConfirmed`) and is never shown. A suggested category reads as "No category" (`asSeen` in `js/activitydiff.js`), so picking it is a category change. Server 2.12.1 records it as `categorized`; the Categorized filter also matches older `approved` rows.
+
+## Debit/Credit words (2.80.5, Dec 31)
+A bank file column holding only Debit/Credit (or DR/CR) decides money in or out when no amount has a minus (`directionColumn` in `js/csv.js`); the sign choice is hidden then. A single "Credit Debit Indicator" heading is no longer taken for a debit and a credit column. Rows imported backwards earlier were not changed.
