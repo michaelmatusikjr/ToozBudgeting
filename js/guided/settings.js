@@ -5,6 +5,7 @@ import { phoneState, sendTest, setPhone } from "../views/settings/alerts.js";
 import { budgetsLabel, currentPrefs, openPause, openPushBudgets, pauseLabel, savePrefs } from "../views/settings/pushprefs.js";
 import { APP_VERSION } from "../util.js";
 import { GUIDE_LOOKS, currentLook, setLook } from "./looks.js";
+import { replayOpening } from "./opening.js";
 import { isIOS, isStandalone, canInstall, promptInstall } from "../pwa.js";
 import { openWhatsNew } from "../whatsnew.js";
 import { download } from "../views/settings/data.js";
@@ -48,6 +49,9 @@ export const SETTING_CARDS = {
       swatch.style.background = l.swatch;
       return h("button", { type: "button", class: "gd-row", "aria-pressed": String(on), onclick: async () => {
         await setLook(l.id);
+        // Straight to Start, to show the new look opening.
+        replayOpening();
+        ctx.guideHome();
         ctx.ui.guidedPainted = false;
         ctx.render();
       } }, swatch, h("span", { class: "gd-grow" }, h("b", { text: l.name }), h("small", { text: l.hint })), h("span", { class: "gd-amt", text: on ? "In use" : "" }));

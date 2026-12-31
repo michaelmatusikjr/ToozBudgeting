@@ -1,4 +1,4 @@
-// Start layout per look.
+// Start layouts.
 const LAYOUTS = { atelier: "ledger", bank: "statement", glass: "mosaic", stack: "pocket" };
 export const layoutOf = (look) => LAYOUTS[look] || "";
 

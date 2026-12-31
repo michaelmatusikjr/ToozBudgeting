@@ -11,6 +11,7 @@ import { quickTaps } from "./taps.mjs";
 import { comingAndYear } from "./coming.mjs";
 import { coverSliders } from "./cover.mjs";
 import { storeLinks } from "./stores.mjs";
+import { openings } from "./openings.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const shots = process.env.SHOTS || "/tmp/smoke";
@@ -679,7 +680,7 @@ await tp.close();
 
 // The Guide's looks are stylesheets and motion only a browser can run. Own browser context, so no other step's data is touched.
 {
-  const gp = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
+  const gp = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" })).newPage();
   await gp.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
   gp.on("pageerror", (e) => errors.push(`guide looks page error: ${e.message} ${String(e.stack).split("\n").slice(1, 5).join(" | ")}`));
   try {
@@ -693,8 +694,10 @@ await tp.close();
     // The money bubble keeps every tap to itself (taps.mjs tries that): here it goes before the next click.
     await gp.addLocatorHandler(gp.locator(".bubble-shade"), () => gp.evaluate(() => document.querySelector("#toasts").replaceChildren()));
     await gd.locator(".gd-short", { hasText: "Settings" }).click({ timeout: 5000 });
-    await gd.getByRole("button", { name: /^Look/ }).click({ timeout: 3000 });
-    for (const [id, name] of [["bank", "Private bank"], ["glass", "Liquid glass"], ["instrument", "Instrument"], ["stack", "Card stack"], ["atelier", "Atelier"]]) {
+    // Picking a look lands on Start, so each one is chosen from Settings again.
+    for (const [i, [id, name]] of [["bank", "Private bank"], ["glass", "Liquid glass"], ["instrument", "Instrument"], ["stack", "Card stack"], ["atelier", "Atelier"]].entries()) {
+      if (i) await gd.locator(".gd-short", { hasText: "Settings" }).click({ timeout: 5000 });
+      await gd.getByRole("button", { name: /^Look/ }).click({ timeout: 3000 });
       await gd.locator(".gd-row", { hasText: name }).click({ timeout: 3000 });
       await gp.locator(`.gd[data-look="${id}"]`).waitFor({ timeout: 3000 });
       await gp.waitForTimeout(1500);
@@ -1279,6 +1282,7 @@ await quickTaps(browser, base, buildSampleBudget(), errors);
 await comingAndYear(browser, base, buildSampleBudget(), errors);
 await coverSliders(browser, base, buildSampleBudget(), errors, shots);
 await storeLinks(browser, base, buildSampleBudget(), errors, shots);
+await openings(browser, base, buildSampleBudget(), errors, shots);
 
 await browser.close();
 server.close();

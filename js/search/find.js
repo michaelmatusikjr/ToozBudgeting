@@ -1,4 +1,4 @@
-// Universal search, pure part: turns what was typed into a ranked list of results (no DOM). Each result says what a tap does in `go`.
+// Universal search, pure: typed text to a ranked list of results; `go` says what a tap does.
 import { normalizeSearch, fmt, fmtSigned, signedValue } from "../util.js";
 import { rangeLabel, inWholeRange } from "../amountrange.js";
 import { displayName, isAccountPayee, originalsForCanonical } from "../payees.js";

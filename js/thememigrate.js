@@ -1,4 +1,4 @@
-// One-time (1.67.0): "Match this phone" and the night theme are gone, so keep the colors showing now. Removable once every device has opened 1.67.0 or later.
+// One-time (1.67.0) theme migration. Removable once all devices have run it.
 import { deviceGet, deviceSet } from "./store.js";
 
 const minutes = (hhmm, fallback) => {

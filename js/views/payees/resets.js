@@ -1,4 +1,4 @@
-// Payees: what each "Remove or reset" list in Settings › Budgets › Payees holds, and resetting one item. Pure, so Node tests load it.
+// Payees: what each "Remove or reset" list holds, and resetting one item. Pure.
 import { fixApostropheCaps } from "../../util.js";
 import { touch, unmergeOriginal } from "../../mutate.js";
 import { payeeStatus } from "./status.js";

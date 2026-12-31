@@ -10,7 +10,8 @@ import { screenFor } from "./screens.js";
 import { barFor } from "./bar.js";
 import { undoButtons } from "../app/undoswipe.js";
 import { payeesNear } from "./data.js";
-import { arrive, leave } from "./motion.js";
+import { arrive, enterBackground, leave } from "./motion.js";
+import { opening } from "./opening.js";
 import { currentLook, loadLook, paintChrome } from "./looks.js";
 import { groupOf, layoutOf } from "./layouts.js";
 import { pushTarget } from "./push.js";
@@ -134,6 +135,8 @@ export function renderGuided(root, ctx) {
     return e && { text: e.text, run: () => { stack = [{ id: "home" }, ...e.steps()]; show("open"); } };
   };
   ctx.guideDepth = () => stack.length;
+  /** For the next render to open on Start. */
+  ctx.guideHome = () => { stack = [{ id: "home" }]; };
   ctx.guideCut = (depth) => { stack = stack.slice(0, depth); show("back"); };
   ctx.guideBack = () => { if (stack.length > 1) stack.pop(); show("back"); };
   const act = (item) => (e) => {
@@ -218,8 +221,9 @@ export function renderGuided(root, ctx) {
     foot.replaceChildren(...(view.always ? [shortcuts(view.always, "Always here")] : keys.map((k) => pill(...pills[k]))));
     undo.sync(keys.includes("cancel"));
 
-    if (how) requestAnimationFrame(() => arrive(look, scene, how));
-    else scroller.scrollTop = shownScroll;
+    if (!how) scroller.scrollTop = shownScroll;
+    if (opening(page, scene, look, how, !!view.always)) enterBackground(page);
+    else if (how) requestAnimationFrame(() => arrive(look, scene, how));
     scroller.addEventListener("scroll", () => { shownScroll = scroller.scrollTop; }, { passive: true });
     shownKey = key;
     if (how) view.opened?.();

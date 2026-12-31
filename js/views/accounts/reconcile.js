@@ -1,4 +1,4 @@
-// Accounts: reconcile and adding a new account.
+// Reconcile and new account.
 import { celebrate } from "../../ui/reveal.js";
 import { h, btn, openSheet, field, textInput, toast, amountInput, btnRow, append, clear, confirmDialog, hoverUi, isTouchUi } from "../../ui.js";
 import { fmt, todayKey } from "../../util.js";

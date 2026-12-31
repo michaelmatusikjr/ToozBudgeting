@@ -14,7 +14,7 @@ export async function comingAndYear(browser, base, sample, errors) {
   const like = budget.transactions.find((t) => t.type === "expense" && t.categoryId && !t.transferId);
   for (const m of [1, 2, 3]) budget.transactions.push({ ...like, id: `smoke-water-${m}`, payee: "Smoke Water", originalPayee: "Smoke Water", amount: 4321.5, date: day(5, m) });
 
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   page.on("pageerror", (e) => errors.push(`coming up: ${e.message}`));
   await page.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
   const check = async (name, fn) => { try { await fn(); } catch (e) { errors.push(`coming up, ${name}: ${e.message.split("\n")[0]}`); } };

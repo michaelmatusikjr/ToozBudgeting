@@ -1,4 +1,4 @@
-// Guide People cards.
+// People cards.
 import { h, confirmModal, textInput, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { formatTime } from "../time.js";

@@ -1,4 +1,4 @@
-// Guide looks.
+// Looks.
 import { deviceGet, deviceSet } from "../store.js";
 import { PROPS, deriveCustom, enforceContrast } from "../theme.js";
 

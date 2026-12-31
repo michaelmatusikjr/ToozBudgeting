@@ -1,4 +1,4 @@
-// Settings › Budgets, Banks and Device: budget list, new/rename/delete, backup, restore, erase device and the bank alerts switch.
+// Settings › Budgets, Banks and Device: budgets, backup, restore, erase, bank alerts.
 import { h, btn, openSheet, field, textInput, toast, bindContextMenu, openContextMenu, btnRow } from "../../ui.js";
 import { exportData, importData } from "../../store.js";
 import { freshBudgetShell, copyCategories } from "../../mutate.js";

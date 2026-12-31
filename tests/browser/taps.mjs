@@ -3,7 +3,7 @@ const LOOKS = ["atelier", "bank", "glass", "instrument", "stack"];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function quickTaps(browser, base, sample, errors) {
-  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" })).newPage();
   page.on("pageerror", (e) => errors.push(`taps: ${e.message}`));
   await page.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
   const cdp = await page.context().newCDPSession(page);

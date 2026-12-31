@@ -1,4 +1,4 @@
-// Waiting-to-sync line under the header.
+// Unsynced line under the header.
 import { syncStatus, onSyncChange } from "./sync.js";
 
 /** The words for the line, or "" when there's nothing to say. Guests have nothing to sync. */

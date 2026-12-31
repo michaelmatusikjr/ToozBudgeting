@@ -20,7 +20,7 @@ function shortBudget(sample) {
 
 export async function coverSliders(browser, base, sample, errors, shots) {
   const made = shortBudget(sample);
-  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" })).newPage();
   page.on("pageerror", (e) => errors.push(`cover: ${e.message}`));
   await page.route(/^https:\/\/[^/]*workers\.dev\//, (r) => r.fulfill({ status: 503, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
   const cdp = await page.context().newCDPSession(page);

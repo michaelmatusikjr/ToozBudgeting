@@ -1,4 +1,4 @@
-// Notification taps with the Guide tab on.
+// Guide notification taps.
 export function pushTarget(state, parts) {
   const [nav, a] = parts;
   const has = (id) => state.budgets?.some((b) => b.id === id);

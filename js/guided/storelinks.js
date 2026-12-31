@@ -1,4 +1,4 @@
-// Payee names that link to a store.
+// Payee store links.
 // Each site asks for sign-in itself. "WM" alone is Waste Management; Murphy's pumps and Sam's Club aren't in Walmart's orders.
 const STORES = [
   { store: "Amazon", href: "https://www.amazon.com/cpe/yourpayments/transactions", title: "Open your Amazon transactions", is: /amazon|amzn/i },

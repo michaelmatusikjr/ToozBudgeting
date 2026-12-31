@@ -1,4 +1,4 @@
-// Whole-number amount search: the trailing zeros set the width, so 2000 → 2000–2999.99, 2100 → 2100–2199.99, 38 → 38–38.99.
+// Whole-number amount search: trailing zeros set the width (2100 → 2100–2199.99).
 export function wholeRange(digits) {
   const n = Number(digits);
   const zeros = n === 0 ? 0 : (String(n).match(/0*$/)[0].length);

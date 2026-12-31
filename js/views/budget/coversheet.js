@@ -1,4 +1,4 @@
-// The full app's linked sheet: slide one list, and the other follows by the same amount. Covers what is short, or moves a card's extra (`words`).
+// The full app's linked sheet: sliding one list moves the other by the same amount.
 import { h, openSheet, btnRow, secHead, toast } from "../../ui.js";
 import { linkSlider } from "../../ui/linkslider.js";
 import { dragHandle } from "../../ui/draghandle.js";

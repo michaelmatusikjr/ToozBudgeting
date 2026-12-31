@@ -1,4 +1,4 @@
-// Guide motion, per look.
+// Guide motion.
 // Content is placed first: a skipped animation loses nothing.
 const EASE = "cubic-bezier(.2,.8,.2,1)";
 const SPRING = "cubic-bezier(.3,1.5,.5,1)";
@@ -37,7 +37,7 @@ const ARRIVE = {
 
 // Once per launch.
 let entered = false;
-function enterBackground(root) {
+export function enterBackground(root) {
   if (entered || !root) return;
   entered = true;
   root.classList.add("bg-in");
