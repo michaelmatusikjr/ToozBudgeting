@@ -11,6 +11,12 @@ const RELEASES = [
     ],
   },
   {
+    version: "2.72.4",
+    slides: [
+      { title: "One bank sync notice", body: "Banks that sync close together now share one notification with the combined totals. It arrives a few minutes after the sync, and tapping it shows what every bank changed." },
+    ],
+  },
+  {
     version: "2.72.3",
     slides: [
       { title: "History shows the category", body: "Picking a suggested category now reads as No category to that category, in Activity and History. Approval status is no longer shown." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.69.0",
     slides: [
       { title: "Change history for a transaction", body: "A Change history button on a transaction shows who added and changed it, what changed, and when. Household and budget owners see it." },
-    ],
-  },
-  {
-    version: "2.68.1",
-    slides: [
-      { title: "Switches look like switches", body: "Settings that turn something on or off now have a switch and a short description. Ones that open something have a ›. “This phone” now says “This device”." },
     ],
   },
 ];

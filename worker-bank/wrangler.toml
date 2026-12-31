@@ -5,12 +5,12 @@ workers_dev = true
 # Keep variables added in the Cloudflare dashboard (GOOGLE_CLIENT_ID) when deploying from here.
 keep_vars = true
 
-# Twice a day as a backup to Plaid's webhooks (11:00 and 23:00 UTC).
 [observability]
 enabled = true
 
 [triggers]
-crons = ["0 11,23 * * *"]
+# Twice a day as a backup to Plaid's webhooks (11:00 and 23:00 UTC); every minute sends waiting bank sync notices.
+crons = ["0 11,23 * * *", "* * * * *"]
 
 [[d1_databases]]
 binding = "DB"

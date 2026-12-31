@@ -49,3 +49,5 @@ Mickey asked for an alert when a category's spending beats what was assigned for
 - 2026-12-24 (2.34.0): Mickey wanted alerts harder to miss and picked a red bubble that shows only when + is tapped, above the menu. While anything is fix-now, + and its list (and the desktop sidebar list) are red.
 
 - Dec 25 (2.41.2): the "Bank sync: …" message that follows a tapped bank sync notice is sticky (✕ or swipe); other toasts stack with it.
+
+- 2026-12-31 (app 2.72.4, Worker 2.13.0): Mickey chose one notice sent a few minutes late over one per bank. Each sync only queues its counts (`meta` rows `pushwait:`, no migration); an every-minute cron (`worker-bank/src/notify.js`) sends a household's notice once its oldest entry is 3 minutes old, per budget. A tapped notice shows every bank sync event within 15 minutes of the newest (`latestBankSync`).

@@ -3,7 +3,7 @@ import { openToken, verifyEs256, jwtHeader, sha256Hex, safeEqual } from "../cryp
 import { PlaidError, LOGIN_CODES, slimTx, slimAccount } from "../plaid.js";
 import { HttpError, now, meta, setMeta } from "../http.js";
 import { purgeDeletedBudgets } from "../activity.js";
-import { notifyNewTransactions } from "../notify.js";
+import { flushSyncPushes, queueSyncPush } from "../notify.js";
 import { recordBalances, purgeBalances } from "../balance-history.js";
 import { INBOX_KEEP_DAYS, SYNC_LOCK_MS, ensureWebhook, plaidAccountIndex, webhookUrl } from "./config.js";
 import { deliver } from "./inbox.js";
@@ -65,8 +65,8 @@ export async function syncItem(env, plaid, itemId) {
           error = CASE WHEN status IN ('login_required', 'error') THEN NULL ELSE error END, sync_lock = NULL WHERE item_id = ?`)
         .bind(nextCursor || "", now(), JSON.stringify(accounts), itemId).run();
       // A first sync (no cursor yet) is the account's history: no notifications for it.
-      const notified = delivered && (added.length || modified.length) && start ? (await notifyNewTransactions(env, row, payload, { accountIndex: plaidAccountIndex })).sent : 0;
-      return { itemId, added: added.length, modified: modified.length, removed: removed.length, delivered: !!delivered, notified };
+      const queued = delivered && (added.length || modified.length) && start ? await queueSyncPush(env, row, payload) : false;
+      return { itemId, added: added.length, modified: modified.length, removed: removed.length, delivered: !!delivered, queued };
     }
   } catch (e) {
     const code = e instanceof PlaidError ? e.code : "ERROR";
@@ -148,6 +148,8 @@ export async function webhook(env, req, plaid, ctx) {
 }
 
 /* ---------- scheduled ---------- */
+
+export const sendWaitingPushes = (env) => flushSyncPushes(env, { accountIndex: plaidAccountIndex });
 
 export async function runScheduled(env, plaid) {
   try {

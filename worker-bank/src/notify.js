@@ -1,8 +1,8 @@
 /**
  * Closed-app notifications for bank syncs (Web Push, VAPID + aes128gcm, see webpush.js).
  *
- * Each person turns it on per device (Settings › Alerts). After a bank sync puts changes in the household's
- * inbox, everyone subscribed gets ONE notification per budget they may see: how many transactions it added and how
+ * Each person turns it on per device (Settings › Alerts). A few minutes after bank syncs put changes in the
+ * household's inbox, everyone subscribed gets ONE notification per budget they may see: how many transactions it added and how
  * many it updated. Who may see a budget follows the roles: household Owners see every budget; other people only
  * budgets they have access to.
  */
@@ -180,16 +180,13 @@ export async function sendAll(env, pairs, fetchImpl) {
 }
 
 /**
- * After a sync delivered changes: notify the household's subscribed devices. Never throws (a notification problem
- * must not undo or repeat a sync). `accountIndex(env, householdId)` → { mapped: Map(plaidId → Set(budgetId)), names }.
+ * Notify a household's subscribed devices about what one or more syncs did (see pushwait.js). Never throws.
+ * `accountIndex(env, householdId)` → { mapped: Map(plaidId → Set(budgetId)), names }.
  * Reads nothing more than the push_subs rows unless there is something to send.
  */
-export async function notifyNewTransactions(env, itemRow, payload, { accountIndex, fetchImpl } = {}) {
+export async function notifyChanges(env, hid, changes, { accountIndex, fetchImpl } = {}) {
   try {
-    if (!pushReady(env) || !itemRow?.household_id) return { sent: 0 };
-    const changes = syncChanges(payload);
-    if (!changes.length) return { sent: 0 };
-    const hid = itemRow.household_id;
+    if (!pushReady(env) || !hid || !changes.length) return { sent: 0 };
     const subs = (await env.DB.prepare(`SELECT p.*, m.role FROM push_subs p
         JOIN memberships m ON m.household_id = p.household_id AND m.user_id = p.user_id
         WHERE p.household_id = ?
@@ -226,4 +223,57 @@ export async function notifyNewTransactions(env, itemRow, payload, { accountInde
     console.log("notify_error", String(e?.message || e).slice(0, 200));
     return { sent: 0, error: true };
   }
+}
+
+// ---------- waiting: banks that report close together share one notice ----------
+
+export const PUSH_WAIT_MS = 3 * 60000;
+/** The cron that only sends what has waited long enough (wrangler.toml). */
+export const PUSH_CRON = "* * * * *";
+
+/**
+ * Note what one bank's sync did. A row per sync, never read-modify-write: two banks' webhooks can run at once.
+ * Never throws (a notification problem must not undo or repeat a sync).
+ */
+export async function queueSyncPush(env, itemRow, payload) {
+  try {
+    const hid = itemRow?.household_id;
+    if (!pushReady(env) || !hid) return false;
+    const changes = syncChanges(payload);
+    if (!changes.length) return false;
+    await env.DB.prepare("INSERT INTO meta (k, v) VALUES (?, ?)")
+      .bind("pushwait:" + crypto.randomUUID(), JSON.stringify({ hid, at: now(), changes })).run();
+    return true;
+  } catch (e) {
+    console.log("notify_error", String(e?.message || e).slice(0, 200));
+    return false;
+  }
+}
+
+/** Send every household whose oldest waiting sync is `wait` old, all of its syncs added together. Never throws. */
+export async function flushSyncPushes(env, { accountIndex, fetchImpl, wait = PUSH_WAIT_MS } = {}) {
+  let sent = 0;
+  try {
+    // A key range, so the every-minute run reads only what is waiting.
+    const rows = (await env.DB.prepare("SELECT k, v FROM meta WHERE k >= 'pushwait:' AND k < 'pushwait;'").all()).results || [];
+    const homes = new Map();
+    for (const r of rows) {
+      const e = JSON.parse(r.v);
+      const h = homes.get(e.hid) || { at: Infinity, keys: [] };
+      h.at = Math.min(h.at, e.at);
+      h.keys.push(r.k);
+      homes.set(e.hid, h);
+    }
+    for (const [hid, h] of homes) {
+      if (now() - h.at < wait) continue;
+      // Deleting claims the rows, so overlapping runs can't send them twice.
+      const taken = (await env.DB.prepare("DELETE FROM meta WHERE k IN (SELECT value FROM json_each(?)) RETURNING v")
+        .bind(JSON.stringify(h.keys)).all()).results || [];
+      const changes = taken.flatMap((r) => JSON.parse(r.v).changes);
+      if (changes.length) sent += (await notifyChanges(env, hid, changes, { accountIndex, fetchImpl })).sent;
+    }
+  } catch (e) {
+    console.log("notify_error", String(e?.message || e).slice(0, 200));
+  }
+  return { sent };
 }

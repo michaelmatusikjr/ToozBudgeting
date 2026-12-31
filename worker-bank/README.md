@@ -4,7 +4,7 @@ Household accounts, shared budget sync, and Plaid bank sync for ToozBudget. It r
 
 - **Live URL:** `https://toozbudgeting-bank.michael-matusik-jr.workers.dev`
 - **D1:** `toozbudgeting-bank` (schema in `schema.sql`)
-- **Cron:** `0 11,23 * * *` (twice a day, as a backup to Plaid's webhooks; also cleans expired sessions)
+- **Cron:** `0 11,23 * * *` (twice a day, as a backup to Plaid's webhooks; also cleans expired sessions) and `* * * * *` (sends bank sync notices that have waited 3 minutes)
 
 ## How it works
 
