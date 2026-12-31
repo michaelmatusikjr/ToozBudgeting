@@ -266,3 +266,13 @@
 .acc-rec-block > .btn { margin-top: 8px; }
 .tx-merge-row { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .tx-merge-link { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; color: var(--ink-2, var(--muted)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- reconcile marks ---------- */
+/* White discs, not transparent ones: the Guide's tiles are dark or strongly colored. */
+.rec-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 17px; height: 17px; margin-right: 6px; box-sizing: border-box; border: 2px solid #1f9d57; border-radius: 50%; background: #fff; color: #1f9d57; font: 800 11px/1 system-ui; font-style: normal; text-shadow: none; vertical-align: -3px; }
+.rec-mark::before { content: ""; width: 3px; height: 7px; margin-top: -2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.rec-mark.today { background: #1f9d57; color: #fff; }
+.rec-mark.old { border-color: #c27c00; color: #a86b00; }
+.rec-mark.old::before { content: "!"; width: auto; height: auto; margin: 0; border: 0; transform: none; }
+.rec-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 8px 0; font-size: 12px; font-weight: 600; }
+.rec-key .rec-mark { margin-right: 5px; }
