@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.80.4",
+    slides: [{ title: "Card paid more than set aside", body: "When a card owes nothing, the alert now says it was paid more than was set aside, instead of calling its payment short." }],
+  },
+  {
     version: "2.80.3",
     slides: [{ title: "New month fixes", body: "A goal whose date has passed now asks for a new date in the Guide, and Auto-assign leaves it alone until then. Overspending you have already made up this month isn't asked about again. A paid card that is missing set-aside money shows as short." }],
   },
@@ -48,12 +52,6 @@ const RELEASES = [
     version: "2.77.1",
     slides: [
       { title: "A bit more room", body: "Atelier and Card stack now separate Look from Plan on Start." },
-    ],
-  },
-  {
-    version: "2.77.0",
-    slides: [
-      { title: "Money moves in a category", body: "A category's Activity now shows Money in and Money out beside its transactions, each with a running balance. Tap a move to see who made it and where it went." },
     ],
   },
 ];
