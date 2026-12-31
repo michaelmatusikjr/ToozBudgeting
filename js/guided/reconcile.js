@@ -1,6 +1,7 @@
-// Guide reconciling.
+// Guide reconcile.
 import { row, link, primary, say, sub, fact } from "./parts.js";
 import { h, openPad, toast } from "../ui.js";
+import { celebrate } from "../ui/reveal.js";
 import { fmt, todayKey } from "../util.js";
 import { friendlyDate } from "../friendly.js";
 import { accountBalances, txBalanceEffect } from "../calc.js";
@@ -60,8 +61,8 @@ export const RECONCILE = {
       d.done = true;
       const before = ctx.state;
       ctx.updateBudget((b) => reconcileAccount(b, a.id, d.date, adjust, [...d.ticks]), { op: opReconcile(ctx.budget(), a.id) });
-      if (ctx.state !== before) toast(`Reconciled through ${friendlyDate(d.date)}`);
       ctx.guideCancel();
+      if (ctx.state !== before) celebrate({ name: a.name, balance: real, date: d.date });
     };
     const date = h("input", { type: "date", value: d.date, max: todayKey(), "aria-label": "Date" });
     date.addEventListener("change", () => { d.date = date.value || d.date; ctx.render(); });

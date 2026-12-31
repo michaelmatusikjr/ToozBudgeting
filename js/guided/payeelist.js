@@ -1,4 +1,4 @@
-// Guide payee list and merge suggestions.
+// Guide payee list and merges.
 import { row, link, primary, say, sub } from "./parts.js";
 import { h, textInput } from "../ui.js";
 import { openPicker } from "../ui/picker.js";

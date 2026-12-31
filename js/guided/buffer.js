@@ -1,4 +1,4 @@
-// Guide Start: days of buffer.
+// Guide Start buffer.
 import { h } from "../ui.js";
 import { insightSeries, bufferProgress, enoughHistory, NEEDS_HISTORY } from "../insights.js";
 
