@@ -16,7 +16,7 @@ function besidesOverspending(budget, alerts, over) {
     const of = (list) => list.find((m) => `cc:${m.card.id}` === n.id);
     const left = of(after), comes = round2(of(now).need - (left?.need || 0));
     if (comes < 0.005) return [n];
-    if (left) return [{ ...n, need: left.need, title: `${left.card.name} payment is ${fmt(left.short)} short`, body: `${n.body} ${fmt(comes)} more is set aside once you cover your overspending.` }];
+    if (left) return [{ ...n, need: left.need, title: left.owed ? `${left.card.name} payment is ${fmt(left.short)} short` : `${left.card.name} was paid ${fmt(left.short)} more than was set aside`, body: `${n.body} ${fmt(comes)} more is set aside once you cover your overspending.` }];
     // One handed to someone stays, so both sides still see it.
     return (budget.asks || []).some((a) => a.status === "open" && a.key === n.id) ? [n] : [];
   });

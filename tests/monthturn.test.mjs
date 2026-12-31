@@ -40,3 +40,11 @@ test("a goal whose month has passed asks for nothing", () => {
   assert.equal(goalNeedOf(cat, { available: { c: 600 }, budgeted: {} }, now), 0);
   assert.equal(goalNeedOf(cat, { available: { c: 600 }, budgeted: {} }, last), 4400);
 });
+
+test("a card that owes nothing isn't called short on its payment", async () => {
+  const { collectReminders } = await import("../js/notify.js");
+  const b = budget(247, 52);
+  b.transactions.push({ id: "3", type: "transfer", accountId: "v", transferAccountId: "a", amount: -52, date: `${last}-20` });
+  const alert = collectReminders(b, now).find((n) => n.kind === "cc");
+  assert.equal(alert.title, "Visa was paid $52.00 more than was set aside");
+});
