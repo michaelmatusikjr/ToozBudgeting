@@ -174,7 +174,7 @@ const menu = (ctx, s, here) => {
       tile("Look", "budget", { label: "Check the budget", small: "What's left", to: { id: "spend" } }),
       tile("Look", "accounts", { label: "My accounts", small: extra && `${extra} ${extra === 1 ? "card has" : "cards have"} extra`, to: { id: "accounts" } }),
       tile("Look", "recent", { label: "Recent activity", to: { id: "recent" } }),
-      tile("Plan", "plan", { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } }),
+      tile("Plan", "plan", { label: "Plan", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } }),
       tile("Plan", "coming", comingTile(s.budget)),
     ],
     shortcuts: [{ label: "I'm at a store: remember this spot", to: { id: "remember" } }],

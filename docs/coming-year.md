@@ -13,6 +13,6 @@ Mick picked two ideas from the fourth review, from mockups: bills "Checked again
 
 ## The whole year (both)
 - `js/year.js` (pure, `tests/year.test.mjs`) uses `budgetHistoryData` and `spentByCategory`, so its figures are the ones in Past months and Budget history. Averages count finished months only.
-- Guide: Plan my money, Past months, Your whole year (`js/guided/year.js`). Full app: Insights (`js/views/yearcard.js`), with tappable months and a spreadsheet of the year.
+- Guide: Plan, Past months, Your whole year (`js/guided/year.js`). Full app: Insights (`js/views/yearcard.js`), with tappable months and a spreadsheet of the year.
 
 `tests/browser/coming.mjs` opens both in the browser check.

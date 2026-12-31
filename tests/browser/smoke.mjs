@@ -792,7 +792,7 @@ await tp.close();
     }
     // Move money: a category, the switch, another category, an amount, every look.
     await gd.locator(".gd-home").click();
-    await gd.getByRole("button", { name: /^Plan my money/ }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: /^Plan\b/ }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "Move or assign money" }).click({ timeout: 3000 });
     await gd.locator(".gd-lead .gd-row", { hasText: "Ready to Assign" }).click({ timeout: 3000 });
     await gd.getByRole("button", { name: "+ Add a category" }).click({ timeout: 3000 });
@@ -1168,7 +1168,7 @@ await tp.close();
     await gp.reload({ waitUntil: "networkidle" });
     await gp.evaluate(() => { location.hash = "guided"; });
     const clearToasts = () => gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
-    await gd.locator(".gd-pick", { hasText: "Plan my money" }).click({ timeout: 15000 });
+    await gd.locator('.gd-pick[data-tile="plan"]').click({ timeout: 15000 });
     await gd.locator(".gd-pick", { hasText: "Categories and goals" }).click({ timeout: 15000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "30a-categories.png") });

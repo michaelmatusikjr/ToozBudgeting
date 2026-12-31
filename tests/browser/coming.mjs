@@ -44,7 +44,7 @@ export async function comingAndYear(browser, base, sample, errors) {
     await tap(".gd-row", "Smoke Water");
     await see("Paid before");
     await page.locator(".gd-home").click({ timeout: 4000 });
-    await tap(".gd-pick", "Plan my money");
+    await tap('.gd-pick[data-tile="plan"]');
     await tap(".gd-pick", "Past months");
     await tap(".gd-short", "Your whole year");
     await see(`Your ${new Date().getFullYear()}`);

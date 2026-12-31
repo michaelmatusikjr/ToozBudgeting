@@ -12,7 +12,7 @@ export function comingTile(budget) {
   const c = comingBills(budget);
   if (!c.any) return null;
   const n = c.bills.length;
-  const small = c.short.length ? `${c.short.length} ${c.short.length === 1 ? "bill" : "bills"} short` : n ? `${n} ${n === 1 ? "bill" : "bills"}, ${totalOf(c)}` : "Nothing in 14 days";
+  const small = c.short.length ? `${c.short.length} ${c.short.length === 1 ? "bill" : "bills"} short` : n ? `${n} ${n === 1 ? "bill" : "bills"}${totalOf(c).replace(/^(about )?/, (m) => (m ? " ≈ " : ", "))}` : "Nothing in 14 days";
   return { label: "Coming up", small, warn: c.short.length > 0, to: { id: "coming" } };
 }
 
