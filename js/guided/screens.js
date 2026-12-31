@@ -292,7 +292,7 @@ export const SCREENS = {
       const card = (s.budget.creditCards || []).some((c) => c.id === a.id);
       return { label: a.name, mark: recMark(reconcileAge(s.budget, a.id)), small: card ? owes(n) : fmt(n), extra: card && cardAside(s.budget, a.id)?.extra, warn: !card && short(n), to: { id: "account", acc: a.id } };
     }),
-    foot: s.accounts.length ? recKey() : null,
+    under: s.accounts.length ? recKey() : null,
     links: [
       !s.ro && { label: "Add an account or card", run: () => ctx.guideTo({ id: "anew", d: { kind: "checking", name: "", balance: null } }) },
       archivedAccounts(s.budget).length && { label: `Archived (${archivedAccounts(s.budget).length})`, to: { id: "aold" } },

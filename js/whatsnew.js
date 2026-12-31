@@ -5,9 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.75.1",
+    version: "2.75.2",
     slides: [
       { title: "Shorter Start tiles", body: "Plan my money is now Plan, and Coming up shows an estimated total with ≈." },
+    ],
+  },
+  {
+    version: "2.75.1",
+    slides: [
+      { title: "Tidier reconcile marks", body: "Each Guide look now places and styles the reconcile marks its own way, and the accounts list gives them their own column." },
     ],
   },
   {
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.72.0",
     slides: [
       { title: "A Start page you can scan", body: "I bought something and Money came in are now two big buttons. The rest sit under Look and Plan, each with its own icon and color, in every Guide look." },
-    ],
-  },
-  {
-    version: "2.71.1",
-    slides: [
-      { title: "Calmer screen changes", body: "The big background entrance now plays only when the app first opens. Moving between screens keeps the gentle motion." },
     ],
   },
 ];

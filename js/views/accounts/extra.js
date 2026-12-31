@@ -1,4 +1,4 @@
-// Account pieces the Guide and full app share: reconcile marks, a card's extra.
+// Reconcile mark, extra.
 import { h } from "../../ui.js";
 import { fmt } from "../../util.js";
 import { makePayment } from "../../cardextra.js";

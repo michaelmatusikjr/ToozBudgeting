@@ -276,3 +276,7 @@
 .rec-mark.old::before { content: "!"; width: auto; height: auto; margin: 0; border: 0; transform: none; }
 .rec-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 8px 0; font-size: 12px; font-weight: 600; }
 .rec-key .rec-mark { margin-right: 5px; }
+/* The accounts list gives the mark its own centred column. */
+.acc-row:not(.acc-row-archived) { position: relative; }
+.acc-row:not(.acc-row-archived) .acc-main { padding-left: 32px; }
+.acc-name .rec-mark { position: absolute; left: 14px; top: calc(50% - 10px); width: 20px; height: 20px; margin: 0; }

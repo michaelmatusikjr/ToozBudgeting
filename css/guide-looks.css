@@ -192,3 +192,48 @@ body[data-look="glass"] .ctx-menu { border-radius: 22px; background: var(--tb); 
 body[data-look="instrument"] .ctx-menu { font-family: var(--display); border: 5px solid var(--tl); border-radius: 14px; }
 body[data-look="stack"] .ctx-menu { border-radius: 18px; }
 @media (prefers-reduced-motion: reduce) { body[data-look] .toast { animation: none; } }
+
+/* ---------- reconcile marks: each look's own style and place ---------- */
+.gd .gd-pick:has(.rec-mark) { position: relative; }
+.gd .rec-mark { margin: 0; vertical-align: -4px; }
+.gd .rec-key { flex-wrap: nowrap; justify-content: center; gap: 12px; padding: 12px 0 0; white-space: nowrap; font-size: 11px; }
+.gd .rec-key span { display: inline-flex; align-items: center; gap: 5px; }
+.gd .rec-key .rec-mark { position: static; }
+.gd[data-look="atelier"] .gd-pick:has(.rec-mark) { min-height: 96px; }
+.gd[data-look="atelier"] .gd-pick .rec-mark, .gd[data-look="glass"] .gd-pick .rec-mark, .gd[data-look="instrument"] .gd-pick .rec-mark { position: absolute; top: 9px; right: 9px; }
+/* atelier: gilt seal */
+.gd[data-look="atelier"] .rec-mark { width: 21px; height: 21px; border: 1px solid #c9a961; background: #1f3129; color: #d9bd7c; box-shadow: 0 0 0 2px #1f3129, 0 0 0 3px #c9a96166; font: italic 700 13px/1 var(--serif); }
+.gd[data-look="atelier"] .rec-mark.today { background: linear-gradient(150deg, #ecd9a4, #b89a5a); color: #1f3129; }
+.gd[data-look="atelier"] .rec-mark.old { border-color: #e0936a; color: #f0a880; box-shadow: 0 0 0 2px #1f3129, 0 0 0 3px #e0936a77; }
+.gd[data-look="atelier"] .rec-key { font: italic 500 12px var(--serif); color: #2e463b; }
+/* private bank: hairline, its own right-hand column */
+.gd[data-look="bank"] .gd-pick:has(.rec-mark)::after { position: absolute; right: 4px; }
+.gd[data-look="bank"] .gd-pick:has(.rec-mark) { padding-right: 52px; }
+.gd[data-look="bank"] .gd-pick .rec-mark { position: absolute; right: 20px; top: calc(50% - 9px); }
+.gd[data-look="bank"] .rec-mark { width: 18px; height: 18px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: 400 12px/1 var(--serif); }
+.gd[data-look="bank"] .rec-mark::before { border-width: 0 1px 1px 0; }
+.gd[data-look="bank"] .rec-mark.today { background: var(--accent); color: #0d0d0f; }
+.gd[data-look="bank"] .rec-mark.old { border-color: #d98e73; color: #e6a189; }
+.gd[data-look="bank"] .rec-mark.old::before { border: 0; }
+.gd[data-look="bank"] .rec-key { font: 500 10px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+/* glass: a bead */
+.gd[data-look="glass"] .gd-pick:has(.rec-mark) { min-height: 96px; }
+.gd[data-look="glass"] .rec-mark { width: 24px; height: 24px; border: 0; background: linear-gradient(150deg, #ffffff30, #ffffff08); color: #8ff0bd; box-shadow: inset 0 1px 0 #ffffff80, inset 0 0 0 1px #8ff0bd88, 0 4px 10px #0005; backdrop-filter: blur(8px); }
+.gd[data-look="glass"] .rec-mark.today { background: linear-gradient(150deg, #9ff5c9cc, #3fbf8588); color: #fff; box-shadow: inset 0 1px 0 #ffffffaa, 0 0 12px #6ff0b077; }
+.gd[data-look="glass"] .rec-mark.old { background: linear-gradient(150deg, #ffd38a55, #ffb0201a); color: #ffd38a; box-shadow: inset 0 1px 0 #ffffff80, inset 0 0 0 1px #ffd38a99, 0 4px 10px #0005; }
+/* instrument: the tile's own lamp becomes the mark */
+.gd[data-look="instrument"] .gd-pick:has(.rec-mark)::before { display: none; }
+.gd[data-look="instrument"] .rec-mark { width: 18px; height: 18px; border: 0; background: #c6c8ce; color: #166534; box-shadow: inset 0 1px 3px #0007, 0 0 0 2px #fff, 0 0 0 3px #b6b8be; font: 800 12px/1 var(--display); }
+.gd[data-look="instrument"] .rec-mark.today { background: #38e05a; color: #06300f; box-shadow: 0 0 9px #38e05a, inset 0 1px 1px #fff9, 0 0 0 2px #fff; }
+.gd[data-look="instrument"] .rec-mark.old { background: #ffb020; color: #3a2400; box-shadow: 0 0 9px #ffb020, inset 0 1px 1px #fff9, 0 0 0 2px #fff; }
+.gd[data-look="instrument"] .rec-key { color: #c9f7c0; font-family: var(--display); text-transform: uppercase; font-size: 10px; }
+.gd[data-look="instrument"] .rec-key .rec-mark { box-shadow: none; width: 14px; height: 14px; }
+/* card stack: white emboss on the card colour, at the end of each strip */
+.gd[data-look="stack"] .gd-pick:has(.rec-mark) { padding-right: 56px; }
+.gd[data-look="stack"] .gd-pick .rec-mark { position: absolute; right: 16px; top: 17px; }
+.gd[data-look="stack"] .rec-mark { width: 25px; height: 25px; border: 1.5px solid #ffffffcc; background: #ffffff26; color: #fff; text-shadow: none; font: 800 14px/1 var(--font); }
+.gd[data-look="stack"] .rec-mark.today { background: #fff; border-color: #fff; color: #15171c; box-shadow: 0 2px 6px #0005; }
+.gd[data-look="stack"] .rec-mark.old { background: #ffc233; border-color: #ffc233; color: #2b1d00; box-shadow: 0 2px 6px #0005; }
+.gd[data-look="stack"] .gd-pick:nth-child(6n+4) .rec-mark:not(.old) { border-color: #222; color: #222; background: transparent; }
+.gd[data-look="stack"] .gd-pick:nth-child(6n+4) .rec-mark.today { background: #222; color: #fff; }
+.gd[data-look="stack"] .rec-key .rec-mark { width: 17px; height: 17px; font-size: 11px; }

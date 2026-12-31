@@ -1,4 +1,4 @@
-/* Look backgrounds. */
+/* Backgrounds. */
 /* Only transform (and the bank line's left) animates, so scrolling stays smooth. */
 .gd[data-look] { overflow: hidden; }
 .gd[data-look]::before, .gd[data-look]::after { position: absolute; z-index: -1; pointer-events: none; }
