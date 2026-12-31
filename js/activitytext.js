@@ -19,7 +19,6 @@ function findItem(budget, kind, id) {
   return (budget?.[ITEMS[kind]] || []).find((x) => String(x.id) === String(id));
 }
 
-/** "the category Nails", "the transaction Kroger ($5.00, Dec 3)". */
 function thing(budget, kind, id, before, after, categoryId) {
   if (kind === "assignmentCell") return namer(budget).category(after?.categoryId || categoryId) || "a category";
   if (kind === "note") return "category notes";
@@ -42,7 +41,7 @@ const phrase = (r) => `${r.label[0].toLowerCase()}${r.label.slice(1)} ${short(r.
 
 /** One saved change as { text, rows, visible }. */
 function one(budget, { kind, id, before, after, categoryId }) {
-  // Older approvals saved only the flag: the category then comes from the entry itself, when it has one.
+  // Older approvals saved only the flag.
   if (before?.categoryConfirmed === false && after?.categoryConfirmed === true && !before.categoryId && !after.categoryId && categoryId) after = { ...after, categoryId };
   before = asSeen(before); after = asSeen(after);
   const rows = detailRows(budget, before, after, kind);

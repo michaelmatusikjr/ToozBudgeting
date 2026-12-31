@@ -177,13 +177,11 @@ function describeRecord(rec, prevRow) {
         after: { categoryId: nextBody?.categoryId ?? null },
       });
     }
-    // Picking the suggested category is a move from no category to that one.
+    // A suggestion is no category until picked.
     if (!pieces.length && prevBody?.categoryConfirmed === false && nextBody?.categoryConfirmed === true) {
       pieces.push({
-        ...base, action: "categorized",
-        wording: `Categorized${nextBody?.payee ? " " + nextBody.payee : ""}`,
-        categoryId: nextBody?.categoryId || null,
-        before: { categoryId: null, categoryConfirmed: false },
+        ...base, action: "categorized", wording: `Categorized${nextBody?.payee ? " " + nextBody.payee : ""}`,
+        categoryId: nextBody?.categoryId || null, before: { categoryId: null, categoryConfirmed: false },
         after: { categoryId: nextBody?.categoryId ?? null, categoryConfirmed: true },
       });
     }
@@ -337,7 +335,7 @@ export function buildEvents({ session, landed, previousById }) {
     if (pieces.some((p) => Array.isArray(p.after?.entries))) pieces = pieces.filter((p) => p.targetKind !== "assignmentCell");
     if (!pieces.length) continue;
     const wanted = op?.action ? OP_ACTION[op.action] : null;
-    // Categorizing or approving is about the purchase, even when payee records were saved with it.
+    // Categorizing is about the purchase, even when payee records were saved with it.
     const purchase = wanted === "categorized" && pieces.find((p) => p.targetKind === "transaction" && p.action === wanted);
     const primary = purchase || combineMoves(detailFirst(pieces));
     const src = sourceOf(recs[0], op, primary.budgetId);
@@ -538,7 +536,7 @@ export async function listActivity(env, url, session, budgetId, { asCsv = false 
 
   const where = ["household_id = ?", "budget_id = ?"];
   const args = [session.householdId, scope.id];
-  // Entries saved before approvals were recorded as categorizing.
+  // Older rows say approved.
   if (action === "categorized") where.push("action IN ('categorized', 'approved')");
   else if (action) { where.push("action = ?"); args.push(action); }
   if (user === "bank") where.push("source = 'bank'");
