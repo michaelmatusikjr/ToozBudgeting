@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.72.0",
+    slides: [
+      { title: "A Start page you can scan", body: "I bought something and Money came in are now two big buttons. The rest sit under Look and Plan, each with its own icon and color, in every Guide look." },
+    ],
+  },
+  {
     version: "2.71.0",
     slides: [
       { title: "A bigger entrance for each look", body: "Every time you move to a screen, the Guide look's background makes a bigger move, then settles. The settled motion is easier to see too." },
@@ -58,12 +64,6 @@ const RELEASES = [
     version: "2.64.0",
     slides: [
       { title: "Walmart purchase history", body: "In the Guide, tap a Walmart purchase's name on its review card or its details to open your Walmart orders, as with Amazon." },
-    ],
-  },
-  {
-    version: "2.63.1",
-    slides: [
-      { title: "Cover it: two containers", body: "In the Guide, what is short sits in a red container, and the categories paying for it in their own, in your look's color." },
     ],
   },
 ];

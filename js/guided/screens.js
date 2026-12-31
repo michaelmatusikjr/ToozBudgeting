@@ -144,6 +144,19 @@ const storeCard = (ctx, s, name, step) => ({
   links: [{ label: "Edit payee", to: { id: "pedit", ref: step } }, { label: "Something else", to: { id: "home" } }],
 });
 
+// Start's tiles are found by icon and color, so each keeps its own in every look.
+const ICONS = {
+  buy: ["#d9621c", '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/>'],
+  in: ["#1f8a55", '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'],
+  budget: ["#3b62d6", '<circle cx="12" cy="12" r="8"/><path d="M12 4v8h8"/>'],
+  review: ["#c23b2e", '<path d="M6 17v-6a6 6 0 0 1 12 0v6l1.5 1h-15zM10 21h4"/>'],
+  plan: ["#7a45cc", '<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="17" r="2"/>'],
+  accounts: ["#0e7c86", '<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>'],
+  recent: ["#6b6b73", '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l4 2"/>'],
+  coming: ["#9c6e0b", '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M9 3v5M15 3v5"/>'],
+};
+const tile = (group, icon, pick) => pick && { ...pick, group, icon: ICONS[icon] };
+
 const menu = (ctx, s, here) => {
   const items = reviewItems(s.budget, undefined, myUserId(ctx.account), s.ro && ctx.mayEdit);
   const waiting = ctx.guideWaiting();
@@ -154,14 +167,14 @@ const menu = (ctx, s, here) => {
     stores: here.near.map((name) => ({ label: name, to: { id: "store", name } })),
     picks: [
       waiting && { label: "Pick up where you left off", small: waiting.text, wide: true, run: waiting.run },
-      s.add && { label: "I bought something", run: () => buy(ctx) },
-      s.add && { label: "Money came in", to: { id: "moneyin" } },
-      { label: "Check the budget", small: "What's left", to: { id: "spend" } },
-      items.length && { label: "Needs you", small: howMany(items), warn: items.some(isNow), to: { id: "review" } },
-      { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } },
-      { label: "My accounts", small: extra && `${extra} ${extra === 1 ? "card has" : "cards have"} extra`, to: { id: "accounts" } },
-      { label: "Recent activity", to: { id: "recent" } },
-      comingTile(s.budget),
+      tile("hero", "buy", s.add && { label: "I bought something", run: () => buy(ctx) }),
+      tile("hero", "in", s.add && { label: "Money came in", to: { id: "moneyin" } }),
+      tile("Look", "review", items.length && { label: "Needs you", small: howMany(items), warn: items.some(isNow), to: { id: "review" } }),
+      tile("Look", "budget", { label: "Check the budget", small: "What's left", to: { id: "spend" } }),
+      tile("Look", "accounts", { label: "My accounts", small: extra && `${extra} ${extra === 1 ? "card has" : "cards have"} extra`, to: { id: "accounts" } }),
+      tile("Look", "recent", { label: "Recent activity", to: { id: "recent" } }),
+      tile("Plan", "plan", { label: "Plan my money", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } }),
+      tile("Plan", "coming", comingTile(s.budget)),
     ],
     shortcuts: [{ label: "I'm at a store: remember this spot", to: { id: "remember" } }],
     always: [

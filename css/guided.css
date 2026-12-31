@@ -199,3 +199,22 @@ html:has(.gd) { overscroll-behavior-y: none; }
 .gd-sw[aria-disabled="true"] i { opacity: .45; }
 .gd .gd-pick.opens { position: relative; padding-right: 30px; }
 .gd .gd-pick.opens::after { content: "›"; position: absolute; right: 12px; bottom: 10px; font-size: 1.3rem; line-height: 1; opacity: .8; }
+/* Start: two big buttons over headed rows. The long selectors outrank each look's own tile rules. */
+.gd-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; text-shadow: none; }
+.gd-ic svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gd-grp { margin: 16px 12px 4px; font: 700 .72rem var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.gd[data-look] .gd-scene.start .gd-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 8px 0; border: 0; }
+.gd[data-look] .gd-scene.start .gd-hero > .gd-pick { width: auto; margin: 0; min-height: 112px; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px 8px; border-radius: 16px; text-align: center; font-size: 1.1rem; }
+.gd-hero .gd-ic { width: 46px; height: 46px; border-radius: 50%; }
+.gd-hero .gd-ic svg { width: 28px; height: 28px; }
+.gd[data-look] .gd-scene.start .gd-hero > .gd-pick:only-child { grid-column: span 2; }
+.gd[data-look] .gd-scene.start .gd-list { display: block; margin: 0 8px; }
+.gd[data-look] .gd-scene.start .gd-list > .gd-pick { width: 100%; margin: 0 0 6px; min-height: 54px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 8px 12px; border-radius: 12px; font-size: 1.05rem; }
+.gd[data-look] .gd-scene.start .gd-list > .gd-pick > small { align-self: center; margin: 0 0 0 auto; font-size: .95rem; font-weight: 700; text-align: right; }
+.gd[data-look] .gd-scene.start :is(.gd-hero, .gd-list) > .gd-pick::before { display: none; }
+.gd[data-look] .gd-scene.start .gd-hero > .gd-pick::after { display: none; }
+.gd[data-look="bank"] .gd-scene.start .gd-hero > .gd-pick { background: #1d1b18; border: 0; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.gd[data-look="bank"] .gd-scene.start .gd-list > .gd-pick { margin: 0; border-radius: 0; }
+.gd[data-look="bank"] .gd-scene.start .gd-list > .gd-pick:not(:has(small))::after { margin-left: auto; }
+.gd[data-look="instrument"] .gd-scene.start .gd-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-inline: 2px; }
+.gd[data-look="instrument"] .gd-scene.start .gd-list > .gd-pick { margin: 0; background: #eeeff1; color: #26272b; box-shadow: 0 4px 0 #b6b8be, 0 8px 12px #00000026, inset 0 1px 0 #fff; }

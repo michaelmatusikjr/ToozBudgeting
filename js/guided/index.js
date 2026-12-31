@@ -139,6 +139,20 @@ export function renderGuided(root, ctx) {
     leave(look, page, button, () => open(item.to));
   };
 
+  const icon = ([color, paths]) => {
+    const el = h("i", { class: "gd-ic", "aria-hidden": "true" });
+    el.style.background = color;
+    el.innerHTML = `<svg viewBox="0 0 24 24">${paths}</svg>`;
+    return el;
+  };
+  const pickButton = (p) => h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}${p.opens ? " opens" : ""}`, onclick: act(p) },
+    p.icon ? icon(p.icon) : null, h("span", { text: p.label }), p.small ? h("small", { class: `${p.warn ? "warn" : ""}${/^[−-]?\$\d/.test(p.small) ? " amt" : ""}`}, p.small, p.extra ? h("span", { class: "gd-pick-2", text: `${fmt(p.extra)} extra` }) : null) : null);
+  /** Picks with no group share one grid; "hero" is the big pair and any other group a headed list. */
+  const pickGroups = (picks) => [...new Set(picks.map((p) => p.group || ""))].flatMap((g) => [
+    g && g !== "hero" ? h("p", { class: "gd-grp", text: g }) : null,
+    h("div", { class: `gd-picks${g === "hero" ? " gd-hero" : g ? " gd-list" : ""}` }, ...picks.filter((p) => (p.group || "") === g).map(pickButton)),
+  ]);
+
   const shortcuts = (list, name) => h("div", { class: "gd-shorts", role: "group", "aria-label": name }, ...list.map((p) => h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) })));
 
   function show(how) {
@@ -158,9 +172,7 @@ export function renderGuided(root, ctx) {
         ...(view.body || [])])),
       view.stores?.length ? h("div", { class: "gd-stores", role: "group", "aria-label": "Stores near you" }, h("p", { text: "You're here" }), ...view.stores.map((p) =>
         h("button", { type: "button", class: "gd-store", onclick: act(p) }, h("i", { "aria-hidden": "true" }), h("span", { text: p.label })))) : null,
-      picks.length ? h("div", { class: "gd-picks" }, ...picks.map((p) =>
-        h("button", { type: "button", class: `gd-pick${p.wide ? " wide" : ""}${p.opens ? " opens" : ""}`, onclick: act(p) },
-          h("span", { text: p.label }), p.small ? h("small", { class: `${p.warn ? "warn" : ""}${/^[−-]?\$\d/.test(p.small) ? " amt" : ""}`}, p.small, p.extra ? h("span", { class: "gd-pick-2", text: `${fmt(p.extra)} extra` }) : null) : null))) : null,
+      ...pickGroups(picks),
       view.foot ? h("div", { class: "gd-foot" }, view.foot) : null,
       links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: "gd-all", text: l.label, onclick: act(l) }))) : null,
       shorts.length ? shortcuts(shorts, "Shortcuts") : null]).filter(Boolean));
