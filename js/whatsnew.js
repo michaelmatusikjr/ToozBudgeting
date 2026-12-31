@@ -5,9 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.71.2",
+    version: "2.72.1",
     slides: [
       { title: "History button", body: "Change history is now just History. Side-by-side buttons are the same size, and outlined ones show their outline in every look." },
+    ],
+  },
+  {
+    version: "2.72.0",
+    slides: [
+      { title: "A Start page you can scan", body: "I bought something and Money came in are now two big buttons. The rest sit under Look and Plan, each with its own icon and color, in every Guide look." },
     ],
   },
   {
@@ -57,13 +63,6 @@ const RELEASES = [
     version: "2.66.0",
     slides: [
       { title: "Why a card has extra money", body: "An alert now says why a card has more set aside than it owes, like cash back or money it didn't need, with the fix under it. It stays quiet while anything on the card still needs a category." },
-    ],
-  },
-  {
-    version: "2.65.0",
-    slides: [
-      { title: "Move it stops at the extra", body: "On a card with extra money, Move it now works like Cover it: slide what the card gives, and the categories you add get the same amount. It never takes what the card needs. To move more, use Move or assign money." },
-      { title: "My accounts says when a card has extra", body: "Start in the Guide shows how many cards have extra money set aside." },
     ],
   },
 ];

@@ -96,3 +96,5 @@ Delete `js/guided/`, `css/guided.css`, `css/guide-looks.css`, `css/guide-shortcu
 - 2.70.0 (Dec 30): each look has a moving background, all in css/guide-bg.css (still when the device asks for reduced motion).
 - 2.71.0 (Dec 31): each screen change restarts a bigger background entrance (`bg-in`, set in motion.js) that settles into the drift.
 - 2.71.1 (Dec 30): the `bg-in` entrance plays once per launch only; screen changes keep the drift (Mickey).
+
+- Dec 31, 2.72.0: Start is two big buttons over "Look" and "Plan" rows with icons (`tile()` in screens.js).
