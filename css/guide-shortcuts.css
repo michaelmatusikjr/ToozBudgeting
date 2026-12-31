@@ -25,3 +25,21 @@
 .gd[data-look="instrument"] .gd-lead .gd-short { background: #eeeff1; color: #26272b; box-shadow: 0 3px 0 #000a; }
 .gd[data-look="stack"] .gd-picks:has(> .gd-pick:nth-child(7)):has(+ .gd-shorts) .gd-pick { min-height: 100px; padding-top: 14px; padding-bottom: 46px; }
 .gd[data-look="stack"] .gd-picks:has(> .gd-pick:nth-child(7)):has(+ .gd-shorts) .gd-pick:last-child { min-height: 56px; padding-bottom: 14px; }
+
+/* Start's pin, between Full app and Settings; it lights in the look's own color where stores are saved. */
+.gd-pills > .gd-shorts:has(> .gd-pin) { grid-template-columns: 1fr 60px 1fr; }
+.gd-pills > .gd-shorts > .gd-short { grid-column: auto; }
+.gd .gd-short.gd-pin { position: relative; z-index: 2; display: grid; place-items: center; padding: 0; }
+.gd-pin svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.gd[data-look="atelier"] .gd-pin.lit { background: linear-gradient(160deg, #2e463b, #1d2d26); color: #e8cd8c; box-shadow: inset 0 0 0 1.5px #c9a961, 0 0 22px 7px #c9a961cc; }
+.gd[data-look="bank"] .gd-pin.lit { background: #c6a45c; color: #0b0b0d; box-shadow: 0 0 18px 3px #c6a45c99; }
+.gd[data-look="glass"] .gd-pin.lit { background: #7f9fe055; color: #fff; box-shadow: inset 0 0 0 1.5px #cfdcff, 0 0 22px 5px #7f9fe0aa; }
+.gd[data-look="instrument"] .gd-pin.lit { background: #c2410c; color: #fff; box-shadow: 0 3px 0 #8a2c06, 0 0 16px 4px #ff5a1f99; }
+.gd[data-look="stack"] .gd-pin.lit { background: linear-gradient(120deg, #4763d9, #8545dd); color: #fff; box-shadow: inset 0 1px 0 #ffffff66, 0 0 20px 5px #6d5ce8aa; }
+.gd-pills { position: relative; z-index: 2; }
+/* The store screen: tiles on the background, the add button at the bottom. */
+.gd-scene.bare { display: flex; flex-direction: column; padding-bottom: 8px; }
+.gd-scene.bare > * { flex: none; }
+.gd-scene.bare > .gd-stores { margin-top: 20px; row-gap: 22px; }
+.gd-scene.bare > .gd-shorts { margin-top: auto; padding-top: 18px; }
+.gd-nostores { margin: 28px 20px 0; text-align: center; font-weight: 600; color: var(--muted); }

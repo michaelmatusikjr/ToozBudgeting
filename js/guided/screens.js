@@ -165,7 +165,6 @@ const menu = (ctx, s, here) => {
   return {
     tab: "Start",
     ...bufferLead(ctx, s),
-    stores: here.near.map((name) => ({ label: name, to: { id: "store", name } })),
     picks: [
       waiting && { label: "Pick up where you left off", small: waiting.text, wide: true, run: waiting.run },
       tile("hero", "buy", s.add && { label: "I bought something", run: () => buy(ctx) }),
@@ -177,13 +176,27 @@ const menu = (ctx, s, here) => {
       tile("Plan", "plan", { label: "Plan", small: `${fmt(s.snap.free)} to assign`, warn: short(s.snap.free), to: { id: "plan" } }),
       tile("Plan", "coming", comingTile(s.budget)),
     ],
-    shortcuts: [{ label: "I'm at a store: remember this spot", to: { id: "remember" } }],
     always: [
       { label: "Full app", run: () => ctx.go("budget") },
+      { label: here.near.length ? "Stores here" : "Stores here: none saved", pin: true, lit: !!here.near.length, to: { id: "stores" } },
       { label: "Settings", to: { id: "settings" } },
     ],
   };
 };
+
+// The stores saved where the phone is, behind Start's pin.
+function storesHere(ctx, s, here) {
+  const near = here.near;
+  const looking = !near.length && here.stale && Object.keys(loadPlaces(s.budget.id)).length > 0;
+  return {
+    tab: "Stores",
+    bare: true,
+    stores: near.map((name) => ({ label: name, to: { id: "store", name } })),
+    empty: near.length ? null : looking ? "Finding your location…" : "No stores saved at this location",
+    bottom: [{ label: "Add a store to this location", to: { id: "remember" } }],
+    opened: () => looking && here.locate(true).then(() => ctx.render()),
+  };
+}
 
 export const SCREENS = {
   ...CARDS,
@@ -212,6 +225,7 @@ export const SCREENS = {
   ...RECONCILE,
   ...CATEGORIES,
   home: (ctx, s, p, here) => menu(ctx, s, here),
+  stores: (ctx, s, p, here) => storesHere(ctx, s, here),
   store: (ctx, s, p, here) => storeCard(ctx, { ...s, near: here.near }, currentPayee(s.budget, p), p),
 
   remember(ctx, s, p, here) {

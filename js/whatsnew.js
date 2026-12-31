@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.76.0",
+    slides: [
+      { title: "One button for stores", body: "The pin between Full app and Settings lights up where you have saved stores. Tap it to see them or to add one." },
+    ],
+  },
+  {
     version: "2.75.2",
     slides: [
       { title: "Shorter Start tiles", body: "Plan my money is now Plan, and Coming up shows an estimated total with ≈." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.72.1",
     slides: [
       { title: "History button", body: "Change history is now just History. Side-by-side buttons are the same size, and outlined ones show their outline in every look." },
-    ],
-  },
-  {
-    version: "2.72.0",
-    slides: [
-      { title: "A Start page you can scan", body: "I bought something and Money came in are now two big buttons. The rest sit under Look and Plan, each with its own icon and color, in every Guide look." },
     ],
   },
 ];

@@ -120,7 +120,7 @@ export const PAYEES = {
       kicker: name,
       title: "Locations",
       body: [...(spots.length ? spots.map((sp) => row(sp.label, "", () => ctx.guideTo({ id: "pspot", ref: p.ref, at: [sp.lat, sp.lng] })))
-        : [say("None saved on this device. Use “I'm at a store” on Start to add one.")])],
+        : [say("None saved on this device. Use the pin button on Start to add one.")])],
     };
   }),
 

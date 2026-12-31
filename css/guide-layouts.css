@@ -56,7 +56,3 @@
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list > .gd-pick[data-tile="recent"] { background: linear-gradient(120deg, #e9e9ee, #b9bac6); color: #111; text-shadow: none; }
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list > .gd-pick[data-tile="plan"] { background: linear-gradient(120deg, #8545dd, #512799); color: #fff; }
 .gd[data-look="stack"][data-layout="pocket"] .gd-scene.start .gd-picks.gd-list > .gd-pick[data-tile="coming"] { background: linear-gradient(120deg, #b83c86, #7a1f58); color: #fff; }
-
-/* A store row pushes things down, so the two main buttons come back up under it. */
-.gd[data-look="bank"][data-layout="statement"] .gd-scene.start:has(> .gd-stores) > .gd-hero { order: 0; margin-top: 0; padding-top: 0; }
-.gd[data-look="stack"][data-layout="pocket"] .gd-scene.start:has(> .gd-stores) > .gd-hero { order: 0; margin: 0 0 14px; }

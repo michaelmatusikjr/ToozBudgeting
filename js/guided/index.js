@@ -108,6 +108,7 @@ export function renderGuided(root, ctx) {
 
   const here = {
     get near() { return pos && Date.now() - posAt < FRESH_MS ? payeesNear(budget, loadPlaces(budget.id), pos) : []; },
+    get stale() { return Date.now() - posAt >= FRESH_MS; },
     async locate(fresh) {
       if (!fresh && Date.now() - posAt < FRESH_MS) return pos;
       asking ||= whereAmI().then((p) => { asking = null; pos = p; posAt = Date.now(); return p; });
@@ -156,7 +157,14 @@ export function renderGuided(root, ctx) {
     return [g && g !== "hero" && g !== "all" ? h("p", { class: "gd-grp", text: g }) : null, h("div", { class: `gd-picks${kind}` }, ...mine.map(pickButton))];
   });
 
-  const shortcuts = (list, name) => h("div", { class: "gd-shorts", role: "group", "aria-label": name }, ...list.map((p) => h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) })));
+  const pinButton = (p) => {
+    const el = h("button", { type: "button", class: `gd-short gd-pin${p.lit ? " lit" : ""}`, "aria-label": p.label, onclick: act(p) });
+    el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+    return el;
+  };
+
+  const shortcuts = (list, name) => h("div", { class: "gd-shorts", role: "group", "aria-label": name }, ...list.map((p) => (p.pin ? pinButton(p)
+    : h("button", { type: "button", class: "gd-short", text: p.label, onclick: act(p) }))));
 
   function show(how) {
     let view = screenFor(ctx, stack[stack.length - 1], here);
@@ -166,7 +174,7 @@ export function renderGuided(root, ctx) {
     // Every other text link is a shortcut too.
     const shorts = [...(view.links || []).filter((l) => l && !l.button), ...(view.shortcuts || []).filter(Boolean)];
     const scene = h("div", { class: "gd-scene" }, ...(view.deck ? [view.deck()] : [
-      h("section", { class: `gd-lead${view.body?.length ? " listy" : ""}${view.tap ? " tappable" : ""}`, onclick: view.tap },
+      view.bare ? null : h("section", { class: `gd-lead${view.body?.length ? " listy" : ""}${view.tap ? " tappable" : ""}`, onclick: view.tap },
         ...(view.lead || [
         view.kicker ? h("p", { class: "gd-kicker", text: view.kicker }) : null,
         view.title == null ? null : h("h1", { class: view.warn ? "warn" : "" }, view.retitle ? h("button", { type: "button", class: "gd-retitle", text: `${view.title} ›`, onclick: view.retitle }) : view.title),
@@ -176,10 +184,13 @@ export function renderGuided(root, ctx) {
       view.stores?.length ? h("div", { class: "gd-stores", role: "group", "aria-label": "Stores near you" }, h("p", { text: "You're here" }), ...view.stores.map((p) =>
         h("button", { type: "button", class: "gd-store", onclick: act(p) }, h("i", { "aria-hidden": "true" }), h("span", { text: p.label })))) : null,
       ...pickGroups(picks),
+      view.empty ? h("p", { class: "gd-nostores", text: view.empty }) : null,
       view.foot ? h("div", { class: "gd-foot" }, view.foot) : null,
       links.length ? h("div", { class: "gd-links" }, ...links.map((l) => h("button", { type: "button", class: "gd-all", text: l.label, onclick: act(l) }))) : null,
-      shorts.length ? shortcuts(shorts, "Shortcuts") : null]).filter(Boolean));
+      shorts.length ? shortcuts(shorts, "Shortcuts") : null,
+      view.bottom ? shortcuts(view.bottom, "Stores") : null]).filter(Boolean));
     if (view.always) scene.classList.add("start");
+    if (view.bare) scene.classList.add("bare");
     keepEntry(ctx, stack);
     const key = stack.map((s) => Object.values(s).join(":")).join("/");
     const inner = !!view.body?.length && !picks.length;
@@ -223,6 +234,6 @@ export function renderGuided(root, ctx) {
 
   // Only ask where we are once a spot has been saved, so the permission prompt never comes out of nowhere.
   if (Object.keys(loadPlaces(budget.id)).length && Date.now() - posAt >= FRESH_MS) {
-    here.locate(true).then(() => { if (page.isConnected && stack.length === 1 && here.near.length && !document.querySelector(".scrim, .srch")) show("rise"); });
+    here.locate(true).then(() => { if (page.isConnected && stack.length === 1 && here.near.length && !document.querySelector(".scrim, .srch")) show(null); });
   }
 }
