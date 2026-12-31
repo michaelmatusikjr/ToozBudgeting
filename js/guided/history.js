@@ -1,4 +1,4 @@
-// Guide past months and activity.
+// Guide history.
 import { h, openPad } from "../ui.js";
 import { fmt, fmtSigned, monthKey, monthLabel } from "../util.js";
 import { friendlyDate } from "../friendly.js";

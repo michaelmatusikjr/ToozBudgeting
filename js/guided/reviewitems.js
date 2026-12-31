@@ -3,6 +3,7 @@ import { fmt, monthKey, round2 } from "../util.js";
 import { ccMismatches } from "../calc.js";
 import { collectReminders, needsApproval } from "../notify.js";
 import { OVER, asksForMe, isOverKey } from "../asks.js";
+import { expiredDateGoals } from "../mutate.js";
 import { covered, overspent } from "./coverplan.js";
 import { orderItems, urgentFirst } from "./data.js";
 
@@ -32,7 +33,8 @@ export function reviewItems(budget, focus, me, mayEdit) {
   const alerts = (short.length ? besidesOverspending(budget, kinds, short) : kinds).map((n) => ({ key: n.id, alert: n }));
   // What I asked of someone else stays until it's done.
   const mine = asksForMe(budget, me).map((a) => (isOverKey(a.key) ? OVER : a.key));
-  const rest = [...over, ...alerts].filter((i) => !mayEdit || mine.includes(i.key));
+  const expired = expiredDateGoals(budget).map((c) => ({ key: `goaldate:${c.id}`, expired: c }));
+  const rest = [...over, ...expired, ...alerts].filter((i) => !mayEdit || mine.includes(i.key));
   const items = orderItems(urgentFirst([...txs, ...rest], mine), focus && isOverKey(focus) ? "" : focus);
   // A tapped notice about a short card or a category that keeps running over waits for the transactions, too.
   return /^(cc|overrun):/.test(focus) ? orderItems(items, "tx:") : items;

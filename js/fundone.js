@@ -6,7 +6,8 @@ import { planGoalFunding } from "./mutate/assign.js";
 
 export function goalNeedOf(cat, snap, month) {
   const m = getGoalMetrics(cat, Number(snap.available[cat.id] || 0), Number(snap.budgeted[cat.id] || 0), month);
-  if (!m || m.complete) return 0;
+  // A goal whose month has passed waits for a new date rather than asking for everything at once.
+  if (!m || m.complete || m.expired) return 0;
   if (m.type === "monthly") return round2(Math.max(0, m.needed));
   if (m.type === "date" && !m.onTrack) return round2(Math.max(0, m.monthlyNeeded - Number(snap.budgeted[cat.id] || 0)));
   return 0;

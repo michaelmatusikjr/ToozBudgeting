@@ -213,7 +213,7 @@ export function collectReminders(budget, month) {
     push({
       id: `cc:${m.card.id}`, kind: "cc", icon: "💳", tag: "Credit Cards",
       title: `${m.card.name} payment is ${fmt(m.short)} short`,
-      body: `You owe ${fmt(m.owed)} and have ${fmt(Math.max(0, m.setAside))} set aside for it.${m.waiting > 0.005 ? ` ${fmt(m.waiting)} more is set aside once you pick its category.` : ""}`,
+      body: !m.owed ? `${fmt(m.short)} more was paid to this card than was set aside for it.` : `You owe ${fmt(m.owed)} and have ${fmt(Math.max(0, m.setAside))} set aside for it.${m.waiting > 0.005 ? ` ${fmt(m.waiting)} more is set aside once you pick its category.` : ""}`,
       action: { label: "Cover it", color: "primary" },
       url: `./#budget/${mk}`, targetMonth: mk,
     });

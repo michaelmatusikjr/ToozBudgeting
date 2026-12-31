@@ -552,10 +552,15 @@ export function overspentMonths(budget, today = monthKey()) {
       prev.set(cat.id, avail);
       if (avail < -0.005) bad.push(cat);
     }
-    if (bad.length) out.push({ month: mk, cats: bad });
+    if (bad.length) out.push({ month: mk, cats: bad, cash: bad.map((c) => -prev.get(c.id) - (unf[mk]?.[c.id] || 0)) });
     first = false;
   }
-  return out;
+  // Made up since: not asked twice. Card debt left behind shows on the card.
+  const still = (id) => Math.max(0, -(prev.get(id) || 0));
+  return out.flatMap(({ month, cats: bad, cash }) => {
+    const open = month < today ? bad.filter((c, i) => cash[i] <= still(c.id) + 0.005) : bad;
+    return open.length ? [{ month, cats: open }] : [];
+  });
 }
 
 export * from "./calccheck.js";

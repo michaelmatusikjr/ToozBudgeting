@@ -111,7 +111,8 @@ export function ccMismatches(budget, month) {
     const setAside = available(budget, pay.id, month);
     const waiting = cardWaiting(budget, cc.id, month);
     const held = round2(setAside + waiting);
-    if (owed > 0.005 && held < owed - 0.005) out.push({ card: cc, pay, owed, setAside, waiting, short: round2(owed - Math.max(0, held)), need: round2(owed - held) });
+    const due = Math.max(0, owed);
+    if (held < due - 0.005) out.push({ card: cc, pay, owed: due, setAside, waiting, short: round2(due - Math.max(0, held) + (due ? 0 : -held)), need: round2(due - held) });
   }
   return out;
 }

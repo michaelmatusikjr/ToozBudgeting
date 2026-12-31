@@ -2,7 +2,7 @@
 import { h, btn, confirmModal, openPad, textInput, toast } from "../ui.js";
 import { openIconPicker } from "../ui/iconpicker.js";
 import { link, primary, row, say, sub } from "./parts.js";
-import { fmt, monthLabel, toTitleCase } from "../util.js";
+import { fmt, monthLabel, toTitleCase, monthKey } from "../util.js";
 import { addCategory, addGroup, cardKeeps, deleteCategory, deleteGroup, renameGroup, setMonthNote } from "../mutate.js";
 import { goalFor, goalHistoryLines } from "../goalhistory.js";
 import { describeGoal, goalChangeLines } from "../goalnotes.js";
@@ -177,10 +177,11 @@ export const CATEGORIES = {
     month.addEventListener("change", () => { d.date = month.value; ctx.render(); });
     const save = () => {
       if (byDate && !d.date) { toast("Choose the month to reach it by."); return; }
+      if (byDate && d.date < monthKey()) { toast("Choose this month or a later one."); return; }
       if (!change(ctx, c.id, { goal: { type: d.type, target: d.target, ...(byDate ? { targetDate: d.date } : {}) } }, "Goal saved")) return;
       d.done = true;
-      // Back past the goal type card to the category.
-      ctx.guideCut(ctx.guideDepth() - 2);
+      // Back past the goal type card to the category, or straight back when a passed date led here.
+      if (p.one) ctx.guideBack(); else ctx.guideCut(ctx.guideDepth() - 2);
     };
     return {
       bar: "flow", tab: "Check",

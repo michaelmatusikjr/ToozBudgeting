@@ -1,7 +1,9 @@
 // Guided review deck.
 import { h, btn, toast, searchableSel } from "../ui.js";
 import { fmt, monthKey, monthLabel, todayKey, RTA } from "../util.js";
-import { ccMismatches } from "../calc.js";
+import { budgetSnapshot, ccMismatches } from "../calc.js";
+import { goalFor } from "../goalhistory.js";
+import { dropGoal, newGoalDate } from "./goaldate.js";
 import { displayName, suggestionFor } from "../payees.js";
 import { friendlyDate } from "../friendly.js";
 import { isLocked, setTxCategory } from "../mutate.js";
@@ -101,7 +103,7 @@ function cardParts(ctx, item, repaint) {
   const details = item.tx ? h("button", { type: "button", class: "gd-key", text: "Details", onclick: () => ctx.guideTo({ id: "tx", tx: item.tx.id }) }) : null;
   const hand = asks.length
     ? h("button", { type: "button", class: "gd-key", text: "Send it back", onclick: () => { asks.forEach((a) => sendBack(ctx, a)); repaint(); } })
-    : item.alert && canWait(item.alert) ? null : askLine(ctx, key, { cls: "gd-key", then: repaint });
+    : item.expired || (item.alert && canWait(item.alert)) ? null : askLine(ctx, key, { cls: "gd-key", then: repaint });
   // "Ask someone" is a key in the row; "Asked Sam" and "sent this back" are lines above it.
   const line = hand && hand.tagName !== "BUTTON";
   return [
@@ -117,6 +119,19 @@ function cardParts(ctx, item, repaint) {
 
 function cardBody(ctx, item) {
   if (item.tx) return txCard(ctx, item);
+  if (item.expired) {
+    const c = item.expired;
+    const goal = goalFor(c, monthKey());
+    return [
+      h("p", { class: "gd-kicker", text: "Goal date passed" }),
+      h("h1", { text: c.name }),
+      h("p", { class: "gd-say", text: `${fmt(goal.target)} by ${monthLabel(goal.targetDate)}. It has ${fmt(budgetSnapshot(ctx.budget(), monthKey()).available[c.id] || 0)}.` }),
+      ...(ctx.readOnly() ? [] : [
+        btn("Set a new date", { block: true, onClick: () => newGoalDate(ctx, c) }),
+        btn("Remove goal", { block: true, kind: "ghost", onClick: () => dropGoal(ctx, c) }),
+      ]),
+    ];
+  }
   if (item.over) {
     const nameOf = (o) => ctx.budget().categories.find((c) => c.id === o.id)?.name || "";
     const since = (o) => (o.since === monthKey() ? "This month" : `Since ${monthLabel(o.since).replace(` ${monthKey().slice(0, 4)}`, "")}`);

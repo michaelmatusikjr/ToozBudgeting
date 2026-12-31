@@ -29,6 +29,9 @@ import { RECONCILE } from "./reconcile.js";
 import { atBank, pendingBox, ringKey, stateMark } from "./parts.js";
 import { reviewDeck, reviewOver } from "./review.js";
 import { reviewItems } from "./reviewitems.js";
+import { dropGoal, newGoalDate } from "./goaldate.js";
+import { goalFor } from "../goalhistory.js";
+import { expiredDateGoals } from "../mutate.js";
 import { myUserId } from "../spender.js";
 import { CARDS } from "./cards.js";
 import { TXLIST } from "./txlist.js";
@@ -265,14 +268,17 @@ export const SCREENS = {
     const edit = !s.ro;
     // Money only moves in the months Move money offers.
     const move = edit && !past && (now || monthsFor(s.budget, c.id, false).includes(month));
+    const expired = !past && expiredDateGoals(s.budget, s.month).some((x) => x.id === c.id);
     return {
       tab: c.name,
       kicker: now ? c.name : `${c.name} · ${monthName(month, s.month)}`,
       title: left(av),
       warn: short(av),
       note: `${fmt(spentByMonthCat(s.budget)[month]?.[c.id] || 0)} spent ${now ? "this month" : `in ${monthName(month, s.month)}`}`,
-      say: need > 0.005 ? `Its goal still needs ${fmt(need)} in ${monthLabel(month)}.` : null,
+      say: expired ? `Its goal date, ${monthLabel(goalFor(c, s.month).targetDate)}, has passed.` : need > 0.005 ? `Its goal still needs ${fmt(need)} in ${monthLabel(month)}.` : null,
       picks: [
+        edit && expired && { label: "Set a new date", warn: true, run: () => newGoalDate(ctx, c) },
+        edit && expired && { label: "Remove goal", run: () => dropGoal(ctx, c) },
         edit && now && short(av) && !c.creditCardId && { label: "Cover it", warn: true, run: () => startCover(ctx) },
         edit && now && !c.creditCardId && { label: "I bought something", run: () => buy(ctx, { categoryId: c.id }) },
         move && { label: "Put money here", run: () => startMoneyMove(ctx, { main: c.id, dir: "from", month }) },

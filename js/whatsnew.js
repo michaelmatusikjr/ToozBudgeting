@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.80.3",
+    slides: [{ title: "New month fixes", body: "A goal whose date has passed now asks for a new date in the Guide, and Auto-assign leaves it alone until then. Overspending you have already made up this month isn't asked about again. A paid card that is missing set-aside money shows as short." }],
+  },
+  {
     version: "2.80.2",
     slides: [{ title: "Short bills, long lines and store locations", body: "A short bill in an overspent category now asks for enough to clear that too. Long lines on a Guide button wrap. A Spender sees rename and remove only on store locations they added." }],
   },
@@ -50,12 +54,6 @@ const RELEASES = [
     version: "2.77.0",
     slides: [
       { title: "Money moves in a category", body: "A category's Activity now shows Money in and Money out beside its transactions, each with a running balance. Tap a move to see who made it and where it went." },
-    ],
-  },
-  {
-    version: "2.76.0",
-    slides: [
-      { title: "One button for stores", body: "The pin between Full app and Settings lights up where you have saved stores. Tap it to see them or to add one." },
     ],
   },
 ];
