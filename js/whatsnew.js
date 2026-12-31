@@ -5,9 +5,21 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.70.1",
+    version: "2.71.2",
     slides: [
       { title: "History button", body: "Change history is now just History. Side-by-side buttons are the same size, and outlined ones show their outline in every look." },
+    ],
+  },
+  {
+    version: "2.71.1",
+    slides: [
+      { title: "Calmer screen changes", body: "The big background entrance now plays only when the app first opens. Moving between screens keeps the gentle motion." },
+    ],
+  },
+  {
+    version: "2.71.0",
+    slides: [
+      { title: "A bigger entrance for each look", body: "Every time you move to a screen, the Guide look's background makes a bigger move, then settles. The settled motion is easier to see too." },
     ],
   },
   {
@@ -52,18 +64,6 @@ const RELEASES = [
     slides: [
       { title: "Move it stops at the extra", body: "On a card with extra money, Move it now works like Cover it: slide what the card gives, and the categories you add get the same amount. It never takes what the card needs. To move more, use Move or assign money." },
       { title: "My accounts says when a card has extra", body: "Start in the Guide shows how many cards have extra money set aside." },
-    ],
-  },
-  {
-    version: "2.64.0",
-    slides: [
-      { title: "Walmart purchase history", body: "In the Guide, tap a Walmart purchase's name on its review card or its details to open your Walmart orders, as with Amazon." },
-    ],
-  },
-  {
-    version: "2.63.1",
-    slides: [
-      { title: "Cover it: two containers", body: "In the Guide, what is short sits in a red container, and the categories paying for it in their own, in your look's color." },
     ],
   },
 ];

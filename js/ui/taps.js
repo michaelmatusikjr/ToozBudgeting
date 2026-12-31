@@ -60,6 +60,8 @@ function lift(e) {
   if (at - tap.from > HOLD_MS) { last = null; return; }
   if (tap.el) last = { ...tap, at };
   if (el && !same && sign(el) !== tap.sign) { eatClick(); stop(e); return; }
+  // Nothing rests under the finger, so the click could only hit a control passing by on its way in.
+  if (!el && tap.moving) { eatClick(); stop(e); return; }
   // The browser misses a control that is moving in or was repainted.
   if (!el || (same && !tap.moving) || el.matches("input, select, textarea, label")) return;
   if (e.cancelable) e.preventDefault();

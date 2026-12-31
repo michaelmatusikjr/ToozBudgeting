@@ -1,5 +1,5 @@
 // Guide motion, per look.
-// Content is in place first, so a skipped animation loses nothing.
+// Content is placed first: a skipped animation loses nothing.
 const EASE = "cubic-bezier(.2,.8,.2,1)";
 const SPRING = "cubic-bezier(.3,1.5,.5,1)";
 const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -7,7 +7,7 @@ const go = (el, frames, o) => { if (el?.animate && !still()) el.animate(frames, 
 const from = (el, transform, o, extra) => go(el, [{ opacity: 0, transform, ...extra }, { opacity: 1, transform: "none", ...(extra?.filter ? { filter: "none" } : {}) }], o);
 const wipe = (el, clip, o) => go(el, [{ clipPath: clip }, { clipPath: "inset(0 0 0 0)" }], o);
 
-// Past this many, the rest arrive together, so a long list never keeps anyone waiting.
+// Past this many, the rest arrive together.
 const STAGGER = 8;
 const each = (els, transform, base, gap, duration, extra) => els.forEach((c, i) => from(c, transform, { delay: base + Math.min(i, STAGGER) * gap, duration, ...extra }));
 
@@ -35,8 +35,18 @@ const ARRIVE = {
   },
 };
 
+// Once per launch.
+let entered = false;
+function enterBackground(root) {
+  if (entered || !root) return;
+  entered = true;
+  root.classList.add("bg-in");
+  setTimeout(() => root.classList.remove("bg-in"), 2500);
+}
+
 /** how: "open", "back" or "rise". */
 export function arrive(look, scene, how) {
+  enterBackground(scene.closest(".gd"));
   const lead = scene.querySelector(".gd-lead");
   const items = [...scene.querySelectorAll(".gd-pick, .gd-short, .gd-row, .gd-day, .gd-fact")];
   (ARRIVE[look] || ARRIVE.atelier)(lead, items, how === "back", scene);
