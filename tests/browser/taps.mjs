@@ -234,7 +234,7 @@ export async function quickTaps(browser, base, sample, errors) {
     for (const id of LOOKS) {
       await look(id);
       await home(2000);
-      const from = await count(), other = await spot(".gd-pick", "^I bought");
+      const from = await count(), other = await spot(".gd-pick", "^Check the budget");
       await buy();
       await sleep(1000);
       const at = await spot(undo);
