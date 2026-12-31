@@ -1,4 +1,4 @@
-// Guide bank-file import: account, file, columns, then check each row. Nothing is added before the last button.
+// Guide bank-file import.
 import { h, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { RTA, todayKey } from "../util.js";

@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.73.0",
+    slides: [
+      { title: "A layout for each look", body: "Start is now a ledger page in Atelier, a statement in Private bank, a mosaic in Liquid glass and a wallet pocket in Card stack. Instrument is unchanged." },
+    ],
+  },
+  {
     version: "2.72.3",
     slides: [
       { title: "History shows the category", body: "Picking a suggested category now reads as No category to that category, in Activity and History. Approval status is no longer shown." },
@@ -56,13 +62,6 @@ const RELEASES = [
     version: "2.68.1",
     slides: [
       { title: "Switches look like switches", body: "Settings that turn something on or off now have a switch and a short description. Ones that open something have a ›. “This phone” now says “This device”." },
-    ],
-  },
-  {
-    version: "2.68.0",
-    slides: [
-      { title: "Know when others change your budget", body: "Turn on Change alerts for a budget you own, under Budgets in Settings. You'll be told who made changes, with a button to review them. It's off until you turn it on." },
-      { title: "New since you looked", body: "Activity marks what others changed that you haven't seen yet, on all your devices." },
     ],
   },
 ];

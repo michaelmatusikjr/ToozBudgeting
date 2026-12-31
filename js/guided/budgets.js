@@ -1,4 +1,4 @@
-// Guide Budgets cards: each budget, new, rename, access, archive and delete.
+// Guide Budgets cards.
 import { h, confirmModal, textInput, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { canManageBudgetAccess, hasBudgetAccess, listBudgetAccess, listDeletedBudgets, budgetAccessControl } from "../account.js";

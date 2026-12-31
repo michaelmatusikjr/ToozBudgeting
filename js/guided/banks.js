@@ -1,4 +1,4 @@
-// Guide Banks cards: each bank, where its accounts go, connect, disconnect and the sync options.
+// Guide Banks cards.
 import { h, confirmModal, toast } from "../ui.js";
 import { openPicker } from "../ui/picker.js";
 import { formatTime } from "../time.js";

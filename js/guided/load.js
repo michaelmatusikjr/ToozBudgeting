@@ -1,4 +1,4 @@
-// Server data for Guide cards, which are built synchronously: paint what was last read, repaint when it changes.
+// Server data for Guide cards.
 const STALE_MS = 15000;
 const cache = new Map();
 
