@@ -5,9 +5,15 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.72.2",
+    version: "2.72.3",
     slides: [
       { title: "History shows the category", body: "Picking a suggested category now reads as No category to that category, in Activity and History. Approval status is no longer shown." },
+    ],
+  },
+  {
+    version: "2.72.2",
+    slides: [
+      { title: "A better fit for the Start page", body: "Tighter tiles and rows in every Guide look, so words don't break oddly and the page sits above the bottom buttons." },
     ],
   },
   {
@@ -57,12 +63,6 @@ const RELEASES = [
     slides: [
       { title: "Know when others change your budget", body: "Turn on Change alerts for a budget you own, under Budgets in Settings. You'll be told who made changes, with a button to review them. It's off until you turn it on." },
       { title: "New since you looked", body: "Activity marks what others changed that you haven't seen yet, on all your devices." },
-    ],
-  },
-  {
-    version: "2.67.0",
-    slides: [
-      { title: "Activity is grouped", body: "In the Guide, changes made together by one person now sit in one box, with each amount on its own line. Tap a line to see the details in place." },
     ],
   },
 ];
