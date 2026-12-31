@@ -35,8 +35,17 @@ const ARRIVE = {
   },
 };
 
+// The reflow restarts it.
+function enterBackground(root) {
+  if (!root) return;
+  root.classList.remove("bg-in");
+  void root.offsetWidth;
+  root.classList.add("bg-in");
+}
+
 /** how: "open", "back" or "rise". */
 export function arrive(look, scene, how) {
+  enterBackground(scene.closest(".gd"));
   const lead = scene.querySelector(".gd-lead");
   const items = [...scene.querySelectorAll(".gd-pick, .gd-short, .gd-row, .gd-day, .gd-fact")];
   (ARRIVE[look] || ARRIVE.atelier)(lead, items, how === "back", scene);
