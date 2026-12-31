@@ -1,12 +1,12 @@
 // Guide Move money.
-import { h, btn, toast, openAmountPad, confirmModal, bindLongPress } from "../ui.js";
+import { h, btn, toast, openAmountPad, bindLongPress } from "../ui.js";
 import { fmt, monthKey, monthLabel, plain, round2 } from "../util.js";
 import { accountBalances, available, budgetSnapshot, cardWaiting } from "../calc.js";
 import { transferMoney } from "../mutate.js";
 import { goalNeedOf } from "../fundone.js";
 import { sortKey } from "../views/budget/shared.js";
 import { catName, undoToast } from "../views/budget/move.js";
-import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, nextAuto, autoMonths, autoRows, withRows } from "./moveplan.js";
+import { RTA, assignedLater, freeNow, held, moveChoices, moveList, monthsFor, autoMonths, autoRows, withRows } from "./moveplan.js";
 
 /** Without `main`, the category is asked first. dir "to" sends from main, "from" brings into it. */
 /** Always starts with nothing picked. */
@@ -91,22 +91,15 @@ function save(ctx, d) {
   ctx.updateBudget((b) => transferMoney(b, monthKey(), moves), { op: { action: "move", label } });
   undoToast(ctx, label);
   ctx.guideCut(d.depth);
-  if (d.autoMonth) offerNext(ctx, d.autoMonth);
+  if (d.autoMonth) offerNext(ctx);
 }
 
 const autoBy = (ctx) => ({ saved: ctx.ui.goalFundOrder || [], sortKey });
-const nextOpen = (ctx, items, money, after) => nextAuto(ctx.budget(), items, money, autoBy(ctx), monthKey(), after);
 
-/** Each month is its own move: the next is offered only after this one is saved. */
-function offerNext(ctx, month) {
-  const money = held(ctx.budget(), RTA, monthKey());
-  const found = money > 0.005 && nextOpen(ctx, [], money, month);
-  if (!found) return;
-  confirmModal({ title: `Auto-assign ${short(found.month)} too?`, body: `${fmt(money)} is still in Ready to Assign.`, yes: "Yes", no: "No", onYes: () => {
-    const d = { items: [], depth: ctx.guideDepth() };
-    choose(ctx, d, RTA, "to");
-    if (autoAssign(ctx, d, found.month)) ctx.render();
-  } });
+/** Each month is its own move: the month menu comes back only after this one is saved. */
+function offerNext(ctx) {
+  if (!(held(ctx.budget(), RTA, monthKey()) > 0.005)) return;
+  ctx.guideTo({ id: "automonth", d: { items: [], depth: ctx.guideDepth(), main: { id: RTA, month: monthKey() }, dir: "to", again: true } });
 }
 
 const freeFor = (ctx, d) => round2(held(ctx.budget(), RTA, monthKey()) - total(d));
@@ -206,11 +199,19 @@ export const MOVECARD = {
   automonth(ctx, s, p) {
     const d = p.d;
     if (d.done || s.ro) return null;
+    // After a save there is no card underneath yet.
+    const pick = (month) => {
+      if (!autoAssign(ctx, d, month)) return;
+      if (!d.again) { ctx.guideBack(); return; }
+      d.again = false;
+      ctx.guideCut(d.depth);
+      ctx.guideTo({ id: "movecard", d });
+    };
     return {
       tab: "Month",
-      title: "Auto-assign which month?",
-      say: "What each month's goals still need.",
-      body: autoMonths(withRows(s.budget, d.items)).map((m) => h("button", { type: "button", class: "gd-row", onclick: () => { if (autoAssign(ctx, d, m.month)) ctx.guideBack(); } },
+      title: d.again ? "Assign a future month?" : "Auto-assign which month?",
+      say: d.again ? `There's still ${fmt(freeFor(ctx, d))} in Ready to Assign. Each month shows what its goals still need.` : "What each month's goals still need.",
+      body: autoMonths(withRows(s.budget, d.items)).map((m) => h("button", { type: "button", class: "gd-row", onclick: () => pick(m.month) },
         h("span", { text: monthLabel(m.month) }), h("span", { class: "gd-amt", text: `${m.need > 0.005 ? fmt(m.need) : "Fully funded"}\u00a0›` }))),
     };
   },

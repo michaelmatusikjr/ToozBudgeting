@@ -19,3 +19,4 @@ Earlier notes on this are in `docs/guided.md`.
 
 - Dec 31 (2.77.0): a category card's Activity also lists Money in / Money out from the move log, with a running balance counted back from what is available (`catActivity`, js/movelog.js; no balance on card payment categories). Log lines now carry `by`; older ones look the name up in the shared activity log (owners only).
 - 2.80.0 (Dec 31, Mick), replaces the button that named the month: Auto-assign goals opens a month list (this month through the last with money assigned, plus one; each with what goals still need or "Fully funded"). The "to" list has a Savings goals group after the underfunded ones; a row's second line starts at the left edge.
+- 2.80.1 (Dec 31, Mick), replaces the "Auto-assign next month too?" question: after an auto-assign is saved with money left, the month list opens again with a note saying so (`offerNext`).

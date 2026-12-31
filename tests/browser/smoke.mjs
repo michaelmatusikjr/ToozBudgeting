@@ -819,9 +819,6 @@ await tp.close();
     await gd.locator(".gd-lead .gd-row").first().click({ timeout: 8000 });
     await gp.waitForTimeout(900);
     await gp.screenshot({ path: join(shots, "26b-auto.png") });
-    const no = gp.locator(".scrim").getByRole("button", { name: "No" });
-    if (await no.count()) await no.click();
-    await gp.waitForTimeout(900);
     await gd.locator(".gd-pill", { hasText: "Cancel" }).click({ timeout: 8000 });
     console.log("26-guide-move: moved");
     // Cancel and the keypad's ✕ both leave without saving.

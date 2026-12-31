@@ -5,6 +5,10 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.80.1",
+    slides: [{ title: "Guide: assign another month", body: "After an auto-assign, if money is left in Ready to Assign, the month list opens again so you can pick another month." }],
+  },
+  {
     version: "2.80.0",
     slides: [{ title: "Guide: pick the month to auto-assign", body: "Auto-assign goals now lists the months with what each still needs. Move or assign money also groups savings goals after the underfunded ones." }],
   },
@@ -54,12 +58,6 @@ const RELEASES = [
     version: "2.75.2",
     slides: [
       { title: "Shorter Start tiles", body: "Plan my money is now Plan, and Coming up shows an estimated total with ≈." },
-    ],
-  },
-  {
-    version: "2.75.1",
-    slides: [
-      { title: "Tidier reconcile marks", body: "Each Guide look now places and styles the reconcile marks its own way, and the accounts list gives them their own column." },
     ],
   },
 ];

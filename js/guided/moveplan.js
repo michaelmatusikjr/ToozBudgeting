@@ -134,13 +134,3 @@ export function autoMonths(budget, today = monthKey()) {
   }
   return out;
 }
-
-/** The first month from now with a goal still to fill, counting the card's rows. */
-export function nextAuto(budget, items, money, by, today = monthKey(), after = "") {
-  const preview = withRows(budget, items, today);
-  for (const month of moveMonths(preview, today).filter((m) => m >= today && m > after)) {
-    const rows = autoRows(preview, month, money, items, by, today);
-    if (rows.some((r) => r.want > 0)) return { month, rows };
-  }
-  return null;
-}
