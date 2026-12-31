@@ -5,6 +5,12 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.78.1",
+    slides: [
+      { title: "Start fits more phones", body: "Liquid glass tiles are rebalanced so nothing spills out, and every look tightens up on shorter screens." },
+    ],
+  },
+  {
     version: "2.78.0",
     slides: [
       { title: "A grand opening for each look", body: "Start now opens with its own show in every look. Picking a look takes you to Start and plays it. Tap anywhere to skip." },
@@ -56,12 +62,6 @@ const RELEASES = [
     version: "2.74.0",
     slides: [
       { title: "A layout for each look", body: "Start is now a ledger page in Atelier, a statement in Private bank, a mosaic in Liquid glass and a wallet pocket in Card stack. Instrument is unchanged." },
-    ],
-  },
-  {
-    version: "2.73.0",
-    slides: [
-      { title: "See what needs reconciling", body: "Each account now has a mark: a filled check for reconciled today, an outlined check for the past week, and an amber ! for over a week or never." },
     ],
   },
 ];
