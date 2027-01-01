@@ -447,6 +447,8 @@ await step("33c-reconcile-undo", async () => {
   if ((await recRows().count()) !== recCount || (await recShows()) !== recBefore) throw new Error("Undo didn't bring the transaction back into the sheet");
 });
 await step("33d-reconcile-edit", async () => {
+  // Undo's money bubble can still be up; a tap while it is only closes it.
+  await page.evaluate(() => document.querySelectorAll(".toast.bubble, .bubble-shade").forEach((el) => el.remove()));
   await swipe(recRows().first(), 110);
   await page.locator(".sw-edit").click({ timeout: 3000 });
   await page.locator(".sheet-title", { hasText: "Edit Transaction" }).waitFor({ timeout: 3000 });
