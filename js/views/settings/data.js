@@ -70,7 +70,6 @@ export function budgetCard(ctx, b, archived) {
     nameEl,
     meta ? h("div", { class: `set-budget-meta${active ? " on" : ""}`, text: meta }) : null,
     newLabel(ctx, b.id) ? h("div", { class: "set-budget-meta on", text: newLabel(ctx, b.id) }) : null,
-    !archived && notifyOn(ctx, b.id) !== null ? toggleRow("Change alerts", "Tells you what others changed", notifyOn(ctx, b.id), () => toggleNotify(ctx, b.id)) : null,
   );
   const actions = h("div", { class: "set-budget-actions" });
   if (archived) {
@@ -85,6 +84,15 @@ export function budgetCard(ctx, b, archived) {
       btn("Switch", { kind: "primary small", onClick: () => switchBudget(ctx, b.id) }),
       btn("Archive", { kind: "ghost small", onClick: () => setArchived(ctx, b.id, true) }),
     );
+  }
+  if (!archived) {
+    // The card opens the budget's own screen; its buttons keep their own jobs.
+    card.classList.add("opens");
+    nameEl.append(h("span", { class: "set-budget-go", text: " ›", "aria-hidden": "true" }));
+    info.setAttribute("role", "button");
+    info.setAttribute("tabindex", "0");
+    info.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openBudget(ctx, b.id); } });
+    card.addEventListener("click", (e) => { if (!e.target.closest("button")) openBudget(ctx, b.id); });
   }
   const menu = () => {
     const items = [{ label: "✏️ Rename", edit: true, onClick: () => renameBudget(ctx, b.id) }];
@@ -103,6 +111,35 @@ export function budgetCard(ctx, b, archived) {
   card.append(info, actions);
   bindContextMenu(card, menu, { readOnly: ro });
   return card;
+}
+
+/** One budget's own screen: its change alert switch and what can be done with it. */
+function openBudget(ctx, id) {
+  const find = () => (ctx.state.budgets || []).find((x) => x.id === id);
+  if (!find()) return;
+  const sheet = openSheet({
+    title: find().name,
+    body: (host) => {
+      const paint = () => {
+        const b = find();
+        const active = id === ctx.state.activeBudgetId;
+        const ro = !!ctx.readOnly();
+        const on = notifyOn(ctx, id);
+        const then = (go) => () => { sheet.close(); go(); };
+        const act = (label, go, kind = "ghost") => btn(label, { kind, block: true, onClick: then(go) });
+        host.replaceChildren(...[
+          active ? h("div", { class: "set-budget-meta on", text: "✓ Currently active" }) : null,
+          on !== null ? h("div", { class: "set-card set-budget-alerts" }, toggleRow("Change alerts", "Tells you what others changed", on, () => toggleNotify(ctx, id).then(paint))) : null,
+          !active && !ro ? act("Switch to this budget", () => switchBudget(ctx, id), "primary") : null,
+          !ro ? act("✏️ Rename", () => renameBudget(ctx, id)) : null,
+          canManageBudgetAccess(ctx.account, id) ? act("👥 Manage access", () => openManageAccess(ctx, b)) : null,
+          canManageBudgetAccess(ctx.account, id) ? act("📜 Activity", () => openActivity(ctx, { budget: b })) : null,
+          !active && !ro ? act("Archive", () => setArchived(ctx, id, true)) : null,
+        ].filter(Boolean));
+      };
+      paint();
+    },
+  });
 }
 
 function deleteBudget(ctx, b) {

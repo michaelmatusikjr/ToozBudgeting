@@ -5,8 +5,13 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
-    version: "2.82.0",
+    version: "2.83.0",
     slides: [{ title: "Your buffer over time", body: "Tap the days of buffer panel to see a chart of the last 30 days or the last year. The panel also shows the date your money reaches. Buffer is now measured as of 1 a.m." }],
+  },
+  {
+    version: "2.82.0",
+    full: true,
+    slides: [{ title: "Each budget has its own screen", body: "In Settings, Budgets, tap a budget to open it. The Change alerts switch is there now." }],
   },
   {
     version: "2.81.0",
@@ -39,12 +44,6 @@ const RELEASES = [
   {
     version: "2.80.0",
     slides: [{ title: "Guide: pick the month to auto-assign", body: "Auto-assign goals now lists the months with what each still needs. Move or assign money also groups savings goals after the underfunded ones." }],
-  },
-  {
-    version: "2.79.0",
-    slides: [
-      { title: "Store locations are shared", body: "A saved store location now shows for everyone on the budget, on all their devices. Ones saved earlier are shared too. Where you are right now stays on your device." },
-    ],
   },
 ];
 
