@@ -343,6 +343,9 @@ button.bud-goal { background: none; border: 0; padding: 6px 4px; margin: -6px 0 
 .hdr-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hdr-back:active { opacity: .7; }
 .hdr-back svg { width: 16px; height: 16px; flex: none; }
+.set-budget-card.opens { cursor: pointer; }
+.set-budget-go { color: var(--muted); font-weight: 400; }
+.set-budget-alerts .theme-night-toggle { border-top: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; }
 .set-budget-more { background: none; border: 1px solid var(--line); border-radius: 8px; width: 34px; height: 34px; font-size: 18px; line-height: 1; color: var(--ink-2); cursor: pointer; }
 .set-advanced { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; }
 .pad-open .scrim { align-items: flex-end; padding-bottom: calc(var(--pad) + var(--note)); }

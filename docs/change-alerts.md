@@ -2,7 +2,7 @@
 
 A budget owner is told what other people changed, and Activity marks what they haven't seen.
 
-- **Switch:** per budget and per owner, off until turned on (Settings › Budgets, and the Guide's budget card). It covers the bubble and the counts in the budget lists. "New" marks in Activity show either way.
+- **Switch:** per budget and per owner, off until turned on (the budget's own screen: tap it under Settings › Budgets, 2.82.0; and the Guide's budget card). It covers the bubble and the counts in the budget lists. "New" marks in Activity show either way.
 - **Marks:** table `activity_seen` (server), so they follow the owner across devices. `told_id`: the bubble was put away. `seen_id`: the entries were on screen. Both are activity ids and only move forward.
 - **First look** at a budget counts everything so far as seen. Turning the switch on starts from that moment.
 - **What counts:** entries by another person. Bank syncs don't.

@@ -5,6 +5,11 @@ import { APP_VERSION } from "./util.js";
 
 const RELEASES = [
   {
+    version: "2.82.0",
+    full: true,
+    slides: [{ title: "Each budget has its own screen", body: "In Settings, Budgets, tap a budget to open it. The Change alerts switch is there now." }],
+  },
+  {
     version: "2.81.0",
     slides: [{ title: "You decide when changes disagree", body: "If two devices change the same thing in ways that contradict, a budget owner now picks which one stays, and sees what happens to the money first." }],
   },
@@ -40,12 +45,6 @@ const RELEASES = [
     version: "2.79.0",
     slides: [
       { title: "Store locations are shared", body: "A saved store location now shows for everyone on the budget, on all their devices. Ones saved earlier are shared too. Where you are right now stays on your device." },
-    ],
-  },
-  {
-    version: "2.78.1",
-    slides: [
-      { title: "Start fits more phones", body: "Liquid glass tiles are rebalanced so nothing spills out, and every look tightens up on shorter screens." },
     ],
   },
 ];
