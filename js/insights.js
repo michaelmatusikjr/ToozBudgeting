@@ -1,4 +1,4 @@
-// Days of buffer and age of money by month-end. No DOM.
+// Days of buffer and age of money over time. No DOM.
 import { txBalanceEffect } from "./calc.js";
 import { todayKey, addDays } from "./util.js";
 
@@ -78,6 +78,26 @@ export function enoughHistory(budget, date = todayKey()) {
   return (budget.transactions || []).some((t) => isSpend(t) && t.date && t.date <= from);
 }
 
+// Buffer is measured as of 1 a.m. on `date`, so only what is dated before it counts.
+export function bufferAt(budget, date = todayKey()) {
+  const { balance, perDay } = figuresOn(budget, addDays(date, -1));
+  const buffer = enoughHistory(budget, date) && perDay > 0.005 ? Math.max(0, balance) / perDay : null;
+  return { date, balance, perDay, buffer };
+}
+
+const CHART = { day: 30, week: 52, month: 12 };
+
+export function bufferSeries(budget, by = "day", today = todayKey()) {
+  const sunday = addDays(today, -new Date(`${today}T12:00:00`).getDay());
+  const [y, m] = today.split("-").map(Number);
+  const back = { day: (i) => addDays(today, -i), week: (i) => addDays(sunday, -7 * i), month: (i) => todayKey(new Date(y, m - 1 - i, 1)) }[by];
+  return Array.from({ length: CHART[by] }, (_, i) => {
+    const p = bufferAt(budget, back(CHART[by] - 1 - i));
+    return { date: p.date, buffer: p.buffer == null ? null : Math.floor(p.buffer) };
+  });
+}
+
+/** Buffer as of the 1st, age of money at month-end. */
 export function insightSeries(budget, today = todayKey(), months = 12) {
   const ages = spendAges(budget);
   const out = [];
@@ -85,12 +105,10 @@ export function insightSeries(budget, today = todayKey(), months = 12) {
   for (let i = 0; i < months; i++) {
     const key = `${y}-${String(m).padStart(2, "0")}`;
     const date = i === 0 ? today : monthEnd(key);
-    const { balance, perDay } = figuresOn(budget, date);
     const ready = enoughHistory(budget, date);
     const recent = ready ? ages.filter((a) => a.date <= date).slice(-10) : [];
     out.unshift({
-      month: key, date, balance, perDay,
-      buffer: ready && perDay > 0.005 ? Math.max(0, balance) / perDay : null,
+      month: key, ...bufferAt(budget, `${key}-01`),
       age: recent.length ? recent.reduce((s, a) => s + a.age, 0) / recent.length : null,
     });
     m -= 1; if (m === 0) { m = 12; y -= 1; }

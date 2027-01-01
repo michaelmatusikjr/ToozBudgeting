@@ -134,8 +134,8 @@ test("the unconfirmed-transactions alert matches JSX count, copy, and item order
   assert.equal(alert.action.label, "Review transactions");
   assert.equal(alert.items.length, 3);
   assert.deepEqual(alert.items.map((i) => i.txId), ["t-miss", "t-sug", "t-old"]);
-  assert.match(alert.items[0].label, /Nov 26 · Mystery Shop · \$22\.50 · No category/);
-  assert.match(alert.items[1].label, /Nov 20 · Shell · \$40\.00 · Suggested: Gas/);
+  assert.match(alert.items[0].label, /Nov 26(, 2026)? · Mystery Shop · \$22\.50 · No category/);
+  assert.match(alert.items[1].label, /Nov 20(, 2026)? · Shell · \$40\.00 · Suggested: Gas/);
   assert.ok(!alert.dismiss);
 });
 

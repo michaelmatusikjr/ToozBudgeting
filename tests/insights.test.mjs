@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOutSpends, outAmount, enoughHistory, paceDate } from "../js/insights.js";
+import { spendAges, insightSeries, reachDate, bufferSteps, bufferProgress, largeSpends, leftOutSpends, outAmount, enoughHistory, paceDate, bufferAt, bufferSeries } from "../js/insights.js";
 import { setBufferChoice, setAlwaysCounted, replaceTransaction } from "../js/mutate.js";
 
 const budget = () => ({
@@ -72,7 +72,7 @@ test("a large purchase left out drops from the daily spend, not from the balance
   const tx = (id, amount, date) => ({ id, accountId: "c", type: "expense", amount, date });
   const b = { accounts: [{ id: "c", balance: 5000 }], transactions: [tx("big", 900, "2026-12-01"), tx("small", 90, "2026-12-02"), tx("old", 900, "2026-08-01"), tx("edge", 300, "2026-12-03")] };
   assert.deepEqual(largeSpends(b, "2026-12-15").map((t) => t.id), ["big"]);
-  const at = (budget) => insightSeries(budget, "2026-12-15", 1)[0];
+  const at = (budget) => bufferAt(budget, "2026-12-15");
   const out = setBufferChoice(b, "big", "out");
   assert.equal(at(out).balance, at(b).balance);
   assert.equal(at(b).perDay, 1290 / 90);
@@ -114,7 +114,7 @@ test("no trend until the first spend is 90 days old; a starting balance doesn't 
   assert.equal(enoughHistory(b, "2026-12-15"), true);
   const early = insightSeries(b, "2026-12-14", 1)[0];
   assert.deepEqual([early.buffer, early.age], [null, null]);
-  assert.notEqual(insightSeries(b, "2026-12-15", 1)[0].buffer, null);
+  assert.notEqual(bufferAt(b, "2026-12-15").buffer, null);
 });
 
 test("the pace date counts what cash grew in 90 days, never a new account's opening balance", () => {
@@ -127,4 +127,21 @@ test("the pace date counts what cash grew in 90 days, never a new account's open
   assert.equal(paceDate(b, 1e6, "2026-12-29"), null); // not within ten years
   b.transactions.push(tx("roof", "expense", 900, "2026-12-02"));
   assert.equal(paceDate(b, 300, "2026-12-29"), null);
+});
+
+test("buffer is measured as of 1 a.m.: that day's spending waits until the next day", () => {
+  const tx = (id, amount, date, type = "expense") => ({ id, accountId: "c", type, amount, date });
+  const b = { accounts: [{ id: "c", balance: 0 }], transactions: [tx("pay", 1000, "2026-08-01", "income"), tx("a", 90, "2026-09-02"), tx("b", 90, "2026-12-01"), tx("today", 500, "2026-12-15")] };
+  assert.equal(bufferAt(b, "2026-12-15").balance, 820);
+  assert.equal(bufferAt(b, "2026-12-16").balance, 320);
+  const days = bufferSeries(b, "day", "2026-12-15");
+  assert.deepEqual([days.length, days[0].date, days.at(-1).date], [30, "2026-11-16", "2026-12-15"]);
+  assert.equal(days.at(-1).buffer, Math.floor(bufferAt(b, "2026-12-15").buffer));
+  // 2026-12-15 is a Tuesday; weeks are measured on Sundays, months on the 1st.
+  const weeks = bufferSeries(b, "week", "2026-12-15");
+  assert.deepEqual([weeks.length, weeks.at(-2).date, weeks.at(-1).date], [52, "2026-12-06", "2026-12-13"]);
+  const months = bufferSeries(b, "month", "2026-12-15");
+  assert.deepEqual([months.length, months[0].date, months.at(-1).date], [12, "2026-01-01", "2026-12-01"]);
+  assert.equal(months.at(-1).buffer, Math.floor(bufferAt(b, "2026-12-01").buffer));
+  assert.equal(months[0].buffer, null);
 });

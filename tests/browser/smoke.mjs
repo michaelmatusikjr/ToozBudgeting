@@ -1060,10 +1060,14 @@ await tp.close();
     // Trends as dates.
     await gp.evaluate(() => document.querySelector("#toasts")?.replaceChildren());
     await gd.locator(".gd-home").click();
-    await gd.locator(".gd-buf-open").click({ timeout: 3000 });
-    await gd.getByText("Your money reaches").waitFor({ timeout: 3000 });
+    await gd.locator(".gd-buf").click({ timeout: 3000 });
+    await gd.locator(".gd-chart .ins-chart").waitFor({ timeout: 3000 });
     await gp.waitForTimeout(1500);
     await gp.screenshot({ path: join(shots, "33-trends.png") });
+    await gd.getByRole("button", { name: "1 year" }).click({ timeout: 3000 });
+    await gd.getByRole("button", { name: "Months" }).click({ timeout: 3000 });
+    await gp.waitForTimeout(900);
+    await gp.screenshot({ path: join(shots, "33a-trends-year.png") });
     await gd.locator(".gd-pick", { hasText: "Get more buffer" }).click({ timeout: 3000 });
     await gd.locator(".gd-step").first().waitFor({ timeout: 3000 });
     await gp.waitForTimeout(900);

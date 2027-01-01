@@ -165,7 +165,7 @@ body[data-look] .btn.ghost { border: 1px solid color-mix(in srgb, currentColor 5
 
 /* Start's buffer messages share one cell, so the card keeps the tallest one's height. */
 .gd-lead.tappable { cursor: pointer; }
-.gd-buf { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+.gd-buf { text-align: left; }
 .gd .gd-lead:has(> .gd-buf) { padding-block: 18px 16px; }
 .gd .gd-lead:has(> .gd-ways) { padding-bottom: 14px; }
 .gd[data-look="atelier"] .gd-lead:has(> :is(.gd-buf, .gd-ways)):has(+ .gd-picks) { padding-bottom: 36px; }
@@ -173,7 +173,10 @@ body[data-look] .btn.ghost { border: 1px solid color-mix(in srgb, currentColor 5
 .gd[data-look="instrument"] .gd-lead .gd-buf h1 { font-size: 1.15rem; font-weight: 500; }
 .gd-buf h1 b { font-weight: inherit; font-size: 1.5em; }
 .gd-buf p { margin: 4px 0 0; color: var(--muted); }
-.gd-buf-open { flex: none; min-height: 44px; padding: 0 0 0 12px; background: none; color: var(--muted); font: 600 .95rem var(--font); }
+.gd-chart { margin-top: 10px; }
+.gd-segs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.gd .gd-lead .ins-seg button { background: transparent; color: inherit; min-height: 40px; }
+.gd .gd-lead .ins-seg button.on { background: var(--accent); color: var(--accent-ink); }
 .gd-ways { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); text-align: left; }
 .gd-ways .gd-kicker { margin: 0; text-align: left; }
 .gd-way { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; }
